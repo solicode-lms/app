@@ -249,6 +249,39 @@ trait RealisationTacheWidgetFormateurTrait
     }
 
     /**
+     * Autorise une tâche en cours à rester active en parallèle sans déclencher l'alerte « Grands problèmes » (W-03).
+     *
+     * @throws AuthorizationException|BlException
+     */
+    public function autoriserTacheEnParallele(int $realisationTacheId, $user): RealisationTache
+    {
+        if (!\Illuminate\Support\Facades\Schema::hasColumn('realisation_taches', 'is_parallel_allowed')) {
+            throw new BlException(__("La colonne is_parallel_allowed n'est pas encore migrée (exécutez php artisan migrate)."));
+        }
+
+        $rt = $this->loadRealisationTacheForAction($realisationTacheId);
+        $this->assertUserCanActOnTask($rt, $user, true);
+
+        if ((bool) ($rt->is_parallel_allowed ?? false)) {
+            return $rt;
+        }
+
+        DB::transaction(function () use ($rt, $user) {
+            $rt->forceFill(['is_parallel_allowed' => true])->save();
+
+            HistoriqueRealisationTache::create([
+                'realisation_tache_id' => $rt->id,
+                'dateModification' => now(),
+                'changement' => '[Autorisation Formateur Widget] Tâche autorisée en parallèle par le formateur.',
+                'user_id' => $user?->id,
+                'isFeedback' => false,
+            ]);
+        });
+
+        return $rt->fresh(['etatRealisationTache.workflowTache']);
+    }
+
+    /**
      * Vérifie que l'utilisateur est admin/root ou formateur propriétaire du périmètre.
      *
      * @throws AuthorizationException

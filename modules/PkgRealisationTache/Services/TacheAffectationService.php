@@ -89,7 +89,7 @@ class TacheAffectationService extends BaseTacheAffectationService
         }
 
         $etatsExclus = ['PAUSED', 'NOT_VALIDATED', 'ABSENT'];
-        $etatCodesRealises = ['TO_APPROVE', 'APPROVED', 'READY_FOR_LIVE_CODING', 'IN_LIVE_CODING', 'VALIDE_INTERMEDIAIRE'];
+        $etatCodesRealises = ['TO_APPROVE', 'EN_EVALUATION', 'APPROVED', 'READY_FOR_LIVE_CODING', 'IN_LIVE_CODING', 'VALIDE_INTERMEDIAIRE'];
 
         $tachesActives = $realisationTaches->filter(function ($tache) use ($etatsExclus) {
             return !in_array(optional($tache->etatRealisationTache?->workflowTache)->code, $etatsExclus, true);
@@ -115,6 +115,10 @@ class TacheAffectationService extends BaseTacheAffectationService
             return;
         }
 
+        if (!empty($tacheAffectation->date_fin_live_coding_collectif)) {
+            return;
+        }
+
         if ($tacheAffectation->realisationTaches()->where('is_live_coding', true)->exists()) {
             return;
         }
@@ -124,7 +128,7 @@ class TacheAffectationService extends BaseTacheAffectationService
             return;
         }
 
-        $codesValides = ['TO_APPROVE', 'APPROVED'];
+        $codesValides = ['TO_APPROVE', 'EN_EVALUATION', 'APPROVED'];
 
         $tachesEligibles = $tacheAffectation->realisationTaches()
             ->with([
@@ -164,7 +168,9 @@ class TacheAffectationService extends BaseTacheAffectationService
 
         $etatLiveCoding = EtatRealisationTache::whereHas('workflowTache', fn ($q) => $q->where('code', 'READY_FOR_LIVE_CODING'))
             ->where('formateur_id', $formateurId)
-            ->first();
+            ->first()
+            ?? EtatRealisationTache::whereHas('workflowTache', fn ($q) => $q->where('code', 'READY_FOR_LIVE_CODING'))
+                ->first();
 
         if (!$etatLiveCoding) {
             return;
@@ -347,7 +353,8 @@ class TacheAffectationService extends BaseTacheAffectationService
             ];
 
             $affId = (int) $ta->affectation_projet_id;
-            if ($isRunning) {
+            $holdsAffectationForLc = $isRunning || ($seuilAtteint && !$isCollectifValide);
+            if ($holdsAffectationForLc) {
                 if (!isset($slot1ByAffectation[$affId]) || $rank < $slot1ByAffectation[$affId]['rank']) {
                     $slot1ByAffectation[$affId] = $entryData;
                 }
@@ -363,6 +370,7 @@ class TacheAffectationService extends BaseTacheAffectationService
         foreach ($allAffIds as $affId) {
             if (isset($slot1ByAffectation[$affId])) {
                 $selectedEntries[] = $slot1ByAffectation[$affId];
+                continue;
             }
             if (isset($slot2ByAffectation[$affId])) {
                 $selectedEntries[] = $slot2ByAffectation[$affId];
@@ -415,11 +423,28 @@ class TacheAffectationService extends BaseTacheAffectationService
                     : null;
 
                 $etatOrder = match ($code) {
-                    'IN_PROGRESS' => 0,
-                    'TODO' => 1,
-                    'PAUSED', 'ABSENT', 'BESOIN_AIDE', 'EN_REMEDIATION' => 2,
-                    default => 3,
+                    'READY_FOR_LIVE_CODING', 'IN_LIVE_CODING' => 0,
+                    'IN_PROGRESS' => 1,
+                    'TO_APPROVE', 'EN_EVALUATION' => 2,
+                    'PAUSED', 'BESOIN_AIDE', 'EN_REMEDIATION', 'REVISION_NECESSAIRE' => 3,
+                    'TODO', 'ABSENT' => 4,
+                    default => 5,
                 };
+
+                $includeInRowList = true;
+                if ($isRunning) {
+                    $includeInRowList = $rt->is_live_coding || in_array($code, [
+                        'IN_LIVE_CODING',
+                        'READY_FOR_LIVE_CODING',
+                        'IN_PROGRESS',
+                        'PAUSED',
+                        'TO_APPROVE',
+                        'EN_EVALUATION',
+                        'BESOIN_AIDE',
+                        'EN_REMEDIATION',
+                        'REVISION_NECESSAIRE',
+                    ], true);
+                }
 
                 $rowItem = [
                     'realisation_tache_id' => $rt->id,
@@ -430,13 +455,16 @@ class TacheAffectationService extends BaseTacheAffectationService
                     'etat_code' => $code,
                     'etat_nom' => $etatNom,
                     'etat_order' => $etatOrder,
+                    'is_presenter' => (bool) $rt->is_live_coding || in_array($code, ['IN_LIVE_CODING', 'READY_FOR_LIVE_CODING'], true),
                     'date_debut_ts' => $debutCarbon?->timestamp ?? PHP_INT_MAX,
                     'date_debut_label' => $debutCarbon ? $debutCarbon->format('d/m H:i') : '—',
                     'taches_validees_projet' => $validesProjetTaches . ' / ' . $totalProjetTaches,
                     'progression_competence_pct' => $compPct,
                 ];
 
-                $realisationsTache[] = $rowItem;
+                if ($includeInRowList) {
+                    $realisationsTache[] = $rowItem;
+                }
                 if ($code === 'IN_PROGRESS') {
                     $apprenantsEnCours[] = $rowItem;
                 }

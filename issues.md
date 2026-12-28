@@ -1,26 +1,8 @@
 
 
-- Réalisation Tache 
-  - Historique doit affiche seulement l'hitorique des la réalisation de Tâche
 
 
 ---
-+ Tableau de Bord 
-  - Affichage 
-    - augment la taille de texte ne marche pas
-
-+ Menu - Apprennt 
-  - Il affiche 
-    - Gestion des QCM avec ( Réalisation QCM)
-  - Il existe déja : Mes QCM
-
-+ Menu - TOP 
-  - l'apprnent ne peut pas changer l'année de formation
-  - par contre les autre Acteur oui
-
-
----
-
 
 - Gestion de Projet  
   - la modification de l'ordre dans le formaulaire n'ajotuer pas l'ordre correct 
@@ -56,3 +38,17 @@ Ce comportement doit être dans tous les widget
 - https://192.168.1.251/admin/PkgTableauBord/suiviAccompagnements
   - il foit filter par Apprenant
 ---
+
+- Menu Aside 
+  - au chargement de la page il couvre la page, 
+    - puis s'affiche correctement
+  - le bouton d'ouvrire le menu et le caché n'est pas UI et UX
+
+---
+
+Menu - Foramteu 
+
+- https://192.168.1.251/admin/PkgWidgets/groupe-dashboard-config
+  - Paramétrage Dashboard
+    - le nom est ambigure, 
+      - le formatuer ici il paramétre de Dahsbord des apprenants

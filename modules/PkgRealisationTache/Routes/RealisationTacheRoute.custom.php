@@ -45,6 +45,10 @@ Route::middleware('auth')->group(function () {
             ->whereNumber('id')
             ->name('realisationTaches.mettreEnPauseDepuisWidget');
 
+        Route::post('realisationTaches/{id}/autoriser-parallele', [RealisationTacheController::class, 'autoriserParallele'])
+            ->whereNumber('id')
+            ->name('realisationTaches.autoriserParallele');
+
         Route::post('realisationTaches/tache-affectation/{id}/valider-pairs-post-lc', [RealisationTacheController::class, 'validerPairsPostLiveCoding'])
             ->whereNumber('id')
             ->name('realisationTaches.validerPairsPostLiveCoding');

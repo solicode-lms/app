@@ -157,6 +157,7 @@ trait RealisationTacheWidgetDebutSeanceTrait
                         'groupe_id' => $groupeId,
                         'etat_code' => $code,
                         'etat_nom' => $statutNom,
+                        'is_parallel_allowed' => (bool) ($rt->is_parallel_allowed ?? false),
                         'parcours_code' => $parcours['parcours_code'],
                         'parcours_label' => $parcours['parcours_label'],
                         'phase_projet_code' => $parcours['phase_projet_code'],
@@ -189,9 +190,12 @@ trait RealisationTacheWidgetDebutSeanceTrait
             $count = count($entry['in_progress']);
             $regularCount = count(array_filter(
                 $entry['in_progress'],
-                static fn (array $t): bool => ($t['etat_code'] ?? '') === 'IN_PROGRESS'
+                static fn (array $t): bool => ($t['etat_code'] ?? '') === 'IN_PROGRESS' && empty($t['is_parallel_allowed'])
             ));
-            $liveCodingCount = $count - $regularCount;
+            $liveCodingCount = count(array_filter(
+                $entry['in_progress'],
+                static fn (array $t): bool => in_array($t['etat_code'] ?? '', ['IN_LIVE_CODING', 'READY_FOR_LIVE_CODING'], true)
+            ));
             $hasLiveCoding = $liveCodingCount > 0;
             $isZero = $count === 0;
             $isMulti = $regularCount > 1;

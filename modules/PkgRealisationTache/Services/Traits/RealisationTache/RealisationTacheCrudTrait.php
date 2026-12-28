@@ -270,12 +270,29 @@ trait RealisationTacheCrudTrait
             }
         }
 
-        // 🔄 Propagation automatique de l'absence
+        // 🔄 Propagation automatique de l'absence et recalcul Live Coding
         if ($realisationTache->wasChanged('etat_realisation_tache_id')) {
             $nouvelEtat = \Modules\PkgRealisationTache\Models\EtatRealisationTache::with('workflowTache')->find($realisationTache->etat_realisation_tache_id);
             $wfCode = optional($nouvelEtat?->workflowTache)->code;
             if ($wfCode === 'IN_PROGRESS') {
                 $this->propagerEtatAbsentPourTacheSuivante($realisationTache);
+            }
+
+            if ($realisationTache->tache_affectation_id) {
+                $ta = \Modules\PkgRealisationTache\Models\TacheAffectation::with([
+                    'tache',
+                    'affectationProjet.projet',
+                    'realisationTaches.etatRealisationTache.workflowTache',
+                ])->find($realisationTache->tache_affectation_id);
+
+                if ($ta) {
+                    $taService = app(\Modules\PkgRealisationTache\Services\TacheAffectationService::class);
+                    $taService->mettreAjourTacheProgression($ta);
+                    if (!in_array($wfCode, ['READY_FOR_LIVE_CODING', 'IN_LIVE_CODING'], true)) {
+                        $ta->load(['tache', 'affectationProjet.projet', 'realisationTaches.etatRealisationTache.workflowTache']);
+                        $taService->lancerLiveCodingSiEligible($ta);
+                    }
+                }
             }
         }
     }

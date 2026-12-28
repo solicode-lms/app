@@ -28,7 +28,7 @@ trait TacheAffectationEncadrementWidgetTrait
      */
     public function getEncadrementTachesActives(?int $formateurId = null, array $scopeFilters = []): array
     {
-        $lcStats = $this->getLiveCodingTutorielActif($formateurId, null, $scopeFilters, false);
+        $lcStats = $this->getLiveCodingTutorielActif($formateurId, null, $scopeFilters, true);
         $items = array_map(static function (array $item): array {
             $realisations = $item['realisations_tache'] ?? [];
             $item['mode'] = 'live_coding_n1';

@@ -171,12 +171,7 @@ class WidgetFilterContext
             ->all();
 
         $allowedProjetIds = Projet::query()
-            ->where(function ($q) use ($formateurId, $allowedGroupeIds) {
-                $q->where('formateur_id', $formateurId);
-                if (!empty($allowedGroupeIds)) {
-                    $q->orWhereHas('affectationProjets', fn ($sub) => $sub->whereIn('groupe_id', $allowedGroupeIds));
-                }
-            })
+            ->where('formateur_id', $formateurId)
             ->pluck('id')
             ->map(fn ($id) => (int) $id)
             ->all();
@@ -403,12 +398,7 @@ class WidgetFilterContext
 
             $projetsQuery = Projet::query()->orderBy('titre');
             if ($formateurId) {
-                $projetsQuery->where(function ($q) use ($formateurId, $allowedGroupeIds) {
-                    $q->where('formateur_id', $formateurId);
-                    if (!empty($allowedGroupeIds)) {
-                        $q->orWhereHas('affectationProjets', fn ($sub) => $sub->whereIn('groupe_id', $allowedGroupeIds));
-                    }
-                });
+                $projetsQuery->where('formateur_id', $formateurId);
             } else {
                 $projetsQuery->whereRaw('1 = 0');
             }

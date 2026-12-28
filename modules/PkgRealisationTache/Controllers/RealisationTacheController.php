@@ -616,6 +616,29 @@ class RealisationTacheController extends BaseRealisationTacheController
     }
 
     /**
+     * Autorise une tâche en cours à fonctionner en parallèle sans alerte « Grands problèmes ».
+     *
+     * @DynamicPermissionIgnore
+     */
+    public function autoriserParallele(int $id): JsonResponse
+    {
+        try {
+            $rt = $this->realisationTacheService->autoriserTacheEnParallele($id, Auth::user());
+
+            return response()->json([
+                'success' => true,
+                'message' => __('Tâche autorisée en parallèle pour cet apprenant.'),
+                'realisation_tache_id' => $rt->id,
+                'is_parallel_allowed' => (bool) ($rt->is_parallel_allowed ?? false),
+            ]);
+        } catch (AuthorizationException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 403);
+        } catch (BlException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+        }
+    }
+
+    /**
      * Priorité 1 : Valide les pairs soumis/en évaluation après Live Coding (VALIDE_INTERMEDIAIRE).
      *
      * @DynamicPermissionIgnore

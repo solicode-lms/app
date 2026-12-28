@@ -182,12 +182,19 @@ class RemediationBlocageWidget extends AbstractWidget
                 'title' => $item['tache_titre'],
                 'badges' => $tacheBadges,
             ];
+            $metaItems = [];
             if (!empty($item['projet_titre']) && $item['projet_titre'] !== '-') {
-                $tacheCell['meta_items'] = [[
+                $metaItems[] = [
                     'kind' => 'project',
                     'icon' => 'fas fa-folder-open',
                     'label' => $item['projet_titre'],
-                ]];
+                ];
+            }
+            if (!empty($metaItems)) {
+                $tacheCell['meta_items'] = $metaItems;
+            }
+            if (!empty($item['cause'])) {
+                $tacheCell['subtitle'] = __('Cause : :cause', ['cause' => $item['cause']]);
             }
 
             $editUrl = $buildEditUrl($item);

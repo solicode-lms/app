@@ -116,10 +116,19 @@ class EncadrementTacheEnCoursWidget extends AbstractWidget
         }
 
         $rows = [];
+        $rowFilters = [];
         $liveCodingSummaries = [];
         $isMultiProjets = count($lcStats['items'] ?? []) > 1;
+        $situationCounts = [
+            'live_coding' => 0,
+            'in_progress' => 0,
+            'paused' => 0,
+            'submitted' => 0,
+            'besoin_aide' => 0,
+        ];
 
         foreach (($lcStats['items'] ?? []) as $lcItem) {
+            $realisations = $lcItem['realisations_tache'] ?? ($lcItem['apprenants_en_cours'] ?? []);
             $liveCodingSummaries[] = [
                 'mode' => $lcItem['mode'] ?? 'live_coding_n1',
                 'parcours_code' => $lcItem['parcours_code'] ?? 'N1',
@@ -127,6 +136,7 @@ class EncadrementTacheEnCoursWidget extends AbstractWidget
                 'tache_id' => $lcItem['tache_id'],
                 'tache_titre' => $lcItem['tache_titre'],
                 'tuto_url' => $lcItem['tuto_url'] ?: $this->safeRoute('taches.index', ['contextKey' => 'tache.index', 'action' => 'show', 'id' => $lcItem['tache_id']]),
+                'projet_id' => $lcItem['projet_id'] ?? null,
                 'projet_titre' => $lcItem['projet_titre'],
                 'groupe_nom' => $lcItem['groupe_nom'],
                 'progression' => (int) round((float) $lcItem['progression']),
@@ -140,17 +150,18 @@ class EncadrementTacheEnCoursWidget extends AbstractWidget
                 'in_progress_count' => (int) ($lcItem['in_progress_count'] ?? 0),
                 'paused_count' => (int) ($lcItem['paused_count'] ?? 0),
                 'is_running' => (bool) $lcItem['is_running'],
+                'selected_statut_code' => $lcItem['selected_statut_code'] ?? null,
                 'selected_apprenant_nom' => $lcItem['selected_apprenant_nom'],
                 'selected_realisation_tache_id' => $lcItem['selected_realisation_tache_id'],
             ];
 
-            $realisations = $lcItem['realisations_tache'] ?? ($lcItem['apprenants_en_cours'] ?? []);
             foreach ($realisations as $appRow) {
                 $etatCode = $appRow['etat_code'] ?? 'IN_PROGRESS';
                 $etatColor = match ($etatCode) {
                     'IN_PROGRESS' => ['#007bff', '#ffffff'],
                     'PAUSED' => ['#ffc107', '#212529'],
                     'ABSENT' => ['#dc3545', '#ffffff'],
+                    'BESOIN_AIDE', 'EN_REMEDIATION' => ['#fd7e14', '#ffffff'],
                     'APPROVED', 'VALIDE_INTERMEDIAIRE' => ['#28a745', '#ffffff'],
                     'TO_APPROVE', 'EN_EVALUATION' => ['#17a2b8', '#ffffff'],
                     'IN_LIVE_CODING', 'READY_FOR_LIVE_CODING' => ['#6f42c1', '#ffffff'],
@@ -160,6 +171,14 @@ class EncadrementTacheEnCoursWidget extends AbstractWidget
                 $badges = [
                     ['type' => 'badge', 'value' => $appRow['etat_nom'] ?? $etatCode, 'bg' => $etatColor[0], 'color' => $etatColor[1]],
                 ];
+                if (!empty($appRow['is_presenter']) || in_array($etatCode, ['IN_LIVE_CODING', 'READY_FOR_LIVE_CODING'], true)) {
+                    $badges[] = ['type' => 'badge', 'value' => __('Présentateur LC'), 'bg' => '#6f42c1', 'color' => '#ffffff'];
+                } elseif (!empty($lcItem['is_running']) && in_array($etatCode, ['IN_PROGRESS', 'TO_APPROVE', 'EN_EVALUATION', 'PAUSED', 'BESOIN_AIDE', 'EN_REMEDIATION'], true)) {
+                    $badges[] = ['type' => 'badge', 'value' => __('Suit le Live Coding'), 'bg' => '#0dcaf0', 'color' => '#212529'];
+                }
+                if ($etatCode === 'PAUSED') {
+                    $badges[] = ['type' => 'badge', 'value' => __('Exclu du seuil attendu'), 'bg' => '#fff3cd', 'color' => '#664d03'];
+                }
                 if ($etatCode === 'IN_PROGRESS') {
                     $badges[] = ['type' => 'badge', 'value' => __('Début : :d', ['d' => $appRow['date_debut_label']]), 'bg' => '#17a2b8', 'color' => '#ffffff'];
                 }
@@ -167,6 +186,23 @@ class EncadrementTacheEnCoursWidget extends AbstractWidget
                 if ($appRow['progression_competence_pct'] !== null) {
                     $badges[] = ['type' => 'badge', 'value' => __('Compétence : :p%', ['p' => $appRow['progression_competence_pct']]), 'bg' => '#28a745', 'color' => '#ffffff'];
                 }
+
+                $situationKey = match ($etatCode) {
+                    'IN_LIVE_CODING', 'READY_FOR_LIVE_CODING' => 'live_coding',
+                    'IN_PROGRESS' => 'in_progress',
+                    'PAUSED' => 'paused',
+                    'TO_APPROVE', 'EN_EVALUATION' => 'submitted',
+                    'BESOIN_AIDE', 'EN_REMEDIATION' => 'besoin_aide',
+                    default => 'other',
+                };
+                if (isset($situationCounts[$situationKey])) {
+                    $situationCounts[$situationKey]++;
+                }
+                $rowTags = [$situationKey];
+                if (!empty($lcItem['projet_id'])) {
+                    $rowTags[] = 'projet_' . $lcItem['projet_id'];
+                }
+                $rowFilters[] = $rowTags;
 
                 $encFilterParams = array_filter([
                     'contextKey' => 'realisationTache.index',
@@ -181,6 +217,7 @@ class EncadrementTacheEnCoursWidget extends AbstractWidget
                         'type' => 'link',
                         'label' => __('Consulter'),
                         'icon' => 'fas fa-eye',
+                        'title' => __('Ouvrir la réalisation de tâche'),
                         'class' => 'aui-btn aui-btn-xs aui-btn-soft',
                         'external' => true,
                         'url' => $this->safeRoute('realisationTaches.index', $encFilterParams) ?? '#',
@@ -192,18 +229,20 @@ class EncadrementTacheEnCoursWidget extends AbstractWidget
                         'type' => 'action',
                         'label' => __('Mettre en pause'),
                         'icon' => 'fas fa-pause',
+                        'title' => __('Met en pause et exclut cet apprenant des apprenants attendus pour le seuil Live Coding'),
                         'class' => 'aui-btn aui-btn-xs aui-btn-warning-soft',
                         'url' => route('realisationTaches.mettreEnPauseDepuisWidget', ['id' => $appRow['realisation_tache_id']]),
                     ];
                 }
 
-                $canLaunchLiveCoding = (!empty($lcItem['is_running']) && !empty($lcItem['selected_realisation_tache_id']) && (int) $lcItem['selected_realisation_tache_id'] === (int) $appRow['realisation_tache_id'])
-                    || (!empty($lcItem['seuil_atteint']) && in_array($etatCode, ['IN_PROGRESS', 'TO_APPROVE', 'READY_FOR_LIVE_CODING', 'IN_LIVE_CODING'], true));
+                $canValidateLiveCoding = !empty($lcItem['is_running'])
+                    && !empty($lcItem['selected_realisation_tache_id'])
+                    && (int) $lcItem['selected_realisation_tache_id'] === (int) $appRow['realisation_tache_id'];
 
-                if ($canLaunchLiveCoding) {
+                if ($canValidateLiveCoding) {
                     $actions[] = [
                         'type' => 'action',
-                        'label' => !empty($lcItem['is_running']) ? __('Valider Live Coding') : __('Lancer Live Coding'),
+                        'label' => __('Valider Live Coding'),
                         'icon' => 'fas fa-check-double',
                         'class' => 'aui-btn aui-btn-xs aui-btn-success-soft',
                         'url' => route('realisationTaches.validerLiveCodingTutoriel', ['id' => $appRow['realisation_tache_id']]),
@@ -245,9 +284,30 @@ class EncadrementTacheEnCoursWidget extends AbstractWidget
             return WidgetDataResult::aucunEnregistrement(__('Aucune tâche en cours d’encadrement sur ce périmètre.'));
         }
 
+        $indicators = [
+            ['label' => __('Tous'), 'value' => count($rows), 'bg' => '#e9ecef', 'color' => '#212529', 'filter_key' => 'all'],
+        ];
+        if ($situationCounts['live_coding'] > 0) {
+            $indicators[] = ['label' => __('Live Coding / Prêt'), 'value' => $situationCounts['live_coding'], 'bg' => '#6f42c1', 'color' => '#ffffff', 'filter_key' => 'live_coding'];
+        }
+        if ($situationCounts['in_progress'] > 0) {
+            $indicators[] = ['label' => __('En cours'), 'value' => $situationCounts['in_progress'], 'bg' => '#007bff', 'color' => '#ffffff', 'filter_key' => 'in_progress'];
+        }
+        if ($situationCounts['submitted'] > 0) {
+            $indicators[] = ['label' => __('À valider'), 'value' => $situationCounts['submitted'], 'bg' => '#17a2b8', 'color' => '#ffffff', 'filter_key' => 'submitted'];
+        }
+        if ($situationCounts['paused'] > 0) {
+            $indicators[] = ['label' => __('En pause (exclus)'), 'value' => $situationCounts['paused'], 'bg' => '#ffc107', 'color' => '#212529', 'filter_key' => 'paused'];
+        }
+        if ($situationCounts['besoin_aide'] > 0) {
+            $indicators[] = ['label' => __("Besoin d'aide"), 'value' => $situationCounts['besoin_aide'], 'bg' => '#fd7e14', 'color' => '#ffffff', 'filter_key' => 'besoin_aide'];
+        }
+
         return WidgetDataResult::disponible([
             'count' => count($rows),
-            'columns' => [__('Apprenant & Indicateurs'), __('Actions')],
+            'columns' => [__('Apprenant & Situation'), __('Actions')],
+            'indicators' => $indicators,
+            'row_filters' => $rowFilters,
             'rows' => $rows,
             'live_coding_summaries' => $liveCodingSummaries,
             'body_top_view' => 'PkgWidgets::widget.types._encadrement_summaries',

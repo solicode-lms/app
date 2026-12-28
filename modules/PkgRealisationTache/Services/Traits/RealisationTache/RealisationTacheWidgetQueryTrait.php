@@ -171,8 +171,10 @@ trait RealisationTacheWidgetQueryTrait
         $suiviTable = $this->getSuiviAccompagnementTable();
         $openSuiviRtIds = [];
         $anySuiviRtIds = [];
+        $diagnosticsByRtId = [];
         if ($suiviTable) {
             $flagCol = Schema::hasColumn($suiviTable, 'est_traite') ? 'est_traite' : 'est_resolu';
+            $hasDiagnostic = Schema::hasColumn($suiviTable, 'diagnostic');
             $suiviRows = DB::table($suiviTable)
                 ->select('realisation_tache_id', DB::raw("MIN({$flagCol}) as min_flag"))
                 ->groupBy('realisation_tache_id')
@@ -184,6 +186,19 @@ trait RealisationTacheWidgetQueryTrait
                 if ((int) $row->min_flag === 0) {
                     $openSuiviRtIds[] = $rtId;
                 }
+            }
+
+            if ($hasDiagnostic && !empty($anySuiviRtIds)) {
+                $diagnosticsByRtId = DB::table($suiviTable)
+                    ->whereIn('realisation_tache_id', $anySuiviRtIds)
+                    ->whereNotNull('diagnostic')
+                    ->orderByDesc('updated_at')
+                    ->orderByDesc('id')
+                    ->get(['realisation_tache_id', 'diagnostic'])
+                    ->groupBy('realisation_tache_id')
+                    ->map(fn ($rows) => trim((string) ($rows->first()?->diagnostic ?? '')))
+                    ->filter()
+                    ->all();
             }
         }
 
@@ -240,19 +255,26 @@ trait RealisationTacheWidgetQueryTrait
             $remediationCount++;
 
             $historiesText = $rt->historiqueRealisationTaches
-                ->take(3)
                 ->pluck('changement')
                 ->implode(' ');
 
             if (Str::contains($historiesText, self::HISTORIQUE_TAG_AUTO_POST_LC)) {
                 $source = 'Auto post-Validation Live Coding';
+                $defaultCause = __('Dépassement du délai après validation du Live Coding collectif.');
                 $autoCount++;
             } elseif (Str::contains($historiesText, self::HISTORIQUE_TAG_DEMANDE_APPRENANT)) {
                 $source = 'Demande Apprenant';
+                $defaultCause = __('Demande d’aide volontaire de l’apprenant.');
                 $demandeCount++;
             } else {
                 $source = 'Accompagnement Formateur';
+                $defaultCause = __('Suivi déclenché suite à un blocage ou passage à Besoin d’aide.');
             }
+
+            $storedCause = $diagnosticsByRtId[(int) $rt->id] ?? '';
+            $cause = ($storedCause !== '' && $storedCause !== "Accompagnement requis (Besoin d'aide)")
+                ? $storedCause
+                : $defaultCause;
 
             $etatCode = optional($rt->etatRealisationTache?->workflowTache)->code;
             $items[] = [
@@ -267,6 +289,7 @@ trait RealisationTacheWidgetQueryTrait
                 'etat_code' => $etatCode,
                 'etat_nom' => $rt->etatRealisationTache?->nom ?? $etatCode,
                 'source' => $source,
+                'cause' => $cause,
                 'gravite' => $source === 'Auto post-Validation Live Coding' ? 'haute' : 'moyenne',
                 'duree_label' => null,
             ];

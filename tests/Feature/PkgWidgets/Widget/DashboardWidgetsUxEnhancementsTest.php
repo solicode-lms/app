@@ -28,11 +28,13 @@ use Modules\PkgRealisationTache\Models\HistoriqueRealisationTache;
 use Modules\PkgRealisationTache\Models\RealisationTache;
 use Modules\PkgRealisationTache\Models\TacheAffectation;
 use Modules\PkgRealisationTache\Models\WorkflowTache;
+use Modules\PkgRealisationTache\Services\RealisationTacheService;
 use Modules\PkgTableauBord\Services\Traits\DashboardIndicateur01Trait;
 use Modules\PkgWidgets\Enums\WidgetEtatEnum;
 use Modules\PkgWidgets\Models\Widget;
 use Modules\PkgWidgets\Widgets\AbstractWidget;
 use Modules\PkgWidgets\Widgets\SuiviTaches\ActiviteGroupeSeanceWidget;
+use Modules\PkgWidgets\Widgets\SuiviTaches\EncadrementTacheEnCoursWidget;
 use Modules\PkgWidgets\Widgets\SuiviTaches\RemediationBlocageWidget;
 use Modules\PkgWidgets\Widgets\SuiviTaches\TachesAEvaluerWidget;
 use Modules\PkgWidgets\Widgets\WidgetFilterContext;
@@ -343,9 +345,212 @@ class DashboardWidgetsUxEnhancementsTest extends TestCase
 
         $rendered = app(ActiviteGroupeSeanceWidget::class)->render($widgetModel, null, $ctx['userFormateur'], $filterCtx);
         $html = $rendered['html'];
+        $this->assertStringContainsString("activeFilter: 'grands_problemes'", $html);
         $this->assertStringContainsString('data-w03-no-problem="1"', $html);
-        $this->assertStringContainsString('Aucun problème', $html);
+        $this->assertStringContainsString('Aucun élément pour ce filtre', $html);
+        $this->assertStringContainsString('Aucune action à faire', $html);
         $this->assertStringNotContainsString('"niveau_N1":true', $html);
         $this->assertStringContainsString('this.openTasks[k] = false;', $html);
+    }
+
+    public function test_filtre_projet_formateur_exclut_projets_autres_formateurs(): void
+    {
+        $ctx = $this->seedContext();
+        $uid = $ctx['uid'];
+
+        $userAutreForm = User::create([
+            'name' => 'Autre Form ' . $uid,
+            'email' => 'autre.form.' . strtolower($uid) . '@example.test',
+            'password' => Hash::make('password'),
+            'reference' => 'USR-AF-' . $uid,
+            'must_change_password' => false,
+        ]);
+        $autreForm = Formateur::create([
+            'matricule' => 'MAT-AF-' . $uid,
+            'nom' => 'Autre',
+            'prenom' => 'Formateur ' . $uid,
+            'user_id' => $userAutreForm->id,
+            'reference' => 'FRM-AF-' . $uid,
+        ]);
+
+        $projetAutre = Projet::create([
+            'titre' => 'Projet Autre Formateur ' . $uid,
+            'travail_a_faire' => 'Travail autre',
+            'critere_de_travail' => 'Critères',
+            'nombre_jour' => 3,
+            'formateur_id' => $autreForm->id,
+            'filiere_id' => $ctx['projet']->filiere_id,
+            'groupe_id' => $ctx['groupe']->id,
+            'reference' => 'PRJ-AF-' . $uid,
+        ]);
+        AffectationProjet::create([
+            'projet_id' => $projetAutre->id,
+            'groupe_id' => $ctx['groupe']->id,
+            'annee_formation_id' => $ctx['affectation']->annee_formation_id,
+            'date_debut' => now()->subDays(2)->toDateString(),
+            'date_fin' => now()->addDays(4)->toDateString(),
+            'reference' => 'AFF-AF-' . $uid,
+        ]);
+
+        $opts = WidgetFilterContext::optionsForUser($ctx['userFormateur']);
+        $projetIds = array_column($opts['projets'], 'id');
+        $this->assertContains((string) $ctx['projet']->id, $projetIds);
+        $this->assertNotContains((string) $projetAutre->id, $projetIds);
+
+        $filterCtx = WidgetFilterContext::fromRequest($ctx['userFormateur'], ['projet_id' => $projetAutre->id]);
+        $this->assertNull($filterCtx->projetId);
+        $this->assertNotContains($projetAutre->id, $filterCtx->resolvedProjetIds);
+    }
+
+    public function test_w05_auto_lance_live_coding_au_seuil_et_filtre_situations(): void
+    {
+        $ctx = $this->seedContext();
+        $rtService = app(RealisationTacheService::class);
+
+        $wfReady = WorkflowTache::firstOrCreate(
+            ['code' => 'READY_FOR_LIVE_CODING'],
+            ['titre' => 'Prêt pour Live Coding', 'ordre' => 4, 'reference' => 'READY_FOR_LIVE_CODING', 'sys_color_id' => $ctx['sysColor']->id]
+        );
+        EtatRealisationTache::firstOrCreate(
+            ['workflow_tache_id' => $wfReady->id, 'formateur_id' => $ctx['formateur']->id],
+            ['nom' => 'Prêt LC', 'sys_color_id' => $ctx['sysColor']->id, 'reference' => 'READY-LC-' . $ctx['uid']]
+        );
+
+        $tache1 = Tache::create([
+            'titre' => 'Tuto Auto LC ' . $ctx['uid'],
+            'projet_id' => $ctx['projet']->id,
+            'ordre' => 1,
+            'is_live_coding_task' => true,
+            'seuil_live_coding' => 50,
+            'reference' => 'TCH-ALC1-' . $ctx['uid'],
+        ]);
+        $ta1 = TacheAffectation::create([
+            'tache_id' => $tache1->id,
+            'affectation_projet_id' => $ctx['affectation']->id,
+            'seuil_live_coding' => 50,
+            'reference' => 'TA-ALC1-' . $ctx['uid'],
+        ]);
+
+        $rt = RealisationTache::create([
+            'tache_id' => $tache1->id,
+            'tache_affectation_id' => $ta1->id,
+            'realisation_projet_id' => $ctx['rp']->id,
+            'etat_realisation_tache_id' => $ctx['etats']['IN_PROGRESS']->id,
+            'reference' => 'RT-ALC1-' . $ctx['uid'],
+        ]);
+
+        // Passage à TO_APPROVE (100% >= 50%) déclenche automatiquement READY_FOR_LIVE_CODING
+        $rtService->update($rt->id, [
+            'etat_realisation_tache_id' => $ctx['etats']['TO_APPROVE']->id,
+        ]);
+
+        $freshRt = $rt->fresh('etatRealisationTache.workflowTache');
+        $this->assertTrue((bool) $freshRt->is_live_coding);
+        $this->assertSame('READY_FOR_LIVE_CODING', $freshRt->etatRealisationTache->workflowTache->code);
+
+        $res = app(EncadrementTacheEnCoursWidget::class)->getData($ctx['userFormateur']);
+        $this->assertSame(WidgetEtatEnum::DISPONIBLE, $res->etat);
+        $this->assertSame($tache1->titre, $res->payload['live_coding_summaries'][0]['tache_titre']);
+        $this->assertSame(['all', 'live_coding'], array_column($res->payload['indicators'], 'filter_key'));
+    }
+
+    public function test_w06_conserve_cause_entree_apres_retour_en_cours(): void
+    {
+        $ctx = $this->seedContext();
+        $rtService = app(RealisationTacheService::class);
+
+        $tache = Tache::create([
+            'titre' => 'Tuto Cause W06 ' . $ctx['uid'],
+            'projet_id' => $ctx['projet']->id,
+            'ordre' => 1,
+            'reference' => 'TCH-CW06-' . $ctx['uid'],
+        ]);
+        $ta = TacheAffectation::create([
+            'tache_id' => $tache->id,
+            'affectation_projet_id' => $ctx['affectation']->id,
+            'reference' => 'TA-CW06-' . $ctx['uid'],
+        ]);
+        $rt = RealisationTache::create([
+            'tache_id' => $tache->id,
+            'tache_affectation_id' => $ta->id,
+            'realisation_projet_id' => $ctx['rp']->id,
+            'etat_realisation_tache_id' => $ctx['etats']['IN_PROGRESS']->id,
+            'reference' => 'RT-CW06-' . $ctx['uid'],
+        ]);
+
+        $rtService->demanderAideRemediation($rt->id, $ctx['userFormateur']);
+        $rtService->reprendreDepuisBesoinAide($rt->id, $ctx['userFormateur']);
+
+        $res = app(RemediationBlocageWidget::class)->getData($ctx['userFormateur']);
+        $this->assertSame(WidgetEtatEnum::DISPONIBLE, $res->etat);
+        $this->assertSame(1, $res->payload['count']);
+        $this->assertStringContainsString('Cause :', (string) ($res->payload['rows'][0][1]['subtitle'] ?? ''));
+        $this->assertStringContainsString('Demande d’aide volontaire', (string) ($res->payload['rows'][0][1]['subtitle'] ?? ''));
+    }
+
+    public function test_w03_autoriser_parallele_retire_grand_probleme_et_w04_est_renomme_en_bdd(): void
+    {
+        $this->assertTrue(Schema::hasColumn('realisation_taches', 'is_parallel_allowed'));
+        $this->assertSame(
+            'Tâches à valider',
+            DB::table('widgets')->where('reference', 'TachesAEvaluerWidget')->value('name')
+        );
+
+        $ctx = $this->seedContext();
+
+        $t1 = Tache::create([
+            'titre' => 'Tâche Principale ' . $ctx['uid'],
+            'projet_id' => $ctx['projet']->id,
+            'ordre' => 1,
+            'reference' => 'TCH-PAR1-' . $ctx['uid'],
+        ]);
+        $t2 = Tache::create([
+            'titre' => 'Tâche Parallèle ' . $ctx['uid'],
+            'projet_id' => $ctx['projet']->id,
+            'ordre' => 2,
+            'reference' => 'TCH-PAR2-' . $ctx['uid'],
+        ]);
+        $ta1 = TacheAffectation::create(['tache_id' => $t1->id, 'affectation_projet_id' => $ctx['affectation']->id, 'reference' => 'TA-PAR1-' . $ctx['uid']]);
+        $ta2 = TacheAffectation::create(['tache_id' => $t2->id, 'affectation_projet_id' => $ctx['affectation']->id, 'reference' => 'TA-PAR2-' . $ctx['uid']]);
+
+        RealisationTache::create([
+            'tache_id' => $t1->id,
+            'tache_affectation_id' => $ta1->id,
+            'realisation_projet_id' => $ctx['rp']->id,
+            'etat_realisation_tache_id' => $ctx['etats']['IN_PROGRESS']->id,
+            'reference' => 'RT-PAR1-' . $ctx['uid'],
+        ]);
+        $rtParallel = RealisationTache::create([
+            'tache_id' => $t2->id,
+            'tache_affectation_id' => $ta2->id,
+            'realisation_projet_id' => $ctx['rp']->id,
+            'etat_realisation_tache_id' => $ctx['etats']['IN_PROGRESS']->id,
+            'reference' => 'RT-PAR2-' . $ctx['uid'],
+        ]);
+
+        $filterCtx = new WidgetFilterContext(
+            filiereId: null,
+            groupeId: $ctx['groupe']->id,
+            projetId: $ctx['projet']->id,
+            resolvedGroupeIds: [$ctx['groupe']->id],
+            resolvedProjetIds: [$ctx['projet']->id],
+            roleScope: 'formateur',
+            hasActiveFilter: true
+        );
+
+        $before = app(ActiviteGroupeSeanceWidget::class)->getData($ctx['userFormateur'], null, $filterCtx);
+        $this->assertSame(1, $before->payload['grands_problemes_count']);
+
+        $this->actingAs($ctx['userFormateur'])
+            ->postJson(route('realisationTaches.autoriserParallele', ['id' => $rtParallel->id]))
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('is_parallel_allowed', true);
+
+        $this->assertTrue((bool) $rtParallel->fresh()->is_parallel_allowed);
+
+        $after = app(ActiviteGroupeSeanceWidget::class)->getData($ctx['userFormateur'], null, $filterCtx);
+        $this->assertSame(0, $after->payload['grands_problemes_count']);
+        $this->assertSame(100, $after->payload['conformite_pct']);
     }
 }

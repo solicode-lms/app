@@ -26,12 +26,12 @@ class TachesAEvaluerWidget extends AbstractWidget
 
     public function defaultName(): string
     {
-        return 'File d’évaluation';
+        return 'Tâches à valider';
     }
 
     public function defaultLabel(): string
     {
-        return 'File d’évaluation';
+        return 'Tâches en attente de validation';
     }
 
     public function defaultDefinitionMetier(): ?string

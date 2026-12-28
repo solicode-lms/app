@@ -447,7 +447,7 @@ class WidgetIteration3FormateurTest extends TestCase
             'reference' => 'RT-TODO-2-' . $ctx['uid'],
         ]);
 
-        // Tâche 4 : En cours de Live Coding (IN_LIVE_CODING) -> ne doit pas apparaître dans EncadrementTacheEnCoursWidget
+        // Tâche 4 : En cours de Live Coding (IN_LIVE_CODING) -> reste prioritaire et verrouille l'affectation sans passer à Tâche 3
         $tacheRunning = Tache::create([
             'titre' => 'Tâche En Live Coding ' . $ctx['uid'],
             'projet_id' => $ctx['projet1']->id,
@@ -477,14 +477,22 @@ class WidgetIteration3FormateurTest extends TestCase
             'is_live_coding' => true,
             'reference' => 'RT-RUN-' . $ctx['uid'],
         ]);
+        RealisationTache::create([
+            'tache_id' => $tacheRunning->id,
+            'tache_affectation_id' => $taRunning->id,
+            'realisation_projet_id' => $ctx['rp2']->id,
+            'etat_realisation_tache_id' => $ctx['etats']['IN_PROGRESS']->id,
+            'reference' => 'RT-RUN-FOLLOW-' . $ctx['uid'],
+        ]);
 
         $res = app(EncadrementTacheEnCoursWidget::class)->getData($ctx['userFormateur1']);
         $this->assertSame(WidgetEtatEnum::DISPONIBLE, $res->etat);
         $this->assertCount(1, $res->payload['live_coding_summaries']);
-        $this->assertSame($tacheTodo->titre, $res->payload['live_coding_summaries'][0]['tache_titre']);
-        $this->assertSame(2, $res->payload['count']); // Tous les apprenants de la tâche (TODO + APPROVED)
-        $this->assertArrayNotHasKey('subtitle', $res->payload['rows'][0][0]);
-        $this->assertStringContainsString('Tâches :', $res->payload['rows'][0][0]['badges'][1]['value']);
+        $this->assertSame($tacheRunning->titre, $res->payload['live_coding_summaries'][0]['tache_titre']);
+        $this->assertSame(2, $res->payload['count']); // Présentateur IN_LIVE_CODING + apprenant IN_PROGRESS qui suit
+        $this->assertSame('Présentateur LC', $res->payload['rows'][0][0]['badges'][1]['value']);
+        $this->assertSame('Suit le Live Coding', $res->payload['rows'][1][0]['badges'][1]['value']);
+        $this->assertStringContainsString('Tâches :', $res->payload['rows'][0][0]['badges'][2]['value']);
     }
 
     public function test_encadrement_retourne_une_seule_tache_par_projet_selon_priorite(): void
@@ -684,7 +692,7 @@ class WidgetIteration3FormateurTest extends TestCase
         $ctx = $this->seedContext();
 
         $w04 = app(TachesAEvaluerWidget::class);
-        $this->assertSame('File d’évaluation', $w04->defaultName());
+        $this->assertSame('Tâches à valider', $w04->defaultName());
 
         // Enregistrement des préférences JSON (col_span + is_collapsed fusionnés)
         $widgetModel = \Modules\PkgWidgets\Models\Widget::where('reference', $w04->key())->first();

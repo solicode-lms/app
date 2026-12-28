@@ -79,7 +79,7 @@
 
     $initialOpenSections = [
         'grands_problemes' => $grandsProblemesCount > 0,
-        'sans_tache_30min' => $sansTache30Count > 0,
+        'sans_tache_30min' => false,
         'transition' => false,
         'absents' => false,
     ];
@@ -165,7 +165,7 @@
              return this.displayMode === 'full' || this.displayMode === 'actions';
          },
          widgetQuery: '',
-         activeFilter: 'all',
+         activeFilter: 'grands_problemes',
          filterCounts: @js($filterCounts),
          filterLabels: @js($filterLabels),
          openSections: @js($initialOpenSections),
@@ -246,7 +246,7 @@
          },
          toggleMeasureFilter(filterKey, sectionKey, taskPrefix) {
              if (this.activeFilter === filterKey) {
-                 this.activeFilter = 'all';
+                 this.activeFilter = filterKey === 'grands_problemes' ? 'all' : 'grands_problemes';
                  this.saveUiState();
                  return;
              }
@@ -254,15 +254,19 @@
              if (!this.showActions) {
                  this.setDisplayMode('full');
              }
-             if (sectionKey) {
-                 this.openSections[sectionKey] = true;
-             }
-             if (taskPrefix) {
+             if (filterKey === 'grands_problemes') {
+                 this.openSections['grands_problemes'] = true;
+             } else if (taskPrefix) {
+                 if (sectionKey) {
+                     this.openSections[sectionKey] = true;
+                 }
                  Object.keys(this.openTasks).forEach((k) => {
                      if (k.startsWith(taskPrefix)) {
                          this.openTasks[k] = false;
                      }
                  });
+             } else if (sectionKey) {
+                 this.openSections[sectionKey] = false;
              }
              this.saveUiState();
          },
@@ -573,26 +577,35 @@
                          data-widget-empty-filter="1"
                          class="border-b px-4 py-4 text-center text-xs"
                          style="border-color: var(--aui-border); color: var(--aui-text-muted);">
-                        <div class="mb-2">
+                        <div>
                             <i class="fas fa-check-circle mr-1" style="color: var(--aui-status-success);"></i>
                             {{ __('Aucun élément pour ce filtre') }}<strong x-text="filterLabels[activeFilter] ? ' (' + filterLabels[activeFilter] + ')' : ''"></strong>.
                         </div>
-                        <button type="button" class="aui-btn aui-btn-soft aui-btn-xs" @click="resetFilter()">
+                        <div x-show="activeFilter === 'grands_problemes'"
+                             data-w03-no-problem="1"
+                             class="mt-1 font-medium"
+                             style="color: var(--aui-status-success-text);">
+                            {{ __('Aucune action à faire — tout est conforme.') }}
+                        </div>
+                        <button type="button"
+                                x-show="activeFilter !== 'grands_problemes'"
+                                x-cloak
+                                class="aui-btn aui-btn-soft aui-btn-xs mt-2"
+                                @click="resetFilter()">
                             <i class="fas fa-list"></i>{{ __('Tout afficher') }}
                         </button>
                     </div>
 
-                    {{-- État par défaut : Aucun problème --}}
+                    {{-- État par défaut en vue Tout afficher : Aucun problème --}}
                     @if(!$hasTopAlerts)
                         <div x-show="activeFilter === 'all' && widgetQuery.trim().length === 0"
-                             data-w03-no-problem="1"
                              class="flex flex-wrap items-center justify-between gap-2 border-b px-3.5 py-2.5 text-xs"
                              style="background-color: var(--aui-status-success-soft); border-color: var(--aui-border); color: var(--aui-status-success-text);">
                             <span class="flex items-center gap-2 font-semibold">
                                 <i class="fas fa-check-circle"></i>
                                 <span>{{ __('Aucun problème') }}</span>
                             </span>
-                            <span class="text-[11px] opacity-85">{{ __('Aucun doublon ni absence de tâche >= 30 min détecté.') }}</span>
+                            <span class="text-[11px] opacity-85">{{ __('Aucune action à faire — tout est conforme.') }}</span>
                         </div>
                     @endif
 
@@ -640,14 +653,30 @@
                                                         @endif
                                                     </div>
                                                     @if((int) ($item['in_progress_count'] ?? 0) > 1)
-                                                        <div class="mt-1 space-y-0.5 text-xs">
+                                                        <div class="mt-1 space-y-1 text-xs">
                                                             @foreach($item['in_progress_taches'] as $task)
                                                                 @php $tCode = $task['parcours_code'] ?? 'AUTRE'; @endphp
-                                                                <div class="flex flex-wrap items-center gap-1">
-                                                                    <span class="aui-badge {{ $parcoursBadgeClass($tCode) }}">{{ $tCode }}</span>
-                                                                    <span style="color: var(--aui-text);">{{ $task['titre'] }}</span>
-                                                                    @if(!$hasProjectFilter && !empty($task['projet_titre']) && $task['projet_titre'] !== '-')
-                                                                        <span class="aui-badge aui-badge-neutral">{{ $task['projet_titre'] }}</span>
+                                                                <div class="flex flex-wrap items-center justify-between gap-1.5">
+                                                                    <div class="flex flex-wrap items-center gap-1">
+                                                                        <span class="aui-badge {{ $parcoursBadgeClass($tCode) }}">{{ $tCode }}</span>
+                                                                        <span style="color: var(--aui-text);">{{ $task['titre'] }}</span>
+                                                                        @if(!$hasProjectFilter && !empty($task['projet_titre']) && $task['projet_titre'] !== '-')
+                                                                            <span class="aui-badge aui-badge-neutral">{{ $task['projet_titre'] }}</span>
+                                                                        @endif
+                                                                    </div>
+                                                                    @if(($task['etat_code'] ?? '') === 'IN_PROGRESS' && empty($task['is_parallel_allowed']) && \Illuminate\Support\Facades\Route::has('realisationTaches.autoriserParallele'))
+                                                                        <span data-w03-allow-parallel="1">
+                                                                            @include('PkgWidgets::widget.types._cell', [
+                                                                                'cell' => [
+                                                                                    'type' => 'action',
+                                                                                    'label' => __('Autoriser en parallèle'),
+                                                                                    'icon' => 'fas fa-code-branch',
+                                                                                    'title' => __('Autoriser cette tâche à rester en cours en parallèle sans alerte Grand problème'),
+                                                                                    'class' => 'aui-btn aui-btn-xs aui-btn-soft',
+                                                                                    'url' => route('realisationTaches.autoriserParallele', ['id' => $task['id']]),
+                                                                                ],
+                                                                            ])
+                                                                        </span>
                                                                     @endif
                                                                 </div>
                                                             @endforeach

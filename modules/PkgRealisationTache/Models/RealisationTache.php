@@ -12,6 +12,18 @@ use Modules\PkgRealisationTache\Models\Base\BaseRealisationTache;
 
 class RealisationTache extends BaseRealisationTache
 {
+    protected $casts = [
+        'is_live_coding' => 'boolean',
+        'is_parallel_allowed' => 'boolean',
+    ];
+
+    public function getFillable()
+    {
+        return array_values(array_unique(array_merge(parent::getFillable(), [
+            'is_parallel_allowed',
+        ])));
+    }
+
     protected $with = [
         'tache.livrables',
         'realisationProjet.apprenant',

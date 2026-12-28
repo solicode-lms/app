@@ -56,7 +56,13 @@ trait RealisationTacheWidgetPilotageTrait
             'isFeedback' => false,
         ]);
 
-        return $rt->fresh(['etatRealisationTache.workflowTache']);
+        $freshRt = $rt->fresh(['etatRealisationTache.workflowTache']) ?? $rt;
+        $this->synchroniserRemediationApresUpdate(
+            $freshRt,
+            __('Demande d’aide volontaire déclenchée par l’apprenant depuis son tableau de bord.')
+        );
+
+        return $freshRt;
     }
 
     /**
@@ -238,7 +244,8 @@ trait RealisationTacheWidgetPilotageTrait
         foreach ($tachesStagnantes as $rt) {
             $etatBesoinAide = $this->resolveEtatByWorkflowCode($rt, 'BESOIN_AIDE');
             $rt->forceFill(['etat_realisation_tache_id' => $etatBesoinAide->id])->saveQuietly();
-            $this->synchroniserRemediationApresUpdate($rt);
+            $cause = __('Dépassement du délai de :min min après validation du Live Coding collectif sans passage à l’étape suivante.', ['min' => $seuilMinutes]);
+            $this->synchroniserRemediationApresUpdate($rt, $cause);
 
             HistoriqueRealisationTache::create([
                 'realisation_tache_id' => $rt->id,

@@ -27,7 +27,7 @@
         @php $isPreview = !empty($isPreviewMode); @endphp
         <button type="button"
                 class="{{ $cell['class'] ?? 'aui-btn aui-btn-xs aui-btn-soft' }}"
-                @if($isPreview) disabled title="{{ __('Lecture seule (Aperçu Apprenant)') }}" @endif
+                @if($isPreview) disabled title="{{ __('Lecture seule (Aperçu Apprenant)') }}" @elseif(!empty($cell['title'])) title="{{ $cell['title'] }}" @endif
                 data-widget-action-url="{{ $cell['url'] ?? '' }}"
                 data-widget-action-method="{{ strtoupper($cell['method'] ?? 'POST') }}"
                 data-widget-action-payload="{{ json_encode($cell['payload'] ?? [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}"

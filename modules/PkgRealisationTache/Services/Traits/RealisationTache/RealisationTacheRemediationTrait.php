@@ -30,7 +30,7 @@ trait RealisationTacheRemediationTrait
     /**
      * Synchronise le suivi d'accompagnement suite à la mise à jour d'une tâche.
      */
-    protected function synchroniserRemediationApresUpdate(RealisationTache $realisationTache): void
+    protected function synchroniserRemediationApresUpdate(RealisationTache $realisationTache, ?string $customDiagnostic = null): void
     {
         $table = $this->getSuiviAccompagnementTable();
         if (!$table) {
@@ -62,6 +62,7 @@ trait RealisationTacheRemediationTrait
             }
             $query->update($update);
         } elseif (in_array($wfCode, ['BESOIN_AIDE', 'EN_REMEDIATION'], true)) {
+            $resolvedDiagnostic = $customDiagnostic ?: $this->resolveCausePourSuivi($realisationTache);
             $existsSuivi = DB::table($table)
                 ->where('realisation_tache_id', $realisationTache->id)
                 ->exists();
@@ -75,7 +76,7 @@ trait RealisationTacheRemediationTrait
                     'realisation_tache_id' => $realisationTache->id,
                     'formateur_id' => $formateurId,
                     'type_remediation' => 'INDIVIDUELLE',
-                    'diagnostic' => "Accompagnement requis (Besoin d'aide)",
+                    'diagnostic' => $resolvedDiagnostic,
                     'est_resolu' => 0,
                     'reference' => 'SUIVI_' . $realisationTache->id . '_' . date('Ymd') . '_' . uniqid(),
                     'created_at' => now(),
@@ -94,6 +95,9 @@ trait RealisationTacheRemediationTrait
                     'est_resolu' => 0,
                     'updated_at' => now(),
                 ];
+                if ($customDiagnostic) {
+                    $update['diagnostic'] = $customDiagnostic;
+                }
                 if ($hasEstTraite) {
                     $update['est_traite'] = 0;
                 }
@@ -102,15 +106,45 @@ trait RealisationTacheRemediationTrait
                 }
 
                 $query = DB::table($table)->where('realisation_tache_id', $realisationTache->id);
-                if ($hasEstTraite) {
-                    $query->where(fn ($q) => $q->where('est_traite', 1)->orWhere('est_resolu', 1));
+                if ($customDiagnostic) {
+                    $query->update($update);
                 } else {
-                    $query->where('est_resolu', 1);
+                    if ($hasEstTraite) {
+                        $query->where(fn ($q) => $q->where('est_traite', 1)->orWhere('est_resolu', 1));
+                    } else {
+                        $query->where('est_resolu', 1);
+                    }
+                    $query->update($update);
                 }
-                $query->update($update);
             }
         }
         // Ne jamais clôturer `est_traite` lors d'un retour vers IN_PROGRESS, PAUSED ou ABSENT.
+    }
+
+    /**
+     * Détermine une description explicite de la cause d'entrée en suivi d'accompagnement.
+     */
+    protected function resolveCausePourSuivi(RealisationTache $realisationTache): string
+    {
+        $histText = HistoriqueRealisationTache::query()
+            ->where('realisation_tache_id', $realisationTache->id)
+            ->orderByDesc('dateModification')
+            ->orderByDesc('id')
+            ->limit(15)
+            ->pluck('changement')
+            ->implode(' ');
+
+        if (str_contains($histText, '[Auto post-Validation Live Coding]')) {
+            return __('Dépassement du délai après validation du Live Coding collectif sans passage à l’étape suivante.');
+        }
+        if (str_contains($histText, '[Demande Apprenant]')) {
+            return __('Demande d’aide volontaire déclenchée par l’apprenant depuis son tableau de bord.');
+        }
+        if (str_contains(mb_strtolower($histText), 'absent')) {
+            return __('Passage automatique à Besoin d’aide suite à une absence en séance.');
+        }
+
+        return __('Accompagnement requis suite au passage à l’état Besoin d’aide.');
     }
 
     /**
