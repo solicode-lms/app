@@ -13,7 +13,7 @@ const MAX_ERROR_HISTORY_ITEMS = 25;
 const DEFAULT_TOAST_DURATION_MS = 4200;
 const DEFAULT_DANGER_TOAST_DURATION_MS = 8000;
 const RESUME_TOAST_MIN_MS = 2500;
-const VALID_THEMES = ['indigo', 'teal', 'dark', 'vscode-dark'];
+const VALID_THEMES = ['indigo', 'dark'];
 const VALID_SYSCOLOR_SLUGS = [
     'primary', 'secondary', 'success', 'info', 'warning', 'danger',
     'light', 'dark', 'indigo', 'purple', 'pink', 'red', 'orange',
@@ -40,11 +40,18 @@ const SYSCOLOR_HEX_TO_SLUG = {
     '#000': 'dark',
 };
 
+function normalizeThemeName(name) {
+    if (name === 'vscode-dark') {
+        return 'dark';
+    }
+    return VALID_THEMES.includes(name) ? name : 'indigo';
+}
+
 function resolveInitialTheme() {
     try {
         const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
-        if (stored && VALID_THEMES.includes(stored)) {
-            return stored;
+        if (stored) {
+            return normalizeThemeName(stored);
         }
     } catch (_) {
         // Ignorer les erreurs de stockage privé
@@ -98,9 +105,7 @@ window.Alpine = Alpine;
 Alpine.store('activeUi', {
     themes: [
         { id: 'indigo', label: 'Indigo', swatch: '#4f46e5', icon: 'fas fa-circle' },
-        { id: 'teal', label: 'Teal', swatch: '#0d9488', icon: 'fas fa-circle' },
-        { id: 'dark', label: 'Sombre', swatch: '#0f172a', icon: 'fas fa-moon' },
-        { id: 'vscode-dark', label: 'VS Code', swatch: '#1f1f1f', icon: 'fas fa-code' },
+        { id: 'dark', label: 'Sombre', swatch: '#1f1f1f', icon: 'fas fa-moon' },
     ],
     theme: resolveInitialTheme(),
     sidebarCollapsed: resolveInitialSidebarCollapsed(),
@@ -120,7 +125,7 @@ Alpine.store('activeUi', {
     },
 
     applyTheme(name) {
-        const safeTheme = VALID_THEMES.includes(name) ? name : 'indigo';
+        const safeTheme = normalizeThemeName(name);
         this.theme = safeTheme;
         document.documentElement.setAttribute('data-theme', safeTheme);
         try {

@@ -71,7 +71,6 @@ directives:
     value_ui: chips_single
     value_options:
       - indigo
-      - teal
       - dark
     strict_values: true
   - id: project.stubs_preset

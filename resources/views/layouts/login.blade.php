@@ -12,7 +12,8 @@
         (function () {
             try {
                 var saved = localStorage.getItem('activeui-theme');
-                if (saved === 'indigo' || saved === 'teal' || saved === 'dark') {
+                if (saved === 'vscode-dark') saved = 'dark';
+                if (saved === 'indigo' || saved === 'dark') {
                     document.documentElement.setAttribute('data-theme', saved);
                 }
             } catch (e) {}
@@ -24,7 +25,7 @@
 
 <body x-data class="min-h-screen antialiased" style="background-color: var(--aui-bg); color: var(--aui-text);">
     <div class="relative flex min-h-screen flex-col items-center justify-center px-4 py-10">
-        {{-- Sélecteur discret des 3 thèmes ActiveUI --}}
+        {{-- Sélecteur discret des 2 thèmes ActiveUI --}}
         <div class="fixed right-4 top-4 z-20 inline-flex items-center rounded-lg border p-0.5"
              style="background-color: var(--aui-surface); border-color: var(--aui-border); box-shadow: var(--aui-shadow-xs);"
              role="group"

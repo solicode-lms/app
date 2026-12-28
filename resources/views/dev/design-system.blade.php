@@ -40,25 +40,11 @@
                         Bleu Indigo
                     </button>
                     <button type="button"
-                            @click="$store.activeUi.setTheme('teal')"
-                            class="aui-btn aui-btn-sm"
-                            :class="$store.activeUi.theme === 'teal' ? 'aui-btn-primary' : 'aui-btn-secondary'">
-                        <span class="h-2.5 w-2.5 rounded-full bg-teal-600"></span>
-                        Cyan / Teal
-                    </button>
-                    <button type="button"
                             @click="$store.activeUi.setTheme('dark')"
                             class="aui-btn aui-btn-sm"
                             :class="$store.activeUi.theme === 'dark' ? 'aui-btn-primary' : 'aui-btn-secondary'">
                         <i class="fas fa-moon text-xs"></i>
-                        Mode Sombre
-                    </button>
-                    <button type="button"
-                            @click="$store.activeUi.setTheme('vscode-dark')"
-                            class="aui-btn aui-btn-sm"
-                            :class="$store.activeUi.theme === 'vscode-dark' ? 'aui-btn-primary' : 'aui-btn-secondary'">
-                        <i class="fas fa-code text-xs"></i>
-                        VS Code Dark
+                        Sombre
                     </button>
                 </div>
             </div>
@@ -564,8 +550,8 @@
                         <span><strong>Composants Blade <code class="aui-kbd">&lt;x-ui.*&gt;</code></strong> pour les conteneurs à slots et interactions Alpine (<code class="aui-kbd">card</code>, <code class="aui-kbd">stat-card</code>, <code class="aui-kbd">modal</code>, <code class="aui-kbd">select</code> filtrable, <code class="aui-kbd">field</code>, <code class="aui-kbd">tabs</code>, <code class="aui-kbd">dropdown</code>, <code class="aui-kbd">alert</code>, <code class="aui-kbd">empty-state</code>).</span>
                     </li>
                     <li class="flex items-start gap-2">
-                        <span class="aui-badge aui-badge-success">4 Thèmes</span>
-                        <span>Changement instantané sans rechargement entre <strong>Bleu Indigo</strong>, <strong>Cyan / Teal</strong>, <strong>Sombre</strong> et <strong>VS Code Dark</strong> (monochrome) avec mémoire <code class="aui-kbd">localStorage</code>.</span>
+                        <span class="aui-badge aui-badge-success">2 Thèmes</span>
+                        <span>Changement instantané sans rechargement entre <strong>Bleu Indigo</strong> et <strong>Sombre</strong> (monochrome) avec mémoire <code class="aui-kbd">localStorage</code>.</span>
                     </li>
                     <li class="flex items-start gap-2">
                         <span class="aui-badge aui-badge-amber">Gouvernance</span>

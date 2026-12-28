@@ -1,20 +1,21 @@
 <!doctype html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-theme="vscode-dark">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-theme="dark">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>VS Directives — PkgGapp</title>
 
-    {{-- Anti-flash : applique le thème sauvegardé (défaut vscode-dark dans VS Directives) --}}
+    {{-- Anti-flash : applique le thème sauvegardé (défaut dark dans VS Directives) --}}
     <script>
         (function () {
             try {
                 var saved = localStorage.getItem('activeui-theme');
-                if (saved === 'indigo' || saved === 'teal' || saved === 'dark' || saved === 'vscode-dark') {
+                if (saved === 'vscode-dark') saved = 'dark';
+                if (saved === 'indigo' || saved === 'dark') {
                     document.documentElement.setAttribute('data-theme', saved);
                 } else {
-                    document.documentElement.setAttribute('data-theme', 'vscode-dark');
+                    document.documentElement.setAttribute('data-theme', 'dark');
                 }
             } catch (e) {}
         })();
@@ -25,7 +26,7 @@
         html, body { height: 100vh; width: 100vw; overflow: hidden; margin: 0; }
         .vsd-activity-bar { background-color: var(--aui-surface-subtle); border-color: var(--aui-border); }
         .vsd-statusbar { background-color: var(--aui-brand); color: var(--aui-brand-fg); }
-        [data-theme="vscode-dark"] .vsd-statusbar { background-color: #181818; color: #b8b8b8; border-top: 1px solid var(--aui-border); }
+        [data-theme="dark"] .vsd-statusbar { background-color: #181818; color: #b8b8b8; border-top: 1px solid var(--aui-border); }
         .vsd-splitter-v { width: 4px; flex: 0 0 4px; cursor: col-resize; transition: background-color 0.12s; }
         .vsd-splitter-v:hover { background-color: var(--aui-brand); }
         .vsd-splitter-h { height: 4px; flex: 0 0 4px; cursor: row-resize; background-color: var(--aui-border); transition: background-color 0.12s; }
