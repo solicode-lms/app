@@ -11,7 +11,7 @@
     $package = __('PkgBlog::PkgBlog.name');
     $titre = __('PkgBlog::article.singular');
     $articlePermissions = $articlePermissions ?? ($permissions ?? []);
-    $resolvedInlineFields = $inlineFields ?? ['titre', 'contenu', 'est_publie', 'categorie_id'];
+    $resolvedInlineFields = $inlineFields ?? ['contenu', 'est_publie', 'categorie_id'];
     $defaultViewType = $isMany ? 'table' : ($viewType ?? 'table');
 
     $resolvedFilters = (!$isMany && isset($filters)) ? $filters : [

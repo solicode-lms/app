@@ -40,14 +40,12 @@ class BaseArticleService extends Base3Service
     protected string $labelAttribute = 'titre';
 
     protected array $inlineEditableFields = [
-        'titre',
         'contenu',
         'est_publie',
         'categorie_id',
     ];
 
     protected array $inlineFieldTypes = [
-        'titre' => 'string',
         'contenu' => 'text',
         'est_publie' => 'boolean',
         'categorie_id' => 'select',
