@@ -36,10 +36,12 @@ attributes:
     help: 'Titre court affiché en en-tête et dans la colonne Article. test'
     widget: richtext
     filterable: true
+    tooltip: 'Code unique du module'
   contenu:
     display_order: 3
     help: 'Rédigez le contenu complet de l’article (mise en forme riche).'
     tooltip: 'Code unique du module'
+    table_visible: true
   est_publie:
     col_span: 6
     table_visible: true

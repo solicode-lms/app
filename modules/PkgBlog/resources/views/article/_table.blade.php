@@ -4,7 +4,7 @@
     $isMany = $isMany ?? false;
     $channelSlug = $channelSlug ?? 'article';
     $lockedFields = $lockedFields ?? [];
-    $visibleColCount = 4;
+    $visibleColCount = 5;
     if (!in_array('categorie_id', $lockedFields, true)) {
         $visibleColCount++;
     }
@@ -33,6 +33,9 @@
                             <i class="fas text-[10px] opacity-60"
                                :class="sort === 'titre' ? (dir === 'asc' ? 'fa-sort-up opacity-100' : 'fa-sort-down opacity-100') : 'fa-sort'"></i>
                         </span>
+                    </th>
+                    <th>
+                        {{ ucfirst(__('PkgBlog::article.contenu')) }}
                     </th>
                     <th class="text-center" :class="sortClass('est_publie')" @click="toggleSort('est_publie')">
                         <span class="inline-flex items-center justify-center gap-1.5">
@@ -123,6 +126,45 @@
                                         <span class="font-semibold" style="color: var(--aui-text);" x-text="item.titre || '—'"></span>
                                         <span class="text-xs" style="color: var(--aui-text-muted);" x-show="item.date_publication" x-text="item.date_publication || '—'"></span>
                                     </div>
+                                @endif
+                            </template>
+                        </td>
+
+                        <td class="max-w-xs whitespace-normal"
+                            :class="{ 'aui-editable-cell': canInlineEdit(item, 'contenu') }"
+                            data-gapp-inline-field="contenu"
+                            :data-id="item.id"
+                            @dblclick="startInlineEdit(item, 'contenu')">
+                            <template x-if="isInlineEditing(item.id, 'contenu')">
+                                <div class="flex items-center gap-1">
+                                    <input type="text"
+                                           class="aui-input aui-input-sm flex-1"
+                                           :data-gapp-inline-input="item.id + '-contenu'"
+                                           x-model="inlineEdit.value"
+                                           :disabled="inlineEdit.saving"
+                                           @keydown.enter.prevent="commitInlineEdit()"
+                                           @keydown.escape.prevent="cancelInlineEdit()">
+                                    <button type="button"
+                                            class="aui-btn aui-btn-primary aui-btn-icon-sm"
+                                            @click="commitInlineEdit()"
+                                            :disabled="inlineEdit.saving"
+                                            title="{{ __('Core::msg.save') }}">
+                                        <i class="fas fa-check"></i>
+                                    </button>
+                                    <button type="button"
+                                            class="aui-btn aui-btn-secondary aui-btn-icon-sm"
+                                            @click="cancelInlineEdit()"
+                                            :disabled="inlineEdit.saving"
+                                            title="{{ __('Core::msg.cancel') }}">
+                                        <i class="fas fa-times"></i>
+                                    </button>
+                                </div>
+                            </template>
+                            <template x-if="!isInlineEditing(item.id, 'contenu')">
+                                @if(view()->exists('PkgBlog::article.custom.columns.contenu'))
+                                    @include('PkgBlog::article.custom.columns.contenu')
+                                @else
+                                <span class="font-medium" style="color: var(--aui-text);" x-text="item.contenu || '—'"></span>
                                 @endif
                             </template>
                         </td>
