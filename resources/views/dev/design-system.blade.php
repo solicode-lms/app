@@ -429,12 +429,17 @@
 
                 <x-slot:footer>
                     <span class="text-xs" style="color: var(--aui-text-muted);">Affichage de 1 à 4 sur 27 résultats</span>
-                    <div class="inline-flex items-center gap-1">
-                        <button type="button" class="aui-btn aui-btn-secondary aui-btn-xs" disabled>Précédent</button>
-                        <button type="button" class="aui-btn aui-btn-primary aui-btn-xs">1</button>
-                        <button type="button" class="aui-btn aui-btn-secondary aui-btn-xs">2</button>
-                        <button type="button" class="aui-btn aui-btn-secondary aui-btn-xs">Suivant</button>
-                    </div>
+                    <nav aria-label="Pagination">
+                        <ul class="aui-pagination">
+                            <li><button type="button" class="aui-page-btn" disabled>&laquo;</button></li>
+                            <li><button type="button" class="aui-page-btn is-active">1</button></li>
+                            <li><button type="button" class="aui-page-btn">2</button></li>
+                            <li><button type="button" class="aui-page-btn">3</button></li>
+                            <li><button type="button" class="aui-page-btn" disabled>...</button></li>
+                            <li><button type="button" class="aui-page-btn">23</button></li>
+                            <li><button type="button" class="aui-page-btn">&raquo;</button></li>
+                        </ul>
+                    </nav>
                 </x-slot:footer>
             </x-ui.card>
         </section>

@@ -419,6 +419,76 @@
     }
 
     /* ------------------------------------------------------------------------
+       Pagination CRUD (.aui-pagination, .aui-page-btn)
+       ------------------------------------------------------------------------ */
+    .aui-pagination {
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.25rem;
+        list-style: none;
+        margin: 0;
+        padding: 0;
+    }
+
+    .aui-pagination > li {
+        display: inline-flex;
+    }
+
+    .aui-page-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 1.85rem;
+        height: 1.85rem;
+        padding: 0 0.5rem;
+        border-radius: var(--aui-radius-sm);
+        border: 1px solid var(--aui-border-strong);
+        background-color: var(--aui-surface);
+        color: var(--aui-text);
+        font-size: 0.75rem;
+        font-weight: 500;
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+        cursor: pointer;
+        user-select: none;
+        box-shadow: var(--aui-shadow-xs);
+        transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+    }
+
+    .aui-page-btn:hover:not(:disabled):not(.is-active) {
+        background-color: var(--aui-surface-subtle);
+        border-color: var(--aui-brand-soft-border);
+        color: var(--aui-brand);
+    }
+
+    .aui-page-btn:focus-visible {
+        outline: none;
+        box-shadow: 0 0 0 3px var(--aui-brand-ring);
+    }
+
+    .aui-page-btn.is-active {
+        background-color: var(--aui-brand);
+        border-color: var(--aui-brand);
+        color: var(--aui-text-inverse);
+        font-weight: 600;
+    }
+
+    .aui-page-btn.is-active:hover {
+        background-color: var(--aui-brand-hover);
+        border-color: var(--aui-brand-hover);
+    }
+
+    .aui-page-btn:disabled,
+    .aui-page-btn[aria-disabled="true"] {
+        opacity: 0.5;
+        cursor: default;
+        pointer-events: none;
+        box-shadow: none;
+    }
+
+    /* ------------------------------------------------------------------------
        Navigation Sidebar (.aui-nav-link)
        ------------------------------------------------------------------------ */
     .aui-nav-link {
