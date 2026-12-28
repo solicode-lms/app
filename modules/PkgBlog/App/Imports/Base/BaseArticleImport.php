@@ -37,9 +37,9 @@ class BaseArticleImport implements ToModel, WithHeadingRow
 
         if ($existingRecord) {
             $existingRecord->update([
-                'contenu' => $values[0] ?? $existingRecord->contenu,
-                'est_publie' => $values[1] ?? $existingRecord->est_publie,
-                'titre' => $values[2] ?? $existingRecord->titre,
+                'titre' => $values[0] ?? $existingRecord->titre,
+                'contenu' => $values[1] ?? $existingRecord->contenu,
+                'est_publie' => $values[2] ?? $existingRecord->est_publie,
                 'date_publication' => $values[3] ?? $existingRecord->date_publication,
                 'categorie_id' => $values[4] ?? $existingRecord->categorie_id,
             ]);
@@ -50,9 +50,9 @@ class BaseArticleImport implements ToModel, WithHeadingRow
         }
 
         return new Article([
-            'contenu' => $values[0] ?? null,
-            'est_publie' => $values[1] ?? null,
-            'titre' => $values[2] ?? null,
+            'titre' => $values[0] ?? null,
+            'contenu' => $values[1] ?? null,
+            'est_publie' => $values[2] ?? null,
             'date_publication' => $values[3] ?? null,
             'categorie_id' => $values[4] ?? null,
             'reference' => $reference,

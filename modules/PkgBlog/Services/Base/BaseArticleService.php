@@ -23,9 +23,9 @@ class BaseArticleService extends Base3Service
      * @var array<int, string>
      */
     protected array $fieldsSearchable = [
+        'titre',
         'contenu',
         'est_publie',
-        'titre',
         'date_publication',
         'categorie_id',
         'reference',
@@ -40,14 +40,14 @@ class BaseArticleService extends Base3Service
     protected string $labelAttribute = 'titre';
 
     protected array $inlineEditableFields = [
-        'est_publie',
         'titre',
+        'est_publie',
         'categorie_id',
     ];
 
     protected array $inlineFieldTypes = [
-        'est_publie' => 'boolean',
         'titre' => 'string',
+        'est_publie' => 'boolean',
         'categorie_id' => 'select',
     ];
 

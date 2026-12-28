@@ -28,6 +28,12 @@
         <div data-aui-modal-body class="flex-1 space-y-4 overflow-y-auto p-5">
             <div class="grid grid-cols-1 gap-3 md:grid-cols-12">
                 <div class="md:col-span-12 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgBlog::article.titre')) }}</span>
+                    <strong class="text-sm" style="color: var(--aui-text);" x-text="item.titre || '—'"></strong>
+                </div>
+
+
+                <div class="md:col-span-12 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
                     <span class="mb-1.5 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgBlog::article.contenu')) }}</span>
                     <div class="text-sm leading-relaxed"
                          style="color: var(--aui-text);"
@@ -40,12 +46,6 @@
                     <span class="aui-badge aui-badge-dot"
                           :class="item.est_publie ? 'aui-badge-success' : 'aui-badge-neutral'"
                           x-text="item.est_publie ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
-                </div>
-
-
-                <div class="md:col-span-12 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
-                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgBlog::article.titre')) }}</span>
-                    <strong class="text-sm" style="color: var(--aui-text);" x-text="item.titre || '—'"></strong>
                 </div>
 
 

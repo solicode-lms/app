@@ -21,9 +21,9 @@
         'editableFields' => $editableFields ?? [],
         'editOnFullScreen' => false,
         'defaultFields' => [
+            'titre' => '',
             'contenu' => '',
             'est_publie' => false,
-            'titre' => '',
             'date_publication' => '',
             'categorie_id' => '',
             'tags' => [],
@@ -71,6 +71,39 @@
             @includeIf('PkgBlog::article.custom.slots.form_top')
 
             <div class="grid grid-cols-1 gap-4 md:grid-cols-12">
+                <div class="md:col-span-12" x-show="canEditField('titre')">
+                    <div class="mb-1 flex items-center gap-2">
+                        <input
+                            x-show="mode === 'bulk'"
+                            x-cloak
+                            type="checkbox"
+                            class="aui-checkbox"
+                            value="titre"
+                            x-model="bulkFields"
+                            id="{{ $modalIdPrefix }}_bulk_field_titre"
+                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                        >
+                        <label for="{{ $modalIdPrefix }}_titre" class="aui-label mb-0">
+                            <span>{{ ucfirst(__('PkgBlog::article.titre')) }}</span>
+                            <span style="color: var(--aui-status-danger);" x-show="mode !== 'bulk'">*</span>
+                        </label>
+                    </div>
+                    @if(view()->exists('PkgBlog::article.custom.fields.titre'))
+                        @include('PkgBlog::article.custom.fields.titre')
+                    @else
+                    <x-ui.field.text
+                        id="{{ $modalIdPrefix }}_titre"
+                        name="titre"
+                        :required="true"
+                        :placeholder="'Ex. Lancement de la rentrée Solicode'"
+                        help="Titre court affiché en en-tête et dans la colonne Article. test"
+                    />
+
+                    @endif
+                    <p class="aui-error" x-show="errors.titre" x-text="errors.titre?.[0]"></p>
+                </div>
+
+
                 <div class="md:col-span-12" x-show="canEditField('contenu')">
                     <div class="mb-1 flex items-center gap-2">
                         <input
@@ -132,39 +165,6 @@
 
                     @endif
                     <p class="aui-error" x-show="errors.est_publie" x-text="errors.est_publie?.[0]"></p>
-                </div>
-
-
-                <div class="md:col-span-12" x-show="canEditField('titre')">
-                    <div class="mb-1 flex items-center gap-2">
-                        <input
-                            x-show="mode === 'bulk'"
-                            x-cloak
-                            type="checkbox"
-                            class="aui-checkbox"
-                            value="titre"
-                            x-model="bulkFields"
-                            id="{{ $modalIdPrefix }}_bulk_field_titre"
-                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
-                        >
-                        <label for="{{ $modalIdPrefix }}_titre" class="aui-label mb-0">
-                            <span>{{ ucfirst(__('PkgBlog::article.titre')) }}</span>
-                            <span style="color: var(--aui-status-danger);" x-show="mode !== 'bulk'">*</span>
-                        </label>
-                    </div>
-                    @if(view()->exists('PkgBlog::article.custom.fields.titre'))
-                        @include('PkgBlog::article.custom.fields.titre')
-                    @else
-                    <x-ui.field.text
-                        id="{{ $modalIdPrefix }}_titre"
-                        name="titre"
-                        :required="true"
-                        :placeholder="'Ex. Lancement de la rentrée Solicode'"
-                        help="Titre court affiché en en-tête et dans la colonne Article."
-                    />
-
-                    @endif
-                    <p class="aui-error" x-show="errors.titre" x-text="errors.titre?.[0]"></p>
                 </div>
 
 

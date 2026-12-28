@@ -44,7 +44,7 @@ class BaseArticle extends BaseModel
      * @var array
      */
     protected $fillable = [
-        'contenu', 'est_publie', 'titre', 'date_publication', 'categorie_id', 'reference'
+        'titre', 'contenu', 'est_publie', 'date_publication', 'categorie_id', 'reference'
     ];
     public $manyToMany = [
         'Tag' => ['relation' => 'tags' , "foreign_key" => "tag_id" ]

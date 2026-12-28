@@ -28,22 +28,22 @@ attributes:
   titre:
     table_visible: true
     sortable: true
-    display_order: 4
+    display_order: 2
     table_column_group: article
     table_column_order: 10
     required: true
     placeholder: 'Ex. Lancement de la rentrée Solicode'
-    help: 'Titre court affiché en en-tête et dans la colonne Article.'
+    help: 'Titre court affiché en en-tête et dans la colonne Article. test'
     widget: richtext
     filterable: true
   contenu:
-    display_order: 2
+    display_order: 3
     help: 'Rédigez le contenu complet de l’article (mise en forme riche).'
   est_publie:
     col_span: 6
     table_visible: true
     sortable: true
-    display_order: 3
+    display_order: 4
     required: true
     help: 'Active la publication et pré-remplit la date si elle est vide.'
     on_change: 'server:suggest_publication_date'
@@ -61,6 +61,7 @@ attributes:
     filterable: true
     display_order: 6
     required: true
+    display: tags
   reference:
     col_span: 6
     sortable: true
