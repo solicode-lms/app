@@ -34,14 +34,11 @@ directives:
     title_fr: Mode d'affichage
     type: String
     is_implemented: true
-    description: Type d'interface (searchable_select, tags, repeater_table, relation_manager_tab).
+    description: Mode d'affichage Maître-Détail de la relation HasMany en onglet d'édition (relation_manager_tab).
     default_value: null
     example_value: relation_manager_tab
     value_ui: chips_single
     value_options:
-      - searchable_select
-      - tags
-      - repeater_table
       - relation_manager_tab
     strict_values: true
     legacy_keys:
@@ -210,26 +207,30 @@ directives:
     category: relation.nested
     title_fr: Section d'emplacement
     type: String
-    is_implemented: false
-    description: Place le sélecteur ou le bloc lié dans une section précise.
+    is_implemented: true
+    description: Place la relation ManyToMany dans une section précise du formulaire.
     default_value: null
     example_value: relations
     value_ui: select
     value_source: entity_sections
     strict_values: true
+    legacy_keys:
+      - viewFormFieldGroup
   - id: relation.tab
     slug: tab
     scope: relation
     category: relation.nested
     title_fr: Onglet d'emplacement
     type: String
-    is_implemented: false
-    description: Place le repeater ou la table liée dans un onglet dédié.
+    is_implemented: true
+    description: Place la relation ManyToMany dans un onglet dédié du formulaire.
     default_value: null
     example_value: tab_enfants
     value_ui: select
     value_source: entity_tabs
     strict_values: true
+    legacy_keys:
+      - viewFormFieldSection
   - id: relation.inline_fields
     slug: inline_fields
     scope: relation

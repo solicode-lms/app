@@ -162,20 +162,21 @@ class VsDirectivesTest extends TestCase
         $this->assertNotNull($entity);
         $this->assertNotNull($formModeDef);
 
-        // Valeur invalide rejetée en 422
+        // Valeur invalide ou non supportée en V3 (`drawer`) rejetée en 422
         $this->actingAs($gappUser)->postJson(route('vsDirectives.saveDirective'), [
             'scope' => 'entity',
             'gapp_entity_id' => (int) $entity['id'],
             'catalogue_directive_id' => (int) $formModeDef['id'],
-            'value' => 'mode_invalide',
+            'value' => 'drawer',
         ])->assertStatus(422);
 
-        // Valeur valide enregistrée + journalisée dans PendingGenerationService
+        // Valeur valide (`fullscreen` ou `modal` différente de l'état actuel) enregistrée + journalisée dans PendingGenerationService
+        $targetFormMode = (($entity['form_mode'] ?? 'modal') === 'fullscreen') ? 'modal' : 'fullscreen';
         $saveRes = $this->actingAs($gappUser)->postJson(route('vsDirectives.saveDirective'), [
             'scope' => 'entity',
             'gapp_entity_id' => (int) $entity['id'],
             'catalogue_directive_id' => (int) $formModeDef['id'],
-            'value' => 'drawer',
+            'value' => $targetFormMode,
         ])->assertOk();
 
         $changeKey = $saveRes->json('pending_changes.groups.0.changes.0.change_key');

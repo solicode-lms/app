@@ -81,7 +81,7 @@ directives:
     category: attribute.identity
     title_fr: Infobulle
     type: String
-    is_implemented: true
+    is_implemented: false
     description: Précision contextuelle au survol du libellé.
     default_value: null
     example_value: Code unique du module
@@ -113,7 +113,7 @@ directives:
     category: attribute.identity
     title_fr: Icône de champ
     type: String
-    is_implemented: true
+    is_implemented: false
     description: Icône affichée à l'intérieur du contrôle de saisie ou devant la valeur.
     default_value: null
     example_value: fas fa-tag
@@ -146,7 +146,7 @@ directives:
     category: attribute.identity
     title_fr: Inclure dans __toString()
     type: Boolean
-    is_implemented: true
+    is_implemented: false
     description: Inclut l'attribut dans la représentation texte __toString() du modèle.
     default_value: false
     example_value: true
@@ -159,7 +159,7 @@ directives:
     title_fr: Composant de saisie
     type: String
     is_implemented: true
-    description: Type d'interface choisi dans le Field Registry (text, richtext, select, password, email, url, toggle).
+    description: Type d'interface choisi dans le Field Registry (text, textarea, richtext, email, url, tel, password).
     default_value: null
     example_value: richtext
     value_ui: select
@@ -167,15 +167,10 @@ directives:
       - text
       - textarea
       - richtext
-      - select
       - email
       - url
       - tel
       - password
-      - number
-      - date
-      - datetime
-      - toggle
     strict_values: true
     legacy_keys:
       - isRichText
@@ -188,7 +183,7 @@ directives:
     category: attribute.form
     title_fr: Options du composant
     type: Json
-    is_implemented: true
+    is_implemented: false
     description: Paramètres spécifiques passés au composant UI (options, disk, accept, step, rows).
     default_value: null
     example_value:
@@ -385,7 +380,7 @@ directives:
     title_fr: Masqué selon le contexte
     type: Json
     is_implemented: true
-    description: Liste des écrans où le champ est absent (create, edit, view, table, export).
+    description: Liste des écrans où le champ est absent (create, edit, view, table).
     default_value: null
     example_value:
       - create
@@ -396,7 +391,6 @@ directives:
       - edit
       - view
       - table
-      - export
     strict_values: true
     legacy_keys:
       - displayInForm
@@ -539,7 +533,7 @@ directives:
     category: attribute.table
     title_fr: Format d'affichage
     type: String
-    is_implemented: true
+    is_implemented: false
     description: Rendu de cellule (badge, currency, date, image, boolean, progress).
     default_value: null
     example_value: badge
@@ -573,7 +567,7 @@ directives:
     category: attribute.table
     title_fr: Couleurs de badges
     type: Json
-    is_implemented: true
+    is_implemented: false
     description: Associe une couleur ou chaque valeur discrète à une couleur de badge.
     default_value: null
     example_value: info
@@ -892,7 +886,7 @@ directives:
     category: attribute.governance
     title_fr: Règles de validation
     type: Json
-    is_implemented: true
+    is_implemented: false
     description: Règles FormRequest communes ou distinctes (create / update).
     default_value: null
     example_value:

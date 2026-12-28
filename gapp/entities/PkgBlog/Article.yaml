@@ -50,6 +50,7 @@ attributes:
     required: true
     help: 'Active la publication et pré-remplit la date si elle est vide.'
     on_change: 'server:suggest_publication_date'
+    prefix: aaa
   date_publication:
     col_span: 6
     sortable: true

@@ -162,7 +162,7 @@ directives:
     title_fr: Vues disponibles
     type: Json
     is_implemented: true
-    description: Active plusieurs modes d'affichage (table, cards, widgets, kanban, calendar).
+    description: Active plusieurs modes d'affichage natifs (table, widgets).
     default_value: null
     example_value:
       - type: table
@@ -172,9 +172,6 @@ directives:
     value_options:
       - table
       - widgets
-      - cards
-      - kanban
-      - calendar
     legacy_keys:
       - viewType
   - id: entity.default_view
@@ -184,16 +181,13 @@ directives:
     title_fr: Vue par défaut
     type: String
     is_implemented: true
-    description: Mode d'affichage ouvert initialement sur la page liste.
+    description: Mode d'affichage ouvert initialement sur la page liste (table, widgets).
     default_value: table
     example_value: table
     value_ui: chips_single
     value_options:
       - table
       - widgets
-      - cards
-      - kanban
-      - calendar
     strict_values: true
     legacy_keys:
       - viewType
@@ -385,15 +379,13 @@ directives:
     title_fr: Mode d'ouverture du formulaire
     type: String
     is_implemented: true
-    description: Affichage en page, modal, fullscreen ou tiroir latéral (drawer).
+    description: Affichage du formulaire en modal ou plein écran (modal, fullscreen).
     default_value: modal
     example_value: fullscreen
     value_ui: chips_single
     value_options:
       - modal
       - fullscreen
-      - page
-      - drawer
     strict_values: true
     legacy_keys:
       - editOnFullScreen
@@ -495,14 +487,13 @@ directives:
     title_fr: Action après création / Enchaînement
     type: String
     is_implemented: true
-    description: Définit le comportement après création (close, edit, create_another).
+    description: Définit le comportement après création (close, edit).
     default_value: close
     example_value: edit
     value_ui: chips_single
     value_options:
       - close
       - edit
-      - create_another
     strict_values: true
     legacy_keys:
       - afterCreateAction
