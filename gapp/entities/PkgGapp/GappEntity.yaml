@@ -3,62 +3,146 @@ entity:
   generation: full_crud
   storage_driver: yaml
   storage_file: gapp/entities
+  mixins:
+    - yaml_crud
   creation_order: 2
   icon: fas fa-cubes
   hidden_in_menu: false
+  form_mode: fullscreen
   record_title_field: name
+  table_column_groups:
+    entite:
+      label: Entité
+      order: 1
+      sortable: name
+      wrapText: true
+      inlineField: name
+  custom_blocks:
+    -
+      key: audit_summary
+      view: PkgGapp::gappEntity.custom.blocks.audit_summary
+      col_span: 12
+      order: 99
+  slots:
+    header_actions: PkgGapp::gappEntity.custom.slots.header_actions
+    row_actions: PkgGapp::gappEntity.custom.slots.row_actions
+    modals: PkgGapp::gappEntity.custom.slots.modals
 attributes:
   id:
+    hidden_on:
+      - create
+      - edit
     col_span: 6
     sortable: true
     display_order: 1
     required: true
-  name:
-    col_span: 6
-    table_visible: true
-    sortable: true
-    display_order: 2
-    required: true
-  package_name:
-    col_span: 6
-    table_visible: true
+  gapp_package_id:
+    col_span: 4
+    table_visible: false
     sortable: true
     filterable: true
+    display_order: 2
+  icon:
+    col_span: 4
+    table_visible: true
     display_order: 3
-    required: true
-  table_name:
-    col_span: 6
+    nature:
+      nature: icone
+    table_column_group: entite
+    table_column_order: 10
+    placeholder: 'fas fa-table'
+  name:
+    col_span: 4
     table_visible: true
     sortable: true
     display_order: 4
-  generation:
-    col_span: 6
+    table_column_group: entite
+    table_column_order: 20
+    required: true
+    placeholder: 'Ex. Tag'
+  table_name:
+    col_span: 4
     table_visible: true
     sortable: true
-    filterable: true
     display_order: 5
-    required: true
-  storage_driver:
-    col_span: 6
+    table_column_group: entite
+    table_column_order: 30
+    placeholder: 'Ex. tags'
+  package_name:
+    col_span: 4
     table_visible: true
     sortable: true
     filterable: true
     display_order: 6
     required: true
-  icon:
-    col_span: 6
+    placeholder: 'Ex. PkgBlog'
+  generation:
+    col_span: 4
+    table_visible: true
+    sortable: true
+    filterable: true
     display_order: 7
-  directives_count:
-    col_span: 6
+    required: true
+    inline_edit: true
+    default_value: full_crud
+  storage_driver:
+    col_span: 4
+    table_visible: true
+    sortable: true
+    filterable: true
+    display_order: 8
+    required: true
+    inline_edit: true
+    default_value: yaml
+  gapp_version:
+    col_span: 4
     table_visible: true
     sortable: true
     hidden_on:
       - create
       - edit
-    display_order: 8
+    display_order: 9
+  custom_status:
+    col_span: 4
+    table_visible: true
+    sortable: true
+    hidden_on:
+      - create
+      - edit
+    display_order: 10
+  directives_count:
+    col_span: 4
+    table_visible: true
+    sortable: true
+    hidden_on:
+      - create
+      - edit
+    display_order: 11
   reference:
     col_span: 6
     hidden_on:
       - create
       - edit
-    display_order: 9
+    display_order: 12
+relations:
+  gapp_attributes:
+    hidden_on:
+      - create
+      - edit
+    col_span: 12
+    display_order: 13
+    display: relation_manager_tab
+  gapp_relations:
+    hidden_on:
+      - create
+      - edit
+    col_span: 12
+    display_order: 14
+    display: relation_manager_tab
+  gapp_applied_directives:
+    hidden_on:
+      - create
+      - edit
+    col_span: 12
+    display_order: 15
+    display: relation_manager_tab

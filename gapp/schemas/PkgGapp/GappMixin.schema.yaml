@@ -1,0 +1,40 @@
+# Schéma YAML autonome (`storage_driver: yaml` — ignoré par `gapp sync`)
+entity: GappMixin
+module: PkgGapp
+table: gapp_mixins
+storage_driver: yaml
+storage_file: gapp/mixins
+is_pivot: false
+columns:
+  id:
+    reference: GappMixin_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  slug:
+    reference: GappMixin_slug
+    type: String
+    nullable: false
+    field_order: 2
+  description:
+    reference: GappMixin_description
+    type: String
+    nullable: true
+    field_order: 3
+  used_by_count:
+    reference: GappMixin_used_by_count
+    type: Integer
+    nullable: true
+    field_order: 4
+  yaml_content:
+    reference: GappMixin_yaml_content
+    type: Text
+    nullable: false
+    field_order: 5
+  reference:
+    reference: GappMixin_reference
+    type: String
+    nullable: false
+    unique: true
+    field_order: 6

@@ -92,6 +92,7 @@
 
 
             </div>
+            @includeIf('PkgGapp::catalogueDirective.custom.slots.show_bottom')
         </div>
 
         <div class="aui-modal-footer justify-between">

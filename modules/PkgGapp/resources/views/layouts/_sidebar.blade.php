@@ -1,7 +1,7 @@
 {{-- Gapp v3 --}}
 
 
-@accessiblePermissions(['index-catalogueDirective', 'index-gappEntity'])
+@accessiblePermissions(['index-catalogueDirective', 'index-gappAppliedDirective', 'index-gappEntity', 'index-gappMixin', 'index-gappPackage'])
 @if($accessiblePermissions->isNotEmpty())
     @if($accessiblePermissions->count() === 1)
         {{-- Cas d’un seul élément accessible --}}
@@ -14,12 +14,39 @@
                 </a>
             </li>
             @endcan
+            @can('index-gappAppliedDirective')
+            <li class="nav-item" id="menu-gappAppliedDirectives">
+                <a href="{{ route('gappAppliedDirectives.index') }}" 
+                   class="nav-link {{ Request::is('admin/PkgGapp/gappAppliedDirectives') ? 'active' : '' }}">
+                    <i class="nav-icon fas fa-sliders-h"></i>
+                    <p>{{__('PkgGapp::gappAppliedDirective.plural')}}</p>
+                </a>
+            </li>
+            @endcan
             @can('index-gappEntity')
             <li class="nav-item" id="menu-gappEntities">
                 <a href="{{ route('gappEntities.index') }}" 
                    class="nav-link {{ Request::is('admin/PkgGapp/gappEntities') ? 'active' : '' }}">
                     <i class="nav-icon fas fa-cubes"></i>
                     <p>{{__('PkgGapp::gappEntity.plural')}}</p>
+                </a>
+            </li>
+            @endcan
+            @can('index-gappMixin')
+            <li class="nav-item" id="menu-gappMixins">
+                <a href="{{ route('gappMixins.index') }}" 
+                   class="nav-link {{ Request::is('admin/PkgGapp/gappMixins') ? 'active' : '' }}">
+                    <i class="nav-icon fas fa-layer-group"></i>
+                    <p>{{__('PkgGapp::gappMixin.plural')}}</p>
+                </a>
+            </li>
+            @endcan
+            @can('index-gappPackage')
+            <li class="nav-item" id="menu-gappPackages">
+                <a href="{{ route('gappPackages.index') }}" 
+                   class="nav-link {{ Request::is('admin/PkgGapp/gappPackages') ? 'active' : '' }}">
+                    <i class="nav-icon fas fa-box-open"></i>
+                    <p>{{__('PkgGapp::gappPackage.plural')}}</p>
                 </a>
             </li>
             @endcan
@@ -42,11 +69,35 @@
                 </a>
             </li>
             @endcan
+            @can('index-gappAppliedDirective') 
+            <li class="nav-item" id="menu-gappAppliedDirectives">
+                <a href="{{ route('gappAppliedDirectives.index') }}" class="nav-link {{ Request::is('admin/PkgGapp/gappAppliedDirectives') ? 'active' : '' }}">
+                    <i class="nav-icon fas fa-sliders-h"></i>
+                    <p>{{__('PkgGapp::gappAppliedDirective.plural')}}</p>
+                </a>
+            </li>
+            @endcan
             @can('index-gappEntity') 
             <li class="nav-item" id="menu-gappEntities">
                 <a href="{{ route('gappEntities.index') }}" class="nav-link {{ Request::is('admin/PkgGapp/gappEntities') ? 'active' : '' }}">
                     <i class="nav-icon fas fa-cubes"></i>
                     <p>{{__('PkgGapp::gappEntity.plural')}}</p>
+                </a>
+            </li>
+            @endcan
+            @can('index-gappMixin') 
+            <li class="nav-item" id="menu-gappMixins">
+                <a href="{{ route('gappMixins.index') }}" class="nav-link {{ Request::is('admin/PkgGapp/gappMixins') ? 'active' : '' }}">
+                    <i class="nav-icon fas fa-layer-group"></i>
+                    <p>{{__('PkgGapp::gappMixin.plural')}}</p>
+                </a>
+            </li>
+            @endcan
+            @can('index-gappPackage') 
+            <li class="nav-item" id="menu-gappPackages">
+                <a href="{{ route('gappPackages.index') }}" class="nav-link {{ Request::is('admin/PkgGapp/gappPackages') ? 'active' : '' }}">
+                    <i class="nav-icon fas fa-box-open"></i>
+                    <p>{{__('PkgGapp::gappPackage.plural')}}</p>
                 </a>
             </li>
             @endcan

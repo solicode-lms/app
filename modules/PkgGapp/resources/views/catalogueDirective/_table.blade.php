@@ -132,7 +132,11 @@
                                 </div>
                             </template>
                             <template x-if="!isInlineEditing(item.id, 'slug')">
+                                @if(view()->exists('PkgGapp::catalogueDirective.custom.columns.slug'))
+                                    @include('PkgGapp::catalogueDirective.custom.columns.slug')
+                                @else
                                 <span class="font-medium" style="color: var(--aui-text);" x-text="item.slug || '—'"></span>
+                                @endif
                             </template>
                         </td>
 
@@ -167,7 +171,11 @@
                                 </div>
                             </template>
                             <template x-if="!isInlineEditing(item.id, 'scope')">
+                                @if(view()->exists('PkgGapp::catalogueDirective.custom.columns.scope'))
+                                    @include('PkgGapp::catalogueDirective.custom.columns.scope')
+                                @else
                                 <span class="font-medium" style="color: var(--aui-text);" x-text="item.scope || '—'"></span>
+                                @endif
                             </template>
                         </td>
 
@@ -202,7 +210,11 @@
                                 </div>
                             </template>
                             <template x-if="!isInlineEditing(item.id, 'category')">
+                                @if(view()->exists('PkgGapp::catalogueDirective.custom.columns.category'))
+                                    @include('PkgGapp::catalogueDirective.custom.columns.category')
+                                @else
                                 <span class="font-medium" style="color: var(--aui-text);" x-text="item.category || '—'"></span>
+                                @endif
                             </template>
                         </td>
 
@@ -237,7 +249,11 @@
                                 </div>
                             </template>
                             <template x-if="!isInlineEditing(item.id, 'title_fr')">
+                                @if(view()->exists('PkgGapp::catalogueDirective.custom.columns.title_fr'))
+                                    @include('PkgGapp::catalogueDirective.custom.columns.title_fr')
+                                @else
                                 <span class="font-medium" style="color: var(--aui-text);" x-text="item.title_fr || '—'"></span>
+                                @endif
                             </template>
                         </td>
 
@@ -272,7 +288,11 @@
                                 </div>
                             </template>
                             <template x-if="!isInlineEditing(item.id, 'type')">
+                                @if(view()->exists('PkgGapp::catalogueDirective.custom.columns.type'))
+                                    @include('PkgGapp::catalogueDirective.custom.columns.type')
+                                @else
                                 <span class="font-medium" style="color: var(--aui-text);" x-text="item.type || '—'"></span>
+                                @endif
                             </template>
                         </td>
 
@@ -310,9 +330,13 @@
                                 </div>
                             </template>
                             <template x-if="!isInlineEditing(item.id, 'is_implemented')">
+                                @if(view()->exists('PkgGapp::catalogueDirective.custom.columns.is_implemented'))
+                                    @include('PkgGapp::catalogueDirective.custom.columns.is_implemented')
+                                @else
                                 <span class="aui-badge aui-badge-dot"
                                       :class="item.is_implemented ? 'aui-badge-success' : 'aui-badge-neutral'"
                                       x-text="item.is_implemented ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
+                                @endif
                             </template>
                         </td>
 
@@ -321,6 +345,7 @@
                                 <div class="flex items-center gap-1">
                                     @section('catalogueDirective-actions-secondary')
                                     @show
+                                    @includeIf('PkgGapp::catalogueDirective.custom.slots.row_actions')
                                     @php
                                         if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
                                             (\Closure::bind(function () {

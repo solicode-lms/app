@@ -1,0 +1,107 @@
+# Directives appliquées (humain / Gapp Studio / IA) — jamais écrasé par `gapp sync`
+entity:
+  generation: full_crud
+  storage_driver: yaml
+  storage_file: gapp/schemas
+  mixins:
+    - yaml_crud
+  creation_order: 3
+  icon: fas fa-columns
+  hidden_in_menu: true
+  record_title_field: name
+attributes:
+  id:
+    hidden_on:
+      - create
+      - edit
+    col_span: 6
+    sortable: true
+    display_order: 1
+    required: true
+  gapp_entity_id:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    filterable: true
+    display_order: 2
+    required: true
+  ordre:
+    col_span: 3
+    table_visible: true
+    sortable: true
+    display_order: 3
+    nature:
+      nature: ordre
+  name:
+    col_span: 5
+    table_visible: true
+    sortable: true
+    display_order: 4
+    required: true
+    placeholder: 'Ex. titre_complet'
+  data_type:
+    col_span: 4
+    table_visible: true
+    sortable: true
+    filterable: true
+    display_order: 5
+    required: true
+    default_value: String
+  table_visible:
+    col_span: 4
+    table_visible: true
+    sortable: true
+    filterable: true
+    display_order: 6
+    inline_edit: true
+  in_form:
+    col_span: 4
+    table_visible: true
+    sortable: true
+    display_order: 7
+    inline_edit: true
+  sortable:
+    col_span: 4
+    table_visible: true
+    sortable: true
+    display_order: 8
+    inline_edit: true
+  filterable:
+    col_span: 4
+    table_visible: true
+    sortable: true
+    display_order: 9
+    inline_edit: true
+  required:
+    col_span: 4
+    table_visible: true
+    sortable: true
+    display_order: 10
+    inline_edit: true
+  db_nullable:
+    col_span: 4
+    display_order: 11
+  calculable:
+    col_span: 4
+    filterable: true
+    display_order: 12
+  calculable_sql:
+    col_span: 12
+    display_order: 13
+  description:
+    col_span: 12
+    display_order: 14
+  directives_count:
+    col_span: 4
+    table_visible: true
+    sortable: true
+    hidden_on:
+      - create
+      - edit
+    display_order: 15
+  reference:
+    col_span: 6
+    hidden_on:
+      - create
+      - edit
+    display_order: 16

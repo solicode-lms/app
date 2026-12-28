@@ -12,44 +12,101 @@ columns:
     nullable: false
     primary_key: true
     field_order: 1
+  gapp_package_id:
+    reference: GappEntity_gapp_package_id
+    type: ManyToOne
+    nullable: true
+    field_order: 2
+    relation: gapp_package
   name:
     reference: GappEntity_name
     type: String
     nullable: false
-    field_order: 2
+    field_order: 3
   package_name:
     reference: GappEntity_package_name
     type: String
     nullable: false
-    field_order: 3
+    field_order: 4
   table_name:
     reference: GappEntity_table_name
     type: String
     nullable: true
-    field_order: 4
+    field_order: 5
   generation:
     reference: GappEntity_generation
     type: String
     nullable: false
-    field_order: 5
+    field_order: 6
   storage_driver:
     reference: GappEntity_storage_driver
     type: String
     nullable: false
-    field_order: 6
+    field_order: 7
   icon:
     reference: GappEntity_icon
     type: String
     nullable: true
-    field_order: 7
+    field_order: 8
+  gapp_version:
+    reference: GappEntity_gapp_version
+    type: String
+    nullable: true
+    field_order: 9
+  custom_status:
+    reference: GappEntity_custom_status
+    type: String
+    nullable: true
+    field_order: 10
   directives_count:
     reference: GappEntity_directives_count
     type: Integer
     nullable: true
-    field_order: 8
+    field_order: 11
   reference:
     reference: GappEntity_reference
     type: String
     nullable: false
     unique: true
-    field_order: 9
+    field_order: 12
+relations:
+  gapp_package:
+    reference: gapp_entities_gapp_packages_gapp_package_id_m2o
+    field_reference: GappEntity_gapp_package_id
+    field_name: gapp_package_id
+    type: ManyToOne
+    target: GappPackage
+    column_name: gapp_package_id
+    referenced_table: gapp_packages
+    referenced_column: id
+    field_order: 2
+  gapp_attributes:
+    reference: gapp_attributes_gapp_entities_gapp_entity_id_m2o
+    field_reference: GappEntity_gapp_attributes
+    field_name: GappAttribute
+    type: HasMany
+    target: GappAttribute
+    column_name: gapp_entity_id
+    referenced_table: gapp_entities
+    referenced_column: id
+    field_order: 13
+  gapp_relations:
+    reference: gapp_relations_gapp_entities_gapp_entity_id_m2o
+    field_reference: GappEntity_gapp_relations
+    field_name: GappRelation
+    type: HasMany
+    target: GappRelation
+    column_name: gapp_entity_id
+    referenced_table: gapp_entities
+    referenced_column: id
+    field_order: 14
+  gapp_applied_directives:
+    reference: gapp_applied_directives_gapp_entities_gapp_entity_id_m2o
+    field_reference: GappEntity_gapp_applied_directives
+    field_name: GappAppliedDirective
+    type: HasMany
+    target: GappAppliedDirective
+    column_name: gapp_entity_id
+    referenced_table: gapp_entities
+    referenced_column: id
+    field_order: 15

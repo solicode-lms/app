@@ -40,13 +40,43 @@
     "CatalogueDirective": {
       "version": "0.5.0",
       "mode": "yaml",
-      "updated_at": "2026-12-27T20:06:10.928Z",
+      "updated_at": "2026-12-28T09:14:07.736Z",
       "generation_mode": "full_crud"
     },
     "GappEntity": {
       "version": "0.5.0",
       "mode": "yaml",
-      "updated_at": "2026-12-27T20:06:11.912Z",
+      "updated_at": "2026-12-28T09:14:11.246Z",
+      "generation_mode": "full_crud"
+    },
+    "GappMixin": {
+      "version": "0.5.0",
+      "mode": "yaml",
+      "updated_at": "2026-12-28T09:14:08.471Z",
+      "generation_mode": "full_crud"
+    },
+    "GappAttribute": {
+      "version": "0.5.0",
+      "mode": "yaml",
+      "updated_at": "2026-12-28T09:14:09.161Z",
+      "generation_mode": "full_crud"
+    },
+    "GappRelation": {
+      "version": "0.5.0",
+      "mode": "yaml",
+      "updated_at": "2026-12-28T09:14:09.828Z",
+      "generation_mode": "full_crud"
+    },
+    "GappAppliedDirective": {
+      "version": "0.5.0",
+      "mode": "yaml",
+      "updated_at": "2026-12-28T09:14:10.515Z",
+      "generation_mode": "full_crud"
+    },
+    "GappPackage": {
+      "version": "0.5.0",
+      "mode": "yaml",
+      "updated_at": "2026-12-28T09:14:11.922Z",
       "generation_mode": "full_crud"
     }
   }

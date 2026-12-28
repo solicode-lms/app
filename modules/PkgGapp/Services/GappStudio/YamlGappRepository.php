@@ -453,28 +453,377 @@ class YamlGappRepository
      */
     public function listMixins(): array
     {
+        return array_map(
+            static fn (array $entry): array => ['value' => $entry['slug'], 'label' => $entry['slug']],
+            $this->listMixinEntries()
+        );
+    }
+
+    /**
+     * Retourne la liste détaillée et déterministe des mixins YAML (`gapp/mixins/*.yaml`)
+     * avec leur description, leur contenu YAML brut et le nombre d'entités utilisatrices.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function listMixinEntries(): array
+    {
         $dir = $this->gappDir . DIRECTORY_SEPARATOR . 'mixins';
         if (!is_dir($dir)) {
             return [];
         }
 
-        $items = [];
+        $usageCounts = [];
+        $index = $this->getIndex();
+        foreach (($index['models_by_id'] ?? []) as $model) {
+            $mixins = $model['entity_directives']['mixins'] ?? [];
+            if (!is_array($mixins)) {
+                continue;
+            }
+            foreach ($mixins as $mSlug) {
+                $clean = preg_replace('/\.ya?ml$/i', '', trim((string) $mSlug));
+                if ($clean !== null && $clean !== '') {
+                    $usageCounts[$clean] = ($usageCounts[$clean] ?? 0) + 1;
+                }
+            }
+        }
+
+        $files = [];
         foreach (scandir($dir) ?: [] as $entry) {
             if (!str_ends_with($entry, '.yaml') && !str_ends_with($entry, '.yml')) {
                 continue;
             }
             $slug = preg_replace('/\.ya?ml$/i', '', $entry);
-            if ($slug === null || $slug === '') {
-                continue;
+            if ($slug !== null && $slug !== '') {
+                $files[$slug] = $dir . DIRECTORY_SEPARATOR . $entry;
             }
-            $items[] = [
-                'value' => $slug,
-                'label' => $slug,
+        }
+        ksort($files, SORT_STRING);
+
+        $entries = [];
+        $seq = 1;
+        foreach ($files as $slug => $filePath) {
+            $rawContent = is_file($filePath) ? (string) file_get_contents($filePath) : '';
+            $firstComment = '';
+            foreach (preg_split('/\r?\n/', $rawContent) ?: [] as $line) {
+                $trim = trim($line);
+                if (str_starts_with($trim, '#')) {
+                    $firstComment = trim(ltrim($trim, '# '));
+                    break;
+                }
+                if ($trim !== '') {
+                    break;
+                }
+            }
+
+            $entries[] = [
+                'id' => $seq++,
+                'slug' => $slug,
+                'description' => $firstComment,
+                'used_by_count' => (int) ($usageCounts[$slug] ?? 0),
+                'yaml_content' => $rawContent,
+                'path' => $filePath,
+                'reference' => "mixin.{$slug}",
             ];
         }
-        usort($items, static fn (array $a, array $b): int => strcmp($a['value'], $b['value']));
 
-        return $items;
+        return $entries;
+    }
+
+    /**
+     * Crée ou met à jour un fichier mixin YAML (`gapp/mixins/<slug>.yaml`) après validation syntaxique.
+     *
+     * @return array<string, mixed>
+     * @throws BlException
+     */
+    public function saveMixinYaml(string $slug, string $rawYaml, string $description = '', ?string $previousSlug = null): array
+    {
+        $cleanSlug = trim($slug);
+        if (!preg_match('/^[a-z][a-z0-9_-]*$/', $cleanSlug)) {
+            throw new BlException(__('Le slug du mixin doit être en snake_case (a-z, 0-9, _, -).'));
+        }
+
+        $trimmedYaml = trim($rawYaml);
+        if ($trimmedYaml === '') {
+            throw new BlException(__('Le contenu YAML du mixin ne peut pas être vide.'));
+        }
+
+        try {
+            $parsed = Yaml::parse($trimmedYaml);
+        } catch (\Throwable $e) {
+            throw new BlException(__('YAML invalide : :msg', ['msg' => $e->getMessage()]));
+        }
+
+        if (!is_array($parsed)) {
+            throw new BlException(__('Le contenu YAML du mixin doit être un objet (clés entity / attributes / relations).'));
+        }
+
+        $dir = $this->gappDir . DIRECTORY_SEPARATOR . 'mixins';
+        if (!is_dir($dir) && !mkdir($dir, 0775, true) && !is_dir($dir)) {
+            throw new BlException(__('Impossible de créer le dossier :dir.', ['dir' => $dir]));
+        }
+
+        if ($previousSlug !== null && $previousSlug !== '' && $previousSlug !== $cleanSlug) {
+            $oldPath = $dir . DIRECTORY_SEPARATOR . "{$previousSlug}.yaml";
+            if (is_file($oldPath)) {
+                @unlink($oldPath);
+            }
+        }
+
+        $contentToWrite = $trimmedYaml;
+        $cleanDesc = trim($description);
+        if ($cleanDesc !== '' && !str_starts_with($contentToWrite, '#')) {
+            $contentToWrite = "# {$cleanDesc}\n{$contentToWrite}";
+        }
+        $targetPath = $dir . DIRECTORY_SEPARATOR . "{$cleanSlug}.yaml";
+        if (file_put_contents($targetPath, rtrim($contentToWrite) . "\n") === false) {
+            throw new BlException(__('Impossible d\'écrire le mixin :path.', ['path' => $targetPath]));
+        }
+
+        $this->clearCache();
+        foreach ($this->listMixinEntries() as $item) {
+            if ($item['slug'] === $cleanSlug) {
+                return $item;
+            }
+        }
+
+        return [
+            'id' => 0,
+            'slug' => $cleanSlug,
+            'description' => $cleanDesc,
+            'used_by_count' => 0,
+            'yaml_content' => $contentToWrite,
+            'reference' => "mixin.{$cleanSlug}",
+        ];
+    }
+
+    /**
+     * Supprime un fichier mixin YAML (`gapp/mixins/<slug>.yaml`).
+     */
+    public function deleteMixinYaml(string $slug): bool
+    {
+        $cleanSlug = trim($slug);
+        if ($cleanSlug === '') {
+            return false;
+        }
+        $path = $this->gappDir . DIRECTORY_SEPARATOR . 'mixins' . DIRECTORY_SEPARATOR . "{$cleanSlug}.yaml";
+        if (!is_file($path)) {
+            return false;
+        }
+        $deleted = @unlink($path);
+        $this->clearCache();
+
+        return $deleted;
+    }
+
+    /**
+     * Liste déterministe de toutes les relations déclarées dans `gapp/schemas/<Pkg>/<Entity>.schema.yaml`
+     * (ManyToOne, HasMany, ManyToMany, OneToOne, Polymorphic) avec leurs directives appliquées.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function listAllRelations(): array
+    {
+        $index = $this->getIndex();
+        $rows = [];
+
+        foreach (($index['models_by_id'] ?? []) as $model) {
+            $modelId = (int) $model['id'];
+            $schemaRels = is_array($model['schema']['relations'] ?? null) ? $model['schema']['relations'] : [];
+            $relDirsMap = is_array($model['relations_directives'] ?? null) ? $model['relations_directives'] : [];
+            $relSeq = 1;
+
+            foreach ($schemaRels as $relKey => $relDef) {
+                if (!is_array($relDef)) {
+                    continue;
+                }
+                $relId = ($modelId * 1000) + $relSeq++;
+                $applied = is_array($relDirsMap[$relKey] ?? null) ? $relDirsMap[$relKey] : [];
+
+                $rows[] = [
+                    'id' => $relId,
+                    'gapp_entity_id' => $modelId,
+                    'gappEntity_name' => (string) $model['name'],
+                    'package_name' => (string) $model['package_name'],
+                    'model_name' => (string) $model['name'],
+                    'key' => (string) $relKey,
+                    'type' => (string) ($relDef['type'] ?? ''),
+                    'target' => (string) ($relDef['target'] ?? ''),
+                    'column_name' => (string) ($relDef['column_name'] ?? ''),
+                    'through' => (string) ($relDef['through'] ?? ''),
+                    'display' => (string) ($applied['display'] ?? ''),
+                    'directives_count' => count($applied),
+                    'directives' => $applied,
+                    'reference' => "{$model['name']}.{$relKey}",
+                ];
+            }
+        }
+
+        return $rows;
+    }
+
+    /**
+     * Liste plate et déterministe de toutes les directives appliquées (`project`, `entity`, `attribute`, `relation`)
+     * avec identifiants stables encodés via `encodeAppliedId()`.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function listAllAppliedDirectives(): array
+    {
+        $catalog = $this->getCatalog();
+        $byScopeSlug = $catalog['by_scope_slug'] ?? [];
+        $rows = [];
+
+        // 1. Portée project (`gapp/project.yaml`)
+        $project = $this->getProject();
+        foreach (($project['directives'] ?? []) as $slug => $val) {
+            $def = $byScopeSlug["project.{$slug}"] ?? null;
+            if (!$def) {
+                continue;
+            }
+            $rows[] = [
+                'id' => $this->encodeAppliedId('project', 0, (int) $def['id']),
+                'scope' => 'project',
+                'gapp_entity_id' => null,
+                'gappEntity_name' => 'Projet (Global)',
+                'package_name' => 'Projet',
+                'model_name' => '',
+                'target_key' => '',
+                'catalogue_directive_id' => (int) $def['id'],
+                'catalogueDirective_slug' => (string) $def['slug'],
+                'title_fr' => (string) ($def['title_fr'] ?? $def['slug']),
+                'value' => $this->stringifyDirectiveValue($val),
+                'raw_value' => $val,
+                'is_implemented' => (bool) ($def['is_implemented'] ?? false),
+                'reference' => "project.{$slug}",
+            ];
+        }
+
+        // 2. Portées entity / attribute / relation (`gapp/entities/<Pkg>/<Entity>.yaml`)
+        $index = $this->getIndex();
+        foreach (($index['models_by_id'] ?? []) as $model) {
+            $modelId = (int) $model['id'];
+            $modelName = (string) $model['name'];
+            $pkgName = (string) $model['package_name'];
+
+            foreach (($model['entity_directives'] ?? []) as $slug => $val) {
+                $def = $byScopeSlug["entity.{$slug}"] ?? null;
+                if (!$def) {
+                    continue;
+                }
+                $rows[] = [
+                    'id' => $this->encodeAppliedId('entity', $modelId, (int) $def['id']),
+                    'scope' => 'entity',
+                    'gapp_entity_id' => $modelId,
+                    'gappEntity_name' => $modelName,
+                    'package_name' => $pkgName,
+                    'model_name' => $modelName,
+                    'target_key' => '',
+                    'catalogue_directive_id' => (int) $def['id'],
+                    'catalogueDirective_slug' => (string) $def['slug'],
+                    'title_fr' => (string) ($def['title_fr'] ?? $def['slug']),
+                    'value' => $this->stringifyDirectiveValue($val),
+                    'raw_value' => $val,
+                    'is_implemented' => (bool) ($def['is_implemented'] ?? false),
+                    'reference' => "{$modelName}.{$slug}",
+                ];
+            }
+
+            $fieldIdByAttrKey = [];
+            $fieldIdByRelKey = [];
+            foreach (($model['fields'] ?? []) as $f) {
+                if (!empty($f['is_relation'])) {
+                    $fieldIdByRelKey[(string) $f['key']] = (int) $f['id'];
+                } else {
+                    $fieldIdByAttrKey[(string) $f['key']] = (int) $f['id'];
+                    if (!empty($f['relation'])) {
+                        $fieldIdByRelKey[(string) $f['relation']] = (int) $f['id'];
+                    }
+                }
+            }
+
+            foreach (($model['attributes_directives'] ?? []) as $colKey => $dirs) {
+                if (!is_array($dirs)) {
+                    continue;
+                }
+                $fieldId = $fieldIdByAttrKey[(string) $colKey] ?? null;
+                if (!$fieldId) {
+                    continue;
+                }
+                foreach ($dirs as $slug => $val) {
+                    $def = $byScopeSlug["attribute.{$slug}"] ?? null;
+                    if (!$def) {
+                        continue;
+                    }
+                    $rows[] = [
+                        'id' => $this->encodeAppliedId('attribute', $fieldId, (int) $def['id']),
+                        'scope' => 'attribute',
+                        'gapp_entity_id' => $modelId,
+                        'gappEntity_name' => $modelName,
+                        'package_name' => $pkgName,
+                        'model_name' => $modelName,
+                        'target_key' => (string) $colKey,
+                        'e_data_field_id' => $fieldId,
+                        'catalogue_directive_id' => (int) $def['id'],
+                        'catalogueDirective_slug' => (string) $def['slug'],
+                        'title_fr' => (string) ($def['title_fr'] ?? $def['slug']),
+                        'value' => $this->stringifyDirectiveValue($val),
+                        'raw_value' => $val,
+                        'is_implemented' => (bool) ($def['is_implemented'] ?? false),
+                        'reference' => "{$modelName}.{$colKey}.{$slug}",
+                    ];
+                }
+            }
+
+            foreach (($model['relations_directives'] ?? []) as $relKey => $dirs) {
+                if (!is_array($dirs)) {
+                    continue;
+                }
+                $fieldId = $fieldIdByRelKey[(string) $relKey] ?? null;
+                if (!$fieldId) {
+                    continue;
+                }
+                foreach ($dirs as $slug => $val) {
+                    $def = $byScopeSlug["relation.{$slug}"] ?? ($byScopeSlug["attribute.{$slug}"] ?? null);
+                    if (!$def) {
+                        continue;
+                    }
+                    $rows[] = [
+                        'id' => $this->encodeAppliedId('relation', $fieldId, (int) $def['id']),
+                        'scope' => 'relation',
+                        'gapp_entity_id' => $modelId,
+                        'gappEntity_name' => $modelName,
+                        'package_name' => $pkgName,
+                        'model_name' => $modelName,
+                        'target_key' => (string) $relKey,
+                        'e_data_field_id' => $fieldId,
+                        'catalogue_directive_id' => (int) $def['id'],
+                        'catalogueDirective_slug' => (string) $def['slug'],
+                        'title_fr' => (string) ($def['title_fr'] ?? $def['slug']),
+                        'value' => $this->stringifyDirectiveValue($val),
+                        'raw_value' => $val,
+                        'is_implemented' => (bool) ($def['is_implemented'] ?? false),
+                        'reference' => "{$modelName}.{$relKey}.{$slug}",
+                    ];
+                }
+            }
+        }
+
+        return $rows;
+    }
+
+    protected function stringifyDirectiveValue(mixed $value): string
+    {
+        if ($value === null) {
+            return '';
+        }
+        if (is_bool($value)) {
+            return $value ? 'true' : 'false';
+        }
+        if (is_array($value)) {
+            return (string) json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        }
+
+        return (string) $value;
     }
 
     /**

@@ -49,6 +49,21 @@ abstract class YamlBase3Service
     /** @var array<string, string> */
     protected array $inlineFieldTypes = [];
 
+    /** @var array<int, string> */
+    protected array $index_with_relations = [];
+
+    /** @var array<int, string> */
+    protected array $manyToManyFields = [];
+
+    /** @var array<string, string> */
+    protected array $manyToOneMeta = [];
+
+    /** @var array<string, string> */
+    protected array $manyToManyMeta = [];
+
+    /** @var array<string, array<int, array{value: string, label: string}>> */
+    protected array $inlineFieldOptions = [];
+
     /** @var array<int, array<string, mixed>> */
     protected array $fieldsFilterable = [];
 
@@ -417,6 +432,86 @@ abstract class YamlBase3Service
         return $this->fieldsFilterable;
     }
 
+    /**
+     * Retourne la liste légère des champs filtrables sans recalculer `initFieldsFilterable()`.
+     *
+     * @return array<int, string>
+     */
+    public function getFilterableFieldNames(): array
+    {
+        return array_values(array_unique(array_merge($this->fieldsSearchable, $this->yamlFields)));
+    }
+
+    /**
+     * Retourne les valeurs distinctes non vides d'un champ YAML (compatible `BaseService` / `FilterTrait`).
+     *
+     * @return array<int, int|string>
+     */
+    public function getAvailableFilterValues(string $field): array
+    {
+        return $this->all()
+            ->pluck($field)
+            ->filter(static fn ($v) => $v !== null && $v !== '')
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Génère une définition de filtre `ManyToOne` compatible avec `CrudController` et `_index.blade.php`
+     * sans dépendance Eloquent (`$model` peut être `null` pour une cible `storage_driver: yaml`).
+     *
+     * @param Collection<int, mixed>|null $data
+     * @return array<string, mixed>
+     */
+    protected function generateManyToOneFilter(
+        string $label,
+        string $field,
+        ?string $model,
+        string $displayField,
+        $data = null,
+        $targetDynamicDropdown = null,
+        $targetDynamicDropdownApiUrl = null,
+        $targetDynamicDropdownFilter = null
+    ): array {
+        $collection = $data instanceof Collection ? $data : collect($data ?? []);
+
+        return [
+            'label' => $label,
+            'field' => $field,
+            'type' => 'ManyToOne',
+            'options' => $collection
+                ->map(static function ($item) use ($displayField): array {
+                    $id = is_object($item) && method_exists($item, 'getKey')
+                        ? $item->getKey()
+                        : (is_array($item) ? ($item['id'] ?? null) : ($item->id ?? null));
+                    $labelVal = is_array($item)
+                        ? ($item[$displayField] ?? $item['name'] ?? $item['nom'] ?? $id)
+                        : ((string) $item !== '' ? (string) $item : ($item[$displayField] ?? $id));
+
+                    return [
+                        'id' => $id,
+                        'label' => (string) $labelVal,
+                    ];
+                })
+                ->values()
+                ->all(),
+            'targetDynamicDropdown' => $targetDynamicDropdown,
+            'targetDynamicDropdownApiUrl' => $targetDynamicDropdownApiUrl,
+            'targetDynamicDropdownFilter' => $targetDynamicDropdownFilter,
+        ];
+    }
+
+    /**
+     * Hook surchargeable pour fournir les options `select` d'un champ éditable inline.
+     *
+     * @return array<int, array{value: string, label: string}>
+     */
+    protected function getInlineSelectOptions(string $field, mixed $entity): array
+    {
+        return $this->inlineFieldOptions[$field] ?? [];
+    }
+
     public function getFieldsEditable(): array
     {
         return array_values(array_diff($this->yamlFields ?: $this->fieldsSearchable, $this->readOnlyFields));
@@ -466,13 +561,24 @@ abstract class YamlBase3Service
      */
     public function buildFieldMeta(mixed $entity, string $field, ?string $formRequestClass = null): array
     {
-        return [
+        $options = $this->getInlineSelectOptions($field, $entity);
+        $type = $options !== []
+            ? 'select'
+            : ($this->inlineFieldTypes[$field] ?? 'string');
+
+        $meta = [
             'field' => $field,
-            'type' => $this->inlineFieldTypes[$field] ?? 'string',
+            'type' => $type,
             'value' => $entity[$field] ?? null,
             'editable' => in_array($field, $this->inlineEditableFields, true),
             'etag' => $this->etag($entity),
         ];
+
+        if ($options !== []) {
+            $meta['options'] = $options;
+        }
+
+        return $meta;
     }
 
     /**

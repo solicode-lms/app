@@ -4,7 +4,7 @@
     $isMany = $isMany ?? false;
     $channelSlug = $channelSlug ?? 'gappEntity';
     $lockedFields = $lockedFields ?? [];
-    $visibleColCount = 8;
+    $visibleColCount = 9;
 @endphp
 
 @section('gappEntity-table')
@@ -26,7 +26,7 @@
                     </th>
                     <th :class="sortClass('name')" @click="toggleSort('name')">
                         <span class="inline-flex items-center gap-1.5">
-                            <span>{{ ucfirst(__('PkgGapp::gappEntity.name')) }}</span>
+                            <span>{{ __('Entité') }}</span>
                             <i class="fas text-[10px] opacity-60"
                                :class="sort === 'name' ? (dir === 'asc' ? 'fa-sort-up opacity-100' : 'fa-sort-down opacity-100') : 'fa-sort'"></i>
                         </span>
@@ -36,13 +36,6 @@
                             <span>{{ ucfirst(__('PkgGapp::gappEntity.package_name')) }}</span>
                             <i class="fas text-[10px] opacity-60"
                                :class="sort === 'package_name' ? (dir === 'asc' ? 'fa-sort-up opacity-100' : 'fa-sort-down opacity-100') : 'fa-sort'"></i>
-                        </span>
-                    </th>
-                    <th :class="sortClass('table_name')" @click="toggleSort('table_name')">
-                        <span class="inline-flex items-center gap-1.5">
-                            <span>{{ ucfirst(__('PkgGapp::gappEntity.table_name')) }}</span>
-                            <i class="fas text-[10px] opacity-60"
-                               :class="sort === 'table_name' ? (dir === 'asc' ? 'fa-sort-up opacity-100' : 'fa-sort-down opacity-100') : 'fa-sort'"></i>
                         </span>
                     </th>
                     <th :class="sortClass('generation')" @click="toggleSort('generation')">
@@ -57,6 +50,20 @@
                             <span>{{ ucfirst(__('PkgGapp::gappEntity.storage_driver')) }}</span>
                             <i class="fas text-[10px] opacity-60"
                                :class="sort === 'storage_driver' ? (dir === 'asc' ? 'fa-sort-up opacity-100' : 'fa-sort-down opacity-100') : 'fa-sort'"></i>
+                        </span>
+                    </th>
+                    <th :class="sortClass('gapp_version')" @click="toggleSort('gapp_version')">
+                        <span class="inline-flex items-center gap-1.5">
+                            <span>{{ ucfirst(__('PkgGapp::gappEntity.gapp_version')) }}</span>
+                            <i class="fas text-[10px] opacity-60"
+                               :class="sort === 'gapp_version' ? (dir === 'asc' ? 'fa-sort-up opacity-100' : 'fa-sort-down opacity-100') : 'fa-sort'"></i>
+                        </span>
+                    </th>
+                    <th :class="sortClass('custom_status')" @click="toggleSort('custom_status')">
+                        <span class="inline-flex items-center gap-1.5">
+                            <span>{{ ucfirst(__('PkgGapp::gappEntity.custom_status')) }}</span>
+                            <i class="fas text-[10px] opacity-60"
+                               :class="sort === 'custom_status' ? (dir === 'asc' ? 'fa-sort-up opacity-100' : 'fa-sort-down opacity-100') : 'fa-sort'"></i>
                         </span>
                     </th>
                     <th :class="sortClass('directives_count')" @click="toggleSort('directives_count')">
@@ -132,7 +139,17 @@
                                 </div>
                             </template>
                             <template x-if="!isInlineEditing(item.id, 'name')">
-                                <span class="font-medium" style="color: var(--aui-text);" x-text="item.name || '—'"></span>
+                                @if(view()->exists('PkgGapp::gappEntity.custom.columns.entite'))
+                                    @include('PkgGapp::gappEntity.custom.columns.entite')
+                                @else
+                                    <div class="flex flex-col gap-0.5">
+                                        <span class="text-xs" style="color: var(--aui-text-muted);" x-show="item.icon">
+                                            <i :class="item.icon"></i>
+                                        </span>
+                                        <span class="text-xs" style="color: var(--aui-text-muted);" x-show="item.name" x-text="item.name || '—'"></span>
+                                        <span class="text-xs" style="color: var(--aui-text-muted);" x-show="item.table_name" x-text="item.table_name || '—'"></span>
+                                    </div>
+                                @endif
                             </template>
                         </td>
 
@@ -167,42 +184,11 @@
                                 </div>
                             </template>
                             <template x-if="!isInlineEditing(item.id, 'package_name')">
+                                @if(view()->exists('PkgGapp::gappEntity.custom.columns.package_name'))
+                                    @include('PkgGapp::gappEntity.custom.columns.package_name')
+                                @else
                                 <span class="font-medium" style="color: var(--aui-text);" x-text="item.package_name || '—'"></span>
-                            </template>
-                        </td>
-
-                        <td class="max-w-xs whitespace-normal"
-                            :class="{ 'aui-editable-cell': canInlineEdit(item, 'table_name') }"
-                            data-gapp-inline-field="table_name"
-                            :data-id="item.id"
-                            @dblclick="startInlineEdit(item, 'table_name')">
-                            <template x-if="isInlineEditing(item.id, 'table_name')">
-                                <div class="flex items-center gap-1">
-                                    <input type="text"
-                                           class="aui-input aui-input-sm flex-1"
-                                           :data-gapp-inline-input="item.id + '-table_name'"
-                                           x-model="inlineEdit.value"
-                                           :disabled="inlineEdit.saving"
-                                           @keydown.enter.prevent="commitInlineEdit()"
-                                           @keydown.escape.prevent="cancelInlineEdit()">
-                                    <button type="button"
-                                            class="aui-btn aui-btn-primary aui-btn-icon-sm"
-                                            @click="commitInlineEdit()"
-                                            :disabled="inlineEdit.saving"
-                                            title="{{ __('Core::msg.save') }}">
-                                        <i class="fas fa-check"></i>
-                                    </button>
-                                    <button type="button"
-                                            class="aui-btn aui-btn-secondary aui-btn-icon-sm"
-                                            @click="cancelInlineEdit()"
-                                            :disabled="inlineEdit.saving"
-                                            title="{{ __('Core::msg.cancel') }}">
-                                        <i class="fas fa-times"></i>
-                                    </button>
-                                </div>
-                            </template>
-                            <template x-if="!isInlineEditing(item.id, 'table_name')">
-                                <span class="font-medium" style="color: var(--aui-text);" x-text="item.table_name || '—'"></span>
+                                @endif
                             </template>
                         </td>
 
@@ -237,7 +223,11 @@
                                 </div>
                             </template>
                             <template x-if="!isInlineEditing(item.id, 'generation')">
+                                @if(view()->exists('PkgGapp::gappEntity.custom.columns.generation'))
+                                    @include('PkgGapp::gappEntity.custom.columns.generation')
+                                @else
                                 <span class="font-medium" style="color: var(--aui-text);" x-text="item.generation || '—'"></span>
+                                @endif
                             </template>
                         </td>
 
@@ -272,12 +262,36 @@
                                 </div>
                             </template>
                             <template x-if="!isInlineEditing(item.id, 'storage_driver')">
+                                @if(view()->exists('PkgGapp::gappEntity.custom.columns.storage_driver'))
+                                    @include('PkgGapp::gappEntity.custom.columns.storage_driver')
+                                @else
                                 <span class="font-medium" style="color: var(--aui-text);" x-text="item.storage_driver || '—'"></span>
+                                @endif
                             </template>
                         </td>
 
+                        <td class="max-w-xs whitespace-normal">
+                                @if(view()->exists('PkgGapp::gappEntity.custom.columns.gapp_version'))
+                                    @include('PkgGapp::gappEntity.custom.columns.gapp_version')
+                                @else
+                                <span class="font-medium" style="color: var(--aui-text);" x-text="item.gapp_version || '—'"></span>
+                                @endif
+                        </td>
+
+                        <td class="max-w-xs whitespace-normal">
+                                @if(view()->exists('PkgGapp::gappEntity.custom.columns.custom_status'))
+                                    @include('PkgGapp::gappEntity.custom.columns.custom_status')
+                                @else
+                                <span class="font-medium" style="color: var(--aui-text);" x-text="item.custom_status || '—'"></span>
+                                @endif
+                        </td>
+
                         <td>
+                                @if(view()->exists('PkgGapp::gappEntity.custom.columns.directives_count'))
+                                    @include('PkgGapp::gappEntity.custom.columns.directives_count')
+                                @else
                                 <span class="font-medium" style="color: var(--aui-text);" x-text="item.directives_count || '—'"></span>
+                                @endif
                         </td>
 
                         <td class="text-right crud-actions-cell">
@@ -285,6 +299,7 @@
                                 <div class="flex items-center gap-1">
                                     @section('gappEntity-actions-secondary')
                                     @show
+                                    @includeIf('PkgGapp::gappEntity.custom.slots.row_actions')
                                     @php
                                         if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
                                             (\Closure::bind(function () {

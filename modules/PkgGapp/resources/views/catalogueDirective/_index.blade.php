@@ -222,6 +222,7 @@
                             </div>
                         </template>
                     @endif
+                    @includeIf('PkgGapp::catalogueDirective.custom.slots.header_actions')
                 </div>
             </div>
 
@@ -301,6 +302,8 @@
                 </div>
             </div>
 
+            @includeIf('PkgGapp::catalogueDirective.custom.slots.before_table')
+
             <div x-show="viewType === 'table'">
                 @include('PkgGapp::catalogueDirective._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug, 'lockedFields' => $lockedFields])
             </div>
@@ -308,6 +311,8 @@
             <div x-show="viewType === 'widgets'" x-cloak>
                 @include('PkgGapp::catalogueDirective._widgets', ['isMany' => $isMany, 'channelSlug' => $channelSlug])
             </div>
+
+            @includeIf('PkgGapp::catalogueDirective.custom.slots.after_table')
 
             {{-- Barre d'actions groupées (sticky au scroll) --}}
             <div class="crud-bulk-action aui-bulk-bar"
@@ -355,6 +360,7 @@
         'channel' => $channel,
         'modalIdPrefix' => $modalIdPrefix,
     ])
+    @includeIf('PkgGapp::catalogueDirective.custom.slots.modals')
 @endif
 @show
 @php

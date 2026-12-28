@@ -7,7 +7,6 @@ namespace Modules\PkgGapp\App\Requests\Base;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
-use Modules\PkgGapp\Models\CatalogueDirective;
 
 class BaseCatalogueDirectiveRequest extends FormRequest
 {

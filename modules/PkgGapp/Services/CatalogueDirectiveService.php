@@ -185,6 +185,40 @@ class CatalogueDirectiveService extends BaseCatalogueDirectiveService
         ];
     }
 
+    public function getIndexStats(): array
+    {
+        $all = $this->all();
+        $implemented = $all->where('is_implemented', true)->count();
+        $pending = $all->where('is_implemented', false)->count();
+
+        return [
+            [
+                'icon' => 'fas fa-book-open',
+                'label' => __('Catalogue'),
+                'code' => 'total',
+                'value' => $all->count(),
+                'filterField' => null,
+                'filterValue' => null,
+            ],
+            [
+                'icon' => 'fas fa-check-circle',
+                'label' => __('Implémenté'),
+                'code' => 'implemented',
+                'value' => $implemented,
+                'filterField' => 'is_implemented',
+                'filterValue' => '1',
+            ],
+            [
+                'icon' => 'fas fa-clock',
+                'label' => __("N'est pas implémenté"),
+                'code' => 'not_implemented',
+                'value' => $pending,
+                'filterField' => 'is_implemented',
+                'filterValue' => '0',
+            ],
+        ];
+    }
+
     protected function stringifyScalar(mixed $value): string
     {
         if ($value === null) {

@@ -6,29 +6,44 @@ use Modules\Core\App\Exceptions\BlException;
 use Modules\Core\Models\YamlRecord;
 use Modules\PkgGapp\Services\Base\BaseGappEntityService;
 use Modules\PkgGapp\Services\GappStudio\StudioMetadataService;
+use Modules\PkgGapp\Services\GappStudio\StudioPendingChangesService;
 use Modules\PkgGapp\Services\GappStudio\YamlGappRepository;
 
 /**
- * Service métier GappEntity — liste et édite les entités YAML (`gapp/schemas/` + `gapp/entities/`).
+ * Service métier GappEntity — hub central des entités YAML (`gapp/schemas/` + `gapp/entities/`).
  *
- * @gapp-custom-validated: 2026-12-27 | Dépôt YAML multi-entités via YamlGappRepository (zéro table SQL)
+ * @gapp-custom-validated: 2026-12-28 | Dépôt YAML multi-entités via YamlGappRepository + audit + pending changes
  * @gapp-version V3
  */
 class GappEntityService extends BaseGappEntityService
 {
+    protected array $inlineFieldOptions = [
+        'generation' => [
+            ['value' => 'full_crud', 'label' => 'full_crud'],
+            ['value' => 'embedded_crud', 'label' => 'embedded_crud'],
+            ['value' => 'business_only', 'label' => 'business_only'],
+            ['value' => 'none', 'label' => 'none'],
+        ],
+        'storage_driver' => [
+            ['value' => 'sql', 'label' => 'sql'],
+            ['value' => 'yaml', 'label' => 'yaml'],
+        ],
+    ];
+
     protected function repo(): YamlGappRepository
     {
         return app(YamlGappRepository::class);
     }
 
     /**
-     * Charge toutes les entités depuis `gapp/schemas/` + `gapp/entities/`.
+     * Charge toutes les entités depuis `gapp/schemas/` + `gapp/entities/` avec version `.gapp.json` et statut custom.
      *
      * @return array<int, array<string, mixed>>
      */
     protected function loadRawItems(): array
     {
         $index = $this->repo()->getIndex();
+        $analyzer = app(CrudCustomizationAnalyzerService::class);
         $rows = [];
 
         foreach (($index['models_by_id'] ?? []) as $m) {
@@ -50,14 +65,31 @@ class GappEntityService extends BaseGappEntityService
                 ? 'none'
                 : (trim((string) ($m['entity_directives']['generation'] ?? '')) ?: 'business_only');
 
+            $audit = $analyzer->inspectModel($m);
+            $customParts = [];
+            if (!empty($audit['affichage_custom'])) {
+                $customParts[] = 'Vue (' . (int) ($audit['custom_view_count'] ?? 0) . ')';
+            }
+            if (!empty($audit['traitement_custom'])) {
+                $customParts[] = 'Code (' . (int) ($audit['custom_code_count'] ?? 0) . ')';
+            }
+            if (!empty($audit['unlocked_count'])) {
+                $customParts[] = 'Lock ouvert (' . (int) $audit['unlocked_count'] . ')';
+            }
+            $customStatus = $customParts !== [] ? implode(' · ', $customParts) : '100 % Natif';
+
             $rows[] = [
                 'id' => (int) $m['id'],
+                'gapp_package_id' => (int) ($m['package_id'] ?? 0),
+                'gappPackage_name' => (string) $m['package_name'],
                 'name' => (string) $m['name'],
                 'package_name' => (string) $m['package_name'],
                 'table_name' => (string) $m['table_name'],
                 'generation' => $generation,
                 'storage_driver' => (string) ($m['storage_driver'] ?? 'sql'),
-                'icon' => (string) ($m['entity_directives']['icon'] ?? ''),
+                'icon' => (string) ($m['entity_directives']['icon'] ?? 'fas fa-table'),
+                'gapp_version' => (string) ($audit['gapp_version'] ?? '—'),
+                'custom_status' => $customStatus,
                 'directives_count' => $totalDirs,
                 'reference' => "{$m['package_name']}.{$m['name']}",
             ];
@@ -74,6 +106,14 @@ class GappEntityService extends BaseGappEntityService
         $payload = is_object($data) ? (array) $data : $data;
         $name = trim((string) ($payload['name'] ?? ''));
         $pkg = trim((string) ($payload['package_name'] ?? ''));
+
+        if ($pkg === '' && !empty($payload['gapp_package_id'])) {
+            $pkgRecord = app(GappPackageService::class)->find((int) $payload['gapp_package_id']);
+            if ($pkgRecord) {
+                $pkg = (string) $pkgRecord['name'];
+            }
+        }
+
         $generation = trim((string) ($payload['generation'] ?? 'full_crud'));
         $driver = strtolower(trim((string) ($payload['storage_driver'] ?? 'yaml')));
         $icon = trim((string) ($payload['icon'] ?? 'fas fa-table'));
@@ -127,21 +167,25 @@ class GappEntityService extends BaseGappEntityService
         ]);
 
         $created = $this->repo()->findModelByName($name);
-        return $this->hydrateRecord([
+        return $this->find((int) ($created['id'] ?? 0)) ?? $this->hydrateRecord([
             'id' => (int) ($created['id'] ?? 0),
+            'gapp_package_id' => (int) ($created['package_id'] ?? 0),
+            'gappPackage_name' => $pkg,
             'name' => $name,
             'package_name' => $pkg,
             'table_name' => $tableName,
             'generation' => $generation,
             'storage_driver' => $driver,
             'icon' => $icon,
+            'gapp_version' => '—',
+            'custom_status' => '100 % Natif',
             'directives_count' => count($entityDirs) + 5,
             'reference' => "{$pkg}.{$name}",
         ]);
     }
 
     /**
-     * Met à jour les directives d'entité (`generation`, `storage_driver`, `icon`) dans `gapp/entities/<Module>/<Entity>.yaml`.
+     * Met à jour les directives d'entité (`generation`, `storage_driver`, `icon`) et journalise les pending changes.
      */
     public function update(int|string|object $idOrItem, array $data): YamlRecord
     {
@@ -155,6 +199,7 @@ class GappEntityService extends BaseGappEntityService
 
         $doc = $this->repo()->readEntityYaml($model['package_name'], $model['name']);
         $doc['entity'] = is_array($doc['entity'] ?? null) ? $doc['entity'] : [];
+        $before = $doc['entity'];
 
         if (isset($data['generation'])) {
             $mode = trim((string) $data['generation']);
@@ -182,6 +227,30 @@ class GappEntityService extends BaseGappEntityService
         }
 
         $this->repo()->writeEntityYaml($model['package_name'], $model['name'], $doc);
+
+        $pending = app(StudioPendingChangesService::class);
+        foreach (['generation', 'storage_driver', 'icon'] as $slug) {
+            $hadOld = array_key_exists($slug, $before);
+            $oldVal = $hadOld ? $before[$slug] : null;
+            $hasNew = array_key_exists($slug, $doc['entity']);
+            $newVal = $hasNew ? $doc['entity'][$slug] : null;
+            if ($hadOld === $hasNew && $oldVal === $newVal) {
+                continue;
+            }
+            $def = $this->repo()->findDirectiveDefinition('entity', $slug);
+            $pending->recordChange([
+                'scope' => 'entity',
+                'package_name' => (string) $model['package_name'],
+                'model_name' => (string) $model['name'],
+                'slug' => $slug,
+                'title_fr' => (string) ($def['title_fr'] ?? $slug),
+                'is_implemented' => (bool) ($def['is_implemented'] ?? true),
+                'had_old_value' => $hadOld,
+                'old_value' => $oldVal,
+                'has_new_value' => $hasNew,
+                'new_value' => $newVal,
+            ]);
+        }
 
         return $this->find($id) ?? $this->hydrateRecord($model);
     }
@@ -247,6 +316,45 @@ class GappEntityService extends BaseGappEntityService
                     ['id' => 'sql', 'label' => 'SQL (MySQL)'],
                     ['id' => 'yaml', 'label' => 'YAML (Fichier)'],
                 ],
+            ],
+        ];
+    }
+
+    public function getIndexStats(): array
+    {
+        $all = $this->all();
+        return [
+            [
+                'icon' => 'fas fa-cubes',
+                'label' => __('Total entités'),
+                'code' => 'total',
+                'value' => $all->count(),
+                'filterField' => null,
+                'filterValue' => null,
+            ],
+            [
+                'icon' => 'fas fa-check-circle',
+                'label' => 'full_crud',
+                'code' => 'full_crud',
+                'value' => $all->where('generation', 'full_crud')->count(),
+                'filterField' => 'generation',
+                'filterValue' => 'full_crud',
+            ],
+            [
+                'icon' => 'fas fa-file-code',
+                'label' => 'YAML',
+                'code' => 'yaml',
+                'value' => $all->where('storage_driver', 'yaml')->count(),
+                'filterField' => 'storage_driver',
+                'filterValue' => 'yaml',
+            ],
+            [
+                'icon' => 'fas fa-database',
+                'label' => 'SQL',
+                'code' => 'sql',
+                'value' => $all->where('storage_driver', 'sql')->count(),
+                'filterField' => 'storage_driver',
+                'filterValue' => 'sql',
             ],
         ];
     }

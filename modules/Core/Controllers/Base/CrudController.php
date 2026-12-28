@@ -379,7 +379,9 @@ class CrudController extends Admin3Controller
         $rules = collect($formRules)
             ->only(array_intersect(array_keys($request->all()), $updatableFields))
             ->toArray();
-        $rules['id'] = ['required', 'integer', "exists:{$table},id"];
+        $rules['id'] = $this->service instanceof \Modules\Core\Services\YamlBase3Service
+            ? ['required', 'integer']
+            : ['required', 'integer', "exists:{$table},id"];
 
         $validated = $request->validate($rules);
         $entity = $this->service->find((int) $validated['id']);

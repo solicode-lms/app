@@ -71,6 +71,8 @@
                 <span>{{ __('Saisissez ou sélectionnez directement les valeurs à appliquer aux éléments choisis (chaque champ modifié est coché automatiquement).') }}</span>
             </div>
 
+            @includeIf('PkgGapp::catalogueDirective.custom.slots.form_top')
+
             <div class="grid grid-cols-1 gap-4 md:grid-cols-12">
                 <div class="md:col-span-6" x-show="canEditField('slug')">
                     <div class="mb-1 flex items-center gap-2">
@@ -89,20 +91,17 @@
                             <span style="color: var(--aui-status-danger);" x-show="mode !== 'bulk'">*</span>
                         </label>
                     </div>
-                    <input
+                    @if(view()->exists('PkgGapp::catalogueDirective.custom.fields.slug'))
+                        @include('PkgGapp::catalogueDirective.custom.fields.slug')
+                    @else
+                    <x-ui.field.text
                         id="{{ $modalIdPrefix }}_slug"
                         name="slug"
-                        type="text"
-                        class="aui-input"
-                        :class="{ 'aui-input-error': errors.slug }"
-                        :required="mode !== 'bulk'"
-                        :readonly="isReadOnly('slug')"
-                        :disabled="isLocked('slug')"
-                        placeholder="{{ __('PkgGapp::catalogueDirective.slug') }}"
-                        x-model="form.slug"
-                        @input="markBulkField('slug')"
-                    >
+                        :required="true"
+                        :placeholder="__('PkgGapp::catalogueDirective.slug')"
+                    />
 
+                    @endif
                     <p class="aui-error" x-show="errors.slug" x-text="errors.slug?.[0]"></p>
                 </div>
 
@@ -124,20 +123,17 @@
                             <span style="color: var(--aui-status-danger);" x-show="mode !== 'bulk'">*</span>
                         </label>
                     </div>
-                    <input
+                    @if(view()->exists('PkgGapp::catalogueDirective.custom.fields.scope'))
+                        @include('PkgGapp::catalogueDirective.custom.fields.scope')
+                    @else
+                    <x-ui.field.text
                         id="{{ $modalIdPrefix }}_scope"
                         name="scope"
-                        type="text"
-                        class="aui-input"
-                        :class="{ 'aui-input-error': errors.scope }"
-                        :required="mode !== 'bulk'"
-                        :readonly="isReadOnly('scope')"
-                        :disabled="isLocked('scope')"
-                        placeholder="{{ __('PkgGapp::catalogueDirective.scope') }}"
-                        x-model="form.scope"
-                        @input="markBulkField('scope')"
-                    >
+                        :required="true"
+                        :placeholder="__('PkgGapp::catalogueDirective.scope')"
+                    />
 
+                    @endif
                     <p class="aui-error" x-show="errors.scope" x-text="errors.scope?.[0]"></p>
                 </div>
 
@@ -159,20 +155,17 @@
                             <span style="color: var(--aui-status-danger);" x-show="mode !== 'bulk'">*</span>
                         </label>
                     </div>
-                    <input
+                    @if(view()->exists('PkgGapp::catalogueDirective.custom.fields.category'))
+                        @include('PkgGapp::catalogueDirective.custom.fields.category')
+                    @else
+                    <x-ui.field.text
                         id="{{ $modalIdPrefix }}_category"
                         name="category"
-                        type="text"
-                        class="aui-input"
-                        :class="{ 'aui-input-error': errors.category }"
-                        :required="mode !== 'bulk'"
-                        :readonly="isReadOnly('category')"
-                        :disabled="isLocked('category')"
-                        placeholder="{{ __('PkgGapp::catalogueDirective.category') }}"
-                        x-model="form.category"
-                        @input="markBulkField('category')"
-                    >
+                        :required="true"
+                        :placeholder="__('PkgGapp::catalogueDirective.category')"
+                    />
 
+                    @endif
                     <p class="aui-error" x-show="errors.category" x-text="errors.category?.[0]"></p>
                 </div>
 
@@ -194,20 +187,17 @@
                             <span style="color: var(--aui-status-danger);" x-show="mode !== 'bulk'">*</span>
                         </label>
                     </div>
-                    <input
+                    @if(view()->exists('PkgGapp::catalogueDirective.custom.fields.title_fr'))
+                        @include('PkgGapp::catalogueDirective.custom.fields.title_fr')
+                    @else
+                    <x-ui.field.text
                         id="{{ $modalIdPrefix }}_title_fr"
                         name="title_fr"
-                        type="text"
-                        class="aui-input"
-                        :class="{ 'aui-input-error': errors.title_fr }"
-                        :required="mode !== 'bulk'"
-                        :readonly="isReadOnly('title_fr')"
-                        :disabled="isLocked('title_fr')"
-                        placeholder="{{ __('PkgGapp::catalogueDirective.title_fr') }}"
-                        x-model="form.title_fr"
-                        @input="markBulkField('title_fr')"
-                    >
+                        :required="true"
+                        :placeholder="__('PkgGapp::catalogueDirective.title_fr')"
+                    />
 
+                    @endif
                     <p class="aui-error" x-show="errors.title_fr" x-text="errors.title_fr?.[0]"></p>
                 </div>
 
@@ -229,20 +219,17 @@
                             <span style="color: var(--aui-status-danger);" x-show="mode !== 'bulk'">*</span>
                         </label>
                     </div>
-                    <input
+                    @if(view()->exists('PkgGapp::catalogueDirective.custom.fields.type'))
+                        @include('PkgGapp::catalogueDirective.custom.fields.type')
+                    @else
+                    <x-ui.field.text
                         id="{{ $modalIdPrefix }}_type"
                         name="type"
-                        type="text"
-                        class="aui-input"
-                        :class="{ 'aui-input-error': errors.type }"
-                        :required="mode !== 'bulk'"
-                        :readonly="isReadOnly('type')"
-                        :disabled="isLocked('type')"
-                        placeholder="{{ __('PkgGapp::catalogueDirective.type') }}"
-                        x-model="form.type"
-                        @input="markBulkField('type')"
-                    >
+                        :required="true"
+                        :placeholder="__('PkgGapp::catalogueDirective.type')"
+                    />
 
+                    @endif
                     <p class="aui-error" x-show="errors.type" x-text="errors.type?.[0]"></p>
                 </div>
 
@@ -263,22 +250,15 @@
                             <span>{{ ucfirst(__('PkgGapp::catalogueDirective.is_implemented')) }}</span>
                         </label>
                     </div>
-                    <label for="{{ $modalIdPrefix }}_is_implemented" class="aui-switch mt-1">
-                        <input
-                            type="checkbox"
-                            class="aui-switch-input"
-                            id="{{ $modalIdPrefix }}_is_implemented"
-                            name="is_implemented"
-                            :disabled="isLocked('is_implemented') || isReadOnly('is_implemented')"
-                            x-model="form.is_implemented"
-                            @change="markBulkField('is_implemented')"
-                        >
-                        <span class="aui-switch-track"></span>
-                        <span class="text-xs font-medium"
-                              style="color: var(--aui-text-secondary);"
-                              x-text="form.is_implemented ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
-                    </label>
+                    @if(view()->exists('PkgGapp::catalogueDirective.custom.fields.is_implemented'))
+                        @include('PkgGapp::catalogueDirective.custom.fields.is_implemented')
+                    @else
+                    <x-ui.field.boolean
+                        id="{{ $modalIdPrefix }}_is_implemented"
+                        name="is_implemented"
+                    />
 
+                    @endif
                     <p class="aui-error" x-show="errors.is_implemented" x-text="errors.is_implemented?.[0]"></p>
                 </div>
 
@@ -299,18 +279,17 @@
                             <span>{{ ucfirst(__('PkgGapp::catalogueDirective.description')) }}</span>
                         </label>
                     </div>
-                    <textarea
+                    @if(view()->exists('PkgGapp::catalogueDirective.custom.fields.description'))
+                        @include('PkgGapp::catalogueDirective.custom.fields.description')
+                    @else
+                    <x-ui.field.textarea
                         id="{{ $modalIdPrefix }}_description"
                         name="description"
-                        rows="4"
-                        class="aui-textarea"
-                        :class="{ 'aui-input-error': errors.description }"
-                        :readonly="isReadOnly('description')"
-                        :disabled="isLocked('description')"
-                        x-model="form.description"
-                        @input="markBulkField('description')"
-                    ></textarea>
+                        :richtext="false"
+                        :required="false"
+                    />
 
+                    @endif
                     <p class="aui-error" x-show="errors.description" x-text="errors.description?.[0]"></p>
                 </div>
 
@@ -331,19 +310,17 @@
                             <span>{{ ucfirst(__('PkgGapp::catalogueDirective.default_value')) }}</span>
                         </label>
                     </div>
-                    <input
+                    @if(view()->exists('PkgGapp::catalogueDirective.custom.fields.default_value'))
+                        @include('PkgGapp::catalogueDirective.custom.fields.default_value')
+                    @else
+                    <x-ui.field.text
                         id="{{ $modalIdPrefix }}_default_value"
                         name="default_value"
-                        type="text"
-                        class="aui-input"
-                        :class="{ 'aui-input-error': errors.default_value }"
-                        :readonly="isReadOnly('default_value')"
-                        :disabled="isLocked('default_value')"
-                        placeholder="{{ __('PkgGapp::catalogueDirective.default_value') }}"
-                        x-model="form.default_value"
-                        @input="markBulkField('default_value')"
-                    >
+                        :required="false"
+                        :placeholder="__('PkgGapp::catalogueDirective.default_value')"
+                    />
 
+                    @endif
                     <p class="aui-error" x-show="errors.default_value" x-text="errors.default_value?.[0]"></p>
                 </div>
 
@@ -364,25 +341,25 @@
                             <span>{{ ucfirst(__('PkgGapp::catalogueDirective.example_value')) }}</span>
                         </label>
                     </div>
-                    <input
+                    @if(view()->exists('PkgGapp::catalogueDirective.custom.fields.example_value'))
+                        @include('PkgGapp::catalogueDirective.custom.fields.example_value')
+                    @else
+                    <x-ui.field.text
                         id="{{ $modalIdPrefix }}_example_value"
                         name="example_value"
-                        type="text"
-                        class="aui-input"
-                        :class="{ 'aui-input-error': errors.example_value }"
-                        :readonly="isReadOnly('example_value')"
-                        :disabled="isLocked('example_value')"
-                        placeholder="{{ __('PkgGapp::catalogueDirective.example_value') }}"
-                        x-model="form.example_value"
-                        @input="markBulkField('example_value')"
-                    >
+                        :required="false"
+                        :placeholder="__('PkgGapp::catalogueDirective.example_value')"
+                    />
 
+                    @endif
                     <p class="aui-error" x-show="errors.example_value" x-text="errors.example_value?.[0]"></p>
                 </div>
 
 
 
             </div>
+
+            @includeIf('PkgGapp::catalogueDirective.custom.slots.form_bottom')
         </form>
         </div>
 

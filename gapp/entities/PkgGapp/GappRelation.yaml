@@ -1,0 +1,85 @@
+# Directives appliquées (humain / Gapp Studio / IA) — jamais écrasé par `gapp sync`
+entity:
+  generation: full_crud
+  storage_driver: yaml
+  storage_file: gapp/schemas
+  mixins:
+    - yaml_crud
+  creation_order: 4
+  icon: fas fa-project-diagram
+  hidden_in_menu: true
+  record_title_field: key
+attributes:
+  id:
+    hidden_on:
+      - create
+      - edit
+    col_span: 6
+    sortable: true
+    display_order: 1
+    required: true
+  gapp_entity_id:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    filterable: true
+    display_order: 2
+    required: true
+  key:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    display_order: 3
+    required: true
+    readonly_on:
+      - edit
+  type:
+    col_span: 4
+    table_visible: true
+    sortable: true
+    filterable: true
+    display_order: 4
+    required: true
+    readonly_on:
+      - edit
+  target:
+    col_span: 4
+    table_visible: true
+    sortable: true
+    display_order: 5
+    required: true
+    readonly_on:
+      - edit
+  column_name:
+    col_span: 4
+    table_visible: true
+    display_order: 6
+    readonly_on:
+      - edit
+  through:
+    col_span: 6
+    display_order: 7
+    readonly_on:
+      - edit
+  display:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    filterable: true
+    display_order: 8
+    inline_edit: true
+    help: 'Mode UI natif : searchable_select, tags, repeater_table ou relation_manager_tab.'
+  directives_count:
+    col_span: 4
+    table_visible: true
+    sortable: true
+    hidden_on:
+      - create
+      - edit
+    display_order: 9
+  reference:
+    col_span: 6
+    hidden_on:
+      - create
+      - edit
+    display_order: 10

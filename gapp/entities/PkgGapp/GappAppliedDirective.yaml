@@ -1,0 +1,77 @@
+# Directives appliquées (humain / Gapp Studio / IA) — jamais écrasé par `gapp sync`
+entity:
+  generation: full_crud
+  storage_driver: yaml
+  storage_file: gapp/entities
+  mixins:
+    - yaml_crud
+  creation_order: 5
+  icon: fas fa-sliders-h
+  hidden_in_menu: false
+  record_title_field: reference
+  custom_blocks:
+    -
+      key: directive_guide
+      view: PkgGapp::gappAppliedDirective.custom.blocks.directive_guide
+      col_span: 12
+      order: 99
+attributes:
+  id:
+    hidden_on:
+      - create
+      - edit
+    col_span: 6
+    sortable: true
+    display_order: 1
+    required: true
+  scope:
+    col_span: 4
+    table_visible: true
+    sortable: true
+    filterable: true
+    display_order: 2
+    required: true
+    default_value: entity
+    on_change: 'server:resolve_directive_meta'
+  gapp_entity_id:
+    col_span: 4
+    table_visible: true
+    sortable: true
+    filterable: true
+    display_order: 3
+    on_change: 'server:resolve_directive_meta'
+  target_key:
+    col_span: 4
+    table_visible: true
+    sortable: true
+    display_order: 4
+    placeholder: 'Colonne ou relation (si portée attribute/relation)'
+    on_change: 'server:resolve_directive_meta'
+  catalogue_directive_id:
+    col_span: 12
+    table_visible: true
+    sortable: true
+    filterable: true
+    display_order: 5
+    required: true
+    on_change: 'server:resolve_directive_meta'
+  value:
+    col_span: 12
+    table_visible: true
+    display_order: 6
+    override_view: PkgGapp::gappAppliedDirective.custom.fields.value
+  is_implemented:
+    col_span: 4
+    table_visible: true
+    sortable: true
+    filterable: true
+    hidden_on:
+      - create
+      - edit
+    display_order: 7
+  reference:
+    col_span: 6
+    hidden_on:
+      - create
+      - edit
+    display_order: 8

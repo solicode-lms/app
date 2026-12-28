@@ -1,0 +1,74 @@
+# Schéma YAML autonome (`storage_driver: yaml` — ignoré par `gapp sync`)
+entity: GappAppliedDirective
+module: PkgGapp
+table: gapp_applied_directives
+storage_driver: yaml
+storage_file: gapp/entities
+is_pivot: false
+columns:
+  id:
+    reference: GappAppliedDirective_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  scope:
+    reference: GappAppliedDirective_scope
+    type: String
+    nullable: false
+    field_order: 2
+  gapp_entity_id:
+    reference: GappAppliedDirective_gapp_entity_id
+    type: ManyToOne
+    nullable: true
+    field_order: 3
+    relation: gapp_entity
+  target_key:
+    reference: GappAppliedDirective_target_key
+    type: String
+    nullable: true
+    field_order: 4
+  catalogue_directive_id:
+    reference: GappAppliedDirective_catalogue_directive_id
+    type: ManyToOne
+    nullable: false
+    field_order: 5
+    relation: catalogue_directive
+  value:
+    reference: GappAppliedDirective_value
+    type: Text
+    nullable: true
+    field_order: 6
+  is_implemented:
+    reference: GappAppliedDirective_is_implemented
+    type: Boolean
+    nullable: false
+    default: '0'
+    field_order: 7
+  reference:
+    reference: GappAppliedDirective_reference
+    type: String
+    nullable: false
+    unique: true
+    field_order: 8
+relations:
+  gapp_entity:
+    reference: gapp_applied_directives_gapp_entities_gapp_entity_id_m2o
+    field_reference: GappAppliedDirective_gapp_entity_id
+    field_name: gapp_entity_id
+    type: ManyToOne
+    target: GappEntity
+    column_name: gapp_entity_id
+    referenced_table: gapp_entities
+    referenced_column: id
+    field_order: 3
+  catalogue_directive:
+    reference: gapp_applied_directives_catalogue_directives_catalogue_directive_id_m2o
+    field_reference: GappAppliedDirective_catalogue_directive_id
+    field_name: catalogue_directive_id
+    type: ManyToOne
+    target: CatalogueDirective
+    column_name: catalogue_directive_id
+    referenced_table: catalogue_directives
+    referenced_column: id
+    field_order: 5

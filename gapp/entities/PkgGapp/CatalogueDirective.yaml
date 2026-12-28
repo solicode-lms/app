@@ -3,12 +3,17 @@ entity:
   generation: full_crud
   storage_driver: yaml
   storage_file: gapp/catalogue-directives
-  creation_order: 1
+  mixins:
+    - yaml_crud
+  creation_order: 7
   icon: fas fa-book-open
   hidden_in_menu: false
   record_title_field: slug
 attributes:
   id:
+    hidden_on:
+      - create
+      - edit
     col_span: 6
     sortable: true
     display_order: 1
@@ -52,6 +57,7 @@ attributes:
     sortable: true
     filterable: true
     display_order: 7
+    inline_edit: true
   description:
     col_span: 12
     display_order: 8

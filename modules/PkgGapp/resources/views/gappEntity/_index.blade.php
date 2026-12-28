@@ -11,10 +11,15 @@
     $package = __('PkgGapp::PkgGapp.name');
     $titre = __('PkgGapp::gappEntity.singular');
     $gappEntityPermissions = $gappEntityPermissions ?? ($permissions ?? []);
-    $resolvedInlineFields = $inlineFields ?? ['name', 'package_name', 'table_name', 'generation', 'storage_driver'];
+    $resolvedInlineFields = $inlineFields ?? ['icon', 'name', 'table_name', 'package_name', 'generation', 'storage_driver'];
     $defaultViewType = $isMany ? 'table' : ($viewType ?? 'table');
 
     $resolvedFilters = (!$isMany && isset($filters)) ? $filters : [
+        ...(!$isMany ? [[
+            'field' => 'gapp_package_id',
+            'placeholder' => __('PkgGapp::gappPackage.plural'),
+            'options' => ($gappPackages ?? collect())->map(fn ($item) => ['id' => $item->id, 'label' => $item->name])->all(),
+        ]] : []),
         [
             'field' => 'package_name',
             'placeholder' => ucfirst(__('PkgGapp::gappEntity.package_name')),
@@ -93,6 +98,7 @@
             $includeModals = true;
         }
         $editableFields = $editableFields ?? ($gappEntity_editableFields ?? []);
+        $gappPackages = $gappPackages ?? ($gappEntity_relationData['gappPackages'] ?? collect());
 
         $gridConfig['channel'] = $channel;
         $gridConfig['scope'] = $v1Scope;
@@ -214,6 +220,7 @@
                             </div>
                         </template>
                     @endif
+                    @includeIf('PkgGapp::gappEntity.custom.slots.header_actions')
                 </div>
             </div>
 
@@ -293,6 +300,8 @@
                 </div>
             </div>
 
+            @includeIf('PkgGapp::gappEntity.custom.slots.before_table')
+
             <div x-show="viewType === 'table'">
                 @include('PkgGapp::gappEntity._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug, 'lockedFields' => $lockedFields])
             </div>
@@ -300,6 +309,8 @@
             <div x-show="viewType === 'widgets'" x-cloak>
                 @include('PkgGapp::gappEntity._widgets', ['isMany' => $isMany, 'channelSlug' => $channelSlug])
             </div>
+
+            @includeIf('PkgGapp::gappEntity.custom.slots.after_table')
 
             {{-- Barre d'actions groupées (sticky au scroll) --}}
             <div class="crud-bulk-action aui-bulk-bar"
@@ -341,12 +352,53 @@
         'channel' => $channel,
         'modalIdPrefix' => $modalIdPrefix,
         'lockedFields' => $lockedFields,
+        'gappPackages' => $gappPackages ?? collect(),
         'editableFields' => $editableFields ?? [],
     ])
     @include('PkgGapp::gappEntity._show', [
         'channel' => $channel,
         'modalIdPrefix' => $modalIdPrefix,
     ])
+    @includeIf('PkgGapp::gappEntity.custom.slots.modals')
+
+    {{-- Modales empilées des sous-CRUD (edit_has_many), déclarées comme modales ActiveUI sœurs de niveau racine --}}
+    @can('index-gappAttribute')
+    @include('PkgGapp::gappAttribute._fields', [
+        'channel' => 'gappEntity.gappAttributes',
+        'modalIdPrefix' => 'gappEntity-gappAttributes',
+        'lockedFields' => ['gapp_entity_id'],
+        'editableFields' => [],
+    ])
+    @include('PkgGapp::gappAttribute._show', [
+        'channel' => 'gappEntity.gappAttributes',
+        'modalIdPrefix' => 'gappEntity-gappAttributes',
+    ])
+    @endcan
+    @can('index-gappRelation')
+    @include('PkgGapp::gappRelation._fields', [
+        'channel' => 'gappEntity.gappRelations',
+        'modalIdPrefix' => 'gappEntity-gappRelations',
+        'lockedFields' => ['gapp_entity_id'],
+        'editableFields' => [],
+    ])
+    @include('PkgGapp::gappRelation._show', [
+        'channel' => 'gappEntity.gappRelations',
+        'modalIdPrefix' => 'gappEntity-gappRelations',
+    ])
+    @endcan
+    @can('index-gappAppliedDirective')
+    @include('PkgGapp::gappAppliedDirective._fields', [
+        'channel' => 'gappEntity.gappAppliedDirectives',
+        'modalIdPrefix' => 'gappEntity-gappAppliedDirectives',
+        'lockedFields' => ['gapp_entity_id'],
+        'editableFields' => [],
+        'catalogueDirectives' => $catalogueDirectives ?? collect(),
+    ])
+    @include('PkgGapp::gappAppliedDirective._show', [
+        'channel' => 'gappEntity.gappAppliedDirectives',
+        'modalIdPrefix' => 'gappEntity-gappAppliedDirectives',
+    ])
+    @endcan
 @endif
 @show
 @php

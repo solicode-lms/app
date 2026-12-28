@@ -1,0 +1,76 @@
+# Directives appliquées (humain / Gapp Studio / IA) — jamais écrasé par `gapp sync`
+entity:
+  generation: full_crud
+  storage_driver: yaml
+  storage_file: gapp/project.yaml
+  mixins:
+    - yaml_crud
+  creation_order: 1
+  icon: fas fa-box-open
+  hidden_in_menu: false
+  form_mode: fullscreen
+  record_title_field: name
+  slots:
+    header_actions: PkgGapp::gappPackage.custom.slots.header_actions
+attributes:
+  id:
+    hidden_on:
+      - create
+      - edit
+    col_span: 6
+    sortable: true
+    display_order: 1
+    required: true
+  name:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    display_order: 2
+    required: true
+    placeholder: 'Ex. PkgFormation'
+  gapp_version:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    readonly_on:
+      - create
+      - edit
+    display_order: 3
+  entities_count:
+    col_span: 4
+    table_visible: true
+    sortable: true
+    hidden_on:
+      - create
+      - edit
+    display_order: 4
+  full_crud_count:
+    col_span: 4
+    table_visible: true
+    sortable: true
+    hidden_on:
+      - create
+      - edit
+    display_order: 5
+  custom_count:
+    col_span: 4
+    table_visible: true
+    sortable: true
+    hidden_on:
+      - create
+      - edit
+    display_order: 6
+  reference:
+    col_span: 6
+    hidden_on:
+      - create
+      - edit
+    display_order: 7
+relations:
+  gapp_entities:
+    hidden_on:
+      - create
+      - edit
+    col_span: 12
+    display_order: 8
+    display: relation_manager_tab
