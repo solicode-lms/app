@@ -18,12 +18,12 @@
             class="relative flex h-11 w-full items-center justify-center border-l-2 transition-colors"
             :style="leftView === 'changes' && leftVisible ? { borderLeftColor: 'var(--aui-brand)', color: 'var(--aui-text)' } : { borderLeftColor: 'transparent', color: 'var(--aui-text-muted)' }"
             @click="leftView = 'changes'; leftVisible = true"
-            title="{{ __('Modifications non générées (Source Control Gapp)') }}">
-        <i class="fas fa-code-branch text-base"></i>
+            title="{{ __('Modifications non générées (Build Gapp)') }}">
+        <i class="fas fa-hammer text-base"></i>
         <span x-show="(pendingChanges.total_changes || 0) > 0"
               x-text="pendingChanges.total_changes"
               class="absolute right-1.5 bottom-1.5 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[10px] font-bold"
-              style="background-color: var(--aui-brand); color: var(--aui-text-inverse);"></span>
+              style="background-color: var(--aui-brand); color: var(--aui-brand-fg);"></span>
     </button>
 </nav>
 
@@ -42,6 +42,30 @@
     <div x-show="leftView === 'explorer'" class="flex min-h-0 flex-1 flex-col overflow-hidden">
         <div class="space-y-1.5 border-b p-2" style="border-color: var(--aui-border);">
             <input type="text" class="aui-input aui-input-sm" x-model="explorerSearch" placeholder="{{ __('Filtrer packages / entités...') }}">
+            <div class="flex items-center gap-1">
+                <select class="aui-select aui-select-sm flex-1"
+                        :value="explorerPinnedPkg"
+                        @change="pinExplorerPackage($event.target.value)"
+                        title="{{ __('Filtrer sur un package précis') }}">
+                    <option value="">Tous les packages</option>
+                    <template x-for="pkgName in availableExplorerPackages" :key="'epkg-' + pkgName">
+                        <option :value="pkgName" :selected="explorerPinnedPkg === pkgName" x-text="pkgName"></option>
+                    </template>
+                </select>
+                <button type="button"
+                        x-show="explorerPinnedPkg"
+                        x-cloak
+                        class="aui-btn aui-btn-soft aui-btn-icon-sm shrink-0"
+                        @click="unpinExplorerPackage()"
+                        title="{{ __('Afficher tous les packages') }}">
+                    <i class="fas fa-times text-[10px]"></i>
+                </button>
+            </div>
+            <div x-show="explorerPinnedPkg" x-cloak class="flex items-center justify-between rounded border px-2 py-1 text-[10.5px]"
+                 style="background-color: var(--aui-brand-soft); border-color: var(--aui-brand-soft-border); color: var(--aui-brand-soft-text);">
+                <span class="truncate"><i class="fas fa-thumbtack mr-1 text-[9px]"></i><strong x-text="explorerPinnedPkg"></strong></span>
+                <button type="button" class="ml-1 opacity-80 hover:opacity-100" @click="unpinExplorerPackage()" title="{{ __('Libérer le package') }}">×</button>
+            </div>
             <div class="flex flex-wrap gap-1">
                 <template x-for="f in [{k:'all',l:'Tous'},{k:'dirty',l:'Modifiés'},{k:'crud',l:'CRUD'},{k:'yaml',l:'YAML'},{k:'custom',l:'Custom'}]" :key="f.k">
                     <button type="button" class="aui-btn aui-btn-xs" :class="explorerFilter === f.k ? 'aui-btn-primary' : 'aui-btn-secondary'" @click="explorerFilter = f.k" x-text="f.l"></button>
@@ -60,11 +84,23 @@
             <div class="border-y px-2.5 py-1.5 text-[10px] font-bold uppercase" style="background-color: var(--aui-surface-subtle); border-color: var(--aui-border); color: var(--aui-text-muted);">Packages & Entités</div>
             <template x-for="pkg in filteredExplorerPackages" :key="pkg.name">
                 <div>
-                    <button type="button" class="flex w-full items-center justify-between px-2.5 py-1.5 text-left font-semibold hover:bg-[var(--aui-surface-hover)]"
-                            @click="collapsedPkgs[pkg.name] = !collapsedPkgs[pkg.name]">
-                        <span><i class="fas mr-1.5 text-[10px]" :class="collapsedPkgs[pkg.name] ? 'fa-chevron-right' : 'fa-chevron-down'"></i><span x-text="pkg.name"></span></span>
-                        <span class="text-[10px]" style="color: var(--aui-text-muted);" x-text="pkg.items.length"></span>
-                    </button>
+                    <div class="flex w-full items-center justify-between gap-1 px-2 py-1 hover:bg-[var(--aui-surface-hover)]">
+                        <button type="button" class="flex min-w-0 flex-1 items-center gap-1.5 text-left font-semibold"
+                                @click="collapsedPkgs[pkg.name] = !collapsedPkgs[pkg.name]">
+                            <i class="fas text-[10px]" :class="collapsedPkgs[pkg.name] ? 'fa-chevron-right' : 'fa-chevron-down'"></i>
+                            <span class="truncate" x-text="pkg.name"></span>
+                        </button>
+                        <div class="flex shrink-0 items-center gap-1">
+                            <button type="button"
+                                    class="aui-btn aui-btn-icon-sm h-5 w-5 text-[10px]"
+                                    :class="explorerPinnedPkg === pkg.name ? 'aui-btn-soft' : 'aui-btn-ghost'"
+                                    @click.stop="explorerPinnedPkg === pkg.name ? unpinExplorerPackage() : pinExplorerPackage(pkg.name)"
+                                    :title="explorerPinnedPkg === pkg.name ? '{{ __('Libérer ce package') }}' : '{{ __('Fixer ce package pour afficher toutes ses entités') }}'">
+                                <i class="fas fa-thumbtack"></i>
+                            </button>
+                            <span class="text-[10px] aui-tabular" style="color: var(--aui-text-muted);" x-text="pkg.items.length"></span>
+                        </div>
+                    </div>
                     <div x-show="!collapsedPkgs[pkg.name]">
                         <template x-for="ent in pkg.items" :key="ent.id">
                             <button type="button"
@@ -96,36 +132,27 @@
         </div>
     </div>
 
-    {{-- VUE 1.2 : PALETTE DIRECTIVES (SVG + SÉLECTEUR CATÉGORIE + GLISSER-DÉPOSER) --}}
+    {{-- VUE 1.2 : PALETTE DIRECTIVES RAD (PORTÉE/ÉTAT ➔ CATÉGORIES SVG ➔ CARTES COMPACTES + ANTI-DOUBLON + TOOLTIP GUIDE) --}}
     <div x-show="leftView === 'palette'" class="flex min-h-0 flex-1 flex-col overflow-hidden">
-        <div class="space-y-2 border-b p-2" style="border-color: var(--aui-border);">
+        <div class="space-y-1.5 border-b p-2" style="border-color: var(--aui-border);">
             <input type="text" class="aui-input aui-input-sm" x-model="paletteSearch" placeholder="{{ __('Chercher une directive...') }}">
 
-            {{-- Sélecteur Catégorie avec SVGs existants --}}
-            <div class="grid grid-cols-2 gap-1">
-                <template x-for="cat in categoriesMeta" :key="'pcat-' + cat.key">
-                    <button type="button"
-                            class="flex items-center justify-between gap-1 rounded border px-1.5 py-1 text-[11px] transition-colors"
-                            :style="paletteCategory === cat.key
-                                ? { backgroundColor: 'var(--aui-brand-soft)', borderColor: 'var(--aui-brand)', color: 'var(--aui-brand-soft-text)', fontWeight: 600 }
-                                : { backgroundColor: 'var(--aui-bg)', borderColor: 'var(--aui-border)', color: 'var(--aui-text-secondary)' }"
-                            @click="paletteCategory = cat.key">
-                        <span class="flex min-w-0 items-center gap-1 truncate">
-                            <svg width="16" height="16" viewBox="0 0 48 48" class="shrink-0"><use :href="'#gapp-svg-' + cat.svg"></use></svg>
-                            <span class="truncate" x-text="cat.label"></span>
-                        </span>
-                        <span class="text-[10px] opacity-75" x-text="categoryPaletteCount(cat.key)"></span>
-                    </button>
-                </template>
+            {{-- Repère contextuel RAD --}}
+            <div class="flex items-center justify-between gap-1 rounded border px-2 py-1 text-[10.5px]"
+                 style="background-color: var(--aui-surface-subtle); border-color: var(--aui-border); color: var(--aui-text-secondary);">
+                <span class="truncate"><i class="fas fa-crosshairs mr-1 text-[9px]" style="color: var(--aui-brand);"></i><strong x-text="activeRadTargetLabel"></strong></span>
             </div>
 
+            {{-- 1. Choix Portée & État (avant Catégories) --}}
             <div class="grid grid-cols-2 gap-1">
-                <select class="aui-select aui-select-sm" x-model="paletteScope">
-                    <option value="all">Toutes portées</option>
-                    <option value="entity">Entité</option>
-                    <option value="attribute">Attribut</option>
-                    <option value="relation">Relation</option>
-                    <option value="project">Projet</option>
+                <select class="aui-select aui-select-sm"
+                        :value="paletteScope"
+                        @change="syncScope($event.target.value)">
+                    <option value="all" :selected="paletteScope === 'all'">Toutes portées</option>
+                    <option value="entity" :selected="paletteScope === 'entity'">Entité</option>
+                    <option value="attribute" :selected="paletteScope === 'attribute'">Attribut</option>
+                    <option value="relation" :selected="paletteScope === 'relation'">Relation</option>
+                    <option value="project" :selected="paletteScope === 'project'">Projet</option>
                 </select>
                 <select class="aui-select aui-select-sm" x-model="paletteImplFilter">
                     <option value="all">Tous états</option>
@@ -133,39 +160,102 @@
                     <option value="todo">Non impl.</option>
                 </select>
             </div>
-            <p class="text-[10px]" style="color: var(--aui-text-muted);">Glissez une directive vers l'éditeur (ou cliquez +) pour l'appliquer.</p>
+
+            {{-- 2. Sélecteur Catégorie SVG (synchronisé dans les deux sens avec l'éditeur central) --}}
+            <div class="grid grid-cols-2 gap-1">
+                <template x-for="cat in categoriesMeta" :key="'pcat-' + cat.key">
+                    <button type="button"
+                            class="flex items-center justify-between gap-1 rounded border px-1.5 py-1 text-[11px] transition-colors"
+                            :style="paletteCategory === cat.key
+                                ? { backgroundColor: 'var(--aui-brand-soft)', borderColor: 'var(--aui-brand)', color: 'var(--aui-brand-soft-text)', fontWeight: 600 }
+                                : { backgroundColor: 'var(--aui-bg)', borderColor: 'var(--aui-border)', color: 'var(--aui-text-secondary)' }"
+                            @click="syncCategory(cat.key)">
+                        <span class="flex min-w-0 items-center gap-1 truncate">
+                            <svg width="15" height="15" viewBox="0 0 48 48" class="shrink-0"><use :href="'#gapp-svg-' + cat.svg"></use></svg>
+                            <span class="truncate" x-text="cat.label"></span>
+                        </span>
+                        <span class="text-[10px] opacity-75 aui-tabular" x-text="categoryPaletteCount(cat.key)"></span>
+                    </button>
+                </template>
+            </div>
         </div>
 
-        <div class="min-h-0 flex-1 space-y-1.5 overflow-y-auto p-2">
+        <div class="min-h-0 flex-1 space-y-1 overflow-y-auto p-1.5" @scroll="hideGuideTooltip()">
             <template x-for="def in filteredPalette" :key="'pal-' + def.id">
-                <div class="cursor-grab rounded border p-2 transition-colors hover:border-[var(--aui-brand)]"
-                     style="background-color: var(--aui-bg); border-color: var(--aui-border);"
-                     draggable="true"
+                <div class="rounded border border-l-2 px-2 py-1.5 transition-colors"
+                     :class="isPaletteDirectiveApplied(def) ? 'cursor-default opacity-75' : 'cursor-grab hover:border-[var(--aui-brand)]'"
+                     :style="{
+                         backgroundColor: 'var(--aui-bg)',
+                         borderColor: 'var(--aui-border)',
+                         borderLeftColor: isPaletteDirectiveApplied(def) ? 'var(--aui-status-success)' : 'var(--aui-border)'
+                     }"
+                     :draggable="!isPaletteDirectiveApplied(def)"
                      @dragstart="onPaletteDragStart($event, def)"
                      @dragend="onPaletteDragEnd()">
-                    <div class="flex items-start gap-2">
-                        <svg width="34" height="34" viewBox="0 0 40 40" class="shrink-0" style="color: var(--aui-brand);">
+                    <div class="flex items-center gap-2">
+                        <svg width="24" height="24" viewBox="0 0 40 40" class="shrink-0" style="color: var(--aui-brand);">
                             <use :href="'#gapp-svg-' + (def.svg_key || 'arch-text')"></use>
                         </svg>
                         <div class="min-w-0 flex-1">
-                            <div class="flex items-start justify-between gap-1">
-                                <strong class="truncate text-xs" x-text="def.title_fr || def.slug"></strong>
-                                <button type="button" class="aui-btn aui-btn-soft aui-btn-xs shrink-0" @click.stop="applyFromPalette(def)" title="Appliquer en 1 clic">+</button>
+                            <div class="flex items-center justify-between gap-1">
+                                <strong class="truncate text-[11.5px] leading-tight" x-text="def.title_fr || def.slug"></strong>
+                                <div class="flex shrink-0 items-center gap-1">
+                                    <button type="button"
+                                            class="aui-btn aui-btn-ghost aui-btn-xs px-1.5"
+                                            @mouseenter="showGuideTooltip($event, def)"
+                                            @mouseleave="hideGuideTooltip()"
+                                            @focus="showGuideTooltip($event, def)"
+                                            @blur="hideGuideTooltip()"
+                                            @click.stop="hideGuideTooltip(); inspectGuide(def.slug)"
+                                            title="{{ __('Guide de la directive') }}">Guide</button>
+                                    <template x-if="!isPaletteDirectiveApplied(def)">
+                                        <button type="button"
+                                                class="aui-btn aui-btn-soft aui-btn-xs px-1.5 font-bold"
+                                                @click.stop="applyFromPalette(def)"
+                                                title="{{ __('Ajouter en 1 clic') }}">+</button>
+                                    </template>
+                                    <template x-if="isPaletteDirectiveApplied(def)">
+                                        <button type="button"
+                                                class="aui-btn aui-btn-success-soft aui-btn-xs px-1.5"
+                                                @click.stop="focusAppliedDirective(def)"
+                                                title="{{ __('Déjà ajoutée dans ce contexte — cliquer pour voir') }}">✓</button>
+                                    </template>
+                                </div>
                             </div>
                             <div class="mt-0.5 flex flex-wrap items-center gap-1">
-                                <code class="text-[10px]" style="color: var(--aui-brand-soft-text);" x-text="def.slug"></code>
-                                <span class="aui-badge aui-badge-neutral text-[9px]" x-text="def.scope"></span>
-                                <span class="aui-badge text-[9px]" :class="def.is_implemented ? 'aui-badge-success' : 'aui-badge-amber'" x-text="def.is_implemented ? 'Impl.' : 'Non impl.'"></span>
-                            </div>
-                            <p class="mt-1 line-clamp-2 text-[10.5px]" style="color: var(--aui-text-muted);" x-text="def.description"></p>
-                            <div class="mt-1 flex items-center justify-between">
-                                <span class="text-[10px]" style="color: var(--aui-text-muted);">⋮⋮ Glisser</span>
-                                <button type="button" class="aui-btn aui-btn-ghost aui-btn-xs" @click.stop="inspectGuide(def.slug)">? Guide</button>
+                                <code class="truncate text-[10px]" style="color: var(--aui-brand-soft-text);" x-text="def.slug"></code>
+                                <span class="aui-badge aui-badge-neutral px-1.5 py-0 text-[9px]" x-text="def.scope"></span>
+                                <span class="aui-badge px-1.5 py-0 text-[9px]" :class="def.is_implemented ? 'aui-badge-success' : 'aui-badge-amber'" x-text="def.is_implemented ? 'Impl.' : 'Non impl.'"></span>
+                                <span x-show="isPaletteDirectiveApplied(def)" class="aui-badge aui-badge-success px-1.5 py-0 text-[9px]">Ajoutée</span>
                             </div>
                         </div>
                     </div>
                 </div>
             </template>
+        </div>
+
+        {{-- Tooltip flottant rapide au survol de "Guide" (téléporté en fixed, jamais coupé par overflow) --}}
+        <div x-show="guideTooltip.visible && guideTooltip.def"
+             x-cloak
+             class="pointer-events-none fixed z-50 w-[300px] rounded-md border p-2.5 text-xs shadow-lg"
+             :style="{
+                 top: guideTooltip.top + 'px',
+                 left: guideTooltip.left + 'px',
+                 backgroundColor: 'var(--aui-surface)',
+                 borderColor: 'var(--aui-border-strong)',
+                 color: 'var(--aui-text)',
+                 boxShadow: 'var(--aui-shadow-md)'
+             }">
+            <div class="flex items-center justify-between gap-2 border-b pb-1" style="border-color: var(--aui-border);">
+                <strong class="truncate text-xs" x-text="guideTooltip.def?.title_fr || guideTooltip.def?.slug"></strong>
+                <code class="shrink-0 text-[10px]" style="color: var(--aui-brand-soft-text);" x-text="guideTooltip.def?.slug"></code>
+            </div>
+            <p class="mt-1.5 text-[11px] leading-snug" style="color: var(--aui-text-secondary);" x-text="guideTooltip.def?.description || 'Aucune description.'"></p>
+            <div x-show="guideTooltip.def?.example_value" class="mt-1.5 rounded border px-1.5 py-1 font-mono text-[10px]"
+                 style="background-color: var(--aui-surface-subtle); border-color: var(--aui-border); color: var(--aui-text);">
+                <span style="color: var(--aui-text-muted);">Ex : </span>
+                <span x-text="guideTooltip.def?.example_value"></span>
+            </div>
         </div>
     </div>
 

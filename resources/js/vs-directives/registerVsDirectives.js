@@ -36,6 +36,7 @@ export function registerVsDirectives(Alpine) {
         // Filtres Explorateur & Palette
         explorerSearch: '',
         explorerFilter: 'all',
+        explorerPinnedPkg: localStorage.getItem('vsd-pinned-pkg') || '',
         collapsedPkgs: {},
         paletteSearch: '',
         paletteCategory: 'all',
@@ -43,6 +44,7 @@ export function registerVsDirectives(Alpine) {
         paletteImplFilter: 'all',
         dragPaletteSlug: null,
         centerDropActive: false,
+        guideTooltip: { visible: false, def: null, top: 0, left: 0 },
 
         // Filtres Éditeur Directives (Settings UI)
         dirSearch: '',
@@ -122,19 +124,154 @@ export function registerVsDirectives(Alpine) {
         isEntityDirty(id) {
             return this.dirtyEntityIds.includes(Number(id));
         },
+        get availableExplorerPackages() {
+            const set = new Set();
+            this.entities.forEach((e) => set.add(e.package_name || 'Autre'));
+            return Array.from(set).sort((a, b) => a.localeCompare(b));
+        },
         get filteredExplorerPackages() {
             const q = this.explorerSearch.trim().toLowerCase();
+            const pinned = this.explorerPinnedPkg.trim();
             const byPkg = {};
             this.entities.forEach((e) => {
-                if (q && !String(e.name).toLowerCase().includes(q) && !String(e.package_name).toLowerCase().includes(q)) return;
+                const pkg = e.package_name || 'Autre';
+                if (pinned && pkg !== pinned) return;
+                if (q && !String(e.name).toLowerCase().includes(q) && !String(pkg).toLowerCase().includes(q)) return;
                 if (this.explorerFilter === 'dirty' && !this.isEntityDirty(e.id)) return;
                 if (this.explorerFilter === 'yaml' && e.storage_driver !== 'yaml') return;
                 if (this.explorerFilter === 'crud' && e.generation !== 'full_crud') return;
                 if (this.explorerFilter === 'custom' && String(e.custom_status || '').includes('100 % Natif')) return;
-                const pkg = e.package_name || 'Autre';
                 (byPkg[pkg] = byPkg[pkg] || []).push(e);
             });
             return Object.entries(byPkg).map(([name, items]) => ({ name, items }));
+        },
+        pinExplorerPackage(pkgName) {
+            const next = String(pkgName || '').trim();
+            this.explorerPinnedPkg = next;
+            if (next) {
+                this.explorerSearch = '';
+                this.collapsedPkgs[next] = false;
+            }
+            try {
+                if (next) localStorage.setItem('vsd-pinned-pkg', next);
+                else localStorage.removeItem('vsd-pinned-pkg');
+            } catch (_) {}
+        },
+        unpinExplorerPackage() {
+            this.pinExplorerPackage('');
+        },
+        get activeRadTargetLabel() {
+            if (this.activeTab?.kind === 'project' || this.paletteScope === 'project') {
+                return 'Projet Global (Niv. 0)';
+            }
+            if (!this.currentEntity) {
+                return 'Aucune entité ouverte';
+            }
+            const name = this.currentEntity.name;
+            if (this.paletteScope === 'attribute') {
+                const attr = this.dirTargetFilter || this.currentSnapshot?.attributes?.[0]?.name || '—';
+                return `${name} · ${attr} (Attribut)`;
+            }
+            if (this.paletteScope === 'relation') {
+                const rel = this.dirTargetFilter || this.currentSnapshot?.relations?.[0]?.key || '—';
+                return `${name} · ${rel} (Relation)`;
+            }
+            if (this.paletteScope === 'entity') {
+                return `${name} (Entité)`;
+            }
+            return this.dirTargetFilter ? `${name} · ${this.dirTargetFilter}` : `${name} (Toutes portées)`;
+        },
+        syncCategory(catKey) {
+            this.dirCatFilter = catKey;
+            this.paletteCategory = catKey;
+        },
+        syncScope(scopeKey) {
+            if (scopeKey === 'project') {
+                this.paletteScope = 'project';
+                this.openSpecialTab('project', null, 'Projet Global');
+                return;
+            }
+            this.paletteScope = scopeKey;
+            this.dirScopeFilter = scopeKey;
+            if (this.activeTab?.kind === 'project') {
+                const entTab = this.openTabs.find((t) => t.kind === 'entity');
+                if (entTab) {
+                    this.activeTabKey = entTab.key;
+                } else if (this.entities.length > 0) {
+                    this.openEntity(this.entities[0].id, this.entities[0].name);
+                }
+            }
+            if (scopeKey === 'entity') {
+                this.dirTargetFilter = '';
+            } else if (scopeKey === 'attribute') {
+                const attrs = this.currentSnapshot?.attributes || [];
+                if (!attrs.some((a) => a.name === this.dirTargetFilter)) {
+                    this.dirTargetFilter = attrs[0]?.name || '';
+                }
+            } else if (scopeKey === 'relation') {
+                const rels = this.currentSnapshot?.relations || [];
+                if (!rels.some((r) => r.key === this.dirTargetFilter)) {
+                    this.dirTargetFilter = rels[0]?.key || '';
+                }
+            }
+        },
+        switchSubtab(subtab) {
+            this.activeSubtab = subtab;
+            if (subtab === 'attributes') {
+                this.syncScope('attribute');
+            } else if (subtab === 'relations') {
+                this.syncScope('relation');
+            }
+        },
+        selectTargetForDirectives(scope, targetKey) {
+            this.activeSubtab = 'directives';
+            this.dirScopeFilter = scope;
+            this.paletteScope = scope;
+            this.dirTargetFilter = targetKey || '';
+        },
+        onCenterTargetChange() {
+            if (!this.dirTargetFilter) return;
+            const isAttr = (this.currentSnapshot?.attributes || []).some((a) => a.name === this.dirTargetFilter);
+            if (isAttr) {
+                this.dirScopeFilter = 'attribute';
+                this.paletteScope = 'attribute';
+                return;
+            }
+            const isRel = (this.currentSnapshot?.relations || []).some((r) => r.key === this.dirTargetFilter);
+            if (isRel) {
+                this.dirScopeFilter = 'relation';
+                this.paletteScope = 'relation';
+            }
+        },
+        isPaletteDirectiveApplied(def, forcedTarget = null) {
+            if (!def) return false;
+            if (def.scope !== 'project' && !this.activeEntityId) return false;
+            return Boolean(this.findAppliedDirective(def, forcedTarget));
+        },
+        focusAppliedDirective(def) {
+            if (!def) return;
+            this.activeSubtab = 'directives';
+            this.focusedDirectiveSlug = def.slug;
+            if (def.scope === 'project') {
+                this.openSpecialTab('project', null, 'Projet Global');
+            } else if (this.dirScopeFilter !== 'all' && this.dirScopeFilter !== def.scope) {
+                this.dirScopeFilter = def.scope;
+                this.paletteScope = def.scope;
+            }
+            if (def.category_group && this.dirCatFilter !== 'all' && this.dirCatFilter !== def.category_group) {
+                this.syncCategory(def.category_group);
+            }
+        },
+        showGuideTooltip(ev, def) {
+            if (!def || !ev?.currentTarget) return;
+            const rect = ev.currentTarget.getBoundingClientRect();
+            const tooltipWidth = 300;
+            const left = Math.max(8, Math.min(rect.right + 10, window.innerWidth - tooltipWidth - 12));
+            const top = Math.max(44, Math.min(rect.top - 10, window.innerHeight - 190));
+            this.guideTooltip = { visible: true, def, top, left };
+        },
+        hideGuideTooltip() {
+            this.guideTooltip.visible = false;
         },
         paletteMatchesBase(def) {
             const q = this.paletteSearch.trim().toLowerCase();
@@ -252,6 +389,9 @@ export function registerVsDirectives(Alpine) {
             this.dirTargetFilter = '';
             this.selectedAuditPath = '';
             this.auditFileData = null;
+            if (this.paletteScope === 'project') {
+                this.paletteScope = this.dirScopeFilter || 'all';
+            }
             await this.refreshEntitySnapshot(id);
         },
         openSpecialTab(kind, id = null, label = 'Projet Global') {
@@ -260,6 +400,9 @@ export function registerVsDirectives(Alpine) {
                 this.openTabs.push({ key, kind, id, label });
             }
             this.activeTabKey = key;
+            if (kind === 'project') {
+                this.paletteScope = 'project';
+            }
         },
         closeTab(key) {
             this.openTabs = this.openTabs.filter((t) => t.key !== key);
@@ -380,15 +523,26 @@ export function registerVsDirectives(Alpine) {
                 this.toast('warning', 'Ouvrez d\'abord une entité au centre.');
                 return;
             }
+            const resolvedTarget = forcedTarget !== null ? forcedTarget : this.resolveTargetForDef(def);
+            if (this.findAppliedDirective(def, resolvedTarget)) {
+                this.focusAppliedDirective(def);
+                this.toast('info', `Directive ${def.slug} déjà ajoutée sur cette cible.`);
+                return;
+            }
             const val = def.example_value || def.default_value || (def.type === 'Boolean' ? 'true' : '');
             this.activeSubtab = 'directives';
             this.focusedDirectiveSlug = def.slug;
             if (forcedTarget) this.dirTargetFilter = forcedTarget;
-            await this.saveDirective(def, val, forcedTarget);
+            await this.saveDirective(def, val, resolvedTarget);
         },
 
         // Drag & Drop Palette
         onPaletteDragStart(ev, def) {
+            if (this.isPaletteDirectiveApplied(def)) {
+                ev.preventDefault();
+                return;
+            }
+            this.hideGuideTooltip();
             this.dragPaletteSlug = def.slug;
             this.dragAttrId = null;
             ev.dataTransfer.effectAllowed = 'copy';

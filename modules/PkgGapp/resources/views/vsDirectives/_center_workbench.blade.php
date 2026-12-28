@@ -82,7 +82,7 @@
             <button type="button"
                     class="border-b-2 px-3 py-2 text-xs font-medium transition-colors"
                     :style="activeSubtab === st.k ? { borderBottomColor: 'var(--aui-brand)', color: 'var(--aui-brand-soft-text)', fontWeight: 600 } : { borderBottomColor: 'transparent', color: 'var(--aui-text-secondary)' }"
-                    @click="activeSubtab = st.k"
+                    @click="switchSubtab(st.k)"
                     x-text="st.l"></button>
         </template>
     </div>
@@ -91,7 +91,7 @@
     <div x-show="activeSubtab === 'directives' || activeTab?.kind === 'project'" class="flex min-h-0 flex-1 flex-col overflow-hidden">
         <div class="flex flex-wrap items-center gap-2 border-b px-3.5 py-2" style="background-color: var(--aui-surface); border-color: var(--aui-border);">
             <input type="text" class="aui-input aui-input-sm min-w-[200px] flex-1" x-model="dirSearch" placeholder="{{ __('Rechercher dans les directives (titre, clé, description)...') }}">
-            <select x-show="activeTab?.kind === 'entity'" class="aui-select aui-select-sm w-56" x-model="dirTargetFilter">
+            <select x-show="activeTab?.kind === 'entity'" class="aui-select aui-select-sm w-56" x-model="dirTargetFilter" @change="onCenterTargetChange()">
                 <option value="">— Toutes cibles (Entité / Attributs / Relations) —</option>
                 <template x-for="a in (currentSnapshot?.attributes || [])" :key="'opt-a-' + a.id">
                     <option :value="a.name" x-text="'Attribut · ' + a.name + ' (' + a.data_type + ')'"></option>
@@ -102,21 +102,21 @@
             </select>
             <div x-show="activeTab?.kind === 'entity'" class="flex items-center gap-1">
                 <template x-for="sc in [{k:'all',l:'Tout'},{k:'entity',l:'Entité'},{k:'attribute',l:'Attribut'},{k:'relation',l:'Relation'}]" :key="sc.k">
-                    <button type="button" class="aui-btn aui-btn-xs" :class="dirScopeFilter === sc.k ? 'aui-btn-primary' : 'aui-btn-secondary'" @click="dirScopeFilter = sc.k" x-text="sc.l"></button>
+                    <button type="button" class="aui-btn aui-btn-xs" :class="dirScopeFilter === sc.k ? 'aui-btn-primary' : 'aui-btn-secondary'" @click="syncScope(sc.k)" x-text="sc.l"></button>
                 </template>
                 <button type="button" class="aui-btn aui-btn-xs" :class="dirOnlyActive ? 'aui-btn-success-soft' : 'aui-btn-secondary'" @click="dirOnlyActive = !dirOnlyActive">★ Actives</button>
             </div>
         </div>
 
         <div class="flex min-h-0 flex-1 overflow-hidden">
-            {{-- Sommaire Catégories à gauche (Settings TOC) --}}
+            {{-- Sommaire Catégories à gauche (Settings TOC — synchronisé bidirectionnellement avec la Palette) --}}
             <div class="hidden w-40 shrink-0 overflow-y-auto border-r p-2 sm:block" style="border-color: var(--aui-border);">
                 <div class="px-2 pb-1 text-[10px] font-bold uppercase" style="color: var(--aui-text-muted);">Catégories</div>
                 <template x-for="cat in categoriesMeta" :key="'toc-' + cat.key">
                     <button type="button"
                             class="flex w-full items-center gap-1.5 rounded px-2 py-1.5 text-left text-xs"
                             :style="dirCatFilter === cat.key ? { backgroundColor: 'var(--aui-brand-soft)', color: 'var(--aui-brand-soft-text)', fontWeight: 600 } : { color: 'var(--aui-text-secondary)' }"
-                            @click="dirCatFilter = cat.key">
+                            @click="syncCategory(cat.key)">
                         <svg width="16" height="16" viewBox="0 0 48 48" class="shrink-0"><use :href="'#gapp-svg-' + cat.svg"></use></svg>
                         <span class="truncate" x-text="cat.label"></span>
                     </button>
@@ -263,7 +263,7 @@
                             </template>
                             <td class="text-right">
                                 <button type="button" class="aui-btn aui-btn-soft aui-btn-xs"
-                                        @click="activeSubtab = 'directives'; dirScopeFilter = 'attribute'; dirTargetFilter = a.name"
+                                        @click="selectTargetForDirectives('attribute', a.name)"
                                         x-text="'Directives (' + (a.directives_count || 0) + ') →'"></button>
                             </td>
                         </tr>
@@ -299,7 +299,7 @@
                         </td>
                         <td class="text-right">
                             <button type="button" class="aui-btn aui-btn-soft aui-btn-xs"
-                                    @click="activeSubtab = 'directives'; dirScopeFilter = 'relation'; dirTargetFilter = r.key"
+                                    @click="selectTargetForDirectives('relation', r.key)"
                                     x-text="'Directives (' + (r.directives_count || 0) + ') →'"></button>
                         </td>
                     </tr>
