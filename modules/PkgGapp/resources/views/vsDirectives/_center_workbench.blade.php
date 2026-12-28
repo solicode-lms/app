@@ -156,8 +156,8 @@
                                 </svg>
                                 <div class="min-w-0">
                                     <div class="flex flex-wrap items-center gap-1.5">
-                                        <strong class="text-sm" x-text="'Ajouter : ' + (addingDirective.def.title_fr || addingDirective.def.slug)"></strong>
-                                        <code class="text-[11px]" style="color: var(--aui-brand-soft-text);" x-text="addingDirective.def.scope + '.' + addingDirective.def.slug"></code>
+                                        <strong class="text-sm" x-text="(addingDirective.mode === 'edit' ? 'Éditer : ' : 'Ajouter : ') + (addingDirective.def.title_fr || addingDirective.def.slug)"></strong>
+                                        <code class="text-[11px]" style="color: var(--aui-brand-soft-text);" x-text="addingDirective.def.scope + (addingDirective.target ? '.' + addingDirective.target : '') + '.' + addingDirective.def.slug"></code>
                                         <span class="aui-badge text-[10px]" :class="addingDirective.def.is_implemented ? 'aui-badge-success' : 'aui-badge-amber'"
                                               x-text="addingDirective.def.is_implemented ? 'Implémenté' : 'Non impl.'"></span>
                                     </div>
@@ -174,7 +174,7 @@
                             <div>
                                 <label class="aui-label">{{ __('Cible d\'application') }}</label>
                                 <template x-if="addingDirective.def.scope === 'attribute'">
-                                    <select class="aui-select aui-select-sm max-w-md" x-model="addingDirective.target">
+                                    <select class="aui-select aui-select-sm max-w-md" x-model="addingDirective.target" :disabled="addingDirective.mode === 'edit'">
                                         <option value="">— Choisir un attribut —</option>
                                         <template x-for="a in (currentSnapshot?.attributes || [])" :key="'add-a-' + a.id">
                                             <option :value="a.name" :selected="addingDirective.target === a.name" x-text="a.name + ' (' + a.data_type + ')'"></option>
@@ -182,7 +182,7 @@
                                     </select>
                                 </template>
                                 <template x-if="addingDirective.def.scope === 'relation'">
-                                    <select class="aui-select aui-select-sm max-w-md" x-model="addingDirective.target">
+                                    <select class="aui-select aui-select-sm max-w-md" x-model="addingDirective.target" :disabled="addingDirective.mode === 'edit'">
                                         <option value="">— Choisir une relation —</option>
                                         <template x-for="r in (currentSnapshot?.relations || [])" :key="'add-r-' + r.id">
                                             <option :value="r.key" :selected="addingDirective.target === r.key" x-text="r.key + ' (' + r.type + ' → ' + r.target + ')'"></option>
@@ -263,7 +263,7 @@
                                 </template>
 
                                 <template x-if="addingDirective.def.value_ui === 'text' || addingDirective.def.value_ui === 'json'">
-                                    <textarea rows="3" class="aui-textarea font-mono text-xs"
+                                    <textarea rows="4" class="aui-textarea font-mono text-xs"
                                               x-model="addingDirective.value"
                                               :placeholder="addingDirective.def.example_value || addingDirective.def.default_value || ''"></textarea>
                                 </template>
@@ -280,7 +280,7 @@
                                     :disabled="Boolean(savingKey) || isAddingDirectiveDuplicate()"
                                     @click="submitAddDirective()">
                                 <i class="fas fa-save"></i>
-                                <span>{{ __('Enregistrer la directive') }}</span>
+                                <span x-text="addingDirective.mode === 'edit' ? '{{ __('Enregistrer les modifications') }}' : '{{ __('Enregistrer la directive') }}'"></span>
                             </button>
                         </div>
                     </div>
@@ -383,6 +383,7 @@
                                                 </td>
                                                 <td class="crud-actions-cell text-right align-top">
                                                     <div class="inline-flex items-center justify-end gap-1">
+                                                        <button type="button" class="aui-btn aui-btn-soft aui-btn-icon-sm" @click.stop="openEditDirectiveForm(entry)" title="{{ __('Core::msg.edit') }}"><i class="fas fa-pen"></i></button>
                                                         <button type="button" class="aui-btn aui-btn-ghost aui-btn-icon-sm" @click.stop="inspectGuide(entry.def.slug)" title="Guide"><i class="far fa-question-circle"></i></button>
                                                         <button type="button" class="aui-btn aui-btn-danger-soft aui-btn-icon-sm" @click.stop="deleteDirective(entry.def, entry.target)" title="Retirer cette directive"><i class="fas fa-trash-alt"></i></button>
                                                     </div>
@@ -421,7 +422,8 @@
                                                     <p class="mt-0.5 line-clamp-2 text-[11px]" style="color: var(--aui-text-muted);" x-text="entry.def.description"></p>
                                                 </div>
                                             </div>
-                                            <div class="flex shrink-0 items-center gap-1">
+                                            <div class="crud-actions-cell flex shrink-0 items-center gap-1">
+                                                <button type="button" class="aui-btn aui-btn-soft aui-btn-icon-sm" @click.stop="openEditDirectiveForm(entry)" title="{{ __('Core::msg.edit') }}"><i class="fas fa-pen"></i></button>
                                                 <button type="button" class="aui-btn aui-btn-ghost aui-btn-icon-sm" @click.stop="inspectGuide(entry.def.slug)" title="Guide"><i class="far fa-question-circle"></i></button>
                                                 <button type="button" class="aui-btn aui-btn-danger-soft aui-btn-icon-sm" @click.stop="deleteDirective(entry.def, entry.target)" title="Retirer"><i class="fas fa-trash-alt"></i></button>
                                             </div>

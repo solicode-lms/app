@@ -859,16 +859,29 @@ export function registerVsDirectives(Alpine) {
             this.activeSubtab = 'directives';
             this.focusedDirectiveSlug = def.slug;
             this.addingDirective = {
+                mode: 'create',
                 def,
                 target: defaultTarget,
                 value: initialVal,
+            };
+        },
+        openEditDirectiveForm(entry) {
+            if (!entry || !entry.def) return;
+            const currentVal = this.getDraftValue(entry.def, entry.target);
+            this.activeSubtab = 'directives';
+            this.focusedDirectiveSlug = entry.def.slug;
+            this.addingDirective = {
+                mode: 'edit',
+                def: entry.def,
+                target: entry.target || '',
+                value: currentVal,
             };
         },
         cancelAddDirective() {
             this.addingDirective = null;
         },
         isAddingDirectiveDuplicate() {
-            if (!this.addingDirective) return false;
+            if (!this.addingDirective || this.addingDirective.mode === 'edit') return false;
             return Boolean(this.findAppliedDirective(this.addingDirective.def, this.addingDirective.target));
         },
         isAddingMultiChipSelected(opt) {
@@ -893,12 +906,12 @@ export function registerVsDirectives(Alpine) {
         },
         async submitAddDirective() {
             if (!this.addingDirective) return;
-            const { def, target, value } = this.addingDirective;
+            const { mode, def, target, value } = this.addingDirective;
             if ((def.scope === 'attribute' || def.scope === 'relation') && !target) {
                 this.toast('warning', 'Sélectionnez une cible avant d\'enregistrer.');
                 return;
             }
-            if (this.findAppliedDirective(def, target)) {
+            if (mode !== 'edit' && this.findAppliedDirective(def, target)) {
                 this.toast('info', `Directive ${def.slug} déjà ajoutée sur cette cible.`);
                 return;
             }
