@@ -2,6 +2,7 @@ import Alpine from 'alpinejs';
 import { normalizeNotificationText } from './gapp-ui/core/Notifier';
 import { registerAlpineCrud } from './gapp-ui/registerAlpineCrud';
 import { registerPkgGapp } from './pkg-gapp/registerPkgGapp';
+import { registerVsDirectives } from './vs-directives/registerVsDirectives';
 import { permissionsMatrix } from './pkg-autorisation/permissionsMatrix';
 import { iaPromptWorkspace } from './pkg-qcm/iaPromptModal';
 
@@ -553,6 +554,7 @@ Alpine.data('auiSelect', (config = {}) => ({
 // Enregistre dataGrid, Alpine.store('context'), PkgGapp Studio et permissionsMatrix sans jQuery
 registerAlpineCrud(Alpine);
 registerPkgGapp(Alpine);
+registerVsDirectives(Alpine);
 Alpine.data('permissionsMatrix', permissionsMatrix);
 Alpine.data('iaPromptWorkspace', iaPromptWorkspace);
 

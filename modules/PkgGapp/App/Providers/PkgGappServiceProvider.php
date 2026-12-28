@@ -7,7 +7,9 @@ use Modules\Core\Models\YamlRecord;
 use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgAutorisation\Models\User;
 use Modules\PkgGapp\App\Providers\Base\BasePkgGappServiceProvider;
+use Modules\PkgGapp\Services\FicheIaDirectiveService;
 use Modules\PkgGapp\Services\GappStudio\YamlGappRepository;
+use Modules\PkgGapp\Services\VsDirectives\PendingGenerationService;
 
 class PkgGappServiceProvider extends BasePkgGappServiceProvider
 {
@@ -27,6 +29,8 @@ class PkgGappServiceProvider extends BasePkgGappServiceProvider
         parent::register();
 
         $this->app->singleton(YamlGappRepository::class, static fn () => new YamlGappRepository());
+        $this->app->singleton(FicheIaDirectiveService::class);
+        $this->app->singleton(PendingGenerationService::class);
     }
 
     public function boot()

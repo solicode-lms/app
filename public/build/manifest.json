@@ -64,7 +64,7 @@
     "src": "node_modules/admin-lte/plugins/fontawesome-free/webfonts/fa-solid-900.woff2"
   },
   "resources/css/admin-tw.css": {
-    "file": "assets/admin-tw-DSuLatR9.css",
+    "file": "assets/admin-tw-BcDY1WAP.css",
     "src": "resources/css/admin-tw.css",
     "isEntry": true
   },
@@ -125,12 +125,12 @@
     "src": "resources/css/font-adminlte/Source+Sans+Pro_700_normal.woff2"
   },
   "resources/css/public.css": {
-    "file": "assets/public-B4tpzxHi.css",
+    "file": "assets/public-DO99ERGe.css",
     "src": "resources/css/public.css",
     "isEntry": true
   },
   "resources/js/admin-tw.js": {
-    "file": "assets/admin-tw-BpNaxEZT.js",
+    "file": "assets/admin-tw-D188HSSc.js",
     "name": "admin-tw",
     "src": "resources/js/admin-tw.js",
     "isEntry": true,

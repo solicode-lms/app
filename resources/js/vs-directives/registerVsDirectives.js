@@ -1,0 +1,653 @@
+/**
+ * Composant Alpine principal de `VS Directives` (Gapp Studio V2).
+ * Strictement isolé de `resources/js/pkg-gapp/` (Studio V1) ; consomme les routes `vsDirectives.*`.
+ */
+export function registerVsDirectives(Alpine) {
+    Alpine.data('vsDirectivesWorkbench', (bootConfig) => ({
+        packages: bootConfig.packages || [],
+        entities: bootConfig.entities || [],
+        mixins: bootConfig.mixins || [],
+        catalogue: bootConfig.catalogue || [],
+        projectDirectives: bootConfig.projectDirectives || [],
+        pendingChanges: bootConfig.pendingChanges || { total_changes: 0, total_entities: 0, dirty_entity_ids: [], project_changes: [], groups: [] },
+        fichesIa: bootConfig.fichesIa || [],
+        urls: bootConfig.urls || {},
+        appEnv: bootConfig.appEnv || 'local',
+        csrf: document.querySelector('meta[name="csrf-token"]')?.content || '',
+
+        // Mise en page IDE (volets & tailles)
+        leftVisible: true,
+        rightVisible: true,
+        bottomVisible: true,
+        leftWidth: Number(localStorage.getItem('vsd-left-w') || 280),
+        rightWidth: Number(localStorage.getItem('vsd-right-w') || 375),
+        bottomHeight: Number(localStorage.getItem('vsd-bottom-h') || 195),
+        leftView: 'explorer',
+        rightTab: 'ai',
+        bottomTab: 'console',
+
+        // Onglets multi-entités & cache léger de snapshots
+        openTabs: [],
+        activeTabKey: '',
+        activeSubtab: 'directives',
+        snapshots: {},
+        loadingSnapshot: false,
+
+        // Filtres Explorateur & Palette
+        explorerSearch: '',
+        explorerFilter: 'all',
+        collapsedPkgs: {},
+        paletteSearch: '',
+        paletteCategory: 'all',
+        paletteScope: 'all',
+        paletteImplFilter: 'all',
+        dragPaletteSlug: null,
+        centerDropActive: false,
+
+        // Filtres Éditeur Directives (Settings UI)
+        dirSearch: '',
+        dirScopeFilter: 'all',
+        dirTargetFilter: '',
+        dirCatFilter: 'all',
+        dirOnlyActive: false,
+        focusedDirectiveSlug: 'generation',
+        draftValues: {},
+        savingKey: null,
+
+        // Attributs Drag & Drop
+        dragAttrId: null,
+        newAttrOpen: false,
+        newAttrForm: { name: '', data_type: 'String', calculable: true, calculable_sql: '' },
+
+        // Audit lecture seule
+        selectedAuditPath: '',
+        auditFileData: null,
+        auditFileLoading: false,
+        auditWrap: false,
+
+        // Panneau Droit Fiches IA
+        aiFilterStatus: 'all',
+        aiOnlyCurrentEntity: false,
+        aiComposerType: 'mixte',
+        aiComposerMsg: '',
+        aiSubmitting: false,
+        aiBusyId: null,
+
+        // Console CLI & Quick Open
+        cliRunning: false,
+        cliLogs: [],
+        quickOpenVisible: false,
+        quickOpenQuery: '',
+
+        categoriesMeta: [
+            { key: 'all', label: 'Toutes', svg: 'group-identity', accent: 'var(--aui-brand)' },
+            { key: 'identite', label: 'Identité', svg: 'group-identity', accent: '#14b8a6' },
+            { key: 'tableau', label: 'Tableau', svg: 'group-table', accent: '#38bdf8' },
+            { key: 'formulaire', label: 'Formulaire', svg: 'group-form', accent: '#10b981' },
+            { key: 'validation', label: 'Validation', svg: 'group-dynamic', accent: '#f59e0b' },
+            { key: 'detail', label: 'Détail', svg: 'group-show', accent: '#a78bfa' },
+            { key: 'relations', label: 'Relations', svg: 'group-relations', accent: '#f472b6' },
+        ],
+
+        init() {
+            const initId = Number(bootConfig.initialEntityId || 0);
+            if (initId > 0 && bootConfig.initialSnapshot) {
+                this.snapshots[initId] = bootConfig.initialSnapshot;
+                this.openTabs = [{ key: `entity:${initId}`, kind: 'entity', id: initId, label: bootConfig.initialSnapshot.entity?.name || `#${initId}` }];
+                this.activeTabKey = `entity:${initId}`;
+                this.syncDraftsFromSnapshot(bootConfig.initialSnapshot);
+            } else {
+                this.openTabs = [{ key: 'project', kind: 'project', id: null, label: 'Projet Global' }];
+                this.activeTabKey = 'project';
+            }
+            this.appendLog('VS Directives prêt · Couche Services CRUD Native (8 services · accès gapp/root).');
+        },
+
+        // --- Getters ---
+        get activeTab() {
+            return this.openTabs.find((t) => t.key === this.activeTabKey) || this.openTabs[0] || null;
+        },
+        get activeEntityId() {
+            return this.activeTab?.kind === 'entity' ? Number(this.activeTab.id) : null;
+        },
+        get currentSnapshot() {
+            return this.activeEntityId ? (this.snapshots[this.activeEntityId] || null) : null;
+        },
+        get currentEntity() {
+            return this.currentSnapshot?.entity || null;
+        },
+        get dirtyEntityIds() {
+            return (this.pendingChanges?.dirty_entity_ids || []).map(Number);
+        },
+        isEntityDirty(id) {
+            return this.dirtyEntityIds.includes(Number(id));
+        },
+        get filteredExplorerPackages() {
+            const q = this.explorerSearch.trim().toLowerCase();
+            const byPkg = {};
+            this.entities.forEach((e) => {
+                if (q && !String(e.name).toLowerCase().includes(q) && !String(e.package_name).toLowerCase().includes(q)) return;
+                if (this.explorerFilter === 'dirty' && !this.isEntityDirty(e.id)) return;
+                if (this.explorerFilter === 'yaml' && e.storage_driver !== 'yaml') return;
+                if (this.explorerFilter === 'crud' && e.generation !== 'full_crud') return;
+                if (this.explorerFilter === 'custom' && String(e.custom_status || '').includes('100 % Natif')) return;
+                const pkg = e.package_name || 'Autre';
+                (byPkg[pkg] = byPkg[pkg] || []).push(e);
+            });
+            return Object.entries(byPkg).map(([name, items]) => ({ name, items }));
+        },
+        paletteMatchesBase(def) {
+            const q = this.paletteSearch.trim().toLowerCase();
+            if (q && !String(def.slug).toLowerCase().includes(q) && !String(def.title_fr).toLowerCase().includes(q) && !String(def.description || '').toLowerCase().includes(q)) return false;
+            if (this.paletteScope !== 'all' && def.scope !== this.paletteScope) return false;
+            if (this.paletteImplFilter === 'impl' && !def.is_implemented) return false;
+            if (this.paletteImplFilter === 'todo' && def.is_implemented) return false;
+            return true;
+        },
+        categoryPaletteCount(catKey) {
+            return this.catalogue.filter((d) => this.paletteMatchesBase(d) && (catKey === 'all' || d.category_group === catKey)).length;
+        },
+        get filteredPalette() {
+            return this.catalogue.filter((d) => this.paletteMatchesBase(d) && (this.paletteCategory === 'all' || d.category_group === this.paletteCategory));
+        },
+        get visibleSettingsDirectives() {
+            const isProject = this.activeTab?.kind === 'project';
+            const q = this.dirSearch.trim().toLowerCase();
+            const list = this.catalogue.filter((d) => {
+                if (isProject) return d.scope === 'project';
+                if (d.scope === 'project') return false;
+                if (this.dirScopeFilter !== 'all' && d.scope !== this.dirScopeFilter) return false;
+                if (this.dirCatFilter !== 'all' && d.category_group !== this.dirCatFilter) return false;
+                if (q && !String(d.slug).toLowerCase().includes(q) && !String(d.title_fr).toLowerCase().includes(q) && !String(d.description || '').toLowerCase().includes(q)) return false;
+                if (this.dirOnlyActive) {
+                    return Boolean(this.findAppliedDirective(d));
+                }
+                return true;
+            });
+            return list;
+        },
+        get focusedDirectiveDef() {
+            return this.catalogue.find((d) => d.slug === this.focusedDirectiveSlug) || this.catalogue[0] || null;
+        },
+        get filteredFichesIa() {
+            return this.fichesIa.filter((f) => {
+                if (this.aiOnlyCurrentEntity && this.activeEntityId && Number(f.gapp_entity_id) !== this.activeEntityId) return false;
+                if (this.aiFilterStatus !== 'all' && f.statut !== this.aiFilterStatus) return false;
+                return true;
+            });
+        },
+        get aiWaitingCount() {
+            return this.fichesIa.filter((f) => f.statut === 'en_attente_ia').length;
+        },
+        get aiAnsweredCount() {
+            return this.fichesIa.filter((f) => f.statut === 'repondue').length;
+        },
+        get problemsList() {
+            const list = [];
+            const snap = this.currentSnapshot;
+            if (snap) {
+                (snap.directives || []).forEach((d) => {
+                    if (!d.is_implemented) {
+                        const def = this.catalogue.find((c) => Number(c.id) === Number(d.catalogue_directive_id));
+                        list.push({
+                            severity: 'amber',
+                            label: `${snap.entity.name} · ${def?.slug || d.reference} utilisée mais non encore implémentée dans gapp3`,
+                            action: () => { this.activeSubtab = 'directives'; this.focusedDirectiveSlug = def?.slug || ''; },
+                        });
+                    }
+                });
+                (snap.audit?.files || []).forEach((f) => {
+                    if (f.category === 'unlocked' || f.replaces_parent) {
+                        list.push({
+                            severity: f.category === 'unlocked' ? 'danger' : 'warning',
+                            label: `${snap.entity.name} · ${f.path} (${f.badge_label})`,
+                            action: () => { this.activeSubtab = 'audit'; this.loadAuditFile(f.path); },
+                        });
+                    }
+                });
+            }
+            return list;
+        },
+        get consolidatedPreview() {
+            const snap = this.currentSnapshot;
+            if (!snap) return '# Sélectionnez une entité pour afficher son aperçu consolidé.';
+            const lines = [
+                `# Aperçu consolidé (via Couche Services CRUD Native)`,
+                `entity: ${snap.entity.name} (${snap.entity.package_name})`,
+                `storage_driver: ${snap.entity.storage_driver}`,
+                `generation: ${snap.entity.generation}`,
+                `directives:`,
+            ];
+            (snap.directives || []).forEach((d) => {
+                const def = this.catalogue.find((c) => Number(c.id) === Number(d.catalogue_directive_id));
+                const key = d.target_key ? `${d.scope}.${d.target_key}.${def?.slug || d.reference}` : `${d.scope}.${def?.slug || d.reference}`;
+                lines.push(`  - ${key}: ${typeof d.value === 'object' ? JSON.stringify(d.value) : String(d.value ?? '')}`);
+            });
+            return lines.join('\n');
+        },
+        get quickOpenItems() {
+            const q = this.quickOpenQuery.trim().toLowerCase();
+            const items = [];
+            this.entities.forEach((e) => {
+                if (!q || String(e.name).toLowerCase().includes(q) || String(e.package_name).toLowerCase().includes(q)) {
+                    items.push({ kind: 'Entité', label: e.name, sub: e.package_name, run: () => this.openEntity(e.id, e.name) });
+                }
+            });
+            this.catalogue.forEach((d) => {
+                if (!q || String(d.slug).toLowerCase().includes(q) || String(d.title_fr).toLowerCase().includes(q)) {
+                    items.push({ kind: 'Directive', label: d.slug, sub: d.title_fr, run: () => { this.inspectGuide(d.slug); } });
+                }
+            });
+            return items.slice(0, 14);
+        },
+
+        // --- Navigation & Onglets ---
+        async openEntity(id, label = '') {
+            const key = `entity:${id}`;
+            if (!this.openTabs.some((t) => t.key === key)) {
+                const ent = this.entities.find((e) => Number(e.id) === Number(id));
+                this.openTabs.push({ key, kind: 'entity', id: Number(id), label: label || ent?.name || `#${id}` });
+            }
+            this.activeTabKey = key;
+            this.dirTargetFilter = '';
+            this.selectedAuditPath = '';
+            this.auditFileData = null;
+            await this.refreshEntitySnapshot(id);
+        },
+        openSpecialTab(kind, id = null, label = 'Projet Global') {
+            const key = kind === 'project' ? 'project' : `mixin:${id}`;
+            if (!this.openTabs.some((t) => t.key === key)) {
+                this.openTabs.push({ key, kind, id, label });
+            }
+            this.activeTabKey = key;
+        },
+        closeTab(key) {
+            this.openTabs = this.openTabs.filter((t) => t.key !== key);
+            if (!this.openTabs.length) {
+                this.openTabs.push({ key: 'project', kind: 'project', id: null, label: 'Projet Global' });
+            }
+            if (this.activeTabKey === key) {
+                this.activeTabKey = this.openTabs[0].key;
+            }
+        },
+        async refreshEntitySnapshot(id) {
+            this.loadingSnapshot = true;
+            try {
+                const url = this.urls.snapshot.replace(':id', String(id));
+                const data = await this.apiJson(url);
+                if (data.snapshot) {
+                    this.snapshots[id] = data.snapshot;
+                    this.syncDraftsFromSnapshot(data.snapshot);
+                }
+                if (data.catalogue) this.catalogue = data.catalogue;
+                if (data.pending_changes) this.pendingChanges = data.pending_changes;
+            } finally {
+                this.loadingSnapshot = false;
+            }
+        },
+
+        // --- Directives Settings UI & Palette Drag & Drop ---
+        resolveTargetForDef(def) {
+            if (def.scope === 'project' || def.scope === 'entity') return '';
+            if (def.scope === 'attribute') {
+                return this.dirTargetFilter || this.currentSnapshot?.attributes?.[0]?.name || '';
+            }
+            if (def.scope === 'relation') {
+                return this.dirTargetFilter || this.currentSnapshot?.relations?.[0]?.key || '';
+            }
+            return '';
+        },
+        draftKey(def, forcedTarget = null) {
+            const target = forcedTarget !== null ? forcedTarget : this.resolveTargetForDef(def);
+            return `${this.activeEntityId || 0}:${def.scope}:${target}:${def.id}`;
+        },
+        findAppliedDirective(def, forcedTarget = null) {
+            const target = forcedTarget !== null ? forcedTarget : this.resolveTargetForDef(def);
+            const list = def.scope === 'project' ? this.projectDirectives : (this.currentSnapshot?.directives || []);
+            return list.find((d) => Number(d.catalogue_directive_id) === Number(def.id) && String(d.target_key || '') === String(target || '')) || null;
+        },
+        syncDraftsFromSnapshot(snap) {
+            const entId = Number(snap?.entity?.id || 0);
+            (snap?.directives || []).forEach((d) => {
+                const key = `${entId}:${d.scope}:${d.target_key || ''}:${d.catalogue_directive_id}`;
+                this.draftValues[key] = typeof d.value === 'object' && d.value !== null ? JSON.stringify(d.value) : String(d.value ?? '');
+            });
+        },
+        getDraftValue(def) {
+            const k = this.draftKey(def);
+            if (Object.prototype.hasOwnProperty.call(this.draftValues, k)) return this.draftValues[k];
+            const applied = this.findAppliedDirective(def);
+            return applied ? (typeof applied.value === 'object' ? JSON.stringify(applied.value) : String(applied.value ?? '')) : '';
+        },
+        setDraftValue(def, val) {
+            this.draftValues[this.draftKey(def)] = val;
+        },
+        isMultiChipSelected(def, opt) {
+            try {
+                const arr = JSON.parse(this.getDraftValue(def) || '[]');
+                return Array.isArray(arr) && arr.map(String).includes(String(opt));
+            } catch {
+                return false;
+            }
+        },
+        async toggleMultiChip(def, opt) {
+            let arr = [];
+            try {
+                const parsed = JSON.parse(this.getDraftValue(def) || '[]');
+                if (Array.isArray(parsed)) arr = parsed.map(String);
+            } catch { arr = []; }
+            const sOpt = String(opt);
+            arr = arr.includes(sOpt) ? arr.filter((x) => x !== sOpt) : [...arr, sOpt];
+            const val = JSON.stringify(arr);
+            this.setDraftValue(def, val);
+            await this.saveDirective(def, val);
+        },
+        async saveDirective(def, explicitVal = undefined, forcedTarget = null) {
+            const target = forcedTarget !== null ? forcedTarget : this.resolveTargetForDef(def);
+            const value = explicitVal !== undefined ? explicitVal : this.getDraftValue(def);
+            const key = this.draftKey(def, target);
+            this.savingKey = key;
+            try {
+                const res = await this.apiJson(this.urls.saveDirective, 'POST', {
+                    scope: def.scope,
+                    gapp_entity_id: def.scope === 'project' ? null : this.activeEntityId,
+                    target_key: target,
+                    catalogue_directive_id: def.id,
+                    value,
+                });
+                if (res.pending_changes) this.pendingChanges = res.pending_changes;
+                this.draftValues[key] = typeof value === 'boolean' ? String(value) : String(value ?? '');
+                if (this.activeEntityId) await this.refreshEntitySnapshot(this.activeEntityId);
+                this.appendLog(`GappAppliedDirectiveService::save(${def.scope}${target ? '.' + target : ''}.${def.slug})`);
+                this.toast('success', `Directive ${def.slug} enregistrée`);
+            } finally {
+                this.savingKey = null;
+            }
+        },
+        async deleteDirective(def) {
+            const applied = this.findAppliedDirective(def);
+            if (!applied) return;
+            const url = this.urls.deleteDirective.replace(':id', String(applied.id));
+            const res = await this.apiJson(url, 'DELETE');
+            if (res.pending_changes) this.pendingChanges = res.pending_changes;
+            delete this.draftValues[this.draftKey(def)];
+            if (this.activeEntityId) await this.refreshEntitySnapshot(this.activeEntityId);
+            this.appendLog(`GappAppliedDirectiveService::destroy(${def.slug})`);
+            this.toast('info', `Directive ${def.slug} retirée`);
+        },
+        async applyFromPalette(def, forcedTarget = null) {
+            if (def.scope !== 'project' && !this.activeEntityId) {
+                this.toast('warning', 'Ouvrez d\'abord une entité au centre.');
+                return;
+            }
+            const val = def.example_value || def.default_value || (def.type === 'Boolean' ? 'true' : '');
+            this.activeSubtab = 'directives';
+            this.focusedDirectiveSlug = def.slug;
+            if (forcedTarget) this.dirTargetFilter = forcedTarget;
+            await this.saveDirective(def, val, forcedTarget);
+        },
+
+        // Drag & Drop Palette
+        onPaletteDragStart(ev, def) {
+            this.dragPaletteSlug = def.slug;
+            this.dragAttrId = null;
+            ev.dataTransfer.effectAllowed = 'copy';
+            ev.dataTransfer.setData('text/gapp-directive', def.slug);
+        },
+        onPaletteDragEnd() {
+            this.dragPaletteSlug = null;
+            this.centerDropActive = false;
+        },
+        onCenterDragOver(ev) {
+            if (!this.dragPaletteSlug) return;
+            if (ev.target.closest('tr[data-drop-target]')) {
+                this.centerDropActive = false;
+                return;
+            }
+            ev.preventDefault();
+            this.centerDropActive = true;
+        },
+        onCenterDrop(ev) {
+            if (!this.dragPaletteSlug) return;
+            if (ev.target.closest('tr[data-drop-target]')) return;
+            ev.preventDefault();
+            const def = this.catalogue.find((d) => d.slug === this.dragPaletteSlug);
+            this.dragPaletteSlug = null;
+            this.centerDropActive = false;
+            if (def) this.applyFromPalette(def);
+        },
+        async onTargetRowDrop(ev, targetKey, expectedScope, attrIdForReorder = null) {
+            ev.preventDefault();
+            if (this.dragPaletteSlug) {
+                const def = this.catalogue.find((d) => d.slug === this.dragPaletteSlug);
+                this.dragPaletteSlug = null;
+                this.centerDropActive = false;
+                if (def) {
+                    await this.applyFromPalette(def, def.scope === expectedScope ? targetKey : null);
+                }
+                return;
+            }
+            if (attrIdForReorder !== null && this.dragAttrId && this.dragAttrId !== attrIdForReorder) {
+                await this.reorderAttribute(this.dragAttrId, attrIdForReorder);
+            }
+        },
+
+        // --- Attributs & Relations ---
+        async toggleAttributeFlag(attr, flag) {
+            const url = this.urls.toggleAttribute.replace(':id', String(attr.id));
+            const nextVal = !Boolean(attr[flag]);
+            await this.apiJson(url, 'POST', { flag, value: nextVal });
+            attr[flag] = nextVal;
+            if (this.activeEntityId) await this.refreshEntitySnapshot(this.activeEntityId);
+            this.appendLog(`GappAttributeService::update(${attr.name}.${flag} = ${nextVal})`);
+        },
+        async reorderAttribute(fromId, toId) {
+            const attrs = [...(this.currentSnapshot?.attributes || [])];
+            const fromIdx = attrs.findIndex((a) => Number(a.id) === Number(fromId));
+            const toIdx = attrs.findIndex((a) => Number(a.id) === Number(toId));
+            if (fromIdx < 0 || toIdx < 0) return;
+            const [moved] = attrs.splice(fromIdx, 1);
+            attrs.splice(toIdx, 0, moved);
+            this.currentSnapshot.attributes = attrs;
+            await this.apiJson(this.urls.reorderAttributes, 'POST', { ordered_ids: attrs.map((a) => a.id) });
+            this.appendLog(`GappAttributeService::reorder(${moved.name} ➔ #${toIdx + 1})`);
+            this.toast('success', `Ordre mis à jour : ${moved.name}`);
+        },
+        async submitNewAttribute() {
+            if (!this.activeEntityId || !this.newAttrForm.name.trim()) return;
+            await this.apiJson(this.urls.createAttribute, 'POST', {
+                gapp_entity_id: this.activeEntityId,
+                ...this.newAttrForm,
+            });
+            this.newAttrForm = { name: '', data_type: 'String', calculable: true, calculable_sql: '' };
+            this.newAttrOpen = false;
+            await this.refreshEntitySnapshot(this.activeEntityId);
+            this.toast('success', 'Attribut créé via GappAttributeService');
+        },
+        async updateRelationDisplay(rel, display) {
+            const url = this.urls.updateRelationDisplay.replace(':id', String(rel.id));
+            await this.apiJson(url, 'PATCH', { display });
+            rel.display = display;
+            this.appendLog(`GappRelationService::update(${rel.key}.display = ${display || 'défaut'})`);
+            this.toast('success', `Relation ${rel.key} mise à jour`);
+        },
+
+        // --- Audit Custom ---
+        async loadAuditFile(path) {
+            if (!this.activeEntityId) return;
+            this.selectedAuditPath = path;
+            this.auditFileLoading = true;
+            try {
+                const url = this.urls.auditFile.replace(':id', String(this.activeEntityId)) + '?path=' + encodeURIComponent(path);
+                const res = await this.apiJson(url);
+                this.auditFileData = res.file || null;
+            } finally {
+                this.auditFileLoading = false;
+            }
+        },
+
+        // --- Fiches IA Directives (8e CRUD Asynchrone) ---
+        async refreshFichesIa() {
+            const res = await this.apiJson(this.urls.fichesIndex);
+            if (res.fiches) this.fichesIa = res.fiches;
+        },
+        async sendFicheIa() {
+            const msg = this.aiComposerMsg.trim();
+            if (!msg) return;
+            this.aiSubmitting = true;
+            try {
+                const scope = this.activeTab?.kind === 'project' ? 'project' : (this.dirTargetFilter ? 'attribute' : 'entity');
+                const res = await this.apiJson(this.urls.fichesStore, 'POST', {
+                    gapp_entity_id: this.activeEntityId,
+                    scope,
+                    target_key: this.dirTargetFilter || '',
+                    type_demande: this.aiComposerType,
+                    demande_concepteur: msg,
+                });
+                if (res.fiches) this.fichesIa = res.fiches;
+                this.aiComposerMsg = '';
+                this.appendLog(`FicheIaDirectiveService::create(${res.fiche?.reference || 'Fiche'}) — envoyée (supprimable à tout moment)`);
+                this.toast('success', `Fiche ${res.fiche?.reference || ''} envoyée`);
+            } finally {
+                this.aiSubmitting = false;
+            }
+        },
+        async deleteFicheIa(fiche) {
+            this.aiBusyId = fiche.id;
+            try {
+                const url = this.urls.fichesDestroy.replace(':id', String(fiche.id));
+                const res = await this.apiJson(url, 'DELETE');
+                if (res.fiches) this.fichesIa = res.fiches;
+                this.appendLog(`FicheIaDirectiveService::destroy(${fiche.reference})`);
+                this.toast('info', `Fiche ${fiche.reference} supprimée`);
+            } finally {
+                this.aiBusyId = null;
+            }
+        },
+        async applyFicheIa(fiche) {
+            this.aiBusyId = fiche.id;
+            try {
+                const url = this.urls.fichesApply.replace(':id', String(fiche.id));
+                const res = await this.apiJson(url, 'POST');
+                if (res.fiches) this.fichesIa = res.fiches;
+                if (res.pending_changes) this.pendingChanges = res.pending_changes;
+                if (this.activeEntityId) await this.refreshEntitySnapshot(this.activeEntityId);
+                this.appendLog(`IaDirectiveProcessorService::apply(${fiche.reference}) : ${res.applied_count || 0} posée(s), ${res.removed_count || 0} retirée(s).`);
+                this.toast('success', `Directives de ${fiche.reference} appliquées`);
+            } finally {
+                this.aiBusyId = null;
+            }
+        },
+        async toggleCustomWorkApproval(fiche, cwKey) {
+            const map = { ...(fiche.approvals_map || {}) };
+            map[cwKey] = map[cwKey] === false ? true : false;
+            fiche.approvals_map = map;
+            const url = this.urls.fichesUpdate.replace(':id', String(fiche.id));
+            await this.apiJson(url, 'PATCH', { approvals_map: map });
+        },
+        copyAgentInstruction(fiche) {
+            const cmd = `Traite la fiche IA Gapp gapp/fiches-ia/${fiche.reference}.yaml (${fiche.entity_name}) et complète le champ reponse_ia (format 6 sections).`;
+            navigator.clipboard?.writeText(cmd).catch(() => {});
+            this.toast('info', `Instruction copiée pour Antigravity (${fiche.reference})`);
+        },
+
+        // --- Pending Revert & CLI Console ---
+        async revertPending(changeKey) {
+            const res = await this.apiJson(this.urls.revertPending, 'POST', { change_key: changeKey });
+            if (res.pending_changes) this.pendingChanges = res.pending_changes;
+            if (this.activeEntityId) await this.refreshEntitySnapshot(this.activeEntityId);
+            this.appendLog(`PendingGenerationService::revert(${changeKey})`);
+            this.toast('info', 'Modification annulée');
+        },
+        async runCli(action, extra = {}) {
+            this.bottomVisible = true;
+            this.bottomTab = 'console';
+            this.cliRunning = true;
+            this.appendLog(`$ gapp ${action}...`);
+            try {
+                const payload = { action, entity_id: extra.entity_id ?? this.activeEntityId, ...extra };
+                const res = await this.apiJson(this.urls.runCli, 'POST', payload);
+                if (res.command) this.appendLog(`> ${res.command}`);
+                if (res.output) this.appendLog(res.output);
+                if (res.error_output) this.appendLog(res.error_output);
+                if (res.pending_changes) this.pendingChanges = res.pending_changes;
+                if (this.activeEntityId) await this.refreshEntitySnapshot(this.activeEntityId);
+                this.toast(res.success ? 'success' : 'danger', res.success ? `Commande ${action} terminée` : `Erreur CLI ${action}`);
+            } finally {
+                this.cliRunning = false;
+            }
+        },
+        async runBatchDirty() {
+            if (!this.dirtyEntityIds.length) return;
+            await this.runCli('batch', { entity_ids: this.dirtyEntityIds });
+        },
+
+        // --- Utilitaires IDE ---
+        inspectGuide(slug) {
+            this.focusedDirectiveSlug = slug;
+            this.rightVisible = true;
+            this.rightTab = 'guide';
+        },
+        startResize(which, ev) {
+            ev.preventDefault();
+            const startX = ev.clientX;
+            const startY = ev.clientY;
+            const startVal = which === 'left' ? this.leftWidth : (which === 'right' ? this.rightWidth : this.bottomHeight);
+            const onMove = (m) => {
+                if (which === 'left') {
+                    this.leftWidth = Math.max(210, Math.min(480, startVal + (m.clientX - startX)));
+                    localStorage.setItem('vsd-left-w', String(this.leftWidth));
+                } else if (which === 'right') {
+                    this.rightWidth = Math.max(280, Math.min(540, startVal - (m.clientX - startX)));
+                    localStorage.setItem('vsd-right-w', String(this.rightWidth));
+                } else {
+                    this.bottomHeight = Math.max(110, Math.min(460, startVal - (m.clientY - startY)));
+                    localStorage.setItem('vsd-bottom-h', String(this.bottomHeight));
+                }
+            };
+            const onUp = () => {
+                window.removeEventListener('mousemove', onMove);
+                window.removeEventListener('mouseup', onUp);
+            };
+            window.addEventListener('mousemove', onMove);
+            window.addEventListener('mouseup', onUp);
+        },
+        handleKeydown(ev) {
+            if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'p') { ev.preventDefault(); this.quickOpenVisible = true; this.quickOpenQuery = ''; }
+            else if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && ev.key.toLowerCase() === 'b') { ev.preventDefault(); this.leftVisible = !this.leftVisible; }
+            else if ((ev.ctrlKey || ev.metaKey) && ev.altKey && ev.key.toLowerCase() === 'b') { ev.preventDefault(); this.rightVisible = !this.rightVisible; }
+            else if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'j') { ev.preventDefault(); this.bottomVisible = !this.bottomVisible; }
+            else if (ev.key === 'Escape') { this.quickOpenVisible = false; }
+        },
+        appendLog(line) {
+            const ts = new Date().toTimeString().slice(0, 8);
+            this.cliLogs.push(`[${ts}] ${line}`);
+        },
+        toast(type, message) {
+            window.Alpine?.store('activeUi')?.notify({ type, message });
+        },
+        async apiJson(url, method = 'GET', body = null) {
+            const opts = {
+                method,
+                headers: {
+                    Accept: 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-TOKEN': this.csrf,
+                },
+            };
+            if (body !== null) {
+                opts.headers['Content-Type'] = 'application/json';
+                opts.body = JSON.stringify(body);
+            }
+            const res = await fetch(url, opts);
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || data.success === false) {
+                const msg = data.message || `Erreur HTTP ${res.status}`;
+                this.toast('danger', msg);
+                this.appendLog(`ERREUR : ${msg}`);
+                throw new Error(msg);
+            }
+            return data;
+        },
+    }));
+}
