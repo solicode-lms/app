@@ -41,7 +41,13 @@
     --sc-accent: #059669;
 }
 
-:root [data-syscolor="info"],
+:root [data-syscolor="info"] {
+    --sc-bg: #eff6ff;
+    --sc-border: #bfdbfe;
+    --sc-text: #1e40af;
+    --sc-accent: #3b82f6;
+}
+
 :root [data-syscolor="cyan"] {
     --sc-bg: #ecfeff;
     --sc-border: #a5f3fc;
@@ -49,7 +55,13 @@
     --sc-accent: #0891b2;
 }
 
-:root [data-syscolor="warning"],
+:root [data-syscolor="warning"] {
+    --sc-bg: #fffbeb;
+    --sc-border: #fde68a;
+    --sc-text: #92400e;
+    --sc-accent: #d97706;
+}
+
 :root [data-syscolor="yellow"] {
     --sc-bg: #fefce8;
     --sc-border: #fde047;

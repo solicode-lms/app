@@ -5,6 +5,7 @@ namespace Modules\PkgWidgets\Widgets;
 use Illuminate\Support\Str;
 use Modules\Core\Services\ActiveRoleService;
 use Modules\Core\Services\SysColorService;
+use Modules\Core\Services\SysColorThemeResolver;
 use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgAutorisation\Models\User;
 use Modules\PkgWidgets\Enums\WidgetEtatEnum;
@@ -237,6 +238,7 @@ abstract class AbstractWidget
         $bgColor = $widget->sysColor?->hex ?: $this->defaultColorHex();
         $textColor = app(SysColorService::class)->getTextColorForBackground($bgColor);
         $tone = self::resolveActiveUiTone($bgColor);
+        $colorSlug = self::resolveSysColorSlug($widget->sysColor?->reference ?? $this->defaultColorReference() ?? $bgColor);
         $definitionMetier = $widget->definition_metier ?: $this->defaultDefinitionMetier();
         $formuleLabel = $widget->formule_label ?: $this->defaultFormuleLabel();
 
@@ -266,6 +268,7 @@ abstract class AbstractWidget
                 'bgColor' => $bgColor,
                 'textColor' => $textColor,
                 'tone' => $tone,
+                'colorSlug' => $colorSlug,
                 'payload' => $displayPayload,
                 'result' => $result,
                 'etat' => $result->etat,
@@ -297,6 +300,40 @@ abstract class AbstractWidget
             'col_class' => $colClass,
             'html' => $html,
         ];
+    }
+
+    /**
+     * Résout un slug SysColor canonique (`21` slugs traduits par thème) depuis une référence ou un code hex.
+     */
+    public static function resolveSysColorSlug(?string $slugOrHex, string $fallback = 'secondary'): string
+    {
+        $clean = strtolower(trim((string) $slugOrHex));
+        if ($clean === '') {
+            return $fallback;
+        }
+
+        // Alias hex gris neutres utilisés par certains indicateurs de widgets
+        if (in_array($clean, ['#e9ecef', '#dee2e6', '#adb5bd', '#ced4da', 'neutral'], true)) {
+            return 'secondary';
+        }
+        if ($clean === 'brand') {
+            return 'indigo';
+        }
+
+        $resolved = SysColorThemeResolver::resolveSlug($clean, '');
+        if ($resolved !== '') {
+            return $resolved;
+        }
+
+        return match (self::resolveActiveUiTone($clean)) {
+            'danger' => 'danger',
+            'warning' => 'orange',
+            'amber' => 'warning',
+            'success' => 'success',
+            'info' => 'info',
+            'brand' => 'indigo',
+            default => $fallback,
+        };
     }
 
     /**

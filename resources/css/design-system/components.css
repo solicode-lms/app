@@ -828,24 +828,198 @@
         cursor: pointer;
     }
 
+    /* ------------------------------------------------------------------------
+       Widgets Tableau de Bord & Parcours N1 / N2 / N3 (Indigo + Sombre)
+       ------------------------------------------------------------------------ */
+    .aui-widget-card {
+        background-color: var(--aui-surface);
+        border: 1px solid var(--aui-border);
+        border-top-width: var(--aui-widget-top-border-width, 2px);
+        border-top-color: var(--sc-accent, var(--aui-border));
+        border-radius: var(--aui-radius-lg);
+        box-shadow: var(--aui-shadow-xs);
+        overflow: hidden;
+    }
+
+    [data-theme="dark"] .aui-widget-card {
+        border-top-width: 1px;
+        border-top-color: var(--aui-border);
+    }
+
+    .aui-widget-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        padding: 0.75rem 1rem;
+        background-color: var(--aui-widget-header-bg);
+        border-bottom: 1px solid var(--aui-border);
+    }
+
+    .aui-widget-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        border-radius: var(--aui-radius-md);
+        border: 1px solid var(--sc-border, var(--aui-border));
+        background-color: var(--sc-bg, var(--aui-surface-subtle));
+        color: var(--sc-text, var(--aui-text-secondary));
+    }
+
+    [data-theme="dark"] .aui-widget-icon {
+        background-color: rgba(255, 255, 255, 0.05);
+        border-color: #3e3e42;
+        color: var(--sc-accent, var(--aui-text-secondary));
+    }
+
+    .aui-widget-subbar {
+        background-color: var(--aui-widget-subbar-bg);
+        border-color: var(--aui-border);
+    }
+
+    .aui-widget-section-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.5rem 0.875rem;
+        font-size: 0.75rem;
+        font-weight: 600;
+        cursor: pointer;
+        background-color: var(--aui-widget-section-bg);
+        color: var(--aui-text);
+        border-left: 3px solid var(--aui-border-strong);
+        transition: background-color 140ms ease;
+    }
+
+    .aui-widget-section-bar:hover {
+        background-color: var(--aui-surface-hover);
+    }
+
+    .aui-widget-section-bar--danger {
+        border-left-color: var(--aui-status-danger);
+        color: var(--aui-status-danger-text);
+    }
+    :root:not([data-theme="dark"]) .aui-widget-section-bar--danger {
+        background-color: var(--aui-row-danger-bg);
+    }
+
+    .aui-widget-section-bar--warning {
+        border-left-color: var(--aui-status-warning);
+        color: var(--aui-status-warning-text);
+    }
+    :root:not([data-theme="dark"]) .aui-widget-section-bar--warning {
+        background-color: var(--aui-row-warning-bg);
+    }
+
+    .aui-widget-section-bar--n1 {
+        border-left-color: var(--aui-parcours-n1);
+        color: var(--aui-parcours-n1-text);
+    }
+    :root:not([data-theme="dark"]) .aui-widget-section-bar--n1 {
+        background-color: var(--aui-parcours-n1-soft);
+    }
+
+    .aui-widget-section-bar--n2 {
+        border-left-color: var(--aui-parcours-n2);
+        color: var(--aui-parcours-n2-text);
+    }
+    :root:not([data-theme="dark"]) .aui-widget-section-bar--n2 {
+        background-color: var(--aui-parcours-n2-soft);
+    }
+
+    .aui-widget-section-bar--n3 {
+        border-left-color: var(--aui-parcours-n3);
+        color: var(--aui-parcours-n3-text);
+    }
+    :root:not([data-theme="dark"]) .aui-widget-section-bar--n3 {
+        background-color: var(--aui-parcours-n3-soft);
+    }
+
+    .aui-widget-section-bar--neutral {
+        border-left-color: var(--aui-status-neutral);
+        color: var(--aui-text-secondary);
+    }
+
+    .aui-parcours-badge-n1,
+    .aui-parcours-badge-n2,
+    .aui-parcours-badge-n3 {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        padding: 0.175rem 0.55rem;
+        border-radius: 9999px;
+        border: 1px solid transparent;
+        font-size: 0.75rem;
+        font-weight: 500;
+        line-height: 1.25;
+        white-space: nowrap;
+    }
+
+    .aui-parcours-badge-n1::before,
+    .aui-parcours-badge-n2::before,
+    .aui-parcours-badge-n3::before {
+        content: "";
+        width: 0.42rem;
+        height: 0.42rem;
+        border-radius: 9999px;
+        flex-shrink: 0;
+    }
+
+    .aui-parcours-badge-n1 {
+        background-color: var(--aui-parcours-n1-soft);
+        border-color: var(--aui-parcours-n1-border);
+        color: var(--aui-parcours-n1-text);
+    }
+    .aui-parcours-badge-n1::before { background-color: var(--aui-parcours-n1); }
+
+    .aui-parcours-badge-n2 {
+        background-color: var(--aui-parcours-n2-soft);
+        border-color: var(--aui-parcours-n2-border);
+        color: var(--aui-parcours-n2-text);
+    }
+    .aui-parcours-badge-n2::before { background-color: var(--aui-parcours-n2); }
+
+    .aui-parcours-badge-n3 {
+        background-color: var(--aui-parcours-n3-soft);
+        border-color: var(--aui-parcours-n3-border);
+        color: var(--aui-parcours-n3-text);
+    }
+    .aui-parcours-badge-n3::before { background-color: var(--aui-parcours-n3); }
+
     .aui-table-row-danger td {
-        background-color: var(--aui-status-danger-soft);
+        background-color: var(--aui-row-danger-bg);
+    }
+    .aui-table-row-danger td:first-child {
+        box-shadow: inset 3px 0 0 0 var(--aui-status-danger);
     }
 
     .aui-table-row-warning td {
-        background-color: var(--aui-status-warning-soft);
+        background-color: var(--aui-row-warning-bg);
+    }
+    .aui-table-row-warning td:first-child {
+        box-shadow: inset 3px 0 0 0 var(--aui-status-warning);
     }
 
     .aui-table-row-amber td {
-        background-color: var(--aui-status-amber-soft);
+        background-color: var(--aui-row-amber-bg);
+    }
+    .aui-table-row-amber td:first-child {
+        box-shadow: inset 3px 0 0 0 var(--aui-status-amber);
     }
 
     .aui-table-row-info td {
-        background-color: var(--aui-status-info-soft);
+        background-color: var(--aui-row-info-bg);
+    }
+    .aui-table-row-info td:first-child {
+        box-shadow: inset 3px 0 0 0 var(--aui-status-info);
     }
 
     .aui-table-row-success td {
-        background-color: var(--aui-status-success-soft);
+        background-color: var(--aui-row-success-bg);
+    }
+    .aui-table-row-success td:first-child {
+        box-shadow: inset 3px 0 0 0 var(--aui-status-success);
     }
 
     /* ------------------------------------------------------------------------
