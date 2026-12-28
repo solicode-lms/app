@@ -35,7 +35,7 @@ class ActiviteGroupeSeanceWidget extends AbstractWidget
 
     public function defaultDefinitionMetier(): ?string
     {
-        return 'Pilote l’activité du groupe en séance : en-tête Pilotage (% conformes parmi les présents et mesures cliquables), alertes actives (Grands problèmes : doublons, remédiation ou > 1 h sans tâche ; Sans tâche >= 30 min) et répartition des tâches en cours par parcours (Parcours-N1 Imiter/Tuto, Parcours-N2 Prototype & Live Coding Prototype, Parcours-N3 Réalisation), avec groupes dédiés Transition (< 30 min) et Absents.';
+        return 'Pilote l’activité du groupe en séance : en-tête Pilotage (% conformes parmi les présents et mesures cliquables), alertes actives (Grands problèmes : doublons ou > 1 h sans tâche ; Sans tâche >= 30 min) et répartition des tâches en cours par parcours (Parcours-N1 Imiter/Tuto, Parcours-N2 Prototype & Live Coding Prototype, Parcours-N3 Réalisation), avec groupes dédiés Transition (< 30 min) et Absents.';
     }
 
     public function defaultFormuleLabel(): ?string
@@ -180,15 +180,6 @@ class ActiviteGroupeSeanceWidget extends AbstractWidget
                 $allParams['filter.realisationTache.RealisationProjet.AffectationProjet.Groupe_id'] = $item['groupe_id'];
             }
             $item['url_toutes_taches'] = $this->safeRoute('realisationTaches.index', $allParams) ?? '#';
-        }
-
-        if (!empty($item['remediation_taches'])) {
-            $item['remediation_taches'] = array_map(function (array $rem): array {
-                $rem['url_marquer_accompagne'] = !empty($rem['id'])
-                    ? ($this->safeRoute('realisationTaches.marquerAccompagne', ['id' => $rem['id']]) ?? '#')
-                    : '#';
-                return $rem;
-            }, $item['remediation_taches']);
         }
 
         return $item;

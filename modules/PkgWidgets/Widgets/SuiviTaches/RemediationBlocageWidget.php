@@ -36,7 +36,7 @@ class RemediationBlocageWidget extends AbstractWidget
 
     public function defaultDefinitionMetier(): ?string
     {
-        return "Formateur : regroupe les demandes Besoin d'aide (suivis ouverts non marqués Traités) et inactivités séance. Apprenant : affiche uniquement ses tâches Besoin d'aide / Remédiation non traitées (hors tâches ordinaires en cours), avec combo rapide (En cours / En pause / À faire) et lien Modifier filtré.";
+        return "Formateur : regroupe exclusivement les demandes Besoin d'aide (suivis ouverts non marqués Traités et état BESOIN_AIDE). Apprenant : affiche uniquement ses tâches Besoin d'aide / Remédiation non traitées (hors tâches ordinaires en cours), avec combo rapide (En cours / En pause / À faire) et lien Modifier filtré.";
     }
 
     public function defaultFormuleLabel(): ?string
@@ -150,11 +150,9 @@ class RemediationBlocageWidget extends AbstractWidget
             $sourceBg = match ($item['source']) {
                 'Auto post-Validation Live Coding' => '#dc3545',
                 'Demande Apprenant' => '#fd7e14',
-                'Inactif (> seuil séance)' => '#6c757d',
                 default => '#17a2b8',
             };
 
-            $isInactif = ($item['source'] === 'Inactif (> seuil séance)');
             $etatCode = $item['etat_code'] ?? null;
             [$etatBg, $etatText] = $etatBadgeColor($etatCode);
 
@@ -186,17 +184,15 @@ class RemediationBlocageWidget extends AbstractWidget
             ];
 
             $editUrl = $buildEditUrl($item);
-            $actionItems = [];
-
-            if (!$isInactif) {
-                $actionItems[] = [
+            $actionItems = [
+                [
                     'type' => 'action',
                     'label' => __('Traité'),
                     'icon' => 'fas fa-check',
                     'class' => 'aui-btn aui-btn-xs aui-btn-success-soft',
                     'url' => route('realisationTaches.marquerAccompagne', ['id' => $item['realisation_tache_id']]),
-                ];
-            }
+                ],
+            ];
 
             if ($etatCode && !in_array($etatCode, ['IN_PROGRESS', 'APPROVED', 'VALIDE_INTERMEDIAIRE'], true)) {
                 $actionItems[] = [
@@ -210,9 +206,7 @@ class RemediationBlocageWidget extends AbstractWidget
 
             $actionItems[] = [
                 'type' => 'link',
-                'label' => $isInactif
-                    ? ($item['duree_label'] ? __('Accompagner (:d)', ['d' => $item['duree_label']]) : __('Accompagner'))
-                    : __('Voir'),
+                'label' => __('Voir'),
                 'icon' => 'fas fa-external-link-alt',
                 'class' => 'aui-btn aui-btn-xs aui-btn-secondary',
                 'external' => true,
@@ -332,8 +326,8 @@ class RemediationBlocageWidget extends AbstractWidget
             'treated_count' => $treatedCount,
             'default_tab' => $stats['total'] > 0 ? 'active' : 'treated',
             'indicators' => [
-                ['label' => __('À accompagner'), 'value' => $stats['total'], 'bg' => $stats['total'] > 0 ? '#dc3545' : '#6c757d', 'color' => '#ffffff'],
-                ['label' => __('Traités'), 'value' => $treatedCount, 'bg' => '#28a745', 'color' => '#ffffff'],
+                ['label' => __('À accompagner'), 'value' => $stats['total'], 'bg' => $stats['total'] > 0 ? '#dc3545' : '#6c757d', 'color' => '#ffffff', 'tab_key' => 'active'],
+                ['label' => __('Traités'), 'value' => $treatedCount, 'bg' => '#28a745', 'color' => '#ffffff', 'tab_key' => 'treated'],
             ],
             'columns' => [__('Apprenant'), __('Tâche'), __('Action')],
             'rows' => $rows,
@@ -386,7 +380,16 @@ class RemediationBlocageWidget extends AbstractWidget
         };
 
         $rows = [];
-        foreach ($stats['items'] as $item) {
+        $rowFilters = [];
+        foreach ($stats['items'] as $index => $item) {
+            $tags = [];
+            if (!empty($item['is_etat_besoin_aide'])) {
+                $tags[] = 'besoin_aide';
+            }
+            if (!empty($item['has_open_suivi'])) {
+                $tags[] = 'suivi_ouvert';
+            }
+            $rowFilters[$index] = $tags;
             $etatCode = $item['etat_code'] ?? null;
             [$etatBg, $etatText] = $etatBadgeColor($etatCode);
             $sourceBg = match ($item['source']) {
@@ -507,11 +510,13 @@ class RemediationBlocageWidget extends AbstractWidget
         return WidgetDataResult::disponible([
             'count' => (int) $stats['total'],
             'indicators' => [
-                ['label' => __("Besoin d'aide"), 'value' => (int) $stats['besoin_aide_count'], 'bg' => $stats['besoin_aide_count'] > 0 ? '#fd7e14' : '#6c757d', 'color' => '#ffffff'],
-                ['label' => __('Suivi ouvert'), 'value' => (int) $stats['suivi_ouvert_count'], 'bg' => $stats['suivi_ouvert_count'] > 0 ? '#dc3545' : '#6c757d', 'color' => '#ffffff'],
+                ['label' => __('Total'), 'value' => (int) $stats['total'], 'bg' => '#e9ecef', 'color' => '#212529', 'filter_key' => 'all'],
+                ['label' => __("Besoin d'aide"), 'value' => (int) $stats['besoin_aide_count'], 'bg' => $stats['besoin_aide_count'] > 0 ? '#fd7e14' : '#6c757d', 'color' => '#ffffff', 'filter_key' => 'besoin_aide'],
+                ['label' => __('Suivi ouvert'), 'value' => (int) $stats['suivi_ouvert_count'], 'bg' => $stats['suivi_ouvert_count'] > 0 ? '#dc3545' : '#6c757d', 'color' => '#ffffff', 'filter_key' => 'suivi_ouvert'],
             ],
             'columns' => [__('Tâche & État'), __('Action')],
             'rows' => $rows,
+            'row_filters' => $rowFilters,
         ]);
     }
 }

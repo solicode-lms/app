@@ -161,10 +161,12 @@ class AbsentsJourWidget extends AbstractWidget
 
         $rows = [];
         $rowClasses = [];
+        $rowFilters = [];
 
         foreach ($stats['items'] as $index => $item) {
             $estCloturee = (bool) $item['est_cloturee'];
             $nonValidesCount = (int) ($item['non_valides_count'] ?? 0);
+            $absentsCount = (int) ($item['absents_count'] ?? 0);
             $seanceUrl = $isReadOnlyApprenant
                 ? null
                 : $this->safeRoute('seanceFormations.show', ['seanceFormation' => (int) $item['seance_formation_id']]);
@@ -179,6 +181,14 @@ class AbsentsJourWidget extends AbstractWidget
 
             $rows[] = $row;
             $rowClasses[$index] = (!$estCloturee && $nonValidesCount > 0) ? 'aui-table-row-warning' : '';
+            $tags = [];
+            if (!$estCloturee) {
+                $tags[] = 'ouvertes';
+            }
+            if ($absentsCount > 0) {
+                $tags[] = 'absents';
+            }
+            $rowFilters[$index] = $tags;
         }
 
         $columns = $isReadOnlyApprenant
@@ -188,13 +198,14 @@ class AbsentsJourWidget extends AbstractWidget
         $payload = [
             'count' => (int) $stats['total_absents'] + (int) ($stats['total_non_valides'] ?? 0),
             'indicators' => [
-                ['label' => __('Séances'), 'value' => (int) $stats['total_seances'], 'bg' => '#e9ecef', 'color' => '#212529'],
-                ['label' => __('Ouvertes'), 'value' => (int) $openCount, 'bg' => $openCount > 0 ? '#ffc107' : '#6c757d', 'color' => $openCount > 0 ? '#212529' : '#ffffff'],
-                ['label' => __('Absents'), 'value' => (int) $stats['total_absents'], 'bg' => $stats['total_absents'] > 0 ? '#dc3545' : '#28a745', 'color' => '#ffffff'],
+                ['label' => __('Séances'), 'value' => (int) $stats['total_seances'], 'bg' => '#e9ecef', 'color' => '#212529', 'filter_key' => 'all'],
+                ['label' => __('Ouvertes'), 'value' => (int) $openCount, 'bg' => $openCount > 0 ? '#ffc107' : '#6c757d', 'color' => $openCount > 0 ? '#212529' : '#ffffff', 'filter_key' => 'ouvertes'],
+                ['label' => __('Absents'), 'value' => (int) $stats['total_absents'], 'bg' => $stats['total_absents'] > 0 ? '#dc3545' : '#28a745', 'color' => '#ffffff', 'filter_key' => 'absents'],
             ],
             'columns' => $columns,
             'rows' => $rows,
             'row_classes' => $rowClasses,
+            'row_filters' => $rowFilters,
         ];
 
         if ($openCount > 0) {

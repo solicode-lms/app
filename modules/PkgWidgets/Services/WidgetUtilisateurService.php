@@ -437,6 +437,16 @@ class WidgetUtilisateurService extends BaseWidgetUtilisateurService
                 $sources[$table] = [(int) ($row->c ?? 0), (string) ($row->m ?? '')];
             }
 
+            if (\Illuminate\Support\Facades\Schema::hasTable('widget_utilisateurs')) {
+                $sources['widget_utilisateurs_order'] = DB::table('widget_utilisateurs')
+                    ->where('user_id', $user->id)
+                    ->orderBy('ordre')
+                    ->orderBy('widget_id')
+                    ->get(['widget_id', 'ordre', 'visible', 'is_expanded'])
+                    ->map(static fn ($r): string => "{$r->widget_id}:{$r->ordre}:{$r->visible}:{$r->is_expanded}")
+                    ->implode(',');
+            }
+
             if (\Illuminate\Support\Facades\Schema::hasTable('role_widget')) {
                 $sources['role_widget'] = DB::table('role_widget')->count();
             }

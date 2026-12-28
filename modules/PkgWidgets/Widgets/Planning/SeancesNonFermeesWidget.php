@@ -112,9 +112,22 @@ class SeancesNonFermeesWidget extends AbstractWidget
 
         $rows = [];
         $rowClasses = [];
+        $rowFilters = [];
+        $over24hCount = 0;
+        $aVerifierRowsCount = 0;
 
         foreach ($stats['items'] as $index => $item) {
             $rowClasses[$index] = $item['is_over_24h'] ? 'aui-table-row-danger' : '';
+            $tags = [];
+            if (!empty($item['is_over_24h'])) {
+                $tags[] = 'over_24h';
+                $over24hCount++;
+            }
+            if ((int) ($item['a_verifier_count'] ?? 0) > 0) {
+                $tags[] = 'a_verifier';
+                $aVerifierRowsCount++;
+            }
+            $rowFilters[$index] = $tags;
 
             $statutBadge = $item['is_over_24h']
                 ? ['type' => 'badge', 'value' => __('Retard > 24h (:h h)', ['h' => $item['hours_elapsed']]), 'bg' => '#dc3545', 'color' => '#ffffff']
@@ -149,11 +162,23 @@ class SeancesNonFermeesWidget extends AbstractWidget
             ];
         }
 
+        $indicators = [
+            ['label' => __('Total'), 'value' => (int) $stats['total_non_fermees'], 'bg' => '#e9ecef', 'color' => '#212529', 'filter_key' => 'all'],
+        ];
+        if ($over24hCount > 0) {
+            $indicators[] = ['label' => __('Retard > 24h'), 'value' => $over24hCount, 'bg' => '#dc3545', 'color' => '#ffffff', 'filter_key' => 'over_24h'];
+        }
+        if ($aVerifierRowsCount > 0) {
+            $indicators[] = ['label' => __('À vérifier'), 'value' => $aVerifierRowsCount, 'bg' => '#17a2b8', 'color' => '#ffffff', 'filter_key' => 'a_verifier'];
+        }
+
         return WidgetDataResult::disponible([
             'count' => $stats['total_non_fermees'],
+            'indicators' => $indicators,
             'columns' => [__('Date / Séance'), __('Groupe'), __('À vérifier'), __('Statut'), __('Actions')],
             'rows' => $rows,
             'row_classes' => $rowClasses,
+            'row_filters' => $rowFilters,
         ]);
     }
 }

@@ -11,10 +11,36 @@
             @foreach($indicatorsList as $ind)
                 @php
                     $indTone = \Modules\PkgWidgets\Widgets\AbstractWidget::resolveActiveUiTone($ind['bg'] ?? null);
+                    $tabKey = isset($ind['tab_key']) && is_string($ind['tab_key']) && $ind['tab_key'] !== '' ? $ind['tab_key'] : null;
+                    $filterKey = isset($ind['filter_key']) && is_string($ind['filter_key']) && $ind['filter_key'] !== '' ? $ind['filter_key'] : null;
                 @endphp
-                <span class="aui-badge aui-badge-{{ $indTone }} aui-tabular">
-                    {{ $ind['label'] }} : <strong>{{ $ind['value'] }}</strong>
-                </span>
+                @if($tabKey !== null)
+                    <button type="button"
+                            class="aui-badge aui-badge-{{ $indTone }} aui-tabular cursor-pointer transition hover:brightness-95"
+                            data-widget-indicator-tab="{{ $tabKey }}"
+                            :style="activeTab === @js($tabKey) ? { boxShadow: '0 0 0 2px var(--aui-brand)' } : { opacity: '0.68' }"
+                            :aria-pressed="activeTab === @js($tabKey) ? 'true' : 'false'"
+                            title="{{ __('Afficher :label', ['label' => $ind['label']]) }}"
+                            @click.stop="setActiveTab(@js($tabKey)); if (!showActions) { setDisplayMode('full'); }">
+                        {{ $ind['label'] }} : <strong>{{ $ind['value'] }}</strong>
+                    </button>
+                @elseif($filterKey !== null)
+                    <button type="button"
+                            class="aui-badge aui-badge-{{ $indTone }} aui-tabular cursor-pointer transition hover:brightness-95"
+                            data-widget-indicator-filter="{{ $filterKey }}"
+                            :style="indicatorPillStyle(@js($filterKey))"
+                            :aria-pressed="isIndicatorActive(@js($filterKey)) ? 'true' : 'false'"
+                            :title="isIndicatorActive(@js($filterKey)) && @js($filterKey) !== 'all'
+                                ? '{{ __('Cliquer pour afficher tout') }}'
+                                : '{{ __('Filtrer : :label', ['label' => $ind['label']]) }}'"
+                            @click.stop="toggleIndicatorFilter(@js($filterKey))">
+                        {{ $ind['label'] }} : <strong>{{ $ind['value'] }}</strong>
+                    </button>
+                @else
+                    <span class="aui-badge aui-badge-{{ $indTone }} aui-tabular">
+                        {{ $ind['label'] }} : <strong>{{ $ind['value'] }}</strong>
+                    </span>
+                @endif
             @endforeach
         @else
             <span class="aui-badge aui-badge-neutral aui-tabular">

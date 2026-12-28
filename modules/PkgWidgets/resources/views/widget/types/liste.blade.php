@@ -3,11 +3,26 @@
     $canRenderData = $currentResult ? $currentResult->canRenderData() : true;
     $itemsList = $payload['items'] ?? [];
     $itemsCount = count($itemsList);
+    $itemFilters = is_array($payload['item_filters'] ?? null) ? $payload['item_filters'] : [];
+    $indicatorFilterKeys = collect(is_array($payload['indicators'] ?? null) ? $payload['indicators'] : [])
+        ->pluck('filter_key')
+        ->filter(static fn ($k) => is_string($k) && $k !== '')
+        ->values()
+        ->all();
+    $indicatorFilterCounts = ['all' => $itemsCount];
+    foreach ($itemFilters as $keys) {
+        foreach ((array) $keys as $fk) {
+            if (is_string($fk) && $fk !== '') {
+                $indicatorFilterCounts[$fk] = ($indicatorFilterCounts[$fk] ?? 0) + 1;
+            }
+        }
+    }
     $canExpand = $canRenderData && $itemsCount > 0;
     $hasFilterInput = $canRenderData && $itemsCount > 6;
     $widgetId = $widget->id ?? null;
     $widgetRef = $widget->reference ?? 'widget';
     $expandStorageKey = 'gapp_widget_expanded_' . (auth()->id() ?? 'guest') . '_' . $widgetRef;
+    $indicatorFilterStorageKey = 'gapp_widget_ind_filter_' . (auth()->id() ?? 'guest') . '_' . $widgetRef;
     $initialExpanded = (bool) ($widgetUtilisateur?->is_expanded ?? false);
     $initialColSpan = (int) ($widgetUtilisateur?->getParametre('col_span', 1) ?? 1);
     $initialCollapsed = (bool) ($widgetUtilisateur?->getParametre('is_collapsed', false) ?? false);
@@ -35,6 +50,7 @@
      @if($isPreview) data-is-preview="1" @endif
      data-display-mode="{{ $initialDisplayMode }}"
      data-expand-key="{{ $expandStorageKey }}"
+     data-indicator-filter-key="{{ $indicatorFilterStorageKey }}"
      data-expand-widget-id="{{ $widgetId ?? '' }}"
      data-expand-save-url="{{ $expandSaveUrl }}"
      x-data="{
@@ -51,6 +67,48 @@
              return this.displayMode === 'full' || this.displayMode === 'actions';
          },
          widgetQuery: '',
+         activeIndicatorFilter: 'all',
+         allowedIndicatorFilters: @js($indicatorFilterKeys),
+         indicatorFilterCounts: @js($indicatorFilterCounts),
+         get activeIndicatorIsEmpty() {
+             return this.activeIndicatorFilter !== 'all' && Number(this.indicatorFilterCounts[this.activeIndicatorFilter] ?? 0) === 0;
+         },
+         isIndicatorActive(key) {
+             return this.activeIndicatorFilter === key;
+         },
+         indicatorPillStyle(key) {
+             const active = this.activeIndicatorFilter === key;
+             const dimmed = this.activeIndicatorFilter !== 'all' && !active;
+             return {
+                 boxShadow: active ? '0 0 0 2px var(--aui-brand)' : '',
+                 opacity: dimmed ? '0.55' : '1',
+             };
+         },
+         toggleIndicatorFilter(key) {
+             if (!key) return;
+             const next = (key === 'all' || this.activeIndicatorFilter === key) ? 'all' : key;
+             this.activeIndicatorFilter = next;
+             const storageKey = this.$root?.dataset?.indicatorFilterKey;
+             if (storageKey) {
+                 try { sessionStorage.setItem(storageKey, next); } catch (e) {}
+             }
+             if (!this.showActions) {
+                 this.setDisplayMode('full');
+             }
+         },
+         matchesRow(el) {
+             if (this.activeIndicatorFilter !== 'all') {
+                 const keys = String(el?.dataset?.indicatorKeys || '').split(',').filter(Boolean);
+                 if (!keys.includes(this.activeIndicatorFilter)) {
+                     return false;
+                 }
+             }
+             const q = (this.widgetQuery || '').trim().toLowerCase();
+             if (q && !(el?.textContent || '').toLowerCase().includes(q)) {
+                 return false;
+             }
+             return true;
+         },
          saveWidgetParams(params) {
              const d = this.$root.dataset;
              if (!d.expandSaveUrl || !d.expandWidgetId) return;
@@ -133,7 +191,7 @@
              }
          }
      }"
-     x-init="const wid = Number($root.dataset.expandWidgetId || 0); const savedMode = wid > 0 ? window.__gappWidgetDisplayModes?.[wid] : null; if (savedMode && (savedMode.pending || (Date.now() - savedMode.ts) < 5000)) { displayMode = savedMode.mode; isCollapsed = (savedMode.mode === 'title'); if (savedMode.mode !== 'title') { lastOpenMode = savedMode.mode; } } if (!$root.dataset.expandSaveUrl && $root.dataset.isPreview !== '1') { try { expanded = localStorage.getItem($root.dataset.expandKey) === '1'; } catch (e) {} }">
+     x-init="const wid = Number($root.dataset.expandWidgetId || 0); const savedMode = wid > 0 ? window.__gappWidgetDisplayModes?.[wid] : null; if (savedMode && (savedMode.pending || (Date.now() - savedMode.ts) < 5000)) { displayMode = savedMode.mode; isCollapsed = (savedMode.mode === 'title'); if (savedMode.mode !== 'title') { lastOpenMode = savedMode.mode; } } if (!$root.dataset.expandSaveUrl && $root.dataset.isPreview !== '1') { try { expanded = localStorage.getItem($root.dataset.expandKey) === '1'; } catch (e) {} } const fKey = $root.dataset.indicatorFilterKey; if (fKey && Array.isArray(allowedIndicatorFilters) && allowedIndicatorFilters.length > 0) { try { const sf = sessionStorage.getItem(fKey); if (sf && (sf === 'all' || allowedIndicatorFilters.includes(sf))) { activeIndicatorFilter = sf; } } catch (e) {} }">
 
     <div class="aui-card-header aui-widget-drag-handle pr-11"
          data-widget-zone-title="1"
@@ -203,10 +261,14 @@
 
             <div class="aui-widget-scroll gapp-widget-scroll-body {{ $initialExpanded ? 'is-expanded' : '' }}" :class="{ 'is-expanded': expanded }">
                 <ul class="divide-y" style="border-color: var(--aui-border);">
-                    @forelse($itemsList as $row)
+                    @forelse($itemsList as $itemIndex => $row)
+                        @php
+                            $itemKeys = implode(',', array_filter(array_map('strval', (array) ($itemFilters[$itemIndex] ?? []))));
+                        @endphp
                         <li class="px-3.5 py-2.5 text-xs transition hover:bg-[var(--aui-surface-hover)]"
                             style="border-color: var(--aui-border);"
-                            x-show="!widgetQuery || $el.textContent.toLowerCase().includes(widgetQuery.trim().toLowerCase())">
+                            @if($itemKeys !== '') data-indicator-keys="{{ $itemKeys }}" @endif
+                            x-show="matchesRow($el)">
                             @if(is_array($row) && array_key_exists('text', $row))
                                 <div class="flex items-center justify-between gap-2">
                                     <div class="flex min-w-0 flex-wrap items-center gap-1.5">
@@ -226,6 +288,16 @@
                     @empty
                         <li class="py-6 text-center text-xs" style="color: var(--aui-text-muted);">{{ __('Aucune donnée.') }}</li>
                     @endforelse
+                    @if($itemsCount > 0 && !empty($indicatorFilterKeys))
+                        <li class="py-5 text-center text-xs" style="color: var(--aui-text-muted);" x-show="activeIndicatorIsEmpty" x-cloak>
+                            <span>{{ __('Aucun élément pour cet indicateur.') }}</span>
+                            <button type="button"
+                                    class="aui-btn aui-btn-soft aui-btn-xs ml-2"
+                                    @click.stop="toggleIndicatorFilter('all')">
+                                {{ __('Afficher tout') }}
+                            </button>
+                        </li>
+                    @endif
                 </ul>
             </div>
 

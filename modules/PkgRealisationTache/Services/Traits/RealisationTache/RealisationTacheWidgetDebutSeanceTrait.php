@@ -3,8 +3,6 @@
 namespace Modules\PkgRealisationTache\Services\Traits\RealisationTache;
 
 use Carbon\Carbon;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Modules\PkgAbsences\Models\Presence;
 use Modules\PkgAbsences\Services\PresenceService;
 use Modules\PkgRealisationProjets\Models\AffectationProjet;
@@ -87,29 +85,6 @@ trait RealisationTacheWidgetDebutSeanceTrait
             ->selectRaw('realisation_projets.apprenant_id as apprenant_id, MAX(historique_realisation_taches.dateModification) as last_date')
             ->pluck('last_date', 'apprenant_id');
 
-        $openSuiviRtIds = [];
-        $closedSuiviRtIds = [];
-        $suiviTable = $this->getSuiviAccompagnementTable();
-        if ($suiviTable) {
-            $flagCol = Schema::hasColumn($suiviTable, 'est_traite') ? 'est_traite' : 'est_resolu';
-            $suiviRows = DB::table($suiviTable)
-                ->join('realisation_taches as rt', 'rt.id', '=', "{$suiviTable}.realisation_tache_id")
-                ->join('realisation_projets as rp', 'rp.id', '=', 'rt.realisation_projet_id')
-                ->whereIn('rp.affectation_projet_id', $affectationIds)
-                ->select("{$suiviTable}.realisation_tache_id", DB::raw("MIN({$flagCol}) as min_flag"))
-                ->groupBy("{$suiviTable}.realisation_tache_id")
-                ->get();
-
-            foreach ($suiviRows as $suiviRow) {
-                $rtId = (int) $suiviRow->realisation_tache_id;
-                if ((int) $suiviRow->min_flag === 0) {
-                    $openSuiviRtIds[$rtId] = true;
-                } else {
-                    $closedSuiviRtIds[$rtId] = true;
-                }
-            }
-        }
-
         $parApprenant = [];
         foreach ($realisationProjets as $rp) {
             $apprenant = $rp->apprenant;
@@ -132,8 +107,6 @@ trait RealisationTacheWidgetDebutSeanceTrait
                 'affectation_projet_ids' => [],
                 'projet_titre' => $projetTitre,
                 'in_progress' => [],
-                'has_remediation' => false,
-                'remediation_taches' => [],
                 'dernier_statut_ts' => -1,
                 'dernier_statut_id' => 0,
                 'dernier_statut_code' => null,
@@ -169,21 +142,6 @@ trait RealisationTacheWidgetDebutSeanceTrait
                     $parApprenant[$aid]['dernier_statut_id'] = (int) $rt->id;
                     $parApprenant[$aid]['dernier_statut_code'] = $code;
                     $parApprenant[$aid]['dernier_statut_nom'] = $statutNom;
-                }
-
-                $isBesoinAideOuvert = isset($openSuiviRtIds[$rt->id])
-                    || (in_array($code, ['BESOIN_AIDE', 'EN_REMEDIATION'], true) && !isset($closedSuiviRtIds[$rt->id]));
-
-                if ($isBesoinAideOuvert) {
-                    $parApprenant[$aid]['has_remediation'] = true;
-                    $parApprenant[$aid]['remediation_taches'][] = [
-                        'id' => $rt->id,
-                        'tache_id' => $rt->tache_id,
-                        'titre' => $rt->tache?->titre ?? 'Tâche',
-                        'projet_titre' => $projetTitre,
-                        'etat_code' => $code,
-                        'etat_nom' => $statutNom,
-                    ];
                 }
 
                 if (in_array($code, ['IN_PROGRESS', 'IN_LIVE_CODING', 'READY_FOR_LIVE_CODING'], true)) {
@@ -288,8 +246,6 @@ trait RealisationTacheWidgetDebutSeanceTrait
                 'has_live_coding' => $hasLiveCoding,
                 'anomalie_type' => $isZero ? 'ZERO' : ($isMulti ? 'MULTIPLE' : 'OK'),
                 'est_absent_aujourdhui' => $isAbsent,
-                'has_remediation' => (bool) $entry['has_remediation'],
-                'remediation_taches' => $entry['remediation_taches'],
                 'dernier_statut_code' => $entry['dernier_statut_code'],
                 'dernier_statut_nom' => $entry['dernier_statut_nom'],
                 'in_progress_taches' => $entry['in_progress'],
@@ -310,7 +266,7 @@ trait RealisationTacheWidgetDebutSeanceTrait
                 if ($item['est_absent_aujourdhui']) {
                     return 5;
                 }
-                if ($item['has_remediation'] || $item['anomalie_type'] === 'MULTIPLE' || $item['is_over_60min']) {
+                if ($item['anomalie_type'] === 'MULTIPLE' || $item['is_over_60min']) {
                     return 0;
                 }
                 if ($item['is_over_30min']) {

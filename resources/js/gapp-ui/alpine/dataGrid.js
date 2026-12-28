@@ -314,6 +314,10 @@ export function dataGrid(config = {}) {
                     this.selectedIds = [];
                 }
 
+                if (relation === 'self' && detail.skipSelfFetch) {
+                    return;
+                }
+
                 if (relation === 'self' && detail.traitement_token) {
                     await this.trackJobIfNeeded(detail, 'gapp:saved');
                 } else {
@@ -580,7 +584,7 @@ export function dataGrid(config = {}) {
                 const requestGen = this._fetchGeneration;
                 const payload = await HttpClient.get(this.urls.index, queryParams);
 
-                if (silent && requestGen !== this._fetchGeneration) {
+                if (silent && (requestGen !== this._fetchGeneration || (options?.rethrow && (this.dragOrdre.saving || this.dragOrdre.draggedId !== null)))) {
                     return;
                 }
 
@@ -931,6 +935,7 @@ export function dataGrid(config = {}) {
                 event.preventDefault();
                 return;
             }
+            this._fetchGeneration += 1;
             const key = this.getDragKey(item);
             this.dragOrdre.draggedId = key;
             this.dragOrdre.overId = key;
@@ -985,7 +990,12 @@ export function dataGrid(config = {}) {
                 const [moved] = reordered.splice(draggedIndex, 1);
                 reordered.splice(targetIndex, 0, moved);
                 const orderedKeys = reordered.map((row) => this.getDragKey(row)).filter((v) => v !== null && v !== undefined);
+                reordered.forEach((row, idx) => {
+                    row.ordre = idx + 1;
+                });
 
+                this._fetchGeneration += 1;
+                this.lastVersion = null;
                 this.items = reordered;
                 this.dragOrdre.saving = true;
                 try {
@@ -994,10 +1004,14 @@ export function dataGrid(config = {}) {
                         dragged_key: draggedKey,
                         target_ordre: targetOrdre,
                     });
+                    this._fetchGeneration += 1;
+                    this.lastVersion = null;
+                    this.dragOrdre.saving = false;
                     Notifier.success(res.message || 'Ordre mis à jour.');
                     await this.fetchItems(false, { silent: true }).catch(() => {});
+                    this._autoRefresh?.markSynced();
                     window.dispatchEvent(new CustomEvent('gapp:saved', {
-                        detail: { entity: this.entity, channel: this.channel, mode: 'inline' },
+                        detail: { entity: this.entity, channel: this.channel, mode: 'inline', skipSelfFetch: true },
                     }));
                 } catch (error) {
                     this.items = previousItems;
@@ -1020,12 +1034,15 @@ export function dataGrid(config = {}) {
                 this.items = reordered;
             }
 
+            this._fetchGeneration += 1;
+            this.lastVersion = null;
             this.dragOrdre.saving = true;
             try {
                 const updated = await this.updateItemAttributes(draggedItem, { ordre: targetOrdre });
                 if (updated) {
+                    this._autoRefresh?.markSynced();
                     window.dispatchEvent(new CustomEvent('gapp:saved', {
-                        detail: { entity: this.entity, channel: this.channel, mode: 'inline' },
+                        detail: { entity: this.entity, channel: this.channel, mode: 'inline', skipSelfFetch: true },
                     }));
                 } else {
                     this.items = previousItems;

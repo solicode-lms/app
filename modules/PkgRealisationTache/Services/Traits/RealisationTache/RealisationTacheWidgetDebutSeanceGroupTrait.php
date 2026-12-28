@@ -148,11 +148,9 @@ trait RealisationTacheWidgetDebutSeanceGroupTrait
 
             $count = (int) $item['in_progress_count'];
             $regularCount = (int) ($item['regular_in_progress_count'] ?? $count);
-            $hasRemediation = (bool) ($item['has_remediation'] ?? false);
             $minutes = (int) ($item['sans_tache_minutes'] ?? 0);
 
             $isGrandProbleme = $regularCount > 1
-                || $hasRemediation
                 || ($count === 0 && $minutes > self::SEUIL_GRAND_PROBLEME_SANS_TACHE_MINUTES);
 
             if ($isGrandProbleme) {
@@ -209,15 +207,7 @@ trait RealisationTacheWidgetDebutSeanceGroupTrait
         }
 
         usort($grandsProblemes, static function (array $a, array $b): int {
-            $rank = static function (array $i): int {
-                if (!empty($i['has_remediation'])) {
-                    return 0;
-                }
-                if ((int) $i['in_progress_count'] > 1) {
-                    return 1;
-                }
-                return 2;
-            };
+            $rank = static fn (array $i): int => (int) $i['in_progress_count'] > 1 ? 0 : 1;
 
             return [$rank($a), -$a['sans_tache_minutes'], -$a['in_progress_count'], mb_strtolower($a['apprenant_nom'])]
                 <=> [$rank($b), -$b['sans_tache_minutes'], -$b['in_progress_count'], mb_strtolower($b['apprenant_nom'])];

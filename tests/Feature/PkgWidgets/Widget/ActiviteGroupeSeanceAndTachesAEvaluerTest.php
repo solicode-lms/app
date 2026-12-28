@@ -629,18 +629,19 @@ class ActiviteGroupeSeanceAndTachesAEvaluerTest extends TestCase
         $this->assertSame(['N1' => 1, 'N2' => 1, 'N3' => 0, 'AUTRE' => 0], $res->payload['parcours_counts']);
 
         $groups = $res->payload['groups'];
-        $this->assertCount(3, $groups['grands_problemes']);
+        // W-03 strictement découplé de BESOIN_AIDE : seuls A2 (doublon) et A3 (> 60 min) sont Grands problèmes ; A1 (BESOIN_AIDE, 0 tâche < 30 min) est en transition
+        $this->assertCount(2, $groups['grands_problemes']);
         $this->assertSame(
-            [$ctx['apprenants'][1]['model']->id, $ctx['apprenants'][2]['model']->id, $ctx['apprenants'][3]['model']->id],
+            [$ctx['apprenants'][2]['model']->id, $ctx['apprenants'][3]['model']->id],
             array_column($groups['grands_problemes'], 'apprenant_id')
         );
         // Doublon A2 porte parcours_code sur ses tâches
-        $this->assertSame(['N1', 'N3'], array_column($groups['grands_problemes'][1]['in_progress_taches'], 'parcours_code'));
+        $this->assertSame(['N1', 'N3'], array_column($groups['grands_problemes'][0]['in_progress_taches'], 'parcours_code'));
         // A3 (0 tâche) a Tâches en cours + Toutes ses tâches (filtré Affectation_projet_id unique + contextKey)
-        $this->assertStringContainsString('contextKey=realisationTache.index', (string) $groups['grands_problemes'][2]['url_toutes_taches']);
-        $this->assertStringContainsString('RealisationProjet.Affectation_projet_id=' . $ctx['affectation1']->id, (string) $groups['grands_problemes'][2]['url_toutes_taches']);
-        $this->assertStringNotContainsString('affectationProjet.projet_id', (string) $groups['grands_problemes'][2]['url_toutes_taches']);
-        $this->assertStringContainsString('RealisationProjet.Affectation_projet_id=' . $ctx['affectation1']->id, (string) $groups['grands_problemes'][2]['url_taches_en_cours']);
+        $this->assertStringContainsString('contextKey=realisationTache.index', (string) $groups['grands_problemes'][1]['url_toutes_taches']);
+        $this->assertStringContainsString('RealisationProjet.Affectation_projet_id=' . $ctx['affectation1']->id, (string) $groups['grands_problemes'][1]['url_toutes_taches']);
+        $this->assertStringNotContainsString('affectationProjet.projet_id', (string) $groups['grands_problemes'][1]['url_toutes_taches']);
+        $this->assertStringContainsString('RealisationProjet.Affectation_projet_id=' . $ctx['affectation1']->id, (string) $groups['grands_problemes'][1]['url_taches_en_cours']);
 
         // A4 (60 min) dans sans_tache_30min
         $this->assertCount(1, $groups['sans_tache_30min']);
@@ -653,9 +654,12 @@ class ActiviteGroupeSeanceAndTachesAEvaluerTest extends TestCase
         $this->assertStringContainsString('tache_id=' . $tN2Lc->id, $groups['en_cours_par_niveau'][1]['taches'][0]['url_liste_groupe']);
         $this->assertStringContainsString('RealisationProjet.Affectation_projet_id=' . $ctx['affectation1']->id, $groups['en_cours_par_niveau'][1]['taches'][0]['url_liste_groupe']);
 
-        // Transition (A7 = 29 min) et Absents (A8)
-        $this->assertCount(1, $groups['transition_moins_30min']);
-        $this->assertSame($ctx['apprenants'][7]['model']->id, $groups['transition_moins_30min'][0]['apprenant_id']);
+        // Transition (A7 = 29 min, A1 = BESOIN_AIDE récent sans tâche IN_PROGRESS) et Absents (A8)
+        $this->assertCount(2, $groups['transition_moins_30min']);
+        $this->assertSame(
+            [$ctx['apprenants'][7]['model']->id, $ctx['apprenants'][1]['model']->id],
+            array_column($groups['transition_moins_30min'], 'apprenant_id')
+        );
         $this->assertCount(1, $groups['absents']);
         $this->assertSame($ctx['apprenants'][8]['model']->id, $groups['absents'][0]['apprenant_id']);
 
@@ -675,6 +679,7 @@ class ActiviteGroupeSeanceAndTachesAEvaluerTest extends TestCase
         $this->assertStringContainsString('Liste groupe', $htmlFormateur);
         $this->assertStringContainsString('Tâches en cours', $htmlFormateur);
         $this->assertStringContainsString('Toutes ses tâches', $htmlFormateur);
+        $this->assertStringNotContainsString('data-marquer-accompagne-btn="1"', $htmlFormateur);
 
         // Persistance UI (sessionStorage) contre auto-refresh 3s, clés tâches stables et repli Inbox Zero
         $this->assertStringContainsString('data-ui-state-key="gapp_widget_ui_state_', $htmlFormateur);
@@ -1007,5 +1012,90 @@ class ActiviteGroupeSeanceAndTachesAEvaluerTest extends TestCase
         $gpIds = array_column($res->payload['groups']['grands_problemes'], 'apprenant_id');
         $this->assertNotContains($ctx['apprenants'][1]['model']->id, $gpIds);
         $this->assertContains($ctx['apprenants'][2]['model']->id, $gpIds);
+    }
+
+    public function test_w03_separe_strictement_besoin_aide_et_suivi_accompagnement(): void
+    {
+        $ctx = $this->seedBaseContext(3);
+        $uid = $ctx['uid'];
+
+        $t1 = Tache::create(['titre' => 'Lab Markdown ' . $uid, 'projet_id' => $ctx['projet']->id, 'ordre' => 1, 'reference' => 'TSEP1-' . $uid]);
+        $ta1 = TacheAffectation::create(['tache_id' => $t1->id, 'affectation_projet_id' => $ctx['affectation1']->id, 'reference' => 'TASEP1-' . $uid]);
+
+        // Apprenant 1 : tâche VALIDE_INTERMEDIAIRE avec suivi ouvert historique -> NE doit PAS être dans W-03 Grands problèmes
+        $rtValInt = RealisationTache::create([
+            'tache_id' => $t1->id,
+            'tache_affectation_id' => $ta1->id,
+            'realisation_projet_id' => $ctx['rps'][1]->id,
+            'etat_realisation_tache_id' => $ctx['etats']['VALIDE_INTERMEDIAIRE']->id,
+            'reference' => 'RT-SEP1-' . $uid,
+        ]);
+        if (Schema::hasTable('suivi_accompagnements')) {
+            DB::table('suivi_accompagnements')->insert([
+                'realisation_tache_id' => $rtValInt->id,
+                'formateur_id' => $ctx['formateur']->id,
+                'type_remediation' => 'INDIVIDUELLE',
+                'diagnostic' => 'Historique test',
+                'est_resolu' => 0,
+                'est_traite' => 0,
+                'reference' => 'SUIVI-SEP1-' . $uid,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+
+        // Apprenant 2 : tâche BESOIN_AIDE -> NE doit PAS être dans W-03 Grands problèmes
+        RealisationTache::create([
+            'tache_id' => $t1->id,
+            'tache_affectation_id' => $ta1->id,
+            'realisation_projet_id' => $ctx['rps'][2]->id,
+            'etat_realisation_tache_id' => $ctx['etats']['BESOIN_AIDE']->id,
+            'reference' => 'RT-SEP2-' . $uid,
+        ]);
+
+        // Apprenant 3 : tâche IN_PROGRESS avec suivi ouvert -> reste conforme en séance dans W-03
+        $rtInProg = RealisationTache::create([
+            'tache_id' => $t1->id,
+            'tache_affectation_id' => $ta1->id,
+            'realisation_projet_id' => $ctx['rps'][3]->id,
+            'etat_realisation_tache_id' => $ctx['etats']['IN_PROGRESS']->id,
+            'reference' => 'RT-SEP3-' . $uid,
+        ]);
+        if (Schema::hasTable('suivi_accompagnements')) {
+            DB::table('suivi_accompagnements')->insert([
+                'realisation_tache_id' => $rtInProg->id,
+                'formateur_id' => $ctx['formateur']->id,
+                'type_remediation' => 'INDIVIDUELLE',
+                'diagnostic' => 'Suivi ouvert test',
+                'est_resolu' => 0,
+                'est_traite' => 0,
+                'reference' => 'SUIVI-SEP3-' . $uid,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+
+        $filterCtx = new WidgetFilterContext(
+            filiereId: null,
+            groupeId: $ctx['groupe1']->id,
+            projetId: $ctx['projet']->id,
+            resolvedGroupeIds: [$ctx['groupe1']->id],
+            resolvedProjetIds: [$ctx['projet']->id],
+            roleScope: 'formateur',
+            hasActiveFilter: true
+        );
+
+        $res = app(ActiviteGroupeSeanceWidget::class)->getData($ctx['userFormateur'], null, $filterCtx);
+        $this->assertSame(WidgetEtatEnum::DISPONIBLE, $res->etat);
+        $this->assertSame(0, $res->payload['grands_problemes_count']);
+        $this->assertSame(33, $res->payload['conformite_pct']); // 1 conforme (Apprenant 3) sur 3 présents
+
+        $widgetModel = Widget::firstOrCreate(
+            ['reference' => 'ActiviteGroupeSeanceWidget'],
+            ['name' => 'Activité du groupe en séance', 'label' => 'Alertes', 'type' => 'table', 'section' => 'suivi_taches', 'is_active' => true]
+        );
+        $widgetModel->roles()->syncWithoutDetaching(Role::where('name', Role::FORMATEUR_ROLE)->pluck('id')->all());
+        $html = app(ActiviteGroupeSeanceWidget::class)->render($widgetModel, null, $ctx['userFormateur'], $filterCtx)['html'];
+        $this->assertStringNotContainsString('data-marquer-accompagne-btn="1"', $html);
     }
 }

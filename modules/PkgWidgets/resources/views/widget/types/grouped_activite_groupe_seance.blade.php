@@ -125,9 +125,6 @@
             $parts[] = (string) ($t['parcours_code'] ?? '');
             $parts[] = (string) ($t['projet_titre'] ?? '');
         }
-        foreach (($item['remediation_taches'] ?? []) as $rt) {
-            $parts[] = (string) ($rt['titre'] ?? '');
-        }
 
         return mb_strtolower(implode(' ', array_filter($parts)));
     };
@@ -621,9 +618,6 @@
                                                         @if($isAdmin && !empty($item['groupe_nom']))
                                                             <span class="aui-badge aui-badge-neutral">{{ $item['groupe_nom'] }}</span>
                                                         @endif
-                                                        @if(!empty($item['has_remediation']))
-                                                            <span class="aui-badge aui-badge-warning">{{ __("Besoin d'aide") }}</span>
-                                                        @endif
                                                         @if((int) ($item['in_progress_count'] ?? 0) > 1)
                                                             <span class="aui-badge aui-badge-warning">{{ $item['in_progress_count'] }} {{ __('tâches en cours') }}</span>
                                                         @elseif((int) ($item['in_progress_count'] ?? 0) === 0)
@@ -634,21 +628,6 @@
                                                             @endif
                                                         @endif
                                                     </div>
-                                                    @if(!empty($item['remediation_taches']))
-                                                        <div class="mt-1 space-y-0.5 text-xs" style="color: var(--aui-status-danger-text);">
-                                                            @foreach($item['remediation_taches'] as $rem)
-                                                                <div>
-                                                                    <i class="fas fa-life-ring mr-1"></i>{{ $rem['titre'] }}
-                                                                    @if(!empty($rem['etat_code']) && $rem['etat_code'] !== 'BESOIN_AIDE')
-                                                                        <span class="aui-badge aui-badge-info">{{ $rem['etat_nom'] ?? $rem['etat_code'] }}</span>
-                                                                    @endif
-                                                                    @if(!$hasProjectFilter && !empty($rem['projet_titre']) && $rem['projet_titre'] !== '-')
-                                                                        <span style="color: var(--aui-text-muted);">· {{ $rem['projet_titre'] }}</span>
-                                                                    @endif
-                                                                </div>
-                                                            @endforeach
-                                                        </div>
-                                                    @endif
                                                     @if((int) ($item['in_progress_count'] ?? 0) > 1)
                                                         <div class="mt-1 space-y-0.5 text-xs">
                                                             @foreach($item['in_progress_taches'] as $task)
@@ -666,41 +645,6 @@
                                                 </td>
                                                 <td class="text-right">
                                                     <div class="flex flex-wrap items-center justify-end gap-1">
-                                                        @foreach(($item['remediation_taches'] ?? []) as $rem)
-                                                            @if(!empty($rem['url_marquer_accompagne']) && $rem['url_marquer_accompagne'] !== '#')
-                                                                <button type="button"
-                                                                        class="aui-btn aui-btn-success-soft aui-btn-xs"
-                                                                        data-marquer-accompagne-btn="1"
-                                                                        data-widget-action-url="{{ $rem['url_marquer_accompagne'] }}"
-                                                                        @if($isPreview) disabled title="{{ __('Lecture seule (Aperçu Apprenant)') }}" @endif
-                                                                        @click.stop.prevent="
-                                                                            const b = $el;
-                                                                            if (b.disabled) return;
-                                                                            b.disabled = true;
-                                                                            fetch(b.dataset.widgetActionUrl || '', {
-                                                                                method: 'POST',
-                                                                                headers: {
-                                                                                    'Accept': 'application/json',
-                                                                                    'Content-Type': 'application/json',
-                                                                                    'X-Requested-With': 'XMLHttpRequest',
-                                                                                    'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.getAttribute('content') || ''
-                                                                                },
-                                                                                body: '{}'
-                                                                            })
-                                                                            .then(async function (r) { const d = await r.json().catch(function () { return {}; }); if (!r.ok) throw new Error(d.message || 'Erreur'); return d; })
-                                                                            .then(function (d) {
-                                                                                if (window.GappUI?.Notifier && d.message) window.GappUI.Notifier.success(d.message);
-                                                                                window.dispatchEvent(new CustomEvent('gapp-widget-refresh'));
-                                                                            })
-                                                                            .catch(function (e) {
-                                                                                if (window.GappUI?.Notifier) window.GappUI.Notifier.error(e.message || 'Erreur');
-                                                                            })
-                                                                            .finally(function () { b.disabled = false; });
-                                                                        ">
-                                                                    <i class="fas fa-check"></i>{{ __('Traité') }}
-                                                                </button>
-                                                            @endif
-                                                        @endforeach
                                                         <a href="{{ $item['url_taches_en_cours'] ?? '#' }}" target="_blank" rel="noopener" class="aui-btn aui-btn-secondary aui-btn-xs">
                                                             <i class="fas fa-tasks"></i>{{ __('Tâches en cours') }}
                                                         </a>

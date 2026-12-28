@@ -401,8 +401,16 @@ abstract class AbstractWidget
             }
 
             $payload[$key] = array_slice($payload[$key], 0, $limit);
-            if ($key === 'rows' && isset($payload['row_classes']) && is_array($payload['row_classes'])) {
-                $payload['row_classes'] = array_slice($payload['row_classes'], 0, $limit);
+            if ($key === 'rows') {
+                if (isset($payload['row_classes']) && is_array($payload['row_classes'])) {
+                    $payload['row_classes'] = array_slice($payload['row_classes'], 0, $limit);
+                }
+                if (isset($payload['row_filters']) && is_array($payload['row_filters'])) {
+                    $payload['row_filters'] = array_slice($payload['row_filters'], 0, $limit);
+                }
+            }
+            if ($key === 'items' && isset($payload['item_filters']) && is_array($payload['item_filters'])) {
+                $payload['item_filters'] = array_slice($payload['item_filters'], 0, $limit);
             }
             $payload['is_truncated'] = true;
             $payload['total_items_count'] = $payload['count'] ?? $total;

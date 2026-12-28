@@ -109,6 +109,7 @@ class ControleTableauBordApprenantWidget extends AbstractWidget
         $totalObligatoires = 0;
         $rows = [];
         $rowClasses = [];
+        $rowFilters = [];
         $projetActifUrl = $this->safeRoute('widgetUtilisateurs.groupeDashboard.projetActif') ?? '#';
 
         foreach ($summaries as $index => $summary) {
@@ -233,18 +234,27 @@ class ControleTableauBordApprenantWidget extends AbstractWidget
             ];
 
             $rowClasses[$index] = ($hasProjetActif && (int) $summary['missing_rp_count'] > 0) ? 'aui-table-row-warning' : '';
+            $tags = [];
+            if (!$hasProjetActif) {
+                $tags[] = 'sans_projet_actif';
+            }
+            if ((int) $summary['obligatoires_count'] > 0) {
+                $tags[] = 'obligatoires';
+            }
+            $rowFilters[$index] = $tags;
         }
 
         return WidgetDataResult::disponible([
             'count' => count($rows),
             'indicators' => [
-                ['label' => __('Groupes'), 'value' => count($rows), 'bg' => '#e9ecef', 'color' => '#212529'],
-                ['label' => __('Sans projet actif'), 'value' => $withoutProjetActif, 'bg' => $withoutProjetActif > 0 ? '#ffc107' : '#28a745', 'color' => $withoutProjetActif > 0 ? '#212529' : '#ffffff'],
-                ['label' => __('Obligatoires'), 'value' => $totalObligatoires, 'bg' => '#007bff', 'color' => '#ffffff'],
+                ['label' => __('Groupes'), 'value' => count($rows), 'bg' => '#e9ecef', 'color' => '#212529', 'filter_key' => 'all'],
+                ['label' => __('Sans projet actif'), 'value' => $withoutProjetActif, 'bg' => $withoutProjetActif > 0 ? '#ffc107' : '#28a745', 'color' => $withoutProjetActif > 0 ? '#212529' : '#ffffff', 'filter_key' => 'sans_projet_actif'],
+                ['label' => __('Obligatoires'), 'value' => $totalObligatoires, 'bg' => '#007bff', 'color' => '#ffffff', 'filter_key' => 'obligatoires'],
             ],
             'columns' => [__('Groupe & État'), __('Projet actif & Actions')],
             'rows' => $rows,
             'row_classes' => $rowClasses,
+            'row_filters' => $rowFilters,
             'link' => $this->defaultCrudRoute(),
         ]);
     }

@@ -77,11 +77,12 @@ class BesoinAideAndSuiviAccompagnementTest extends TestCase
         $suiviAfterReturn = DB::table('suivi_accompagnements')->where('realisation_tache_id', $rt->id)->first();
         $this->assertSame(0, (int) $suiviAfterReturn->est_traite);
 
-        // W-03 et W-06 gardent l'alerte active malgré le retour en IN_PROGRESS
+        // W-03 (activité séance) reste strictement découplé du suivi d'accompagnement : l'apprenant revenu en IN_PROGRESS est conforme en séance
+        // W-06 (Besoin d'aide & Blocages) conserve exclusivement l'alerte active pour le Formateur
         $resW03 = $w03->getData($ctx['formateurUser']);
         $this->assertSame(WidgetEtatEnum::DISPONIBLE, $resW03->etat);
-        $this->assertSame(1, $resW03->payload['grands_problemes_count']);
-        $this->assertSame($rt->id, $resW03->payload['groups']['grands_problemes'][0]['remediation_taches'][0]['id']);
+        $this->assertSame(0, $resW03->payload['grands_problemes_count']);
+        $this->assertSame(100, $resW03->payload['conformite_pct']);
 
         $resW06 = $w06->getData($ctx['formateurUser']);
         $this->assertSame(WidgetEtatEnum::DISPONIBLE, $resW06->etat);
@@ -188,13 +189,26 @@ class BesoinAideAndSuiviAccompagnementTest extends TestCase
         $this->assertStringNotContainsString('Journal complet', $htmlTwo);
         $this->assertStringNotContainsString('/admin/PkgTableauBord/indicateurs/intervention', $htmlTwo);
 
-        // Tâche déjà validée (APPROVED) : exclue de À accompagner et refus 422 sur En cours
-        $rt2->update(['etat_realisation_tache_id' => $ctx['etats']['APPROVED']->id]);
+        // Tâche passée en Validation partielle (VALIDE_INTERMEDIAIRE) : clôture automatique du suivi ouvert et exclusion de À accompagner
+        $rt2->update(['etat_realisation_tache_id' => $ctx['etats']['VALIDE_INTERMEDIAIRE']->id]);
+        $suiviRt2 = DB::table('suivi_accompagnements')->where('realisation_tache_id', $rt2->id)->first();
+        $this->assertNotNull($suiviRt2);
+        $this->assertSame(1, (int) $suiviRt2->est_traite);
+        $this->assertSame(1, (int) $suiviRt2->est_resolu);
+        $this->assertNotNull($suiviRt2->traite_le);
         $this->assertSame(1, $w06->getData($ctx['formateurUser'])->payload['count']);
 
         $this->actingAs($ctx['formateurUser'])
             ->postJson(route('realisationTaches.mettreEnCoursDepuisWidget', ['id' => $rt2->id]))
             ->assertStatus(422);
+
+        // Vérifier que W-06 n'inclut jamais les inactivités séance (> 30 min) sans suivi ni BESOIN_AIDE
+        $ctxInactif = $this->createContext();
+        Carbon::setTestNow(Carbon::now()->addMinutes(90));
+        $rtInactif = $ctxInactif['rts1'][0];
+        DB::table('realisation_taches')->where('id', $rtInactif->id)->update(['updated_at' => Carbon::now()->subMinutes(90)]);
+        $resInactifW06 = $w06->getData($ctxInactif['formateurUser']);
+        $this->assertSame(WidgetEtatEnum::AUCUN_ENREGISTREMENT, $resInactifW06->etat);
     }
 
     private function renderW06(RemediationBlocageWidget $w06, $user): string
@@ -452,5 +466,44 @@ class BesoinAideAndSuiviAccompagnementTest extends TestCase
         }
 
         return ['formateur' => $formateurCtx['formateur'], 'formateurUser' => $formateurCtx['user'], 'app1User' => $appUsers[0], 'app1Model' => $app1Model, 'filiere' => $filiere, 'groupe' => $groupe, 'affectation' => $affectation, 'ta1' => $ta1, 'ta2' => $ta2, 'etats' => $etats, 'rts1' => $rts1, 'rts2' => $rts2];
+    }
+
+    public function test_valide_intermediaire_cloture_suivi_et_w06_exclut_inactifs_seance(): void
+    {
+        $ctx = $this->createContext();
+        [$rt1] = $ctx['rts1'];
+        [$rt2] = $ctx['rts2'];
+
+        $this->actingAs($ctx['app1User'])
+            ->postJson(route('realisationTaches.demanderAideRemediation', ['id' => $rt1->id]))
+            ->assertOk();
+
+        $suivi = DB::table('suivi_accompagnements')->where('realisation_tache_id', $rt1->id)->first();
+        $this->assertNotNull($suivi);
+        $this->assertSame(0, (int) $suivi->est_traite);
+
+        // Passage à Validation partielle (VALIDE_INTERMEDIAIRE) par le formateur : clôture automatique du suivi
+        $this->actingAs($ctx['formateurUser']);
+        app(RealisationTacheService::class)->update($rt1->id, [
+            'etat_realisation_tache_id' => $ctx['etats']['VALIDE_INTERMEDIAIRE']->id,
+        ]);
+
+        $suiviClosed = DB::table('suivi_accompagnements')->where('realisation_tache_id', $rt1->id)->first();
+        $this->assertSame(1, (int) $suiviClosed->est_traite);
+        $this->assertSame(1, (int) $suiviClosed->est_resolu);
+        $this->assertNotNull($suiviClosed->traite_le);
+
+        // W-06 n'affiche ni le suivi clôturé, ni une tâche IN_PROGRESS inactive depuis > 90 min sans BESOIN_AIDE
+        Carbon::setTestNow(Carbon::now()->addMinutes(90));
+        DB::table('realisation_taches')->where('id', $rt2->id)->update([
+            'etat_realisation_tache_id' => $ctx['etats']['IN_PROGRESS']->id,
+            'updated_at' => Carbon::now()->subMinutes(90),
+        ]);
+
+        $w06 = app(RemediationBlocageWidget::class);
+        $resW06 = $w06->getData($ctx['formateurUser']);
+        $this->assertSame(WidgetEtatEnum::DISPONIBLE, $resW06->etat);
+        $this->assertSame(0, $resW06->payload['count']);
+        $this->assertSame(1, $resW06->payload['treated_count']);
     }
 }

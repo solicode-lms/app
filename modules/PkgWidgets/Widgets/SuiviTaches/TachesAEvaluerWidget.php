@@ -117,9 +117,15 @@ class TachesAEvaluerWidget extends AbstractWidget
         $hasProjectFilter = !empty($scopeFilters['projet_ids']);
         $rows = [];
         $rowClasses = [];
+        $rowFilters = [];
 
         foreach ($stats['items'] as $index => $item) {
             $rowClasses[$index] = $item['is_over_48h'] ? 'aui-table-row-danger' : '';
+            $tags = [$item['priorite'] === 1 ? 'p1' : 'p2'];
+            if (!empty($item['is_over_48h'])) {
+                $tags[] = 'over_48h';
+            }
+            $rowFilters[$index] = $tags;
 
             $prioriteBadge = ($item['priorite'] === 1)
                 ? ['type' => 'badge', 'value' => __('Live Coding · Tuto'), 'bg' => '#6f42c1', 'color' => '#ffffff']
@@ -309,12 +315,12 @@ class TachesAEvaluerWidget extends AbstractWidget
 
         $over48hCount = count(array_filter($stats['items'], static fn (array $i): bool => !empty($i['is_over_48h'])));
         $indicators = [
-            ['label' => __('Total'), 'value' => (int) $stats['total'], 'bg' => '#e9ecef', 'color' => '#212529'],
-            ['label' => __('Live Coding · Tuto'), 'value' => (int) ($stats['p1_count'] ?? 0), 'bg' => '#6f42c1', 'color' => '#ffffff'],
-            ['label' => __('Tâche normale'), 'value' => (int) ($stats['p2_count'] ?? 0), 'bg' => '#17a2b8', 'color' => '#ffffff'],
+            ['label' => __('Total'), 'value' => (int) $stats['total'], 'bg' => '#e9ecef', 'color' => '#212529', 'filter_key' => 'all'],
+            ['label' => __('Live Coding · Tuto'), 'value' => (int) ($stats['p1_count'] ?? 0), 'bg' => '#6f42c1', 'color' => '#ffffff', 'filter_key' => 'p1'],
+            ['label' => __('Tâche normale'), 'value' => (int) ($stats['p2_count'] ?? 0), 'bg' => '#17a2b8', 'color' => '#ffffff', 'filter_key' => 'p2'],
         ];
         if ($over48hCount > 0) {
-            $indicators[] = ['label' => __('> 48h'), 'value' => $over48hCount, 'bg' => '#dc3545', 'color' => '#ffffff'];
+            $indicators[] = ['label' => __('> 48h'), 'value' => $over48hCount, 'bg' => '#dc3545', 'color' => '#ffffff', 'filter_key' => 'over_48h'];
         }
 
         return WidgetDataResult::disponible([
@@ -323,6 +329,7 @@ class TachesAEvaluerWidget extends AbstractWidget
             'columns' => [__('Apprenant & Livrables'), __('Actions')],
             'rows' => $rows,
             'row_classes' => $rowClasses,
+            'row_filters' => $rowFilters,
         ]);
     }
 }

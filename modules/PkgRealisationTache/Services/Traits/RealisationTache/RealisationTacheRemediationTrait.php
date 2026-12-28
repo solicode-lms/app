@@ -11,7 +11,7 @@ use Modules\PkgRealisationTache\Models\RealisationTache;
 /**
  * Trait dédié au suivi d'accompagnement (`suivi_accompagnements`) sur les tâches :
  * - Ouverture / réactivation lors du passage à BESOIN_AIDE (sans clôture sur retour IN_PROGRESS / PAUSED).
- * - Clôture sur validation finale (APPROVED / VALIDEE) ou via marquerAccompagnementTraite().
+ * - Clôture sur validation (APPROVED / VALIDEE / VALIDE_INTERMEDIAIRE) ou via marquerAccompagnementTraite().
  */
 trait RealisationTacheRemediationTrait
 {
@@ -42,7 +42,7 @@ trait RealisationTacheRemediationTrait
         $hasEstTraite = Schema::hasColumn($table, 'est_traite');
         $hasTraiteLe = Schema::hasColumn($table, 'traite_le');
 
-        if (in_array($wfCode, ['VALIDEE', 'APPROVED'], true)) {
+        if (in_array($wfCode, ['VALIDEE', 'APPROVED', 'VALIDE_INTERMEDIAIRE'], true)) {
             $update = [
                 'est_resolu' => 1,
                 'updated_at' => now(),

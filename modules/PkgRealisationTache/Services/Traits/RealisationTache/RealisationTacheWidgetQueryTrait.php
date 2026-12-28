@@ -7,7 +7,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Modules\PkgRealisationTache\Models\RealisationTache;
-use Modules\PkgRealisationTache\Services\InactivitePedagogiqueService;
 
 /**
  * Trait dédié aux requêtes de lecture des widgets W-04 et W-06.
@@ -163,7 +162,7 @@ trait RealisationTacheWidgetQueryTrait
     }
 
     /**
-     * W-06 : Unifie les suivis ouverts (`suivi_accompagnements.est_traite = false` / `BESOIN_AIDE`) et l'inactivité séance.
+     * W-06 : Unifie exclusivement les suivis ouverts (`suivi_accompagnements.est_traite = false` / `BESOIN_AIDE`).
      */
     public function getRemediationEtBlocages(?int $formateurId = null, array $scopeFilters = []): array
     {
@@ -273,67 +272,6 @@ trait RealisationTacheWidgetQueryTrait
             ];
         }
 
-        $inactiviteFilters = array_filter([
-            'formateur_id' => $formateurId,
-            'groupe_ids' => $scopeFilters['groupe_ids'] ?? null,
-            'projet_ids' => $scopeFilters['projet_ids'] ?? null,
-        ], static fn ($v) => $v !== null && $v !== []);
-
-        $inactivite = app(InactivitePedagogiqueService::class)->getInactiviteData('seance', $inactiviteFilters);
-        $inactifsCount = 0;
-        $cutoffInactivite = Carbon::now()->subMinutes(30);
-
-        $candidateMetaByRtId = [];
-        foreach (($inactivite['metadata'] ?? []) as $tacheId => $meta) {
-            if ((int) ($meta['duree_minutes'] ?? 0) < 30 || in_array((int) $tacheId, $seenRtIds, true)) {
-                continue;
-            }
-            $candidateMetaByRtId[(int) $tacheId] = $meta;
-        }
-
-        $rtsById = !empty($candidateMetaByRtId)
-            ? RealisationTache::withoutGlobalScopes()
-                ->with(['tache', 'etatRealisationTache.workflowTache', 'realisationProjet.apprenant', 'realisationProjet.affectationProjet.projet'])
-                ->whereIn('id', array_keys($candidateMetaByRtId))
-                ->get()
-                ->keyBy('id')
-            : collect();
-
-        foreach ($candidateMetaByRtId as $tacheId => $meta) {
-            $aid = $meta['apprenant_id'] ?? null;
-            $rt = $rtsById->get($tacheId);
-            if (!$rt || ($rt->updated_at && Carbon::parse($rt->updated_at)->gt($cutoffInactivite))) {
-                continue;
-            }
-            if ($formateurId !== null && (int) $rt->realisationProjet?->affectationProjet?->projet?->formateur_id !== $formateurId) {
-                continue;
-            }
-            if (!empty($scopeFilters['groupe_ids']) && !in_array((int) $rt->realisationProjet?->affectationProjet?->groupe_id, $scopeFilters['groupe_ids'], true)) {
-                continue;
-            }
-            if (!empty($scopeFilters['projet_ids']) && !in_array((int) $rt->realisationProjet?->affectationProjet?->projet_id, $scopeFilters['projet_ids'], true)) {
-                continue;
-            }
-
-            $seenRtIds[] = (int) $rt->id;
-            $inactifsCount++;
-            $inactifEtatCode = optional($rt->etatRealisationTache?->workflowTache)->code;
-            $items[] = [
-                'realisation_tache_id' => $rt->id,
-                'tache_id' => $rt->tache_id,
-                'affectation_projet_id' => $rt->realisationProjet?->affectation_projet_id,
-                'apprenant_id' => $aid,
-                'apprenant_nom' => $this->formatApprenantNom($rt->realisationProjet?->apprenant),
-                'tache_titre' => $rt->tache?->titre ?? 'Tâche',
-                'projet_titre' => $rt->realisationProjet?->affectationProjet?->projet?->titre ?? '-',
-                'etat_code' => $inactifEtatCode,
-                'etat_nom' => $rt->etatRealisationTache?->nom ?? $inactifEtatCode,
-                'source' => 'Inactif (> seuil séance)',
-                'gravite' => $meta['gravite'] ?? 'moyenne',
-                'duree_label' => $meta['duree_formatee'] ?? null,
-            ];
-        }
-
         $treated = $this->getSuivisAccompagnementsTraites($formateurId, $scopeFilters, 20);
 
         return [
@@ -341,7 +279,7 @@ trait RealisationTacheWidgetQueryTrait
             'en_remediation_count' => $remediationCount,
             'auto_post_lc_count' => $autoCount,
             'demande_apprenant_count' => $demandeCount,
-            'inactifs_count' => $inactifsCount,
+            'inactifs_count' => 0,
             'items' => $items,
             'treated_count' => $treated['total_count'],
             'treated_items' => $treated['items'],
