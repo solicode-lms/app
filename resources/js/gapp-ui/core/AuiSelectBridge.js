@@ -144,6 +144,15 @@ export class AuiSelectBridge {
                     selectEl.value = '';
                     selectEl.selectedIndex = Array.from(selectEl.options).indexOf(emptyOpt);
                 } else {
+                    Array.from(selectEl.options).forEach((opt) => {
+                        const isMatch = String(opt.value) === targetValue;
+                        opt.selected = isMatch;
+                        if (isMatch) {
+                            opt.setAttribute('selected', 'selected');
+                        } else {
+                            opt.removeAttribute('selected');
+                        }
+                    });
                     selectEl.value = targetValue;
                 }
             }

@@ -167,6 +167,7 @@ class CrudController extends Admin3Controller
         $entityFilters = method_exists($this->service, 'getFieldsFilterable')
             ? $this->service->getFieldsFilterable()
             : [];
+        $initialFilterLabels = $this->buildInitialFilterLabels($entityFilters, $params['filters']);
 
         $viewData = array_merge([
             "{$this->entitySlug}_title" => $entityTitle,
@@ -190,6 +191,7 @@ class CrudController extends Admin3Controller
             'refreshInterval' => $refreshInterval,
             'initialVersion' => $versionHash,
             'initialFilterValues' => $params['filters'],
+            'initialFilterLabels' => $initialFilterLabels,
             'initialSearch' => $params['search'],
             'isFilterPinned' => $isFilterPinned,
         ], $this->indexViewData());
@@ -652,6 +654,78 @@ class CrudController extends Admin3Controller
         }
 
         return $filters;
+    }
+
+    /**
+     * Résout les libellés lisibles des filtres initiaux (notamment si l'ID n'est pas dans les options préchargées).
+     *
+     * @param array<int, array<string, mixed>> $entityFilters
+     * @param array<string, mixed> $activeFilters
+     * @return array<string, string>
+     */
+    protected function buildInitialFilterLabels(array $entityFilters, array $activeFilters): array
+    {
+        if (empty($activeFilters)) {
+            return [];
+        }
+
+        $optionsByField = [];
+        foreach ($entityFilters as $filter) {
+            $fieldKey = (string) ($filter['field'] ?? '');
+            if ($fieldKey === '') {
+                continue;
+            }
+            foreach (($filter['options'] ?? []) as $option) {
+                $optId = (string) ($option['id'] ?? '');
+                if ($optId !== '') {
+                    $optionsByField[$fieldKey][$optId] = trim((string) ($option['label'] ?? ''));
+                }
+            }
+        }
+
+        $model = is_object($this->service ?? null) && isset($this->service->model)
+            ? $this->service->model
+            : null;
+        $manyToOne = is_object($model) && isset($model->manyToOne) && is_array($model->manyToOne)
+            ? $model->manyToOne
+            : [];
+
+        $labels = [];
+        foreach ($activeFilters as $field => $rawValue) {
+            if ($rawValue === '' || $rawValue === null || is_array($rawValue)) {
+                continue;
+            }
+            $strVal = (string) $rawValue;
+            $fieldKey = (string) $field;
+
+            if (!empty($optionsByField[$fieldKey][$strVal])) {
+                $labels[$fieldKey] = $optionsByField[$fieldKey][$strVal];
+                continue;
+            }
+
+            foreach ($manyToOne as $meta) {
+                $fk = (string) ($meta['foreign_key'] ?? '');
+                $relatedClass = $meta['model'] ?? null;
+                if ($fk === $fieldKey && is_string($relatedClass) && class_exists($relatedClass) && is_numeric($strVal)) {
+                    try {
+                        $record = method_exists($relatedClass, 'withScope')
+                            ? $relatedClass::withScope(static fn () => $relatedClass::find((int) $strVal))
+                            : $relatedClass::find((int) $strVal);
+                        if ($record) {
+                            $resolvedLabel = trim((string) $record);
+                            if ($resolvedLabel !== '') {
+                                $labels[$fieldKey] = $resolvedLabel;
+                            }
+                        }
+                    } catch (\Throwable) {
+                        // Ne pas bloquer le rendu si une relation externe échoue
+                    }
+                    break;
+                }
+            }
+        }
+
+        return $labels;
     }
 
     /**

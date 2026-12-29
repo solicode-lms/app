@@ -23,6 +23,13 @@ export class UrlQuerySync {
             });
         }
 
+        for (const [paramKey, paramValue] of params.entries()) {
+            const match = paramKey.match(/^filters\[([^\]]+)\]$/);
+            if (match && match[1] && paramValue !== '' && filters[match[1]] === undefined) {
+                filters[match[1]] = paramValue;
+            }
+        }
+
         return {
             search: params.get('search') ?? defaults.search ?? '',
             sort: params.get('sort') ?? defaults.sort ?? '',

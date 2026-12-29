@@ -274,8 +274,8 @@
                                             }"
                                             :disabled="vt.type === 'kanban' && !(typeof canUseKanban === 'function' ? canUseKanban() : true)"
                                             :aria-pressed="viewType === vt.type ? 'true' : 'false'"
-                                            :title="vt.type === 'kanban' && !(typeof canUseKanban === 'function' ? canUseKanban() : true) ? '{{ __('Sélectionnez un apprenant ou un projet dans les filtres pour activer le Kanban') }}' : vt.label"
-                                            :aria-label="vt.type === 'kanban' && !(typeof canUseKanban === 'function' ? canUseKanban() : true) ? '{{ __('Sélectionnez un apprenant ou un projet dans les filtres pour activer le Kanban') }}' : vt.label"
+                                            :title="vt.type === 'kanban' && !(typeof canUseKanban === 'function' ? canUseKanban() : true) ? '{{ __('Sélectionnez une tâche ou un apprenant dans les filtres pour activer le Kanban') }}' : vt.label"
+                                            :aria-label="vt.type === 'kanban' && !(typeof canUseKanban === 'function' ? canUseKanban() : true) ? '{{ __('Sélectionnez une tâche ou un apprenant dans les filtres pour activer le Kanban') }}' : vt.label"
                                             @click="setViewType(vt.type)">
                                         <i :class="vt.icon"></i>
                                         <span class="hidden sm:inline" x-text="vt.label.replace(/^Vue\s+/i, '')"></span>
@@ -435,7 +435,7 @@
                             $placeholder = $filter['placeholder'] ?? ($filter['label'] ?? ucfirst($fieldKey));
                             $hasColorOptions = collect($filter['options'] ?? [])->contains(fn ($opt) => !empty($opt['color']));
                             $selectId = 'filter_' . str_replace('.', '_', $fieldKey);
-                            $currentFilterVal = (string) ($initialFilterValues[$fieldKey] ?? request()->query($fieldKey, ''));
+                            $currentFilterVal = (string) ($initialFilterValues[$fieldKey] ?? request()->input("filters.{$fieldKey}", request()->query($fieldKey, '')));
                         @endphp
                         <div class="md:col-span-3{{ $isHiddenFilter ? ' hidden' : '' }}">
                             <select id="{{ $selectId }}"
@@ -449,7 +449,7 @@
                                     @endif>
                                 <option value=""></option>
                                 @foreach(($filter['options'] ?? []) as $opt)
-                                    <option value="{{ $opt['id'] }}"@if(!empty($opt['color'])) data-color="{{ $opt['color'] }}"@endif @if(!$isMany && $currentFilterVal !== '' && $currentFilterVal === (string) $opt['id']) selected @endif>{{ $opt['label'] }}</option>
+                                    <option value="{{ $opt['id'] }}"@if(!empty($opt['color'])) data-color="{{ $opt['color'] }}"@endif @if(!$isMany && $currentFilterVal !== '' && $currentFilterVal === (string) $opt['id'])selected @endif>{{ $opt['label'] }}</option>
                                 @endforeach
                             </select>
                         </div>
@@ -717,7 +717,11 @@ window.initRealisationTacheKanbanGuard = function (grid, cfg = {}) {
     grid.canUseKanban = function () {
         if (this.isMany) return false;
         return this.isKanbanApprenantOnly
-            || Boolean(this.filters && (this.filters['RealisationProjet.Apprenant_id'] || this.filters['RealisationProjet.Affectation_projet_id']));
+            || Boolean(this.filters && (
+                this.filters['tache_id']
+                || this.filters['RealisationProjet.Apprenant_id']
+                || this.filters['realisation_projet_id']
+            ));
     };
 
     if (grid.isMany) {
@@ -785,8 +789,9 @@ window.initRealisationTacheKanbanGuard = function (grid, cfg = {}) {
     };
 
     if (typeof grid.$watch === 'function') {
+        grid.$watch("filters['tache_id']", enforceKanbanScope);
         grid.$watch("filters['RealisationProjet.Apprenant_id']", enforceKanbanScope);
-        grid.$watch("filters['RealisationProjet.Affectation_projet_id']", enforceKanbanScope);
+        grid.$watch("filters['realisation_projet_id']", enforceKanbanScope);
     }
 };
 

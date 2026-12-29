@@ -936,6 +936,9 @@ class RealisationTacheService extends BaseRealisationTacheService
         $lastModifiedHuman = $lastHist?->dateModification
             ? Carbon::parse($lastHist->dateModification)->diffForHumans()
             : null;
+        $workDurationStats = $item instanceof RealisationTache
+            ? $this->computeWorkDurationStats($item, $etatsMap, $formateurId ? (int) $formateurId : null, $workflow?->code)
+            : ['minutes' => 0, 'humain' => '0min', 'sessions' => 0, 'en_cours' => false];
 
         $inactiviteMeta = $this->lastInactiviteData['metadata'] ?? [];
         $inactiviteInfo = $inactiviteMeta[$item->id] ?? null;
@@ -984,6 +987,10 @@ class RealisationTacheService extends BaseRealisationTacheService
         $data['etat_color'] = $etat?->sysColor?->hex ?? '#6c757d';
         $data['etat_color_slug'] = SysColorThemeResolver::resolveSlug($etat?->sysColor);
         $data['last_modified_human'] = $lastModifiedHuman;
+        $data['temps_passe_minutes'] = $workDurationStats['minutes'];
+        $data['temps_passe_humain'] = $workDurationStats['humain'];
+        $data['temps_passe_sessions'] = $workDurationStats['sessions'];
+        $data['temps_passe_en_cours'] = $workDurationStats['en_cours'];
 
         $data['note'] = $item->note !== null ? (float) $item->note : null;
         $data['display_note'] = $displayNote !== null ? round((float) $displayNote, 2) : null;
@@ -1111,6 +1118,121 @@ class RealisationTacheService extends BaseRealisationTacheService
                 ->where('id', $realisationTache->id)
                 ->update($updates);
         }
+    }
+
+    /**
+     * Calcule le temps total passé à l'état « En cours » (IN_PROGRESS) depuis l'historique des transitions.
+     *
+     * @param array<string|int, array<int, array<string, mixed>>> $etatsMap
+     * @return array{minutes: int, humain: string, sessions: int, en_cours: bool}
+     */
+    protected function computeWorkDurationStats(
+        RealisationTache $item,
+        array $etatsMap = [],
+        ?int $formateurId = null,
+        ?string $currentWorkflowCode = null
+    ): array {
+        $inProgressNames = ['en cours', 'in_progress'];
+        $etatsSources = [];
+        if ($formateurId && isset($etatsMap[(string) $formateurId])) {
+            $etatsSources[] = $etatsMap[(string) $formateurId];
+        }
+        if (isset($etatsMap['__default__'])) {
+            $etatsSources[] = $etatsMap['__default__'];
+        }
+        foreach ($etatsSources as $source) {
+            foreach ($source as $meta) {
+                if (($meta['workflow_code'] ?? null) === 'IN_PROGRESS' && !empty($meta['nom'])) {
+                    $inProgressNames[] = mb_strtolower(trim((string) $meta['nom']));
+                }
+            }
+        }
+        $inProgressNames = array_values(array_unique($inProgressNames));
+
+        $histories = ($item->historiqueRealisationTaches ?? collect())
+            ->filter(static fn ($h) => !empty($h->dateModification) && !empty($h->changement))
+            ->sortBy(static fn ($h): array => [
+                Carbon::parse($h->dateModification)->timestamp,
+                (int) ($h->id ?? 0),
+            ])
+            ->values();
+
+        $totalSeconds = 0;
+        $sessions = 0;
+        $activeStart = null;
+
+        foreach ($histories as $hist) {
+            $raw = preg_replace('/<\s*\/?\s*br\s*\/?\s*>/i', "\n", (string) $hist->changement) ?? (string) $hist->changement;
+            $plain = trim(strip_tags(html_entity_decode($raw, ENT_QUOTES | ENT_HTML5, 'UTF-8')));
+            if ($plain === '') {
+                continue;
+            }
+
+            $stateName = null;
+            foreach (explode("\n", $plain) as $line) {
+                $line = trim($line);
+                if (preg_match('/^(?:État|Etat)\s*:\s*(.+)$/iu', $line, $m)) {
+                    $candidate = trim((string) preg_replace('/\s*\([^)]*\)\s*$/', '', trim($m[1])));
+                    if ($candidate !== '') {
+                        $stateName = mb_strtolower($candidate);
+                    }
+                    break;
+                }
+                if (preg_match('/Passage\s+à\s+([^\.\(\n]+)/iu', $line, $m)) {
+                    $candidate = trim((string) preg_replace('/\s+depuis\s+.+$/iu', '', trim($m[1])));
+                    if ($candidate !== '') {
+                        $stateName = mb_strtolower($candidate);
+                    }
+                    break;
+                }
+            }
+
+            if ($stateName === null) {
+                continue;
+            }
+
+            $entryTime = Carbon::parse($hist->dateModification);
+            $isInProgressEntry = in_array($stateName, $inProgressNames, true);
+
+            if ($isInProgressEntry) {
+                if ($activeStart === null) {
+                    $activeStart = $entryTime;
+                    $sessions++;
+                }
+            } elseif ($activeStart !== null) {
+                $totalSeconds += max(0, (int) $activeStart->diffInSeconds($entryTime, false));
+                $activeStart = null;
+            }
+        }
+
+        $isCurrentlyInProgress = ($currentWorkflowCode === 'IN_PROGRESS');
+        if ($isCurrentlyInProgress) {
+            if ($activeStart === null) {
+                $fallback = $item->dateDebut ?? $item->updated_at;
+                if ($fallback) {
+                    $activeStart = Carbon::parse($fallback);
+                    $sessions = max(1, $sessions);
+                }
+            }
+            if ($activeStart !== null) {
+                $totalSeconds += max(0, (int) $activeStart->diffInSeconds(Carbon::now(), false));
+            }
+        } elseif ($activeStart !== null) {
+            $closeAt = $item->dateFin
+                ? Carbon::parse($item->dateFin)
+                : ($item->updated_at ? Carbon::parse($item->updated_at) : $activeStart);
+            $totalSeconds += max(0, (int) $activeStart->diffInSeconds($closeAt, false));
+        }
+
+        $minutes = (int) round($totalSeconds / 60);
+        $humain = app(\Modules\PkgRealisationTache\Services\SeanceService::class)->formatDuree($minutes);
+
+        return [
+            'minutes' => $minutes,
+            'humain' => $humain,
+            'sessions' => $sessions,
+            'en_cours' => $isCurrentlyInProgress,
+        ];
     }
 
     protected function sanitizePlainText(?string $html): ?string

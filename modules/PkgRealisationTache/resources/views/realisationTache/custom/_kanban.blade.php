@@ -77,7 +77,7 @@
              style="background-color: var(--aui-status-info-soft); border-color: var(--aui-status-info-border); color: var(--aui-status-info-text);">
             <span class="flex items-center gap-2">
                 <i class="fas fa-info-circle"></i>
-                <span>{{ __('Sélectionnez un apprenant ou un projet dans les filtres pour activer le Kanban.') }}</span>
+                <span>{{ __('Sélectionnez une tâche ou un apprenant dans les filtres pour activer le Kanban.') }}</span>
             </span>
             <button type="button"
                     class="aui-btn aui-btn-secondary aui-btn-sm"

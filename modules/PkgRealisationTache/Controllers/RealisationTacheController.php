@@ -68,8 +68,9 @@ class RealisationTacheController extends BaseRealisationTacheController
         $extractedFilters = $this->extractIndexFilters($request);
 
         if ((string) $request->query('view_type', '') === 'kanban' && !$isKanbanApprenantOnly) {
-            $hasKanbanScopeFilter = !empty($extractedFilters['RealisationProjet.Apprenant_id'])
-                || !empty($extractedFilters['RealisationProjet.Affectation_projet_id']);
+            $hasKanbanScopeFilter = !empty($extractedFilters['tache_id'])
+                || !empty($extractedFilters['RealisationProjet.Apprenant_id'])
+                || !empty($extractedFilters['realisation_projet_id']);
             $isAjax = $request->wantsJson() || $request->ajax();
             if (
                 !$hasKanbanScopeFilter
@@ -82,8 +83,9 @@ class RealisationTacheController extends BaseRealisationTacheController
                 $modelKey = $this->entitySlug ?: class_basename($this->service);
                 $contextKey = (string) $request->query('channel', $modelKey ?: 'default');
                 $saved = app(UserModelFilterService::class)->getLastSavedFilter($contextKey, $modelKey);
-                $hasKanbanScopeFilter = !empty($saved['RealisationProjet.Apprenant_id'])
-                    || !empty($saved['RealisationProjet.Affectation_projet_id']);
+                $hasKanbanScopeFilter = !empty($saved['tache_id'])
+                    || !empty($saved['RealisationProjet.Apprenant_id'])
+                    || !empty($saved['realisation_projet_id']);
             }
 
             if (!$hasKanbanScopeFilter) {

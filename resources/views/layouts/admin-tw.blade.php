@@ -27,6 +27,7 @@
             'refreshInterval' => $refreshInterval ?? null,
             'initialVersion' => $initialVersion ?? null,
             'initialFilters' => $initialFilterValues ?? null,
+            'initialFilterLabels' => $initialFilterLabels ?? null,
             'initialSearch' => $initialSearch ?? null,
             'isFilterPinned' => $isFilterPinned ?? null,
             'widgetViewConfig' => $widgetViewConfig ?? null,

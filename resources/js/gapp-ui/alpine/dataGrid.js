@@ -201,13 +201,15 @@ export function dataGrid(config = {}) {
                 const statFilterKeys = (Array.isArray(this.stats) ? this.stats : [])
                     .map((stat) => stat?.filterField)
                     .filter(Boolean);
-                const filterKeys = this.syncFiltersInUrl
-                    ? [...new Set([
-                        ...Object.keys(this.initialFilters || {}),
-                        ...statFilterKeys,
-                        ...Object.keys(serverFilters),
-                    ])]
-                    : [];
+                const domFilterKeys = Array.from(this.$el?.querySelectorAll?.('select[data-gapp-filter]') || [])
+                    .map((el) => el.dataset?.gappFilter)
+                    .filter(Boolean);
+                const filterKeys = [...new Set([
+                    ...Object.keys(this.initialFilters || {}),
+                    ...domFilterKeys,
+                    ...statFilterKeys,
+                    ...Object.keys(serverFilters),
+                ])];
                 urlState = UrlQuerySync.read({
                     sort: this.defaultSort,
                     dir: this.defaultDir,
@@ -224,7 +226,7 @@ export function dataGrid(config = {}) {
                     this.viewType = urlState.view_type;
                 }
 
-                if (this.syncFiltersInUrl) {
+                if (this.syncFiltersInUrl || Object.keys(serverFilters).length > 0 || Object.keys(urlState.filters || {}).length > 0) {
                     this.filters = {
                         ...this.initialFilters,
                         ...serverFilters,
@@ -376,7 +378,10 @@ export function dataGrid(config = {}) {
                     'select.select2[data-gapp-filter]'
                 );
                 if (!this.isMany) {
-                    Select2Adapter.syncFromForm(root, this.filters, 'select.select2[data-gapp-filter]');
+                    const serverFilterLabels = (uiContext.initialFilterLabels && typeof uiContext.initialFilterLabels === 'object')
+                        ? uiContext.initialFilterLabels
+                        : {};
+                    Select2Adapter.syncFromForm(root, this.filters, 'select.select2[data-gapp-filter]', serverFilterLabels);
                 }
                 if (this.syncUrl) {
                     this.handleInitialModalIntent(urlState);

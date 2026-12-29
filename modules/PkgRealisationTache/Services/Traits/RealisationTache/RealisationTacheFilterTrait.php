@@ -16,6 +16,7 @@ use Modules\PkgFormation\Models\Formateur;
 use Modules\PkgFormation\Services\FiliereService;
 use Modules\PkgFormation\Services\FormateurService;
 use Modules\PkgRealisationProjets\Models\AffectationProjet;
+use Modules\PkgRealisationProjets\Models\RealisationProjet;
 use Modules\PkgRealisationProjets\Services\AffectationProjetService;
 use Modules\PkgRealisationTache\Models\EtatRealisationTache;
 use Modules\PkgRealisationTache\Models\WorkflowTache;
@@ -39,6 +40,7 @@ trait RealisationTacheFilterTrait
     public function getFilterableFieldNames(): array
     {
         return array_values(array_unique(array_merge(parent::getFilterableFieldNames(), [
+            'realisation_projet_id',
             'RealisationProjet.AffectationProjet.Groupe.Filiere_id',
             'RealisationProjet.AffectationProjet.Groupe_id',
             'RealisationProjet.Affectation_projet_id',
@@ -238,14 +240,61 @@ trait RealisationTacheFilterTrait
             $apprenants
         );
 
-        // Tâches
+        // Réalisation du projet (permet la présélection directe depuis ?filters[realisation_projet_id]=...)
+        $activeRealisationProjetId = $activeFilters['realisation_projet_id'] ?? null;
+        $realisationProjetQuery = RealisationProjet::query()
+            ->setEagerLoads([])
+            ->with([
+                'affectationProjet.projet:id,titre,formateur_id',
+                'apprenant:id,nom,prenom',
+            ])
+            ->latest('id');
+
+        if ($isFormateur && $formateurId !== null) {
+            $realisationProjetQuery->whereHas('affectationProjet.projet', static fn ($q) => $q->where('formateur_id', (int) $formateurId));
+        } elseif ($isApprenant && $apprenantId !== null) {
+            $realisationProjetQuery->where('apprenant_id', (int) $apprenantId);
+        }
+        if ($affectationProjetId) {
+            $realisationProjetQuery->where('affectation_projet_id', (int) $affectationProjetId);
+        }
+
+        $realisationProjetsList = RealisationProjet::withScope(static fn () => $realisationProjetQuery->limit(150)->get());
+
+        if (!empty($activeRealisationProjetId) && is_numeric($activeRealisationProjetId)) {
+            $selectedRpId = (int) $activeRealisationProjetId;
+            if (!$realisationProjetsList->contains('id', $selectedRpId)) {
+                $selectedRp = RealisationProjet::withScope(
+                    static fn () => RealisationProjet::query()
+                        ->setEagerLoads([])
+                        ->with([
+                            'affectationProjet.projet:id,titre,formateur_id',
+                            'apprenant:id,nom,prenom',
+                        ])
+                        ->find($selectedRpId)
+                );
+                if ($selectedRp) {
+                    $realisationProjetsList->prepend($selectedRp);
+                }
+            }
+        }
+
+        $this->fieldsFilterable[] = $this->generateManyToOneFilter(
+            __('PkgRealisationProjets::realisationProjet.plural'),
+            'realisation_projet_id',
+            RealisationProjet::class,
+            'id',
+            $realisationProjetsList
+        );
+
+        // Tâches (triées par ordre croissant)
         $tacheService = new TacheService();
         $taches = match (true) {
             $isFormateur && $formateurId !== null => $tacheService->getTacheByFormateurId((int) $formateurId),
             $isApprenant && $apprenantId !== null => $tacheService->getTacheByApprenantId((int) $apprenantId),
             default => $affectationProjetId
                 ? $tacheService->getTacheByAffectationProjetId((int) $affectationProjetId)
-                : Tache::all(),
+                : Tache::query()->orderBy('ordre')->orderBy('id')->get(),
         };
 
         if ($affectationProjet && $affectationProjet->projet_id) {
@@ -261,6 +310,10 @@ trait RealisationTacheFilterTrait
                     || is_null($tache->equipe_projet_id);
             })->values();
         }
+
+        $taches = collect($taches)
+            ->sortBy(static fn ($tache): array => [(int) ($tache->ordre ?? PHP_INT_MAX), (int) $tache->id])
+            ->values();
 
         $this->fieldsFilterable[] = $this->generateManyToOneFilter(
             __('PkgCreationTache::tache.plural'),

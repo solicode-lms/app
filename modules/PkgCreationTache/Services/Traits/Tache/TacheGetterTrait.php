@@ -22,7 +22,7 @@ trait TacheGetterTrait
     {
         return $this->model->whereHas('projet', function ($query) use ($formateurId) {
             $query->where('formateur_id', $formateurId);
-        })->get();
+        })->orderBy('ordre')->orderBy('id')->get();
     }
 
     /**
@@ -37,7 +37,7 @@ trait TacheGetterTrait
             $query->whereHas('realisationProjet', function ($q) use ($apprenantId) {
                 $q->where('apprenant_id', $apprenantId);
             });
-        })->get();
+        })->orderBy('ordre')->orderBy('id')->get();
     }
 
     /**
@@ -52,7 +52,7 @@ trait TacheGetterTrait
             $query->whereHas('affectationProjets', function ($q) use ($affectationProjetId) {
                 $q->where('id', $affectationProjetId);
             });
-        })->get();
+        })->orderBy('ordre')->orderBy('id')->get();
     }
 
     /**
@@ -82,11 +82,18 @@ trait TacheGetterTrait
                           ->orWhereNull('equipe_projet_id');
                     });
                 }
-                return $query->get();
+                return $query->orderBy('ordre')->orderBy('id')->get();
             });
         }
 
-        return parent::getData($filter, $value);
+        $result = parent::getData($filter, $value);
+        if ($result instanceof \Illuminate\Support\Collection) {
+            return $result
+                ->sortBy(static fn ($tache): array => [(int) ($tache->ordre ?? PHP_INT_MAX), (int) $tache->id])
+                ->values();
+        }
+
+        return $result;
     }
 
     public function allQuery(array $params = [], $query = null): Builder

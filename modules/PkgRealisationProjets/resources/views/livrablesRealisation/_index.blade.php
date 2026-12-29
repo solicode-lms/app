@@ -270,6 +270,7 @@
                             $fieldKey = $filter['field'];
                             $placeholder = $filter['placeholder'] ?? ($filter['label'] ?? ucfirst($fieldKey));
                             $hasColorOptions = collect($filter['options'] ?? [])->contains(fn ($opt) => !empty($opt['color']));
+                            $currentFilterVal = (string) ($initialFilterValues[$fieldKey] ?? request()->input("filters.{$fieldKey}", request()->query($fieldKey, '')));
                         @endphp
                         <div class="md:col-span-3">
                             <select class="aui-select aui-select-sm select2{{ $hasColorOptions ? ' select2Color' : '' }}"
@@ -282,7 +283,7 @@
                                     @endif>
                                 <option value=""></option>
                                 @foreach(($filter['options'] ?? []) as $opt)
-                                    <option value="{{ $opt['id'] }}"@if(!empty($opt['color'])) data-color="{{ $opt['color'] }}"@endif @if(!$isMany && (string) request()->query($fieldKey, '') === (string) $opt['id']) selected @endif>{{ $opt['label'] }}</option>
+                                    <option value="{{ $opt['id'] }}"@if(!empty($opt['color'])) data-color="{{ $opt['color'] }}"@endif @if(!$isMany && $currentFilterVal !== '' && $currentFilterVal === (string) $opt['id']) selected @endif>{{ $opt['label'] }}</option>
                                 @endforeach
                             </select>
                         </div>
