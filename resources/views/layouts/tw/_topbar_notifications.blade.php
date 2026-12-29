@@ -2,12 +2,15 @@
     @php
         $notifUser = \Illuminate\Support\Facades\Auth::user();
         $initialFeed = [
+            'changed' => true,
+            'v' => '',
             'items' => [],
             'unread_count' => 0,
             'latest_unread_id' => 0,
             'sound_state' => [
                 'user_mode' => 'all',
                 'effective_mode' => 'all',
+                'sound_volume' => 100,
                 'user_muted' => false,
                 'muted_by_trainer' => false,
                 'effective_muted' => false,
@@ -41,7 +44,10 @@
             'soundPreferenceUrl' => app('router')->has('notifications.soundPreference')
                 ? route('notifications.soundPreference')
                 : '',
-            'pollIntervalMs' => 15000,
+            'notificationIconUrl' => asset('images/logo.png'),
+            'pollIntervalMs' => 20000,
+            'backgroundPollIntervalMs' => 30000,
+            'initialFeedVersion' => $initialFeed['v'] ?? '',
             'initialItems' => $initialFeed['items'],
             'initialUnreadCount' => $initialFeed['unread_count'],
             'initialLatestUnreadId' => $initialFeed['latest_unread_id'],
@@ -123,6 +129,42 @@
                   style="background-color: var(--aui-status-danger);"></span>
         </button>
 
+        {{-- Invitation discrète (uniquement si permission bureau pas encore choisie) --}}
+        <div x-show="showDesktopPrompt"
+             x-cloak
+             x-transition.opacity.duration.150ms
+             data-aui-desktop-prompt
+             class="fixed right-3 top-14 flex w-[calc(100vw-1.5rem)] max-w-xs items-start gap-2 rounded-xl border px-3 py-2.5 text-xs sm:absolute sm:right-0 sm:top-full sm:mt-1.5 sm:w-80"
+             style="z-index: calc(var(--aui-z-dropdown) + 9); background-color: var(--aui-surface); border-color: var(--aui-brand-soft-border); box-shadow: var(--aui-shadow-md);">
+            <i class="fas fa-bell mt-0.5 shrink-0 text-xs" style="color: var(--aui-brand);"></i>
+            <div class="min-w-0 flex-1 space-y-1.5">
+                <p class="leading-snug" style="color: var(--aui-text);">
+                    {{ __('Activez les alertes bureau pour voir et entendre vos notifications même dans VS Code.') }}
+                </p>
+                <div class="flex items-center gap-2">
+                    <button type="button"
+                            @click="requestDesktopNotifications()"
+                            data-aui-desktop-prompt-accept
+                            class="aui-btn aui-btn-primary aui-btn-xs">
+                        <i class="fas fa-check text-[10px]"></i>
+                        <span>{{ __('Activer') }}</span>
+                    </button>
+                    <button type="button"
+                            @click="dismissDesktopPrompt()"
+                            class="text-[11px] font-medium hover:underline"
+                            style="color: var(--aui-text-muted);">
+                        {{ __('Plus tard') }}
+                    </button>
+                </div>
+            </div>
+            <button type="button"
+                    @click="dismissDesktopPrompt()"
+                    class="shrink-0 rounded p-0.5 opacity-60 hover:opacity-100"
+                    aria-label="{{ __('Fermer') }}">
+                <i class="fas fa-times text-[11px]"></i>
+            </button>
+        </div>
+
         {{-- Panneau déroulant Notifications ActiveUI --}}
         <div x-show="open"
              x-cloak
@@ -179,47 +221,109 @@
                 </template>
 
                 <template x-if="!soundState.muted_by_trainer">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <span class="text-[11px] font-medium" style="color: var(--aui-text-secondary);">
-                            <i class="fas fa-music mr-1 text-[10px]" style="color: var(--aui-brand);"></i>{{ __('Son :') }}
-                        </span>
+                    <div class="space-y-2">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-[11px] font-medium" style="color: var(--aui-text-secondary);">
+                                <i class="fas fa-music mr-1 text-[10px]" style="color: var(--aui-brand);"></i>{{ __('Son :') }}
+                            </span>
 
-                        <div class="flex items-center gap-1.5">
-                            <div class="aui-segmented" role="group" aria-label="{{ __('Mode sonore des notifications') }}">
+                            <div class="flex items-center gap-1.5">
+                                <div class="aui-segmented" role="group" aria-label="{{ __('Mode sonore des notifications') }}">
+                                    <button type="button"
+                                            @click="setSoundMode('all')"
+                                            :disabled="savingSound"
+                                            class="aui-segmented-btn px-2 py-0.5 text-[11px]"
+                                            :class="{ 'is-active': soundState.user_mode === 'all' }"
+                                            title="{{ __('Jouer un son pour toutes les notifications') }}">
+                                        {{ __('Tous') }}
+                                    </button>
+                                    <button type="button"
+                                            @click="setSoundMode('priority_only')"
+                                            :disabled="savingSound"
+                                            class="aui-segmented-btn px-2 py-0.5 text-[11px]"
+                                            :class="{ 'is-active': soundState.user_mode === 'priority_only' }"
+                                            title="{{ __('Couper les notifications normales et garder uniquement les prioritaires') }}">
+                                        {{ __('Prioritaires') }}
+                                    </button>
+                                    <button type="button"
+                                            @click="setSoundMode('muted')"
+                                            :disabled="savingSound"
+                                            class="aui-segmented-btn px-2 py-0.5 text-[11px]"
+                                            :class="{ 'is-active': soundState.user_mode === 'muted' }"
+                                            title="{{ __('Couper tous les sons de notification') }}">
+                                        {{ __('Muet') }}
+                                    </button>
+                                </div>
+
                                 <button type="button"
-                                        @click="setSoundMode('all')"
-                                        :disabled="savingSound"
-                                        class="aui-segmented-btn px-2 py-0.5 text-[11px]"
-                                        :class="{ 'is-active': soundState.user_mode === 'all' }"
-                                        title="{{ __('Jouer un son pour toutes les notifications') }}">
-                                    {{ __('Tous') }}
-                                </button>
-                                <button type="button"
-                                        @click="setSoundMode('priority_only')"
-                                        :disabled="savingSound"
-                                        class="aui-segmented-btn px-2 py-0.5 text-[11px]"
-                                        :class="{ 'is-active': soundState.user_mode === 'priority_only' }"
-                                        title="{{ __('Couper les notifications normales et garder uniquement les prioritaires') }}">
-                                    {{ __('Prioritaires') }}
-                                </button>
-                                <button type="button"
-                                        @click="setSoundMode('muted')"
-                                        :disabled="savingSound"
-                                        class="aui-segmented-btn px-2 py-0.5 text-[11px]"
-                                        :class="{ 'is-active': soundState.user_mode === 'muted' }"
-                                        title="{{ __('Couper tous les sons de notification') }}">
-                                    {{ __('Muet') }}
+                                        @click="testSound()"
+                                        x-show="!soundState.effective_muted && soundVolume > 0"
+                                        class="aui-btn aui-btn-secondary aui-btn-xs px-2 py-0.5 text-[11px]"
+                                        title="{{ __('Tester le son') }}">
+                                    <i class="fas fa-play text-[9px]"></i>
                                 </button>
                             </div>
-
-                            <button type="button"
-                                    @click="testSound()"
-                                    x-show="!soundState.effective_muted"
-                                    class="aui-btn aui-btn-secondary aui-btn-xs px-2 py-0.5 text-[11px]"
-                                    title="{{ __('Tester le son') }}">
-                                <i class="fas fa-play text-[9px]"></i>
-                            </button>
                         </div>
+
+                        {{-- Curseur de volume personnel (0 % à 100 %) --}}
+                        <div class="flex items-center gap-2"
+                             :class="{ 'opacity-55': soundState.user_mode === 'muted' }">
+                            <label for="aui-notif-volume-range"
+                                   class="flex shrink-0 items-center gap-1 text-[11px] font-medium"
+                                   style="color: var(--aui-text-secondary);">
+                                <i class="fas text-[11px]"
+                                   :class="soundVolume <= 0 || soundState.user_mode === 'muted'
+                                       ? 'fa-volume-off'
+                                       : (soundVolume < 50 ? 'fa-volume-down' : 'fa-volume-up')"
+                                   style="color: var(--aui-brand);"></i>
+                                <span>{{ __('Volume') }}</span>
+                            </label>
+                            <input id="aui-notif-volume-range"
+                                   type="range"
+                                   min="0"
+                                   max="100"
+                                   step="5"
+                                   x-model.number="soundVolume"
+                                   @input="onVolumeInput()"
+                                   @change="saveVolume()"
+                                   :disabled="savingSound || soundState.user_mode === 'muted'"
+                                   data-aui-sound-volume
+                                   aria-label="{{ __('Volume du son des notifications') }}"
+                                   class="aui-range flex-1" />
+                            <span class="aui-tabular w-9 shrink-0 text-right text-[11px] font-semibold"
+                                  style="color: var(--aui-text);"
+                                  x-text="`${soundVolume}%`"></span>
+                        </div>
+                    </div>
+                </template>
+
+                {{-- Alertes bureau (navigateur inactif / VS Code) --}}
+                <template x-if="desktopNotifSupported">
+                    <div class="mt-2 flex items-center justify-between gap-2 border-t pt-2 text-[11px]"
+                         style="border-color: var(--aui-border);">
+                        <span style="color: var(--aui-text-secondary);">
+                            <i class="fas fa-desktop mr-1 text-[10px]" style="color: var(--aui-brand);"></i>{{ __('Alertes bureau (VS Code)') }}
+                        </span>
+
+                        <template x-if="desktopPermission === 'denied'">
+                            <span class="text-[10px]" style="color: var(--aui-status-warning-text);">
+                                {{ __('Bloquées dans le navigateur') }}
+                            </span>
+                        </template>
+
+                        <template x-if="desktopPermission !== 'denied'">
+                            <button type="button"
+                                    @click="toggleDesktopNotifications()"
+                                    data-aui-desktop-toggle
+                                    class="aui-btn aui-btn-xs"
+                                    :class="desktopPermission === 'granted' && desktopNotifEnabled ? 'aui-btn-soft' : 'aui-btn-secondary'">
+                                <i class="fas text-[9px]"
+                                   :class="desktopPermission === 'granted' && desktopNotifEnabled ? 'fa-check' : 'fa-bell'"></i>
+                                <span x-text="desktopPermission === 'granted'
+                                    ? (desktopNotifEnabled ? '{{ __('Activées') }}' : '{{ __('Désactivées') }}')
+                                    : '{{ __('Autoriser') }}'"></span>
+                            </button>
+                        </template>
                     </div>
                 </template>
 
@@ -295,19 +399,6 @@
                             <i class="fas fa-check text-[10px]" style="color: var(--aui-brand);"></i>
                         </button>
                     </div>
-                </template>
-
-                <template x-if="audioBlocked && !soundState.effective_muted">
-                    <button type="button"
-                            @click="unlockAudio()"
-                            data-aui-audio-unlock
-                            class="mt-2 flex w-full items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-left text-[11px] font-medium transition"
-                            style="background-color: var(--aui-status-amber-soft); border-color: var(--aui-status-amber-border); color: var(--aui-status-amber-text);">
-                        <span>
-                            <i class="fas fa-volume-up mr-1"></i>{{ __('Son en attente d’autorisation navigateur') }}
-                        </span>
-                        <span class="underline">{{ __('Activer') }}</span>
-                    </button>
                 </template>
             </div>
 

@@ -1688,6 +1688,49 @@
     .flatpickr-time input:focus {
         background: var(--aui-surface-subtle) !important;
     }
+
+    /* Curseur de volume ActiveUI (.aui-range) */
+    .aui-range {
+        -webkit-appearance: none;
+        appearance: none;
+        height: 0.35rem;
+        border-radius: 9999px;
+        background-color: var(--aui-border-strong);
+        accent-color: var(--aui-brand);
+        cursor: pointer;
+        outline: none;
+    }
+
+    .aui-range:focus-visible {
+        box-shadow: 0 0 0 3px var(--aui-brand-ring);
+    }
+
+    .aui-range:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+
+    .aui-range::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 0.9rem;
+        height: 0.9rem;
+        border-radius: 9999px;
+        background-color: var(--aui-brand);
+        border: 2px solid var(--aui-surface);
+        box-shadow: var(--aui-shadow-xs);
+        cursor: pointer;
+    }
+
+    .aui-range::-moz-range-thumb {
+        width: 0.9rem;
+        height: 0.9rem;
+        border-radius: 9999px;
+        background-color: var(--aui-brand);
+        border: 2px solid var(--aui-surface);
+        box-shadow: var(--aui-shadow-xs);
+        cursor: pointer;
+    }
 }
 
 @keyframes aui-spin {

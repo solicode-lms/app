@@ -56,6 +56,12 @@
         ],
     ];
 
+    $chatService = app(\Modules\PkgRealisationTache\Services\CommentaireRealisationTacheService::class);
+    $chatOptions = [
+        'canManageRevision' => $chatService->canManageChatRevision(auth()->user()),
+        'initialAutoRevision' => $chatService->getChatAutoRevisionPreference(auth()->user()),
+    ];
+
     $chatUrls = [
         'index' => route('realisationTaches.messages.index', ['realisationTache' => ':id']),
         'store' => route('realisationTaches.messages.store', ['realisationTache' => ':id']),
@@ -63,6 +69,8 @@
         'destroy' => route('realisationTaches.messages.destroy', ['realisationTache' => ':id', 'message' => ':msgId']),
         'typing' => route('realisationTaches.messages.typing', ['realisationTache' => ':id']),
         'pinFeedback' => route('realisationTaches.messages.pinFeedback', ['realisationTache' => ':id', 'message' => ':msgId']),
+        'revisionPreference' => route('realisationTaches.chatRevisionPreference'),
+        'passerEnRevision' => route('realisationTaches.messages.passerEnRevision', ['realisationTache' => ':id']),
     ];
 @endphp
 
@@ -467,7 +475,7 @@
                     <div class="lg:col-span-5" x-show="mode === 'edit'" x-cloak>
                         <div class="flex h-full min-h-[460px] max-h-[68vh] flex-col overflow-hidden rounded-xl border"
                              style="border-color: var(--aui-border); background-color: var(--aui-surface);"
-                             x-data="realisationTacheChat(@js($chatUrls))"
+                             x-data="realisationTacheChat(@js($chatUrls), @js($chatOptions))"
                              x-effect="syncTarget(isOpen && mode === 'edit' ? entityId : null)">
                             <div class="flex items-center justify-between border-b px-3.5 py-2.5"
                                  style="border-color: var(--aui-border); background-color: var(--aui-surface);">
@@ -596,6 +604,54 @@
                             </div>
 
                             <div class="border-t p-2.5" style="border-color: var(--aui-border); background-color: var(--aui-surface);">
+                                <template x-if="canManageRevision">
+                                    <div class="mb-2 space-y-1.5" data-aui-chat-revision-controls>
+                                        <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5"
+                                             style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                                            <label class="inline-flex cursor-pointer items-center gap-2 text-[11px] font-medium"
+                                                   style="color: var(--aui-text);">
+                                                <input type="checkbox"
+                                                       class="aui-switch"
+                                                       data-aui-chat-revision-switch
+                                                       :checked="chatAutoRevision"
+                                                       :disabled="savingRevisionPref"
+                                                       @change="toggleChatAutoRevision($event.target.checked)">
+                                                <span>{{ __('Passer en « Révision nécessaire » à l’envoi') }}</span>
+                                            </label>
+                                            <template x-if="!canProposeRevision">
+                                                <span class="text-[10px]" style="color: var(--aui-text-muted);">
+                                                    {{ __('État non éligible / déjà en révision') }}
+                                                </span>
+                                            </template>
+                                        </div>
+
+                                        <template x-if="showRevisionProposal && canProposeRevision && !chatAutoRevision">
+                                            <div data-aui-chat-revision-proposal
+                                                 class="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-xs"
+                                                 style="border-color: var(--aui-status-amber-border); background-color: var(--aui-status-amber-soft); color: var(--aui-status-amber-text);">
+                                                <span class="font-medium">
+                                                    <i class="fas fa-redo mr-1"></i>{{ __('Passer cette tâche en « Révision nécessaire » ?') }}
+                                                </span>
+                                                <div class="inline-flex items-center gap-1.5">
+                                                    <button type="button"
+                                                            class="aui-btn aui-btn-primary aui-btn-xs"
+                                                            :disabled="applyingRevision"
+                                                            @click="applyRevisionFromProposal()">
+                                                        <i class="fas fa-check" x-show="!applyingRevision"></i>
+                                                        <i class="fas fa-spinner fa-spin" x-show="applyingRevision" x-cloak></i>
+                                                        <span>{{ __('Passer en révision') }}</span>
+                                                    </button>
+                                                    <button type="button"
+                                                            class="aui-btn aui-btn-ghost aui-btn-xs"
+                                                            @click="showRevisionProposal = false">
+                                                        {{ __('Ignorer') }}
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </template>
+                                    </div>
+                                </template>
+
                                 <template x-if="editingId !== null">
                                     <div class="mb-2 flex items-center justify-between rounded-lg border px-2.5 py-1 text-xs"
                                          style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
@@ -840,6 +896,38 @@ window.realisationTacheModalEnhancer = function (cfg) {
                 this._autoSaveReady = false;
                 this._lastFilterSig = '';
             });
+            window.addEventListener('realisation-tache:chat-revision-applied', (event) => {
+                const detail = event.detail || {};
+                const targetId = Number(detail.id || detail.item?.id || 0);
+                if (!targetId || Number(this._currentEntityId || 0) !== targetId) {
+                    return;
+                }
+                this.cancelPendingAutoSave();
+                this._autoSaveReady = false;
+
+                if (detail.item && detail.item.id) {
+                    this.itemsCache[String(detail.item.id)] = detail.item;
+                    this.cacheVersion++;
+                }
+
+                const nextEtatId = detail.etat_realisation_tache_id ?? detail.item?.etat_realisation_tache_id;
+                const parent = this.parentModal;
+                if (parent && parent.mode === 'edit' && nextEtatId) {
+                    parent.form.etat_realisation_tache_id = Number(nextEtatId);
+                    if (parent.initialForm && typeof parent.initialForm === 'object') {
+                        parent.initialForm.etat_realisation_tache_id = Number(nextEtatId);
+                    }
+                    const etatSelect = document.getElementById(this.prefix + '_etat_realisation_tache_id');
+                    const formEl = etatSelect?.closest('form') || parent.$el;
+                    if (formEl && window.GappUI?.Select2Adapter) {
+                        window.GappUI.Select2Adapter.syncFromForm(formEl, parent.form, 'select.select2:not([data-gapp-filter])');
+                    }
+                    this._lastFilterSig = '';
+                    this._lastSavedSnapshot = this.buildEditableSnapshot(parent.form);
+                    this.autoSavedLabel = '{{ __("État passé en Révision nécessaire") }}';
+                    this.armAutoSave(180);
+                }
+            });
         },
 
         syncState(isOpen, mode, entityId, formTacheId, formEtatId, formNote, formIsLiveCoding, formRemarqueEvaluateur) {
@@ -988,9 +1076,15 @@ window.realisationTacheModalEnhancer = function (cfg) {
     };
 };
 
-window.realisationTacheChat = function (urls) {
+window.realisationTacheChat = function (urls, options = {}) {
     return {
         urls: urls || {},
+        canManageRevision: Boolean(options?.canManageRevision),
+        chatAutoRevision: Boolean(options?.initialAutoRevision),
+        canProposeRevision: false,
+        savingRevisionPref: false,
+        applyingRevision: false,
+        showRevisionProposal: false,
         activeTaskId: null,
         messages: [],
         pinnedFeedback: '',
@@ -1050,6 +1144,8 @@ window.realisationTacheChat = function (urls) {
             this.draft = '';
             this.editingId = null;
             this.errorMessage = '';
+            this.showRevisionProposal = false;
+            this.canProposeRevision = false;
             this._typingActive = false;
             this._lastTypingSentAt = 0;
             this._pollInFlight = false;
@@ -1130,6 +1226,19 @@ window.realisationTacheChat = function (urls) {
                 const nextPinned = typeof res?.pinned_feedback === 'string' ? res.pinned_feedback : '';
                 if (nextPinned !== this.pinnedFeedback) {
                     this.pinnedFeedback = nextPinned;
+                }
+
+                if (res?.can_manage_chat_revision !== undefined) {
+                    this.canManageRevision = Boolean(res.can_manage_chat_revision);
+                }
+                if (!silent && res?.chat_auto_revision !== undefined) {
+                    this.chatAutoRevision = Boolean(res.chat_auto_revision);
+                }
+                if (res?.can_propose_revision !== undefined) {
+                    this.canProposeRevision = Boolean(res.can_propose_revision);
+                    if (!this.canProposeRevision) {
+                        this.showRevisionProposal = false;
+                    }
                 }
 
                 if (!silent || (wasNearBottom && (messagesChanged || (incomingTyping.length > 0 && prevTypingCount === 0)))) {
@@ -1241,7 +1350,11 @@ window.realisationTacheChat = function (urls) {
                     }
                 } else {
                     const url = this.urls.store.replace(':id', String(this.activeTaskId));
-                    const res = await window.GappUI.HttpClient.post(url, { commentaire: text });
+                    const payload = { commentaire: text };
+                    if (this.canManageRevision) {
+                        payload.set_revision_necessaire = Boolean(this.chatAutoRevision);
+                    }
+                    const res = await window.GappUI.HttpClient.post(url, payload);
                     if (res?.data) {
                         this.messages.push(res.data);
                     }
@@ -1250,6 +1363,15 @@ window.realisationTacheChat = function (urls) {
                     if (this.$refs.chatInput) {
                         this.$refs.chatInput.value = '';
                     }
+                    if (res?.can_propose_revision !== undefined) {
+                        this.canProposeRevision = Boolean(res.can_propose_revision);
+                    }
+                    if (res?.revision_applied) {
+                        this.showRevisionProposal = false;
+                        this.notifyRevisionApplied(res);
+                    } else if (this.canManageRevision && this.canProposeRevision && !this.chatAutoRevision) {
+                        this.showRevisionProposal = true;
+                    }
                     this.scrollToBottom();
                 }
             } catch (error) {
@@ -1257,6 +1379,81 @@ window.realisationTacheChat = function (urls) {
             } finally {
                 this.sending = false;
             }
+        },
+
+        async toggleChatAutoRevision(enabled) {
+            if (!this.canManageRevision || !this.urls.revisionPreference || this.savingRevisionPref) {
+                return;
+            }
+            const prev = this.chatAutoRevision;
+            this.chatAutoRevision = Boolean(enabled);
+            this.savingRevisionPref = true;
+            try {
+                const res = await window.GappUI.HttpClient.post(this.urls.revisionPreference, {
+                    enabled: this.chatAutoRevision,
+                });
+                if (res?.enabled !== undefined) {
+                    this.chatAutoRevision = Boolean(res.enabled);
+                }
+                if (this.chatAutoRevision) {
+                    this.showRevisionProposal = false;
+                }
+                window.GappUI?.Notifier?.success(
+                    res?.message || (this.chatAutoRevision
+                        ? '{{ __("Révision automatique activée dans le chat.") }}'
+                        : '{{ __("Révision automatique désactivée dans le chat.") }}')
+                );
+            } catch (error) {
+                this.chatAutoRevision = prev;
+                window.GappUI?.Notifier?.error(error?.message || 'Impossible d’enregistrer le paramètre.');
+            } finally {
+                this.savingRevisionPref = false;
+            }
+        },
+
+        async applyRevisionFromProposal() {
+            if (!this.canManageRevision || !this.activeTaskId || !this.urls.passerEnRevision || this.applyingRevision) {
+                return;
+            }
+            this.applyingRevision = true;
+            try {
+                const url = this.urls.passerEnRevision.replace(':id', String(this.activeTaskId));
+                const res = await window.GappUI.HttpClient.post(url, {});
+                this.showRevisionProposal = false;
+                if (res?.can_propose_revision !== undefined) {
+                    this.canProposeRevision = Boolean(res.can_propose_revision);
+                }
+                if (res?.changed) {
+                    this.notifyRevisionApplied(res);
+                } else {
+                    window.GappUI?.Notifier?.info(res?.message || '{{ __("La tâche n’a pas été modifiée.") }}');
+                }
+            } catch (error) {
+                window.GappUI?.Notifier?.error(error?.message || 'Impossible de passer en révision nécessaire.');
+            } finally {
+                this.applyingRevision = false;
+            }
+        },
+
+        notifyRevisionApplied(res) {
+            window.GappUI?.Notifier?.success(
+                res?.message || '{{ __("Tâche passée en « Révision nécessaire ».") }}'
+            );
+            window.dispatchEvent(new CustomEvent('realisation-tache:chat-revision-applied', {
+                detail: {
+                    id: res?.item?.id || this.activeTaskId,
+                    item: res?.item || null,
+                    etat_realisation_tache_id: res?.etat_realisation_tache_id || null,
+                    workflow_code: res?.workflow_code || 'REVISION_NECESSAIRE',
+                },
+            }));
+            window.dispatchEvent(new CustomEvent('gapp:saved', {
+                detail: {
+                    entity: 'realisationTache',
+                    item: res?.item || null,
+                    mode: 'edit',
+                },
+            }));
         },
 
         async pinFeedback(msg) {

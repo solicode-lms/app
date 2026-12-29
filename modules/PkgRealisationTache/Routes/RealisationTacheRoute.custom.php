@@ -63,9 +63,16 @@ Route::middleware('auth')->group(function () {
         Route::post('realisationTaches/view-preference', [RealisationTacheController::class, 'saveViewPreference'])
             ->name('realisationTaches.viewPreference');
 
+        Route::post('realisationTaches/chat-revision-preference', [RealisationTacheController::class, 'saveChatRevisionPreference'])
+            ->name('realisationTaches.chatRevisionPreference');
+
         Route::get('realisationTaches/{realisationTache}/messages', [RealisationTacheController::class, 'messagesIndex'])
             ->whereNumber('realisationTache')
             ->name('realisationTaches.messages.index');
+
+        Route::post('realisationTaches/{realisationTache}/messages/passer-en-revision', [RealisationTacheController::class, 'messagesPasserEnRevision'])
+            ->whereNumber('realisationTache')
+            ->name('realisationTaches.messages.passerEnRevision');
 
         Route::post('realisationTaches/{realisationTache}/messages/typing', [RealisationTacheController::class, 'messagesTyping'])
             ->whereNumber('realisationTache')

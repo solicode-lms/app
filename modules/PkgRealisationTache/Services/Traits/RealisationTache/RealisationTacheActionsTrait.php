@@ -177,19 +177,43 @@ trait RealisationTacheActionsTrait
             return;
         }
 
-        $wk = (new WorkflowTacheService())->getOrCreateWorkflowRevision();
+        $formateurId = $record->realisationProjet?->affectationProjet?->projet?->formateur_id
+            ?? Auth::user()?->formateur?->id;
 
-        $etatRevision = EtatRealisationTache::firstOrCreate([
+        $etatRevision = $this->resolveOrCreateEtatRevision($formateurId ? (int) $formateurId : null);
+
+        $data['etat_realisation_tache_id'] = $etatRevision->id;
+    }
+
+    /**
+     * Résout ou crée l'état « Révision nécessaire » (`REVISION_NECESSAIRE`) pour un formateur donné.
+     */
+    public function resolveOrCreateEtatRevision(?int $formateurId = null): EtatRealisationTache
+    {
+        $wk = (new WorkflowTacheService())->getOrCreateWorkflowRevision();
+        $resolvedFormateurId = $formateurId ?: Auth::user()?->formateur?->id;
+
+        $query = EtatRealisationTache::query()->where('workflow_tache_id', $wk->id);
+        if ($resolvedFormateurId) {
+            return EtatRealisationTache::firstOrCreate([
+                'workflow_tache_id' => $wk->id,
+                'formateur_id' => (int) $resolvedFormateurId,
+            ], [
+                'nom' => $wk->titre,
+                'description' => $wk->description,
+                'is_editable_only_by_formateur' => false,
+                'sys_color_id' => $wk->sys_color_id,
+            ]);
+        }
+
+        return $query->first() ?? EtatRealisationTache::create([
             'workflow_tache_id' => $wk->id,
-            'formateur_id' => Auth::user()?->formateur->id,
-        ], [
             'nom' => $wk->titre,
             'description' => $wk->description,
             'is_editable_only_by_formateur' => false,
             'sys_color_id' => $wk->sys_color_id,
+            'reference' => 'ETAT-REV-' . $wk->id,
         ]);
-
-        $data['etat_realisation_tache_id'] = $etatRevision->id;
     }
 
     /**

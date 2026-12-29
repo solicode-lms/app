@@ -5,6 +5,7 @@ namespace Modules\PkgNotification\Services;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Modules\Core\Services\UserPackageParametreService;
@@ -23,6 +24,10 @@ class NotificationService extends BaseNotificationService
 {
     public const PARAM_PACKAGE = 'PkgNotification';
     public const PARAM_SOUND_MODE = 'sound_mode';
+    public const PARAM_SOUND_VOLUME = 'sound_volume';
+    public const DEFAULT_SOUND_VOLUME = 100;
+    public const CACHE_USER_FEED_VERSION_PREFIX = 'pkg_notif:feed_v:user:';
+    public const CACHE_GROUP_SOUND_VERSION_KEY = 'pkg_notif:feed_v:group_sound';
     public const SOUND_MODE_ALL = 'all';
     public const SOUND_MODE_PRIORITY_ONLY = 'priority_only';
     public const SOUND_MODE_MUTED = 'muted';
@@ -36,6 +41,7 @@ class NotificationService extends BaseNotificationService
 
     /** @var array<string, bool> */
     protected static array $requestDedupKeys = [];
+    protected static ?bool $cachedHasSoundColumns = null;
     /**
      * Ne pas rechercher sur la colonne JSON `data`.
      *
@@ -94,9 +100,18 @@ class NotificationService extends BaseNotificationService
      */
     protected function hasSoundColumns(): bool
     {
+        if (self::$cachedHasSoundColumns !== null) {
+            return self::$cachedHasSoundColumns;
+        }
+
         try {
-            return Schema::hasColumn('notifications', 'priority')
+            $exists = Schema::hasColumn('notifications', 'priority')
                 && Schema::hasColumn('notifications', 'is_sound_alert');
+            if ($exists) {
+                self::$cachedHasSoundColumns = true;
+            }
+
+            return $exists;
         } catch (\Throwable) {
             return false;
         }
@@ -317,9 +332,15 @@ class NotificationService extends BaseNotificationService
                 return 0;
             }
 
-            return $this->newQuery()
+            $updated = $this->newQuery()
                 ->whereIn('id', $matchingIds)
                 ->update(['is_read' => true]);
+
+            if ($updated > 0) {
+                self::bumpUserFeedVersion((int) $userId);
+            }
+
+            return $updated;
         } catch (\Throwable) {
             return 0;
         }
@@ -385,10 +406,14 @@ class NotificationService extends BaseNotificationService
      */
     public function markAllAsReadForUser(int $userId): void
     {
-        $this->newQuery()
+        $updated = $this->newQuery()
             ->where('user_id', $userId)
             ->where('is_read', false)
             ->update(['is_read' => true]);
+
+        if ($updated > 0) {
+            self::bumpUserFeedVersion($userId);
+        }
     }
 
     /**
@@ -447,7 +472,109 @@ class NotificationService extends BaseNotificationService
             [self::PARAM_SOUND_MODE => $safeMode]
         );
 
+        self::bumpUserFeedVersion((int) $user->id);
+
         return $safeMode;
+    }
+
+    /**
+     * Normalise le volume sonore entre 0 et 100.
+     */
+    public function normalizeSoundVolume(mixed $volume): int
+    {
+        if (!is_numeric($volume)) {
+            return self::DEFAULT_SOUND_VOLUME;
+        }
+
+        return max(0, min(100, (int) round((float) $volume)));
+    }
+
+    /**
+     * Retourne le volume sonore personnel (0 à 100, défaut 100).
+     */
+    public function getUserSoundVolume(User $user): int
+    {
+        try {
+            $raw = app(UserPackageParametreService::class)->getParametre(
+                (int) $user->id,
+                self::PARAM_PACKAGE,
+                self::PARAM_SOUND_VOLUME,
+                self::DEFAULT_SOUND_VOLUME
+            );
+
+            return $this->normalizeSoundVolume($raw);
+        } catch (\Throwable) {
+            return self::DEFAULT_SOUND_VOLUME;
+        }
+    }
+
+    /**
+     * Enregistre le volume sonore personnel (0 à 100) dans `user_package_parametres`.
+     */
+    public function setUserSoundVolume(User $user, int $volume): int
+    {
+        $safeVolume = $this->normalizeSoundVolume($volume);
+
+        app(UserPackageParametreService::class)->setParametres(
+            (int) $user->id,
+            self::PARAM_PACKAGE,
+            [self::PARAM_SOUND_VOLUME => $safeVolume]
+        );
+
+        self::bumpUserFeedVersion((int) $user->id);
+
+        return $safeVolume;
+    }
+
+    /**
+     * Retourne le jeton de version léger du flux utilisateur + mute groupe.
+     */
+    public function getFeedVersionToken(int $userId): string
+    {
+        if ($userId <= 0) {
+            return '0-0';
+        }
+
+        try {
+            $userVer = (int) Cache::get(self::CACHE_USER_FEED_VERSION_PREFIX . $userId, 1);
+            $groupVer = (int) Cache::get(self::CACHE_GROUP_SOUND_VERSION_KEY, 1);
+
+            return "{$userVer}-{$groupVer}";
+        } catch (\Throwable) {
+            return '0-0';
+        }
+    }
+
+    /**
+     * Incrémente la version de flux d'un utilisateur pour invalider les polls sans changement.
+     */
+    public static function bumpUserFeedVersion(int $userId): void
+    {
+        if ($userId <= 0) {
+            return;
+        }
+
+        try {
+            $key = self::CACHE_USER_FEED_VERSION_PREFIX . $userId;
+            Cache::forever($key, (int) Cache::get($key, 1) + 1);
+        } catch (\Throwable) {
+            // Ne jamais bloquer une écriture métier si le cache est indisponible.
+        }
+    }
+
+    /**
+     * Incrémente la version globale du mute groupe formateur.
+     */
+    public static function bumpGroupSoundVersion(): void
+    {
+        try {
+            Cache::forever(
+                self::CACHE_GROUP_SOUND_VERSION_KEY,
+                (int) Cache::get(self::CACHE_GROUP_SOUND_VERSION_KEY, 1) + 1
+            );
+        } catch (\Throwable) {
+            // Ne jamais bloquer une écriture métier si le cache est indisponible.
+        }
     }
 
     /**
@@ -459,6 +586,7 @@ class NotificationService extends BaseNotificationService
     public function resolveSoundStateForUser(User $user): array
     {
         $userMode = $this->getUserSoundMode($user);
+        $userVolume = $this->getUserSoundVolume($user);
         $trainerState = app(GroupeDashboardConfigService::class)->resolveNotificationSoundStateForApprenant($user);
         $mutedByTrainer = (bool) ($trainerState['muted_by_trainer'] ?? false);
         $effectiveMode = $mutedByTrainer ? self::SOUND_MODE_MUTED : $userMode;
@@ -466,6 +594,7 @@ class NotificationService extends BaseNotificationService
         return [
             'user_mode' => $userMode,
             'effective_mode' => $effectiveMode,
+            'sound_volume' => $userVolume,
             'user_muted' => $userMode === self::SOUND_MODE_MUTED,
             'muted_by_trainer' => $mutedByTrainer,
             'effective_muted' => $effectiveMode === self::SOUND_MODE_MUTED,
@@ -518,6 +647,8 @@ class NotificationService extends BaseNotificationService
         })->values()->all();
 
         return [
+            'changed' => true,
+            'v' => $this->getFeedVersionToken($userId),
             'items' => $items,
             'unread_count' => $unreadCount,
             'latest_unread_id' => $latestUnreadId,

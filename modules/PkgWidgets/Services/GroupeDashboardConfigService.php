@@ -13,6 +13,7 @@ use Modules\PkgApprenants\Models\Apprenant;
 use Modules\PkgApprenants\Models\Groupe;
 use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgAutorisation\Models\User;
+use Modules\PkgNotification\Services\NotificationService;
 use Modules\PkgRealisationProjets\Models\AffectationProjet;
 use Modules\PkgRealisationProjets\Models\RealisationProjet;
 use Modules\PkgWidgets\Enums\WidgetSectionEnum;
@@ -27,6 +28,8 @@ use Modules\PkgWidgets\Models\WidgetUtilisateur;
  */
 class GroupeDashboardConfigService
 {
+    protected static ?bool $cachedHasNotificationSoundColumns = null;
+
     public function tablesExist(): bool
     {
         try {
@@ -39,11 +42,21 @@ class GroupeDashboardConfigService
 
     public function hasNotificationSoundColumns(): bool
     {
+        if (self::$cachedHasNotificationSoundColumns !== null) {
+            return self::$cachedHasNotificationSoundColumns;
+        }
+
         try {
-            return Schema::hasTable('groupe_dashboard_configs')
+            $exists = Schema::hasTable('groupe_dashboard_configs')
                 && Schema::hasColumn('groupe_dashboard_configs', 'is_notifications_sound_muted')
                 && Schema::hasColumn('groupe_dashboard_configs', 'sound_muted_by_user_id')
                 && Schema::hasColumn('groupe_dashboard_configs', 'sound_muted_at');
+
+            if ($exists) {
+                self::$cachedHasNotificationSoundColumns = true;
+            }
+
+            return $exists;
         } catch (\Throwable) {
             return false;
         }
@@ -550,7 +563,7 @@ class GroupeDashboardConfigService
             throw new AuthorizationException("Vous n'êtes pas autorisé à configurer ce groupe.");
         }
 
-        return GroupeDashboardConfig::updateOrCreate(
+        $config = GroupeDashboardConfig::updateOrCreate(
             ['groupe_id' => $groupeId],
             [
                 'is_notifications_sound_muted' => $muted,
@@ -559,6 +572,10 @@ class GroupeDashboardConfigService
                 'updated_by_user_id' => $actor->id,
             ]
         );
+
+        NotificationService::bumpGroupSoundVersion();
+
+        return $config;
     }
 
     /**

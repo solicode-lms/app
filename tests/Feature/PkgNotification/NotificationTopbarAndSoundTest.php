@@ -148,13 +148,19 @@ class NotificationTopbarAndSoundTest extends TestCase
         $this->assertStringContainsString('data-aui-topbar-notifications', $topbarHtml);
         $this->assertStringContainsString('data-aui-notifications-trigger', $topbarHtml);
         $this->assertStringContainsString('data-aui-sound-toggle', $topbarHtml);
+        $this->assertStringContainsString('data-aui-sound-volume', $topbarHtml);
+        $this->assertStringContainsString('data-aui-desktop-prompt', $topbarHtml);
 
         $feed = $this->actingAs($apprenant)
             ->getJson(route('notifications.getUserNotifications', ['json' => 1]))
             ->assertOk()
+            ->assertJsonPath('changed', true)
             ->assertJsonPath('unread_count', 2)
             ->assertJsonPath('latest_unread_id', $priorityNotif->id)
-            ->assertJsonPath('sound_state.effective_mode', NotificationService::SOUND_MODE_ALL);
+            ->assertJsonPath('sound_state.effective_mode', NotificationService::SOUND_MODE_ALL)
+            ->assertJsonPath('sound_state.sound_volume', NotificationService::DEFAULT_SOUND_VOLUME);
+
+        $this->assertNotEmpty($feed->json('v'));
 
         $this->assertCount(2, $feed->json('items'));
         $this->assertTrue((bool) $feed->json('items.0.is_priority'));
@@ -258,6 +264,13 @@ class NotificationTopbarAndSoundTest extends TestCase
             ->assertForbidden()
             ->assertJsonPath('sound_state.muted_by_trainer', true);
 
+        $this->actingAs($apprenantUser)
+            ->postJson(route('notifications.soundPreference'), [
+                'sound_volume' => 50,
+            ])
+            ->assertForbidden()
+            ->assertJsonPath('sound_state.muted_by_trainer', true);
+
         // Quand le formateur réactive le son du groupe, la préférence personnelle est restaurée
         $this->actingAs($formateurUser)
             ->postJson(route('widgetUtilisateurs.groupeDashboard.notificationSound'), [
@@ -273,5 +286,135 @@ class NotificationTopbarAndSoundTest extends TestCase
             ->assertJsonPath('sound_state.muted_by_trainer', false)
             ->assertJsonPath('sound_state.effective_muted', false)
             ->assertJsonPath('sound_state.effective_mode', NotificationService::SOUND_MODE_PRIORITY_ONLY);
+    }
+
+    public function test_user_can_update_sound_volume_and_validation_rejects_invalid_values(): void
+    {
+        $apprenant = $this->createUser('VOL', Role::APPRENANT_ROLE);
+
+        // Mise à jour du volume seul
+        $this->actingAs($apprenant)
+            ->postJson(route('notifications.soundPreference'), [
+                'sound_volume' => 45,
+            ])
+            ->assertOk()
+            ->assertJsonPath('sound_state.sound_volume', 45)
+            ->assertJsonPath('sound_state.user_mode', NotificationService::SOUND_MODE_ALL);
+
+        // Mise à jour combinée mode + volume
+        $this->actingAs($apprenant)
+            ->postJson(route('notifications.soundPreference'), [
+                'sound_mode' => NotificationService::SOUND_MODE_PRIORITY_ONLY,
+                'sound_volume' => 80,
+            ])
+            ->assertOk()
+            ->assertJsonPath('sound_state.sound_volume', 80)
+            ->assertJsonPath('sound_state.user_mode', NotificationService::SOUND_MODE_PRIORITY_ONLY);
+
+        $param = UserPackageParametre::where('user_id', $apprenant->id)
+            ->where('package', NotificationService::PARAM_PACKAGE)
+            ->firstOrFail();
+        $this->assertSame(80, $param->parametres[NotificationService::PARAM_SOUND_VOLUME] ?? null);
+        $this->assertSame(NotificationService::SOUND_MODE_PRIORITY_ONLY, $param->parametres[NotificationService::PARAM_SOUND_MODE] ?? null);
+
+        // Rejets de validation (422)
+        $this->actingAs($apprenant)
+            ->postJson(route('notifications.soundPreference'), ['sound_volume' => 120])
+            ->assertUnprocessable();
+
+        $this->actingAs($apprenant)
+            ->postJson(route('notifications.soundPreference'), ['sound_volume' => -5])
+            ->assertUnprocessable();
+
+        $this->actingAs($apprenant)
+            ->postJson(route('notifications.soundPreference'), [])
+            ->assertUnprocessable();
+    }
+
+    public function test_feed_version_short_circuits_unchanged_polls_and_invalidates_on_changes(): void
+    {
+        [$formateurUser, $apprenantUser, $groupe] = $this->createFormateurWithGroupeAndApprenant();
+
+        // 1. Premier chargement complet
+        $first = $this->actingAs($apprenantUser)
+            ->getJson(route('notifications.getUserNotifications', ['json' => 1]))
+            ->assertOk()
+            ->assertJsonPath('changed', true);
+        $v1 = (string) $first->json('v');
+        $this->assertNotSame('', $v1);
+
+        // 2. Poll avec la même version -> court-circuit léger (changed: false)
+        $this->actingAs($apprenantUser)
+            ->getJson(route('notifications.getUserNotifications', ['json' => 1, 'v' => $v1]))
+            ->assertOk()
+            ->assertExactJson([
+                'changed' => false,
+                'v' => $v1,
+            ]);
+
+        // 3. Création d'une notification -> invalide v1
+        $notif = $this->notificationService->sendNotification(
+            $apprenantUser->id,
+            'Alerte Live Coding',
+            'Passage en Live Coding imminent.',
+            ['lien' => '/admin'],
+            NotificationType::LIVE_CODING->value
+        );
+
+        $second = $this->actingAs($apprenantUser)
+            ->getJson(route('notifications.getUserNotifications', ['json' => 1, 'v' => $v1]))
+            ->assertOk()
+            ->assertJsonPath('changed', true)
+            ->assertJsonPath('unread_count', 1);
+        $v2 = (string) $second->json('v');
+        $this->assertNotSame($v1, $v2);
+
+        // 4. Re-poll avec v2 -> court-circuit
+        $this->actingAs($apprenantUser)
+            ->getJson(route('notifications.getUserNotifications', ['json' => 1, 'v' => $v2]))
+            ->assertOk()
+            ->assertJsonPath('changed', false)
+            ->assertJsonPath('v', $v2);
+
+        // 5. Lecture -> invalide v2
+        $this->actingAs($apprenantUser)
+            ->postJson(route('notifications.markAsRead', ['id' => $notif->id]))
+            ->assertOk();
+
+        $third = $this->actingAs($apprenantUser)
+            ->getJson(route('notifications.getUserNotifications', ['json' => 1, 'v' => $v2]))
+            ->assertOk()
+            ->assertJsonPath('changed', true)
+            ->assertJsonPath('unread_count', 0);
+        $v3 = (string) $third->json('v');
+        $this->assertNotSame($v2, $v3);
+
+        // 6. Changement volume -> invalide v3
+        $this->actingAs($apprenantUser)
+            ->postJson(route('notifications.soundPreference'), ['sound_volume' => 60])
+            ->assertOk();
+
+        $fourth = $this->actingAs($apprenantUser)
+            ->getJson(route('notifications.getUserNotifications', ['json' => 1, 'v' => $v3]))
+            ->assertOk()
+            ->assertJsonPath('changed', true)
+            ->assertJsonPath('sound_state.sound_volume', 60);
+        $v4 = (string) $fourth->json('v');
+        $this->assertNotSame($v3, $v4);
+
+        // 7. Mute collectif formateur -> invalide v4
+        $this->actingAs($formateurUser)
+            ->postJson(route('widgetUtilisateurs.groupeDashboard.notificationSound'), [
+                'groupe_id' => $groupe->id,
+                'is_notifications_sound_muted' => true,
+            ])
+            ->assertOk();
+
+        $fifth = $this->actingAs($apprenantUser)
+            ->getJson(route('notifications.getUserNotifications', ['json' => 1, 'v' => $v4]))
+            ->assertOk()
+            ->assertJsonPath('changed', true)
+            ->assertJsonPath('sound_state.muted_by_trainer', true);
+        $this->assertNotSame($v4, (string) $fifth->json('v'));
     }
 }

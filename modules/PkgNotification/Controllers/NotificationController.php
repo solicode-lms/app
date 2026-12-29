@@ -5,6 +5,7 @@ namespace Modules\PkgNotification\Controllers;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 use Modules\Core\App\Helpers\JsonResponseHelper;
 use Modules\PkgAutorisation\Models\User;
 use Modules\PkgNotification\Controllers\Base\BaseNotificationController;
@@ -70,7 +71,7 @@ class NotificationController extends BaseNotificationController
 
     /**
      * @DynamicPermissionIgnore
-     * Met à jour le mode sonore personnel (`all`, `priority_only`, `muted`) sauf si verrouillé par le formateur.
+     * Met à jour le mode sonore (`all`, `priority_only`, `muted`) et/ou le volume (`0..100`) sauf si verrouillé par le formateur.
      */
     public function updateSoundPreference(Request $request): JsonResponse
     {
@@ -80,8 +81,15 @@ class NotificationController extends BaseNotificationController
         }
 
         $validated = $request->validate([
-            'sound_mode' => 'required|string|in:' . implode(',', NotificationService::VALID_SOUND_MODES),
+            'sound_mode' => 'sometimes|string|in:' . implode(',', NotificationService::VALID_SOUND_MODES),
+            'sound_volume' => 'sometimes|integer|min:0|max:100',
         ]);
+
+        if (!array_key_exists('sound_mode', $validated) && !array_key_exists('sound_volume', $validated)) {
+            throw ValidationException::withMessages([
+                'sound_mode' => [__('Veuillez préciser un mode sonore ou un niveau de volume.')],
+            ]);
+        }
 
         $currentState = $this->notificationService->resolveSoundStateForUser($user);
         if (!empty($currentState['muted_by_trainer'])) {
@@ -94,14 +102,27 @@ class NotificationController extends BaseNotificationController
             ], 403);
         }
 
-        $savedMode = $this->notificationService->setUserSoundMode($user, (string) $validated['sound_mode']);
+        $savedMode = null;
+        if (array_key_exists('sound_mode', $validated)) {
+            $savedMode = $this->notificationService->setUserSoundMode($user, (string) $validated['sound_mode']);
+        }
+
+        $savedVolume = null;
+        if (array_key_exists('sound_volume', $validated)) {
+            $savedVolume = $this->notificationService->setUserSoundVolume($user, (int) $validated['sound_volume']);
+        }
+
         $nextState = $this->notificationService->resolveSoundStateForUser($user);
 
-        $message = match ($savedMode) {
-            NotificationService::SOUND_MODE_MUTED => __('Son des notifications coupé.'),
-            NotificationService::SOUND_MODE_PRIORITY_ONLY => __('Son limité aux notifications prioritaires.'),
-            default => __('Son activé pour toutes les notifications.'),
-        };
+        if ($savedMode !== null) {
+            $message = match ($savedMode) {
+                NotificationService::SOUND_MODE_MUTED => __('Son des notifications coupé.'),
+                NotificationService::SOUND_MODE_PRIORITY_ONLY => __('Son limité aux notifications prioritaires.'),
+                default => __('Son activé pour toutes les notifications.'),
+            };
+        } else {
+            $message = __('Volume des notifications réglé à :volume %.', ['volume' => $savedVolume]);
+        }
 
         return response()->json([
             'success' => true,
@@ -112,7 +133,7 @@ class NotificationController extends BaseNotificationController
 
     /**
      * @DynamicPermissionIgnore
-     * Récupère les notifications et l'état sonore (JSON pour la topbar ActiveUI ou HTML dropdown).
+     * Récupère les notifications et l'état sonore (JSON avec court-circuit `v` ou HTML dropdown).
      */
     public function getUserNotifications(Request $request)
     {
@@ -126,6 +147,15 @@ class NotificationController extends BaseNotificationController
         }
 
         if ($request->wantsJson() || $request->ajax() || $request->boolean('json')) {
+            $clientVersion = trim((string) $request->query('v', ''));
+            $currentVersion = $this->notificationService->getFeedVersionToken((int) $user->id);
+            if ($clientVersion !== '' && hash_equals($currentVersion, $clientVersion)) {
+                return response()->json([
+                    'changed' => false,
+                    'v' => $currentVersion,
+                ]);
+            }
+
             return response()->json(
                 $this->notificationService->getTopbarFeedForUser($user, 8)
             );

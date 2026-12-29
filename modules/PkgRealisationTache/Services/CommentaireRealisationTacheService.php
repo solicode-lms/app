@@ -6,6 +6,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
+use Modules\Core\Services\UserPackageParametreService;
 use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgAutorisation\Models\User;
 use Modules\PkgNotification\Services\NotificationService;
@@ -18,6 +19,128 @@ use Modules\PkgRealisationTache\Services\Base\BaseCommentaireRealisationTacheSer
  */
 class CommentaireRealisationTacheService extends BaseCommentaireRealisationTacheService
 {
+    public const PARAM_PACKAGE = 'PkgRealisationTache';
+    public const CHAT_AUTO_REVISION_KEY = 'chat_auto_revision';
+
+    /**
+     * Indique si l'utilisateur courant peut activer/appliquer la révision nécessaire depuis le chat.
+     */
+    public function canManageChatRevision(?User $user): bool
+    {
+        return (bool) ($user && $user->hasAnyRole([
+            Role::FORMATEUR_ROLE,
+            Role::ADMIN_FORMATEUR_ROLE,
+            Role::ADMIN_ROLE,
+            'root',
+        ]));
+    }
+
+    /**
+     * Retourne la préférence BDD du formateur (passage auto en révision nécessaire depuis le chat).
+     */
+    public function getChatAutoRevisionPreference(?User $user): bool
+    {
+        if (!$this->canManageChatRevision($user)) {
+            return false;
+        }
+
+        return (bool) app(UserPackageParametreService::class)->getParametre(
+            (int) $user->id,
+            self::PARAM_PACKAGE,
+            self::CHAT_AUTO_REVISION_KEY,
+            false
+        );
+    }
+
+    /**
+     * Enregistre en base de données (`user_package_parametres`) la préférence du formateur pour le chat.
+     *
+     * @throws AuthorizationException
+     */
+    public function setChatAutoRevisionPreference(?User $user, bool $enabled): bool
+    {
+        if (!$this->canManageChatRevision($user)) {
+            throw new AuthorizationException(__('Seul un formateur peut modifier ce paramètre de révision.'));
+        }
+
+        app(UserPackageParametreService::class)->setParametres(
+            (int) $user->id,
+            self::PARAM_PACKAGE,
+            [self::CHAT_AUTO_REVISION_KEY => $enabled]
+        );
+
+        return $enabled;
+    }
+
+    /**
+     * Indique si la tâche peut être proposée/passée en état `REVISION_NECESSAIRE` depuis le chat.
+     */
+    public function canProposeRevisionForTask(RealisationTache $realisationTache, ?User $user): bool
+    {
+        if (!$this->canManageChatRevision($user)) {
+            return false;
+        }
+
+        $realisationTache->loadMissing('etatRealisationTache.workflowTache');
+        $workflowCode = $realisationTache->etatRealisationTache?->workflowTache?->code;
+
+        return !in_array($workflowCode, [
+            'REVISION_NECESSAIRE',
+            'APPROVED',
+            'NOT_VALIDATED',
+            'VALIDE_INTERMEDIAIRE',
+        ], true);
+    }
+
+    /**
+     * Passe la tâche en état `REVISION_NECESSAIRE` depuis le chat si elle n'est pas déjà en révision ou dans un état final.
+     *
+     * @return array{changed: bool, realisation_tache: RealisationTache, etat_realisation_tache_id: ?int, workflow_code: ?string}
+     * @throws AuthorizationException
+     */
+    public function applyRevisionFromChat(RealisationTache $realisationTache, User $user): array
+    {
+        $this->assertCanAccessChat($realisationTache, $user);
+
+        if (!$this->canManageChatRevision($user)) {
+            throw new AuthorizationException(__('Seul un formateur peut passer une tâche en révision nécessaire.'));
+        }
+
+        $realisationTache->loadMissing('etatRealisationTache.workflowTache', 'realisationProjet.affectationProjet.projet');
+        $currentCode = $realisationTache->etatRealisationTache?->workflowTache?->code;
+
+        if (!$this->canProposeRevisionForTask($realisationTache, $user)) {
+            return [
+                'changed' => false,
+                'realisation_tache' => $realisationTache,
+                'etat_realisation_tache_id' => $realisationTache->etat_realisation_tache_id
+                    ? (int) $realisationTache->etat_realisation_tache_id
+                    : null,
+                'workflow_code' => $currentCode,
+            ];
+        }
+
+        $formateurId = $realisationTache->realisationProjet?->affectationProjet?->projet?->formateur_id
+            ?? $user->formateur?->id;
+
+        $rtService = app(RealisationTacheService::class);
+        $etatRevision = $rtService->resolveOrCreateEtatRevision($formateurId ? (int) $formateurId : null);
+
+        $updated = $rtService->update((int) $realisationTache->id, [
+            'etat_realisation_tache_id' => (int) $etatRevision->id,
+        ]);
+
+        $resolvedRt = $updated instanceof RealisationTache
+            ? $updated
+            : (RealisationTache::with('etatRealisationTache.workflowTache')->find($realisationTache->id) ?? $realisationTache);
+
+        return [
+            'changed' => true,
+            'realisation_tache' => $resolvedRt,
+            'etat_realisation_tache_id' => (int) $etatRevision->id,
+            'workflow_code' => 'REVISION_NECESSAIRE',
+        ];
+    }
     /**
      * Vérifie la garde `must_change_password` et le contrôle d'accès au chat de la tâche.
      *

@@ -619,13 +619,17 @@ Alpine.data('auiTopbarNotifications', (config = {}) => ({
     markAsReadUrlTemplate: config.markAsReadUrlTemplate || '',
     markAllUrl: config.markAllUrl || '',
     soundPreferenceUrl: config.soundPreferenceUrl || '',
-    pollIntervalMs: Number(config.pollIntervalMs || 15000),
+    notificationIconUrl: config.notificationIconUrl || '/images/logo.png',
+    pollIntervalMs: Number(config.pollIntervalMs || 20000),
+    backgroundPollIntervalMs: Number(config.backgroundPollIntervalMs || 30000),
+    feedVersion: String(config.initialFeedVersion || ''),
     notifications: Array.isArray(config.initialItems) ? config.initialItems : [],
     unreadCount: Number(config.initialUnreadCount || 0),
     latestUnreadId: Number(config.initialLatestUnreadId || 0),
     soundState: config.initialSoundState || {
         user_mode: 'all',
         effective_mode: 'all',
+        sound_volume: 100,
         user_muted: false,
         muted_by_trainer: false,
         effective_muted: false,
@@ -633,14 +637,25 @@ Alpine.data('auiTopbarNotifications', (config = {}) => ({
         groupe_label: null,
         muted_at_human: null,
     },
+    soundVolume: 100,
+    desktopNotifSupported: false,
+    desktopPermission: 'unsupported',
+    desktopNotifEnabled: false,
+    desktopPromptDismissed: false,
     lastSeenId: 0,
     lastActiveMode: 'all',
+    _tabId: `tab-${Math.random().toString(36).slice(2)}-${Date.now()}`,
     _pollTimer: null,
+    _pollWorker: null,
+    _pollWorkerUrl: null,
+    _broadcastChannel: null,
     _inFlight: false,
     _stopped: false,
     _errorCount: 0,
+    _lastPollAt: 0,
     _onVisibility: null,
     _onRefreshEvent: null,
+    _onBeforeUnload: null,
     _unsubscribeSound: null,
 
     get lastSeenStorageKey() {
@@ -651,15 +666,47 @@ Alpine.data('auiTopbarNotifications', (config = {}) => ({
         return `aui-notif-last-active-mode-${this.userId}`;
     },
 
+    get leaderStorageKey() {
+        return `aui-notif-leader-${this.userId}`;
+    },
+
+    get desktopEnabledStorageKey() {
+        return `aui-notif-desktop-enabled-${this.userId}`;
+    },
+
+    get desktopPromptDismissedKey() {
+        return `aui-notif-desktop-prompt-dismissed-${this.userId}`;
+    },
+
+    get broadcastChannelName() {
+        return `aui-notifications-${this.userId}`;
+    },
+
+    get showDesktopPrompt() {
+        return this.desktopNotifSupported
+            && this.desktopPermission === 'default'
+            && !this.desktopPromptDismissed
+            && !this.open;
+    },
+
     get csrfToken() {
         return document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
     },
 
     init() {
+        this.soundVolume = NotificationSound.normalizeVolume(
+            this.soundState?.sound_volume ?? 100
+        );
+        NotificationSound.setVolume(this.soundVolume);
         NotificationSound.setupAutoUnlock();
+
         this._unsubscribeSound = NotificationSound.onStatusChange(({ blocked }) => {
             this.audioBlocked = Boolean(blocked);
         });
+
+        this.initDesktopNotificationState();
+        this.initCrossTabChannel();
+        this.initPollWorker();
 
         const storedMax = this.readStoredLastSeenId();
         const initialLatest = Number(config.initialLatestUnreadId || 0);
@@ -670,7 +717,7 @@ Alpine.data('auiTopbarNotifications', (config = {}) => ({
                 (item) => !item.is_read && Number(item.id) > storedMax
             );
             if (newSinceLastVisit.length > 0) {
-                this.playSoundForBatch(newSinceLastVisit);
+                this.notifyNewItems(newSinceLastVisit);
             }
         }
 
@@ -686,32 +733,207 @@ Alpine.data('auiTopbarNotifications', (config = {}) => ({
 
         this._onVisibility = () => {
             if (!document.hidden && !this._stopped) {
-                this.fetchFeed({ playSoundOnNew: true });
+                if ((Date.now() - this._lastPollAt) >= 5000 && this.claimOrCheckLeader()) {
+                    this.fetchFeed({ playSoundOnNew: true });
+                } else {
+                    this.schedulePoll();
+                }
             }
         };
-        this._onRefreshEvent = () => this.fetchFeed({ playSoundOnNew: false });
+        this._onRefreshEvent = () => this.fetchFeed({ playSoundOnNew: false, ignoreVersion: true });
+        this._onBeforeUnload = () => this.releaseLeaderLease();
 
         document.addEventListener('visibilitychange', this._onVisibility);
         window.addEventListener('gapp-notifications-refresh', this._onRefreshEvent);
+        window.addEventListener('beforeunload', this._onBeforeUnload);
 
-        this.schedulePoll(this.pollIntervalMs);
+        this.claimOrCheckLeader();
+        this.schedulePoll();
     },
 
     destroy() {
         this._stopped = true;
-        if (this._pollTimer) {
-            window.clearTimeout(this._pollTimer);
-            this._pollTimer = null;
+        this.clearScheduledPoll();
+        if (this._pollWorker) {
+            try {
+                this._pollWorker.terminate();
+            } catch (_) {
+                // Ignorer
+            }
+            this._pollWorker = null;
         }
+        if (this._pollWorkerUrl && typeof URL !== 'undefined') {
+            try {
+                URL.revokeObjectURL(this._pollWorkerUrl);
+            } catch (_) {
+                // Ignorer
+            }
+            this._pollWorkerUrl = null;
+        }
+        if (this._broadcastChannel) {
+            try {
+                this._broadcastChannel.close();
+            } catch (_) {
+                // Ignorer
+            }
+            this._broadcastChannel = null;
+        }
+        this.releaseLeaderLease();
         if (this._onVisibility) {
             document.removeEventListener('visibilitychange', this._onVisibility);
         }
         if (this._onRefreshEvent) {
             window.removeEventListener('gapp-notifications-refresh', this._onRefreshEvent);
         }
+        if (this._onBeforeUnload) {
+            window.removeEventListener('beforeunload', this._onBeforeUnload);
+        }
         if (this._unsubscribeSound) {
             this._unsubscribeSound();
             this._unsubscribeSound = null;
+        }
+    },
+
+    initDesktopNotificationState() {
+        this.desktopNotifSupported = typeof window !== 'undefined'
+            && 'Notification' in window
+            && Boolean(window.isSecureContext);
+
+        if (!this.desktopNotifSupported) {
+            this.desktopPermission = 'unsupported';
+            this.desktopNotifEnabled = false;
+            this.desktopPromptDismissed = true;
+            return;
+        }
+
+        this.desktopPermission = window.Notification.permission || 'default';
+        try {
+            const savedPref = window.localStorage.getItem(this.desktopEnabledStorageKey);
+            this.desktopNotifEnabled = savedPref === null
+                ? this.desktopPermission === 'granted'
+                : savedPref === '1' && this.desktopPermission === 'granted';
+            this.desktopPromptDismissed = window.sessionStorage.getItem(this.desktopPromptDismissedKey) === '1';
+        } catch (_) {
+            this.desktopNotifEnabled = this.desktopPermission === 'granted';
+            this.desktopPromptDismissed = false;
+        }
+    },
+
+    initCrossTabChannel() {
+        if (typeof window === 'undefined' || typeof window.BroadcastChannel !== 'function' || !this.userId) {
+            return;
+        }
+        try {
+            this._broadcastChannel = new window.BroadcastChannel(this.broadcastChannelName);
+            this._broadcastChannel.onmessage = (event) => {
+                const msg = event?.data;
+                if (!msg || msg.sender === this._tabId || Number(msg.userId) !== this.userId) {
+                    return;
+                }
+                if (msg.type === 'feed' && msg.payload) {
+                    this.applyFeedPayload(msg.payload, { playSoundOnNew: false });
+                } else if (msg.type === 'sound-state' && msg.soundState) {
+                    this.applySoundState(msg.soundState);
+                }
+            };
+        } catch (_) {
+            this._broadcastChannel = null;
+        }
+    },
+
+    broadcastMessage(type, extra = {}) {
+        if (!this._broadcastChannel) {
+            return;
+        }
+        try {
+            this._broadcastChannel.postMessage({
+                type,
+                userId: this.userId,
+                sender: this._tabId,
+                ...extra,
+            });
+        } catch (_) {
+            // Ignorer
+        }
+    },
+
+    initPollWorker() {
+        if (typeof window === 'undefined' || typeof window.Worker !== 'function' || typeof Blob === 'undefined') {
+            return;
+        }
+        try {
+            const source = [
+                'let t = null;',
+                'self.onmessage = function(e) {',
+                '  const d = e.data || {};',
+                '  if (d.type === "schedule") {',
+                '    if (t !== null) clearTimeout(t);',
+                '    t = setTimeout(function() { t = null; self.postMessage({ type: "tick" }); }, Math.max(4000, Number(d.delayMs) || 20000));',
+                '  } else if (d.type === "cancel") {',
+                '    if (t !== null) { clearTimeout(t); t = null; }',
+                '  }',
+                '};',
+            ].join('\n');
+            const blob = new Blob([source], { type: 'application/javascript' });
+            this._pollWorkerUrl = URL.createObjectURL(blob);
+            this._pollWorker = new window.Worker(this._pollWorkerUrl);
+            this._pollWorker.onmessage = (e) => {
+                if (e?.data?.type === 'tick') {
+                    this.onPollTick();
+                }
+            };
+            this._pollWorker.onerror = () => {
+                try {
+                    this._pollWorker?.terminate();
+                } catch (_) {
+                    // Ignorer
+                }
+                this._pollWorker = null;
+            };
+        } catch (_) {
+            this._pollWorker = null;
+        }
+    },
+
+    claimOrCheckLeader() {
+        if (!this.userId) {
+            return true;
+        }
+        const now = Date.now();
+        const leaseMs = Math.max(45000, Math.round(Math.max(this.pollIntervalMs, this.backgroundPollIntervalMs) * 1.6));
+        try {
+            const raw = window.localStorage.getItem(this.leaderStorageKey);
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                if (parsed && parsed.tabId && parsed.tabId !== this._tabId && Number(parsed.expiresAt) > now) {
+                    return false;
+                }
+            }
+            window.localStorage.setItem(this.leaderStorageKey, JSON.stringify({
+                tabId: this._tabId,
+                expiresAt: now + leaseMs,
+            }));
+            return true;
+        } catch (_) {
+            return true;
+        }
+    },
+
+    releaseLeaderLease() {
+        if (!this.userId) {
+            return;
+        }
+        try {
+            const raw = window.localStorage.getItem(this.leaderStorageKey);
+            if (!raw) {
+                return;
+            }
+            const parsed = JSON.parse(raw);
+            if (parsed?.tabId === this._tabId) {
+                window.localStorage.removeItem(this.leaderStorageKey);
+            }
+        } catch (_) {
+            // Ignorer
         }
     },
 
@@ -752,44 +974,122 @@ Alpine.data('auiTopbarNotifications', (config = {}) => ({
         }
     },
 
-    schedulePoll(delayMs) {
-        if (this._pollTimer) {
+    clearScheduledPoll() {
+        if (this._pollTimer !== null) {
             window.clearTimeout(this._pollTimer);
             this._pollTimer = null;
         }
+        if (this._pollWorker) {
+            try {
+                this._pollWorker.postMessage({ type: 'cancel' });
+            } catch (_) {
+                // Ignorer
+            }
+        }
+    },
+
+    schedulePoll(overrideDelayMs = null) {
+        this.clearScheduledPoll();
         if (this._stopped || !this.feedUrl || !(this.pollIntervalMs > 0)) {
             return;
         }
+
+        const baseDelay = overrideDelayMs !== null
+            ? Number(overrideDelayMs)
+            : (document.hidden ? this.backgroundPollIntervalMs : this.pollIntervalMs);
+        const jitterFactor = overrideDelayMs !== null ? 1 : (0.8 + Math.random() * 0.4);
+        const delayMs = Math.max(4000, Math.round(baseDelay * jitterFactor));
+
+        if (this._pollWorker) {
+            try {
+                this._pollWorker.postMessage({ type: 'schedule', delayMs });
+                return;
+            } catch (_) {
+                // Bascule sur setTimeout classique
+            }
+        }
+
         this._pollTimer = window.setTimeout(() => {
             this._pollTimer = null;
-            if (document.hidden) {
-                this.schedulePoll(this.pollIntervalMs);
-                return;
-            }
-            this.fetchFeed({ playSoundOnNew: true });
-        }, Math.max(3000, delayMs));
+            this.onPollTick();
+        }, delayMs);
+    },
+
+    onPollTick() {
+        if (this._stopped) {
+            return;
+        }
+        if (!this.claimOrCheckLeader()) {
+            this.schedulePoll();
+            return;
+        }
+        this.fetchFeed({ playSoundOnNew: true });
     },
 
     toggleOpen() {
         this.open = !this.open;
         if (this.open) {
-            this.fetchFeed({ playSoundOnNew: false });
+            this.fetchFeed({ playSoundOnNew: false, ignoreVersion: true });
         }
     },
 
-    async fetchFeed({ playSoundOnNew = false } = {}) {
+    applySoundState(soundState) {
+        if (!soundState || typeof soundState !== 'object') {
+            return;
+        }
+        this.soundState = soundState;
+        if (soundState.sound_volume !== undefined) {
+            this.soundVolume = NotificationSound.normalizeVolume(soundState.sound_volume);
+            NotificationSound.setVolume(this.soundVolume);
+        }
+        if (this.soundState.effective_muted) {
+            NotificationSound.clearPending();
+        }
+    },
+
+    applyFeedPayload(data, { playSoundOnNew = false } = {}) {
+        const previousMax = Math.max(this.lastSeenId, this.readStoredLastSeenId());
+
+        if (data.v) {
+            this.feedVersion = String(data.v);
+        }
+        this.notifications = Array.isArray(data.items) ? data.items : [];
+        this.unreadCount = Number(data.unread_count || 0);
+        this.latestUnreadId = Number(data.latest_unread_id || 0);
+        if (data.sound_state && typeof data.sound_state === 'object') {
+            this.applySoundState(data.sound_state);
+        }
+
+        const newUnread = this.notifications.filter(
+            (item) => !item.is_read && Number(item.id) > previousMax
+        );
+
+        const nextSeen = Math.max(previousMax, this.latestUnreadId);
+        this.lastSeenId = nextSeen;
+        this.writeStoredLastSeenId(nextSeen);
+
+        if (playSoundOnNew && newUnread.length > 0) {
+            this.notifyNewItems(newUnread);
+        }
+    },
+
+    async fetchFeed({ playSoundOnNew = false, ignoreVersion = false } = {}) {
         if (!this.feedUrl || this._inFlight || this._stopped) {
             return;
         }
 
         this._inFlight = true;
+        this._lastPollAt = Date.now();
         if (this.open && this.notifications.length === 0) {
             this.loading = true;
         }
 
         try {
             const separator = this.feedUrl.includes('?') ? '&' : '?';
-            const res = await fetch(`${this.feedUrl}${separator}json=1`, {
+            const versionParam = (!ignoreVersion && this.feedVersion)
+                ? `&v=${encodeURIComponent(this.feedVersion)}`
+                : '';
+            const res = await fetch(`${this.feedUrl}${separator}json=1${versionParam}`, {
                 headers: {
                     'Accept': 'application/json',
                     'X-Requested-With': 'XMLHttpRequest',
@@ -807,35 +1107,24 @@ Alpine.data('auiTopbarNotifications', (config = {}) => ({
             }
 
             const data = await res.json();
-            const previousMax = Math.max(this.lastSeenId, this.readStoredLastSeenId());
-
-            this.notifications = Array.isArray(data.items) ? data.items : [];
-            this.unreadCount = Number(data.unread_count || 0);
-            this.latestUnreadId = Number(data.latest_unread_id || 0);
-            if (data.sound_state && typeof data.sound_state === 'object') {
-                this.soundState = data.sound_state;
-                if (this.soundState.effective_muted) {
-                    NotificationSound.clearPending();
+            if (data && data.changed === false) {
+                if (data.v) {
+                    this.feedVersion = String(data.v);
                 }
+                this._errorCount = 0;
+                this.schedulePoll();
+                return;
             }
 
-            const newUnread = this.notifications.filter(
-                (item) => !item.is_read && Number(item.id) > previousMax
-            );
-
-            if (playSoundOnNew && newUnread.length > 0) {
-                await this.playSoundForBatch(newUnread);
-            }
-
-            const nextSeen = Math.max(previousMax, this.latestUnreadId);
-            this.lastSeenId = nextSeen;
-            this.writeStoredLastSeenId(nextSeen);
+            this.applyFeedPayload(data, { playSoundOnNew });
+            this.broadcastMessage('feed', { payload: data });
 
             this._errorCount = 0;
-            this.schedulePoll(this.pollIntervalMs);
+            this.schedulePoll();
         } catch (_) {
             this._errorCount += 1;
-            const backoff = Math.min(60000, this.pollIntervalMs * Math.pow(2, this._errorCount));
+            const base = document.hidden ? this.backgroundPollIntervalMs : this.pollIntervalMs;
+            const backoff = Math.min(90000, base * Math.pow(2, this._errorCount));
             this.schedulePoll(backoff);
         } finally {
             this._inFlight = false;
@@ -843,22 +1132,132 @@ Alpine.data('auiTopbarNotifications', (config = {}) => ({
         }
     },
 
+    async notifyNewItems(newUnreadItems) {
+        const soundPlayed = await this.playSoundForBatch(newUnreadItems);
+        this.showDesktopNotifications(newUnreadItems, soundPlayed);
+    },
+
     async playSoundForBatch(newUnreadItems) {
         const effectiveMode = this.soundState?.effective_mode || 'all';
-        if (effectiveMode === 'muted') {
+        if (effectiveMode === 'muted' || this.soundVolume <= 0) {
             NotificationSound.clearPending();
-            return;
+            return false;
         }
 
         const hasPriority = newUnreadItems.some((item) => Boolean(item.is_priority || item.is_sound_alert));
         if (effectiveMode === 'priority_only' && !hasPriority) {
+            return false;
+        }
+
+        return NotificationSound.play(hasPriority ? 'alert' : 'normal', { queueIfBlocked: true });
+    },
+
+    showDesktopNotifications(newUnreadItems, soundPlayed = false) {
+        if (!this.desktopNotifSupported || this.desktopPermission !== 'granted' || !this.desktopNotifEnabled) {
+            return;
+        }
+        const isBrowserInactive = document.hidden || (typeof document.hasFocus === 'function' && !document.hasFocus());
+        if (!isBrowserInactive || !Array.isArray(newUnreadItems) || newUnreadItems.length === 0) {
             return;
         }
 
-        await NotificationSound.play(hasPriority ? 'alert' : 'normal', { queueIfBlocked: true });
+        const latest = newUnreadItems[0];
+        const count = newUnreadItems.length;
+        const title = count > 1
+            ? `${latest.title || 'Soli LMS'} (+${count - 1})`
+            : (latest.title || 'Nouvelle notification Soli LMS');
+        const body = latest.message_excerpt || latest.type_label || 'Cliquez pour consulter dans Soli LMS.';
+
+        try {
+            const notif = new window.Notification(title, {
+                body,
+                icon: this.notificationIconUrl,
+                tag: `soli-lms-notif-${latest.id}`,
+                silent: Boolean(soundPlayed || this.soundState?.effective_muted || this.soundVolume <= 0),
+            });
+            notif.onclick = () => {
+                try {
+                    window.focus();
+                } catch (_) {
+                    // Ignorer
+                }
+                notif.close();
+                if (latest.data_lien) {
+                    this.markAsRead(latest, true);
+                } else {
+                    this.open = true;
+                }
+            };
+        } catch (_) {
+            // Ignorer si Notification OS indisponible dans ce contexte
+        }
     },
 
-    async setSoundMode(mode) {
+    async requestDesktopNotifications() {
+        await NotificationSound.unlockFromUserGesture(null);
+        if (!this.desktopNotifSupported) {
+            return;
+        }
+
+        try {
+            const permission = await window.Notification.requestPermission();
+            this.desktopPermission = permission;
+            if (permission === 'granted') {
+                this.desktopNotifEnabled = true;
+                window.localStorage.setItem(this.desktopEnabledStorageKey, '1');
+                this.dismissDesktopPrompt();
+                Alpine.store('activeUi')?.notify({
+                    type: 'success',
+                    message: 'Alertes bureau et son activés pour VS Code et les onglets en arrière-plan.',
+                });
+            } else if (permission === 'denied') {
+                this.desktopNotifEnabled = false;
+                window.localStorage.setItem(this.desktopEnabledStorageKey, '0');
+                this.dismissDesktopPrompt();
+                Alpine.store('activeUi')?.notify({
+                    type: 'warning',
+                    message: 'Alertes bureau refusées dans le navigateur. Le son reste actif.',
+                });
+            }
+        } catch (_) {
+            // Ignorer
+        }
+    },
+
+    toggleDesktopNotifications() {
+        if (!this.desktopNotifSupported) {
+            return;
+        }
+        if (this.desktopPermission !== 'granted') {
+            this.requestDesktopNotifications();
+            return;
+        }
+        this.desktopNotifEnabled = !this.desktopNotifEnabled;
+        try {
+            window.localStorage.setItem(this.desktopEnabledStorageKey, this.desktopNotifEnabled ? '1' : '0');
+        } catch (_) {
+            // Ignorer
+        }
+    },
+
+    dismissDesktopPrompt() {
+        this.desktopPromptDismissed = true;
+        try {
+            window.sessionStorage.setItem(this.desktopPromptDismissedKey, '1');
+        } catch (_) {
+            // Ignorer
+        }
+    },
+
+    onVolumeInput() {
+        this.soundVolume = NotificationSound.setVolume(this.soundVolume);
+    },
+
+    async saveVolume() {
+        await this.updateSoundPreference({ sound_volume: this.soundVolume }, { notifySuccess: false });
+    },
+
+    async updateSoundPreference(payload, { notifySuccess = true } = {}) {
         if (!this.soundPreferenceUrl || this.savingSound || this.soundState?.muted_by_trainer) {
             return;
         }
@@ -874,12 +1273,13 @@ Alpine.data('auiTopbarNotifications', (config = {}) => ({
                     'X-CSRF-TOKEN': this.csrfToken,
                 },
                 credentials: 'same-origin',
-                body: JSON.stringify({ sound_mode: mode }),
+                body: JSON.stringify(payload),
             });
 
             const data = await res.json().catch(() => ({}));
             if (data.sound_state) {
-                this.soundState = data.sound_state;
+                this.applySoundState(data.sound_state);
+                this.broadcastMessage('sound-state', { soundState: data.sound_state });
             }
             if (!res.ok) {
                 Alpine.store('activeUi')?.notify({
@@ -889,15 +1289,17 @@ Alpine.data('auiTopbarNotifications', (config = {}) => ({
                 return;
             }
 
-            if (mode === 'all' || mode === 'priority_only') {
-                this.lastActiveMode = mode;
-                this.writeStoredLastActiveMode(mode);
+            if (payload.sound_mode === 'all' || payload.sound_mode === 'priority_only') {
+                this.lastActiveMode = payload.sound_mode;
+                this.writeStoredLastActiveMode(payload.sound_mode);
             }
 
-            Alpine.store('activeUi')?.notify({
-                type: 'success',
-                message: data.message || 'Préférence sonore mise à jour.',
-            });
+            if (notifySuccess) {
+                Alpine.store('activeUi')?.notify({
+                    type: 'success',
+                    message: data.message || 'Préférence sonore mise à jour.',
+                });
+            }
         } catch (_) {
             Alpine.store('activeUi')?.notify({
                 type: 'danger',
@@ -906,6 +1308,10 @@ Alpine.data('auiTopbarNotifications', (config = {}) => ({
         } finally {
             this.savingSound = false;
         }
+    },
+
+    async setSoundMode(mode) {
+        await this.updateSoundPreference({ sound_mode: mode }, { notifySuccess: true });
     },
 
     quickToggleMute() {
@@ -929,6 +1335,7 @@ Alpine.data('auiTopbarNotifications', (config = {}) => ({
         if (this.soundState?.effective_muted) {
             return;
         }
+        NotificationSound.setVolume(this.soundVolume);
         const variant = this.soundState?.effective_mode === 'priority_only' ? 'alert' : 'normal';
         const played = await NotificationSound.play(variant, { queueIfBlocked: false });
         if (!played) {

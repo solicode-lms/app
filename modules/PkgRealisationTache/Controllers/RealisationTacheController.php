@@ -747,6 +747,67 @@ class RealisationTacheController extends BaseRealisationTacheController
                 'data' => $messages,
                 'typing_users' => $typingUsers,
                 'pinned_feedback' => $pinnedFeedback,
+                'can_manage_chat_revision' => $chatService->canManageChatRevision($user),
+                'chat_auto_revision' => $chatService->getChatAutoRevisionPreference($user),
+                'can_propose_revision' => $chatService->canProposeRevisionForTask($entity, $user),
+                'workflow_code' => $entity->etatRealisationTache?->workflowTache?->code,
+            ]);
+        } catch (AuthorizationException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 403);
+        }
+    }
+
+    /**
+     * Enregistre en BDD la préférence du formateur (passer en révision nécessaire depuis le chat).
+     *
+     * @DynamicPermissionIgnore
+     */
+    public function saveChatRevisionPreference(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'enabled' => ['required', 'boolean'],
+        ]);
+
+        try {
+            $enabled = app(CommentaireRealisationTacheService::class)
+                ->setChatAutoRevisionPreference(Auth::user(), (bool) $validated['enabled']);
+
+            return response()->json([
+                'success' => true,
+                'enabled' => $enabled,
+                'message' => $enabled
+                    ? __('Passage automatique en révision nécessaire activé pour vos messages.')
+                    : __('Passage automatique en révision nécessaire désactivé.'),
+            ]);
+        } catch (AuthorizationException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 403);
+        }
+    }
+
+    /**
+     * Passe explicitement la tâche en état `REVISION_NECESSAIRE` depuis une proposition du chat.
+     *
+     * @DynamicPermissionIgnore
+     */
+    public function messagesPasserEnRevision(int $realisationTache): JsonResponse
+    {
+        $entity = RealisationTache::findOrFail($realisationTache);
+
+        try {
+            $chatService = app(CommentaireRealisationTacheService::class);
+            $user = Auth::user();
+            $result = $chatService->applyRevisionFromChat($entity, $user);
+
+            return response()->json([
+                'success' => true,
+                'changed' => $result['changed'],
+                'etat_realisation_tache_id' => $result['etat_realisation_tache_id'],
+                'workflow_code' => $result['workflow_code'],
+                'can_propose_revision' => $chatService->canProposeRevisionForTask($result['realisation_tache'], $user),
+                'item' => $this->realisationTacheService->serializeItem($result['realisation_tache']),
+                'message' => $result['changed']
+                    ? __('La tâche est passée en « Révision nécessaire ».')
+                    : __('La tâche est déjà en révision ou terminée.'),
             ]);
         } catch (AuthorizationException $e) {
             return response()->json(['success' => false, 'message' => $e->getMessage()], 403);
@@ -813,15 +874,43 @@ class RealisationTacheController extends BaseRealisationTacheController
         $request->merge(['commentaire' => trim((string) $request->input('commentaire', ''))]);
         $validated = $request->validate([
             'commentaire' => ['required', 'string', 'max:5000'],
+            'set_revision_necessaire' => ['nullable', 'boolean'],
         ]);
 
         try {
-            $message = app(CommentaireRealisationTacheService::class)
-                ->createMessageForRealisationTache($entity, Auth::user(), $validated['commentaire']);
+            $user = Auth::user();
+            $chatService = app(CommentaireRealisationTacheService::class);
+            $message = $chatService->createMessageForRealisationTache($entity, $user, $validated['commentaire']);
+
+            $wantsRevision = array_key_exists('set_revision_necessaire', $validated)
+                ? (bool) $validated['set_revision_necessaire']
+                : $chatService->getChatAutoRevisionPreference($user);
+
+            $revisionApplied = false;
+            $revisionItem = null;
+            $etatId = $entity->etat_realisation_tache_id ? (int) $entity->etat_realisation_tache_id : null;
+            $workflowCode = $entity->etatRealisationTache?->workflowTache?->code;
+
+            if ($wantsRevision && $chatService->canManageChatRevision($user)) {
+                $revResult = $chatService->applyRevisionFromChat($entity, $user);
+                $revisionApplied = (bool) $revResult['changed'];
+                if ($revisionApplied) {
+                    $revisionItem = $this->realisationTacheService->serializeItem($revResult['realisation_tache']);
+                    $etatId = $revResult['etat_realisation_tache_id'];
+                    $workflowCode = $revResult['workflow_code'];
+                }
+            }
+
+            $freshEntity = RealisationTache::with('etatRealisationTache.workflowTache')->find($entity->id) ?? $entity;
 
             return response()->json([
                 'success' => true,
                 'data' => $message,
+                'revision_applied' => $revisionApplied,
+                'etat_realisation_tache_id' => $etatId,
+                'workflow_code' => $workflowCode,
+                'can_propose_revision' => $chatService->canProposeRevisionForTask($freshEntity, $user),
+                'item' => $revisionItem,
             ], 201);
         } catch (AuthorizationException $e) {
             return response()->json(['success' => false, 'message' => $e->getMessage()], 403);
