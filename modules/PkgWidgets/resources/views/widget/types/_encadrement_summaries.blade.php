@@ -54,6 +54,16 @@
                                     <i class="fas fa-book-open"></i>{{ __('Tuto') }}
                                 </a>
                             @endif
+                            @if(!empty($lc['consult_class_url']))
+                                <a href="{{ $lc['consult_class_url'] }}"
+                                   target="_blank"
+                                   rel="noopener"
+                                   class="aui-syscolor-badge"
+                                   data-syscolor="primary"
+                                   title="{{ __('Consulter les réalisations de toute la classe pour cette tâche') }}">
+                                    <i class="fas fa-users"></i>{{ __('Consulter la classe') }}
+                                </a>
+                            @endif
                         </div>
                         <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
                             <span class="inline-flex items-center gap-1 rounded border px-1.5 py-0.5"
@@ -195,6 +205,102 @@
                             </div>
                         @endif
                     </div>
+
+                    @if(empty($isPreviewMode) && empty($lc['is_running']) && !empty($lc['tache_affectation_id']) && !empty($lc['is_live_coding_task']) && \Illuminate\Support\Facades\Route::has('tacheAffectations.liveCodingAction'))
+                        @php
+                            $lcActionUrl = route('tacheAffectations.liveCodingAction', ['id' => $lc['tache_affectation_id']]);
+                            $scheduledHhmm = (string) ($lc['date_live_coding_planifiee_hhmm'] ?? '');
+                        @endphp
+                        <div class="flex flex-wrap items-center justify-between gap-2 border-t pt-2"
+                             style="border-color: var(--aui-border);"
+                             data-lc-action-url="{{ $lcActionUrl }}"
+                             x-data="{
+                                 hhmm: @js($scheduledHhmm !== '' ? $scheduledHhmm : now()->format('H:i')),
+                                 hasSchedule: {{ $scheduledHhmm !== '' ? 'true' : 'false' }},
+                                 busy: false,
+                                 postAction(payload) {
+                                     if (this.busy) return;
+                                     this.busy = true;
+                                     fetch(this.$root.dataset.lcActionUrl || '', {
+                                         method: 'POST',
+                                         credentials: 'same-origin',
+                                         headers: {
+                                             'Accept': 'application/json',
+                                             'Content-Type': 'application/json',
+                                             'X-Requested-With': 'XMLHttpRequest',
+                                             'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.getAttribute('content') || ''
+                                         },
+                                         body: JSON.stringify(payload)
+                                     })
+                                     .then(async (r) => {
+                                         const d = await r.json().catch(() => ({}));
+                                         if (!r.ok) {
+                                             throw new Error(d.message || 'Erreur');
+                                         }
+                                         return d;
+                                     })
+                                     .then((d) => {
+                                         if (d.date_live_coding_planifiee_hhmm !== undefined) {
+                                             this.hasSchedule = Boolean(d.date_live_coding_planifiee_hhmm);
+                                             if (d.date_live_coding_planifiee_hhmm) {
+                                                 this.hhmm = d.date_live_coding_planifiee_hhmm;
+                                             }
+                                         }
+                                         if (window.GappUI?.Notifier && d.message) {
+                                             window.GappUI.Notifier.success(d.message);
+                                         }
+                                         window.dispatchEvent(new CustomEvent('gapp-widget-refresh'));
+                                         window.dispatchEvent(new CustomEvent('gapp:saved', { detail: { entity: 'widgetUtilisateur', channel: 'widgetUtilisateur' } }));
+                                     })
+                                     .catch((e) => {
+                                         if (window.GappUI?.Notifier) {
+                                             window.GappUI.Notifier.error(e.message || 'Erreur');
+                                         }
+                                     })
+                                     .finally(() => { this.busy = false; });
+                                 }
+                             }">
+                            <div class="flex flex-wrap items-center gap-1.5 text-xs">
+                                <label class="font-medium" style="color: var(--aui-text-muted);">
+                                    <i class="far fa-clock mr-1"></i>{{ __('Passage auto à') }}
+                                </label>
+                                <input type="time"
+                                       class="aui-input aui-input-sm w-24 aui-tabular"
+                                       x-model="hhmm"
+                                       title="{{ __('Heure et minute de passage automatique en Live Coding') }}">
+                                <button type="button"
+                                        class="aui-btn aui-btn-soft aui-btn-xs"
+                                        :disabled="busy || !hhmm"
+                                        @click.stop.prevent="postAction({ heure_minute: hhmm })">
+                                    <i class="fas fa-calendar-check"></i>{{ __('Planifier') }}
+                                </button>
+                                <button type="button"
+                                        x-show="hasSchedule"
+                                        x-cloak
+                                        class="aui-btn aui-btn-ghost aui-btn-xs"
+                                        :disabled="busy"
+                                        title="{{ __('Annuler l’heure planifiée') }}"
+                                        @click.stop.prevent="postAction({ clear_schedule: true })">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                                @if($scheduledHhmm !== '')
+                                    <span class="aui-syscolor-badge" data-syscolor="indigo">
+                                        <i class="fas fa-clock"></i>{{ __('Planifié : :h', ['h' => $scheduledHhmm]) }}
+                                    </span>
+                                @endif
+                            </div>
+
+                            @if($isWaitingForLearner || ($lc['actives_count'] ?? 0) > 0)
+                                <button type="button"
+                                        class="aui-btn aui-btn-primary aui-btn-xs"
+                                        :disabled="busy"
+                                        title="{{ __('Choisir automatiquement un apprenant et lancer le Live Coding') }}"
+                                        @click.stop.prevent="postAction({ lancer_maintenant: true })">
+                                    <i class="fas fa-play"></i>{{ __('Lancer Live Coding') }}
+                                </button>
+                            @endif
+                        </div>
+                    @endif
                 @endif
             </div>
         @endforeach

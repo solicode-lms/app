@@ -7,9 +7,11 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 use Modules\Core\App\Helpers\JsonResponseHelper;
+use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgAutorisation\Models\User;
 use Modules\PkgNotification\Controllers\Base\BaseNotificationController;
 use Modules\PkgNotification\Services\NotificationService;
+use Modules\PkgRealisationTache\Services\TacheAffectationService;
 
 class NotificationController extends BaseNotificationController
 {
@@ -147,6 +149,14 @@ class NotificationController extends BaseNotificationController
         }
 
         if ($request->wantsJson() || $request->ajax() || $request->boolean('json')) {
+            if ($user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE, Role::ADMIN_ROLE, 'root'])) {
+                try {
+                    app(TacheAffectationService::class)->traiterPlanificationEtAlertesLiveCodingFormateur($user);
+                } catch (\Throwable) {
+                    // Ne jamais bloquer le flux de notifications topbar
+                }
+            }
+
             $clientVersion = trim((string) $request->query('v', ''));
             $currentVersion = $this->notificationService->getFeedVersionToken((int) $user->id);
             if ($clientVersion !== '' && hash_equals($currentVersion, $clientVersion)) {

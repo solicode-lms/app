@@ -2,46 +2,45 @@
 
 namespace Modules\PkgWidgets\Widgets\SuiviTaches;
 
-
-use Modules\PkgWidgets\Widgets\AbstractWidget;
-use Modules\PkgWidgets\Widgets\WidgetDataResult;
-use Modules\PkgWidgets\Widgets\WidgetFilterContext;
 use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgAutorisation\Models\User;
 use Modules\PkgRealisationTache\Services\TacheAffectationService;
 use Modules\PkgWidgets\Enums\WidgetSectionEnum;
 use Modules\PkgWidgets\Enums\WidgetTypeEnum;
 use Modules\PkgWidgets\Models\WidgetUtilisateur;
+use Modules\PkgWidgets\Widgets\AbstractWidget;
+use Modules\PkgWidgets\Widgets\WidgetDataResult;
+use Modules\PkgWidgets\Widgets\WidgetFilterContext;
 use Throwable;
 
 /**
- * Widget W-05 : Suivi du Live Coding / Tutoriel collectif et validation vers pairs.
+ * Widget dédié Live Coding Tutoriel : affiche le présentateur désigné et les apprenants qui suivent.
  */
 class LiveCodingTutorielWidget extends AbstractWidget
 {
     public function defaultName(): string
     {
-        return 'Live Coding & Tutoriel';
+        return 'Live Coding Tutoriel';
     }
 
     public function defaultLabel(): string
     {
-        return 'Live Coding collectif en cours';
+        return 'Live Coding Tutoriel : présentateur & suiveurs';
     }
 
     public function defaultDefinitionMetier(): ?string
     {
-        return 'Affiche l\'avancement vers le seuil de Live Coding (hors PAUSED/NOT_VALIDATED/ABSENT), l\'apprenant désigné et le bouton de validation collective.';
+        return 'Affiche pour chaque Live Coding actif ou prêt la personne qui présente le Live Coding ainsi que la liste des apprenants qui suivent la session.';
     }
 
     public function defaultFormuleLabel(): ?string
     {
-        return 'Taux = (Tâches soumises ou validées) / (Tâches actives hors PAUSED, NOT_VALIDATED, ABSENT) >= seuil';
+        return 'Présentateur (READY_FOR_LIVE_CODING / IN_LIVE_CODING) + Apprenants actifs qui suivent la session';
     }
 
     public function defaultIcon(): string
     {
-        return 'fas fa-laptop-code';
+        return 'fas fa-video';
     }
 
     public function defaultColorHex(): string
@@ -64,6 +63,11 @@ class LiveCodingTutorielWidget extends AbstractWidget
         return WidgetSectionEnum::SUIVI_TACHES;
     }
 
+    public function view(WidgetTypeEnum $resolvedType): string
+    {
+        return 'PkgWidgets::widget.types.live_coding_tutoriel';
+    }
+
     public function defaultCrudRoute(): ?string
     {
         return $this->safeRoute('tacheAffectations.index');
@@ -71,7 +75,7 @@ class LiveCodingTutorielWidget extends AbstractWidget
 
     public function defaultOrder(): int
     {
-        return 5;
+        return 4;
     }
 
     public function defaultRoles(): array
@@ -102,60 +106,77 @@ class LiveCodingTutorielWidget extends AbstractWidget
 
         try {
             $scopeFilters = $this->activeFilterContext($context)?->toScopeFilters() ?? [];
-            $stats = app(TacheAffectationService::class)->getLiveCodingTutorielActif($formateurId, $apprenantId, $scopeFilters);
+            $stats = app(TacheAffectationService::class)->getLiveCodingTutorielActif($formateurId, $apprenantId, $scopeFilters, true);
         } catch (Throwable $e) {
             return WidgetDataResult::sourceEnErreur($e->getMessage());
         }
 
-        if (!$stats['has_live_coding_tasks'] || empty($stats['items'])) {
-            return WidgetDataResult::aucunEnregistrement(__('Aucun Live Coding actif ou amorcé sur ce périmètre.'));
+        $activeItems = array_values(array_filter(
+            $stats['items'] ?? [],
+            static fn (array $item): bool => !empty($item['is_running']) || !empty($item['seuil_atteint'])
+        ));
+
+        if (empty($activeItems)) {
+            return WidgetDataResult::aucunEnregistrement(__('Aucun Live Coding Tutoriel actif ou prêt sur ce périmètre.'));
         }
 
-        $rows = [];
-        foreach ($stats['items'] as $item) {
-            $statutCell = $item['is_collectif_valide']
-                ? ['type' => 'badge', 'value' => 'Live Coding validé', 'bg' => '#28a745', 'color' => '#ffffff']
-                : ($item['is_running'] && $isFormateur && !empty($item['selected_realisation_tache_id'])
-                    ? [
-                        'type' => 'action',
-                        'label' => __('Valider Live Coding'),
-                        'icon' => 'fas fa-check-double',
-                        'class' => 'aui-btn aui-btn-xs aui-btn-success-soft',
-                        'url' => route('realisationTaches.validerLiveCodingTutoriel', ['id' => $item['selected_realisation_tache_id']]),
-                    ]
-                    : [
-                        'type' => 'badge',
-                        'value' => $item['seuil_atteint']
-                            ? __('Seuil atteint (:s%)', ['s' => $item['seuil']])
-                            : __('En progression (< :s%)', ['s' => $item['seuil']]),
-                        'bg' => $item['seuil_atteint'] ? '#6f42c1' : '#6c757d',
-                        'color' => '#ffffff',
-                    ]);
+        $sessions = [];
+        foreach ($activeItems as $item) {
+            $selectedRtId = $item['selected_realisation_tache_id'] ?? null;
+            $realisations = $item['realisations_tache'] ?? [];
+            $presenterRow = null;
+            $followers = [];
 
-            $tacheCell = [
-                'type' => 'stack',
-                'title' => $item['tache_titre'],
-            ];
-            if (!empty($item['projet_titre'])) {
-                $tacheCell['meta_items'] = [[
-                    'kind' => 'project',
-                    'icon' => 'fas fa-folder-open',
-                    'label' => $item['projet_titre'],
-                ]];
+            foreach ($realisations as $r) {
+                $isPresenter = (!empty($selectedRtId) && (int) ($r['realisation_tache_id'] ?? 0) === (int) $selectedRtId)
+                    || !empty($r['is_presenter'])
+                    || in_array($r['etat_code'] ?? '', ['IN_LIVE_CODING', 'READY_FOR_LIVE_CODING'], true);
+
+                if ($isPresenter && $presenterRow === null) {
+                    $presenterRow = $r;
+                    continue;
+                }
+
+                if (in_array($r['etat_code'] ?? '', ['IN_PROGRESS', 'TO_APPROVE', 'EN_EVALUATION', 'PAUSED', 'BESOIN_AIDE', 'EN_REMEDIATION', 'REVISION_NECESSAIRE', 'TODO'], true)) {
+                    $followers[] = [
+                        'apprenant_id' => $r['apprenant_id'] ?? null,
+                        'apprenant_nom' => $r['apprenant_nom'] ?? 'Apprenant',
+                        'etat_code' => $r['etat_code'] ?? 'TODO',
+                        'etat_nom' => $r['etat_nom'] ?? '—',
+                        'is_self' => $apprenantId !== null && (int) ($r['apprenant_id'] ?? 0) === (int) $apprenantId,
+                    ];
+                }
             }
 
-            $rows[] = [
-                $tacheCell,
-                ['type' => 'progress', 'value' => (int) round($item['progression'])],
-                $item['selected_apprenant_nom'] ?? __('En attente de sélection'),
-                $statutCell,
+            $presenterApprenantId = $presenterRow['apprenant_id'] ?? null;
+            $isSelfPresenter = $apprenantId !== null && $presenterApprenantId !== null && (int) $presenterApprenantId === (int) $apprenantId;
+
+            $sessions[] = [
+                'tache_affectation_id' => $item['tache_affectation_id'],
+                'tache_id' => $item['tache_id'],
+                'tache_titre' => $item['tache_titre'],
+                'tuto_url' => $item['tuto_url'] ?? null,
+                'projet_titre' => $item['projet_titre'] ?? '-',
+                'groupe_nom' => $item['groupe_nom'] ?? '-',
+                'progression' => (int) round((float) ($item['progression'] ?? 0)),
+                'seuil' => (int) ($item['seuil'] ?? 50),
+                'seuil_atteint' => (bool) ($item['seuil_atteint'] ?? false),
+                'is_running' => (bool) ($item['is_running'] ?? false),
+                'selected_realisation_tache_id' => $selectedRtId,
+                'selected_apprenant_nom' => $item['selected_apprenant_nom'] ?? ($presenterRow['apprenant_nom'] ?? null),
+                'selected_statut_code' => $item['selected_statut_code'] ?? ($presenterRow['etat_code'] ?? null),
+                'is_self_presenter' => $isSelfPresenter,
+                'can_formateur_act' => $isFormateur,
+                'followers' => $followers,
+                'followers_count' => count($followers),
             ];
         }
 
         return WidgetDataResult::disponible([
-            'count' => count($rows),
-            'columns' => [__('Tâche Live Coding'), __('Avancement'), __('Apprenant choisi'), __('Statut / Action')],
-            'rows' => $rows,
+            'count' => count($sessions),
+            'sessions' => $sessions,
+            'is_formateur' => $isFormateur,
+            'link' => $this->defaultCrudRoute(),
         ]);
     }
 }

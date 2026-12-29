@@ -24,6 +24,7 @@ use Modules\PkgWidgets\Widgets\SuiviTaches\ActiviteGroupeSeanceWidget;
 use Modules\PkgWidgets\Widgets\SuiviTaches\ControleTableauBordApprenantWidget;
 use Modules\PkgWidgets\Widgets\SuiviTaches\EncadrementTacheEnCoursWidget;
 use Modules\PkgWidgets\Widgets\SuiviTaches\EncadrementTacheKpiWidget;
+use Modules\PkgWidgets\Widgets\SuiviTaches\LiveCodingTutorielWidget;
 use Modules\PkgWidgets\Widgets\SuiviTaches\ProjetsActifsFormateurWidget;
 use Modules\PkgWidgets\Widgets\SuiviTaches\ProjetsEnCoursWidget;
 use Modules\PkgWidgets\Widgets\SuiviTaches\RemediationBlocageWidget;
@@ -50,6 +51,7 @@ class WidgetRegistry
         ControleTableauBordApprenantWidget::class,
         EncadrementTacheKpiWidget::class,
         EncadrementTacheEnCoursWidget::class,
+        LiveCodingTutorielWidget::class,
         TachesAEvaluerWidget::class,
         RemediationBlocageWidget::class,
         TachesEnCoursApprenantsWidget::class,

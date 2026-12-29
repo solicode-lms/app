@@ -3,6 +3,8 @@
 namespace Modules\PkgRealisationTache\Services;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Schema;
 use Modules\PkgApprentissage\Models\RealisationCompetence;
 use Modules\PkgCreationTache\Models\Tache;
 use Modules\Core\Services\ActiveAnneeFormationService;
@@ -111,9 +113,16 @@ class TacheAffectationService extends BaseTacheAffectationService
         $tacheAffectation->update(['pourcentage_realisation_cache' => $progression]);
     }
 
-    public function lancerLiveCodingSiEligible(TacheAffectation $tacheAffectation): void
+    public function lancerLiveCodingSiEligible(TacheAffectation $tacheAffectation, bool $forceSelect = false): void
     {
-        if (!$tacheAffectation->tache?->is_live_coding_task) {
+        $tacheAffectation->loadMissing([
+            'tache',
+            'affectationProjet.projet',
+            'realisationTaches.etatRealisationTache.workflowTache',
+            'realisationTaches.realisationProjet.apprenant',
+        ]);
+
+        if (!$forceSelect && !$tacheAffectation->tache?->is_live_coding_task) {
             return;
         }
 
@@ -121,51 +130,100 @@ class TacheAffectationService extends BaseTacheAffectationService
             return;
         }
 
-        if ($tacheAffectation->realisationTaches()->where('is_live_coding', true)->exists()) {
+        $alreadySelected = $tacheAffectation->realisationTaches->contains(function (RealisationTache $rt): bool {
+            $code = optional($rt->etatRealisationTache?->workflowTache)->code;
+            return (bool) $rt->is_live_coding || in_array($code, ['READY_FOR_LIVE_CODING', 'IN_LIVE_CODING'], true);
+        });
+        if ($alreadySelected) {
             return;
         }
+
+        $hasPlanCol = Schema::hasColumn('tache_affectations', 'date_live_coding_planifiee');
+        $isScheduleReached = $hasPlanCol
+            && !empty($tacheAffectation->date_live_coding_planifiee)
+            && Carbon::parse($tacheAffectation->date_live_coding_planifiee)->lte(now());
 
         $seuilRequis = $tacheAffectation->getSeuilLiveCoding();
-        if (($tacheAffectation->pourcentage_realisation_cache ?? 0) < $seuilRequis) {
+        $isThresholdReached = ($tacheAffectation->pourcentage_realisation_cache ?? 0) >= $seuilRequis;
+
+        if (!$forceSelect && !$isScheduleReached && !$isThresholdReached) {
             return;
         }
 
-        $codesValides = ['TO_APPROVE', 'EN_EVALUATION', 'APPROVED'];
+        $apprenantSelectionne = $this->selectBestLiveCodingCandidate($tacheAffectation, true);
+        if (!$apprenantSelectionne) {
+            return;
+        }
 
-        $tachesEligibles = $tacheAffectation->realisationTaches()
+        $this->assignLiveCodingPresenter($tacheAffectation, $apprenantSelectionne);
+    }
+
+    /**
+     * Sélectionne le meilleur apprenant candidat pour présenter le Live Coding :
+     * 1) Apprenants ayant soumis/validé (TO_APPROVE, EN_EVALUATION, APPROVED, VALIDE_INTERMEDIAIRE)
+     * 2) Repli actif (IN_PROGRESS, puis BESOIN_AIDE/EN_REMEDIATION/PAUSED) si seuil atteint ou lancement forcé.
+     */
+    protected function selectBestLiveCodingCandidate(TacheAffectation $tacheAffectation, bool $allowActiveFallback = true): ?RealisationTache
+    {
+        $rts = $tacheAffectation->realisationTaches()
             ->with([
                 'etatRealisationTache.workflowTache',
                 'realisationProjet.apprenant',
                 'tacheAffectation.affectationProjet.projet.formateur',
             ])
             ->get()
-            ->filter(function ($tache) use ($codesValides) {
-                return in_array(optional($tache->etatRealisationTache?->workflowTache)->code, $codesValides, true)
-                    && !$tache->is_live_coding
-                    && $tache->realisationProjet?->apprenant_id;
-            });
+            ->filter(fn (RealisationTache $rt): bool => !$rt->is_live_coding && !empty($rt->realisationProjet?->apprenant_id));
+
+        if ($rts->isEmpty()) {
+            return null;
+        }
+
+        $priorityCodes = ['TO_APPROVE', 'EN_EVALUATION', 'APPROVED', 'VALIDE_INTERMEDIAIRE'];
+        $tachesEligibles = $rts->filter(
+            fn (RealisationTache $rt): bool => in_array(optional($rt->etatRealisationTache?->workflowTache)->code, $priorityCodes, true)
+        );
+
+        if ($tachesEligibles->isEmpty() && $allowActiveFallback) {
+            $tachesEligibles = $rts->filter(
+                fn (RealisationTache $rt): bool => optional($rt->etatRealisationTache?->workflowTache)->code === 'IN_PROGRESS'
+            );
+        }
+
+        if ($tachesEligibles->isEmpty() && $allowActiveFallback) {
+            $tachesEligibles = $rts->filter(
+                fn (RealisationTache $rt): bool => in_array(
+                    optional($rt->etatRealisationTache?->workflowTache)->code,
+                    ['BESOIN_AIDE', 'EN_REMEDIATION', 'PAUSED', 'TODO'],
+                    true
+                )
+            );
+        }
 
         if ($tachesEligibles->isEmpty()) {
-            return;
+            return null;
         }
 
         $anneeDebut = app(ActiveAnneeFormationService::class)->getActiveAnneeFormation()?->date_debut
             ?? (new AnneeFormationService())->getCurrentAnneeFormation()?->date_debut
             ?? now()->startOfYear();
 
-        $apprenantSelectionne = $tachesEligibles->sortBy(function ($tache) use ($anneeDebut) {
-            $apprenantId = $tache->realisationProjet->apprenant_id;
-
-            return RealisationTache::whereHas('realisationProjet', fn ($q) => $q->where('apprenant_id', $apprenantId))
+        return $tachesEligibles->sortBy(function (RealisationTache $rt) use ($anneeDebut): array {
+            $apprenantId = $rt->realisationProjet->apprenant_id;
+            $priorCount = RealisationTache::whereHas('realisationProjet', fn ($q) => $q->where('apprenant_id', $apprenantId))
                 ->where('is_live_coding', true)
                 ->where('updated_at', '>=', $anneeDebut)
                 ->count();
+
+            return [$priorCount, $rt->updated_at?->timestamp ?? PHP_INT_MAX, (int) $rt->id];
         })->first();
+    }
 
-        if (!$apprenantSelectionne) {
-            return;
-        }
-
+    /**
+     * Désigne officiellement un apprenant comme présentateur (`READY_FOR_LIVE_CODING`),
+     * met à jour le cache Live Coding et notifie l'apprenant.
+     */
+    protected function assignLiveCodingPresenter(TacheAffectation $tacheAffectation, RealisationTache $apprenantSelectionne): void
+    {
         $formateurId = $tacheAffectation->affectationProjet?->projet?->formateur_id;
 
         $etatLiveCoding = EtatRealisationTache::whereHas('workflowTache', fn ($q) => $q->where('code', 'READY_FOR_LIVE_CODING'))
@@ -178,14 +236,21 @@ class TacheAffectationService extends BaseTacheAffectationService
             return;
         }
 
+        RealisationTache::withoutGlobalScopes()
+            ->where('tache_affectation_id', $tacheAffectation->id)
+            ->where('id', '!=', $apprenantSelectionne->id)
+            ->where('is_live_coding', true)
+            ->update(['is_live_coding' => false]);
+
         $apprenantSelectionne->update([
             'is_live_coding' => true,
             'etat_realisation_tache_id' => $etatLiveCoding->id,
         ]);
 
+        $apprenantNom = trim((string) $apprenantSelectionne->realisationProjet?->apprenant) ?: 'Apprenant';
         $tacheAffectation->update([
             'apprenant_live_coding_cache' => [
-                'apprenant' => (string) $apprenantSelectionne->realisationProjet->apprenant,
+                'apprenant' => $apprenantNom,
                 'realisation_tache_id' => $apprenantSelectionne->id,
                 'date' => now()->toDateTimeString(),
             ],
@@ -209,6 +274,19 @@ class TacheAffectationService extends BaseTacheAffectationService
                 "live_coding:{$apprenantSelectionne->id}"
             );
         }
+    }
+
+    protected function getDatePlanifieeHhmm(TacheAffectation $ta): ?string
+    {
+        if (!Schema::hasColumn('tache_affectations', 'date_live_coding_planifiee')) {
+            return null;
+        }
+        $raw = $ta->date_live_coding_planifiee;
+        if (empty($raw)) {
+            return null;
+        }
+
+        return Carbon::parse($raw)->format('H:i');
     }
 
     /**
@@ -519,6 +597,8 @@ class TacheAffectationService extends BaseTacheAffectationService
                 'seuil' => $seuil,
                 'seuil_atteint' => $seuilAtteint,
                 'manquants_pour_seuil' => $manquantsPourSeuil,
+                'is_live_coding_task' => (bool) ($ta->tache?->is_live_coding_task ?? false),
+                'date_live_coding_planifiee_hhmm' => $this->getDatePlanifieeHhmm($ta),
                 'is_running' => $isRunning,
                 'is_collectif_valide' => $isCollectifValide,
                 'selected_realisation_tache_id' => $selectedRt?->id,

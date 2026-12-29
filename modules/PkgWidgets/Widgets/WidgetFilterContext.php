@@ -348,7 +348,7 @@ class WidgetFilterContext
                     ->values()->all();
             }
 
-            $projetsQuery = Projet::query()->whereHas('affectationProjets')->orderBy('titre');
+            $projetsQuery = Projet::query()->whereHas('affectationProjets')->orderByRaw('CASE WHEN ordre IS NULL THEN 1 ELSE 0 END ASC, ordre ASC')->orderBy('titre');
             if ($filiereId) {
                 $projetsQuery->where(function ($q) use ($filiereId) {
                     $q->where('filiere_id', $filiereId)
@@ -433,7 +433,7 @@ class WidgetFilterContext
 
             $previewApprenant = $apprenantId ? self::resolvePreviewApprenantUser($user, $apprenantId) : null;
 
-            $projetsQuery = Projet::query()->orderBy('titre');
+            $projetsQuery = Projet::query()->orderByRaw('CASE WHEN ordre IS NULL THEN 1 ELSE 0 END ASC, ordre ASC')->orderBy('titre');
             if ($formateurId) {
                 $projetsQuery->where('formateur_id', $formateurId);
             } else {
@@ -477,6 +477,7 @@ class WidgetFilterContext
         $projets = $apprenantId
             ? Projet::query()
                 ->whereHas('affectationProjets.realisationProjets', fn ($q) => $q->where('apprenant_id', $apprenantId))
+                ->orderByRaw('CASE WHEN ordre IS NULL THEN 1 ELSE 0 END ASC, ordre ASC')
                 ->orderBy('titre')
                 ->get(['id', 'titre'])
                 ->map(fn (Projet $p) => ['id' => (string) $p->id, 'label' => $p->titre])

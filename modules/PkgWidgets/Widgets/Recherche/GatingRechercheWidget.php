@@ -15,22 +15,22 @@ class GatingRechercheWidget extends AbstractRechercheWidget
 
     public function defaultName(): string
     {
-        return 'IND-101 — Validation Gating N2';
+        return 'Validation Prototype (1er essai)';
     }
 
     public function defaultLabel(): string
     {
-        return 'Taux de validation au 1er essai (Prototype N2)';
+        return 'Taux de réussite dès la 1re soutenance Prototype';
     }
 
     public function defaultDefinitionMetier(): ?string
     {
-        return 'Pourcentage d\'apprenants validant l\'épreuve de Live Coding Niveau 2 dès la première tentative sans passer par une remédiation.';
+        return 'Mesure la part des apprenants évalués qui valident leur Prototype dès la première tentative, sans passer par une remédiation. Les données nominatives sont masquées lorsque le mode anonymisé est actif.';
     }
 
     public function defaultFormuleLabel(): ?string
     {
-        return '(Validés 1er essai / Total apprenants évalués N2) × 100';
+        return '(Apprenants validés au 1er essai / Apprenants évalués sur le Prototype) × 100';
     }
 
     public function defaultIcon(): string
@@ -56,17 +56,41 @@ class GatingRechercheWidget extends AbstractRechercheWidget
         }
 
         $d = $res['data'];
+        $taux = (float) ($d['taux_gating_global'] ?? 0);
+        $seuilExcellence = (float) ($d['seuil_excellence'] ?? 80);
+        $seuilVigilance = (float) ($d['seuil_vigilance'] ?? 65);
+
+        if ($taux >= $seuilExcellence) {
+            $highlight = __('Excellence');
+            $highlightTone = 'success';
+        } elseif ($taux >= $seuilVigilance) {
+            $highlight = __('Vigilance');
+            $highlightTone = 'warning';
+        } else {
+            $highlight = __('Alerte');
+            $highlightTone = 'danger';
+        }
+
+        $note = __(':valides / :total validés au 1er essai', [
+            'valides' => $d['valides_premier_essai'],
+            'total' => $d['total_evalues'],
+        ]);
+        if (!empty($d['en_remediation'])) {
+            $note .= ' · ' . __(':n en remédiation', ['n' => $d['en_remediation']]);
+        }
 
         return [
             'etat' => 'DISPONIBLE',
             'message_etat' => '',
             'payload' => [
                 'display' => $d['taux_gating_global_formate'],
-                'highlight' => $d['taux_gating_global'] >= $d['seuil_excellence'] ? __('Excellence') : __('Suivi actif'),
-                'note' => __(':valides / :total validés au 1er essai', [
-                    'valides' => $d['valides_premier_essai'],
-                    'total' => $d['total_evalues'],
+                'highlight' => $highlight,
+                'highlight_tone' => $highlightTone,
+                'highlight_title' => __('Seuils cibles de réussite au 1er essai : Excellence (>= :exc %), Vigilance (:vig % - :exc %), Alerte (< :vig %).', [
+                    'exc' => $seuilExcellence,
+                    'vig' => $seuilVigilance,
                 ]),
+                'note' => $note,
                 'sample_size' => $d['sample_size'],
             ],
         ];

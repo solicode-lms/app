@@ -2,19 +2,22 @@
 
 namespace Modules\PkgRealisationProjets\Services\Traits\RealisationProjet;
 
+use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 use Modules\PkgTableauBord\Services\ParametrePedagogiqueService;
 
 trait RealisationProjetWidgetGatingTrait
 {
     /**
-     * Calcule le KPI IND-101 (Validation Prototype N2 au 1er essai) sans fallback fictif.
+     * Calcule le KPI IND-101 (Validation Prototype au 1er essai) sans fallback fictif.
      *
      * @param array<string, mixed> $scope
      * @return array<string, mixed>
      */
     public function getWidgetGatingKpi(array $scope = []): array
     {
-        $affIds = $this->buildWidgetAffectationsQuery($scope, empty($scope['projet_id']) && empty($scope['projet_ids']))
+        $sessionsOnly = $this->shouldRestrictGatingToSessions($scope);
+        $affIds = $this->buildWidgetAffectationsQuery($scope, $sessionsOnly)
             ->pluck('id')
             ->all();
 
@@ -26,20 +29,16 @@ trait RealisationProjetWidgetGatingTrait
             ];
         }
 
-        $stats = \Illuminate\Support\Facades\DB::table('realisation_projets')
+        $realisations = DB::table('realisation_projets')
             ->whereIn('affectation_projet_id', $affIds)
-            ->selectRaw('COUNT(*) as total_realisations')
-            ->selectRaw('SUM(CASE WHEN cache_est_valide_prototype_premier_essai IS NOT NULL THEN 1 ELSE 0 END) as total_evalues')
-            ->selectRaw('SUM(CASE WHEN cache_est_valide_prototype_premier_essai = 1 THEN 1 ELSE 0 END) as valides_1er')
-            ->selectRaw('SUM(CASE WHEN cache_est_valide_prototype_premier_essai = 0 AND cache_date_validation_prototype IS NULL THEN 1 ELSE 0 END) as en_remediation')
-            ->first();
+            ->get([
+                'id',
+                'cache_est_valide_prototype_premier_essai',
+                'cache_date_validation_prototype',
+                'cache_nombre_tentatives_prototype',
+            ]);
 
-        $totalRealisations = (int) ($stats->total_realisations ?? 0);
-        $totalEvalues = (int) ($stats->total_evalues ?? 0);
-        $valides1er = (int) ($stats->valides_1er ?? 0);
-        $enRemediation = (int) ($stats->en_remediation ?? 0);
-
-        if ($totalRealisations === 0) {
+        if ($realisations->isEmpty()) {
             return [
                 'etat' => 'AUCUN_ENREGISTREMENT',
                 'message_etat' => __('Aucune réalisation de projet trouvée sur ce périmètre.'),
@@ -47,17 +46,46 @@ trait RealisationProjetWidgetGatingTrait
             ];
         }
 
+        $unsettledRpIds = $realisations
+            ->filter(static fn ($rp) => $rp->cache_est_valide_prototype_premier_essai === null)
+            ->pluck('id')
+            ->map(static fn ($id): int => (int) $id)
+            ->all();
+        $fallbackByRpId = $this->preloadGatingFallbackFromLiveCodings($unsettledRpIds);
+
+        $totalEvalues = 0;
+        $valides1er = 0;
+        $validesRemediation = 0;
+        $enRemediation = 0;
+        $nonEvalues = 0;
+
+        foreach ($realisations as $rp) {
+            $resolved = $this->resolveGatingRowStatus($rp, $fallbackByRpId);
+            if ($resolved['bucket'] === 'valide_1er') {
+                $valides1er++;
+                $totalEvalues++;
+            } elseif ($resolved['bucket'] === 'valide_remediation') {
+                $validesRemediation++;
+                $totalEvalues++;
+            } elseif ($resolved['bucket'] === 'en_remediation') {
+                $enRemediation++;
+                $totalEvalues++;
+            } else {
+                $nonEvalues++;
+            }
+        }
+
         if ($totalEvalues === 0) {
             return [
                 'etat' => 'NON_CALCULABLE',
-                'message_etat' => __('Aucune évaluation de prototype (Gating N2) enregistrée sur ce périmètre.'),
-                'data' => ['total_realisations' => $totalRealisations],
+                'message_etat' => __('Aucune évaluation de prototype enregistrée sur ce périmètre.'),
+                'data' => ['total_realisations' => $realisations->count()],
             ];
         }
 
         $taux = round(($valides1er / $totalEvalues) * 100, 1);
         $param = app(ParametrePedagogiqueService::class);
-        $seuilExcellence = $param->getSeuilGatingExcellencePourcentage($scope['projet_id'] ?? null);
+        $projetId = $scope['projet_id'] ?? null;
 
         return [
             'etat' => 'DISPONIBLE',
@@ -66,16 +94,20 @@ trait RealisationProjetWidgetGatingTrait
                 'taux_gating_global' => $taux,
                 'taux_gating_global_formate' => "{$taux}%",
                 'valides_premier_essai' => $valides1er,
-                'total_evalues' => $totalEvalues,
+                'valides_remediation' => $validesRemediation,
                 'en_remediation' => $enRemediation,
-                'seuil_excellence' => $seuilExcellence,
+                'non_evalues' => $nonEvalues,
+                'total_evalues' => $totalEvalues,
+                'total_apprenants' => $realisations->count(),
+                'seuil_excellence' => $param->getSeuilGatingExcellencePourcentage($projetId),
+                'seuil_vigilance' => $param->getSeuilGatingVigilancePourcentage($projetId),
                 'sample_size' => $totalEvalues,
             ],
         ];
     }
 
     /**
-     * Analyse détaillée IND-101 (anonymisable pour le rôle chercheur).
+     * Analyse détaillée de validation du Prototype (anonymisable pour le rôle chercheur).
      *
      * @param array<string, mixed> $filters
      * @return array<string, mixed>
@@ -83,19 +115,27 @@ trait RealisationProjetWidgetGatingTrait
     public function getWidgetGatingDetail(array $filters = [], bool $isAnonymized = false): array
     {
         $param = app(ParametrePedagogiqueService::class);
-        $seuilExcellence = $param->getSeuilGatingExcellencePourcentage($filters['projet_id'] ?? null);
-        $seuilVigilance = $param->getSeuilGatingVigilancePourcentage($filters['projet_id'] ?? null);
+        $projetId = $filters['projet_id'] ?? null;
+        $seuilExcellence = $param->getSeuilGatingExcellencePourcentage($projetId);
+        $seuilVigilance = $param->getSeuilGatingVigilancePourcentage($projetId);
 
-        $affectations = $this->buildWidgetAffectationsQuery($filters, ($filters['filter_type'] ?? 'sessions') === 'sessions')
+        $affectations = $this->buildWidgetAffectationsQuery($filters, $this->shouldRestrictGatingToSessions($filters))
             ->with([
                 'groupe.filiere',
                 'projet.formateur',
                 'realisationProjets.apprenant.user',
                 'realisationProjets.realisationTaches.tache.phaseEvaluation',
-                'realisationProjets.realisationTaches.liveCodings',
             ])
             ->latest('date_debut')
             ->get();
+
+        $unsettledRpIds = $affectations
+            ->flatMap(static fn ($aff) => $aff->realisationProjets)
+            ->filter(static fn ($rp) => $rp->cache_est_valide_prototype_premier_essai === null)
+            ->pluck('id')
+            ->map(static fn ($id): int => (int) $id)
+            ->all();
+        $fallbackByRpId = $this->preloadGatingFallbackFromLiveCodings($unsettledRpIds);
 
         $apprenants = [];
         $benchmarkSessions = [];
@@ -107,68 +147,72 @@ trait RealisationProjetWidgetGatingTrait
             'en_remediation' => 0,
             'non_evalues' => 0,
         ];
+        $globalIndex = 0;
 
         foreach ($affectations as $aff) {
             $sessionEvalues = 0;
             $sessionValides1er = 0;
             $sessionTotal = 0;
 
-            foreach ($aff->realisationProjets as $idx => $rp) {
+            foreach ($aff->realisationProjets as $rp) {
+                $globalIndex++;
                 $counts['total_apprenants']++;
                 $sessionTotal++;
-                $premierEssai = $rp->cache_est_valide_prototype_premier_essai === null
-                    ? null
-                    : (bool) $rp->cache_est_valide_prototype_premier_essai;
-                $dateValidation = $rp->cache_date_validation_prototype;
 
-                if ($premierEssai === true) {
+                $resolved = $this->resolveGatingRowStatus($rp, $fallbackByRpId);
+                if ($resolved['bucket'] === 'valide_1er') {
                     $counts['valides_1er']++;
                     $counts['total_evalues']++;
                     $sessionValides1er++;
                     $sessionEvalues++;
-                    $statutLabel = 'Validé (1er essai)';
-                    $accesProjet = 'Débloqué (Niveau 3)';
-                } elseif ($premierEssai === false && $dateValidation !== null) {
+                } elseif ($resolved['bucket'] === 'valide_remediation') {
                     $counts['valides_remediation']++;
                     $counts['total_evalues']++;
                     $sessionEvalues++;
-                    $statutLabel = 'Validé (2e essai)';
-                    $accesProjet = 'Débloqué (Rattrapage)';
-                } elseif ($premierEssai === false) {
+                } elseif ($resolved['bucket'] === 'en_remediation') {
                     $counts['en_remediation']++;
                     $counts['total_evalues']++;
                     $sessionEvalues++;
-                    $statutLabel = 'En remédiation';
-                    $accesProjet = 'Verrouillé';
                 } else {
                     $counts['non_evalues']++;
-                    $statutLabel = 'Non évalué';
-                    $accesProjet = 'En attente soutenance';
                 }
 
                 $apprenant = $rp->apprenant;
-                $prototypeTache = $rp->realisationTaches->first(fn ($rt) => optional($rt->tache?->phaseEvaluation)->code === 'N2');
+                $prototypeTache = $rp->realisationTaches->first(
+                    static fn ($rt) => optional($rt->tache?->phaseEvaluation)->code === 'N2'
+                );
 
-                $apprenants[] = [
-                    'id' => $apprenant?->id,
+                $row = [
+                    'identifiant_anonyme' => __('Apprenant #:num', ['num' => $globalIndex]),
                     'nom_complet' => $isAnonymized
-                        ? ('Apprenant #' . ($idx + 1))
-                        : trim(($apprenant?->prenom ?? '') . ' ' . ($apprenant?->nom ?? 'Stagiaire')),
-                    'matricule' => $isAnonymized ? null : ($apprenant?->matricule ?? '-'),
-                    'groupe_code' => $aff->groupe?->code ?? 'Promo',
-                    'prototype_titre' => $prototypeTache?->tache?->titre ?? 'Prototype Live Coding N2',
-                    'tentatives' => (int) ($rp->cache_nombre_tentatives_prototype ?? 0),
-                    'statut_label' => $statutLabel,
-                    'acces_projet' => $accesProjet,
-                    'date_validation' => $dateValidation ? \Carbon\Carbon::parse($dateValidation)->format('d/m/Y H:i') : '--',
+                        ? __('Apprenant #:num', ['num' => $globalIndex])
+                        : trim(($apprenant?->prenom ?? '') . ' ' . ($apprenant?->nom ?? __('Stagiaire'))),
+                    'groupe_code' => $aff->groupe?->code ?? __('Groupe'),
+                    'projet_titre' => $aff->projet?->titre ?? __('Projet'),
+                    'prototype_titre' => $prototypeTache?->tache?->titre ?? __('Prototype Live Coding'),
+                    'tentatives' => $resolved['tentatives'],
+                    'statut_label' => $resolved['statut_label'],
+                    'statut_tone' => $resolved['statut_tone'],
+                    'acces_projet' => $resolved['acces_projet'],
+                    'acces_tone' => $resolved['acces_tone'],
+                    'date_validation' => $resolved['date_validation']
+                        ? Carbon::parse($resolved['date_validation'])->format('d/m/Y H:i')
+                        : '--',
                 ];
+
+                if (!$isAnonymized) {
+                    $row['id'] = $apprenant?->id;
+                    $row['matricule'] = $apprenant?->matricule ?? '-';
+                }
+
+                $apprenants[] = $row;
             }
 
             $tauxSession = $sessionEvalues > 0 ? round(($sessionValides1er / $sessionEvalues) * 100, 1) : null;
             $benchmarkSessions[] = [
                 'affectation_id' => $aff->id,
-                'groupe_code' => $aff->groupe?->code ?? 'Groupe',
-                'projet_titre' => $aff->projet?->titre ?? 'Projet',
+                'groupe_code' => $aff->groupe?->code ?? __('Groupe'),
+                'projet_titre' => $aff->projet?->titre ?? __('Projet'),
                 'total_apprenants' => $sessionTotal,
                 'total_evalues' => $sessionEvalues,
                 'valides_1er' => $sessionValides1er,

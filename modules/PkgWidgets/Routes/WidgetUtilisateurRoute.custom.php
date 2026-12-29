@@ -17,6 +17,8 @@ Route::middleware('auth')
             ->name('widgetUtilisateurs.saveDashboardSettings');
         Route::get('widgetUtilisateurs/filter-context-options', [WidgetUtilisateurController::class, 'filterContextOptions'])
             ->name('widgetUtilisateurs.filterContextOptions');
+        Route::get('widgetUtilisateurs/check-updates', [WidgetUtilisateurController::class, 'checkUpdates'])
+            ->name('widgetUtilisateurs.checkUpdates');
         Route::post('widgetUtilisateurs/toggle-anonymization', [WidgetUtilisateurController::class, 'toggleAnonymization'])
             ->name('widgetUtilisateurs.toggleAnonymization');
 

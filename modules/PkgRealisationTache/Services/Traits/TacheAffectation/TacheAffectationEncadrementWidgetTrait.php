@@ -4,11 +4,16 @@ namespace Modules\PkgRealisationTache\Services\Traits\TacheAffectation;
 
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Schema;
 use Modules\Core\App\Exceptions\BlException;
 use Modules\PkgApprentissage\Models\RealisationCompetence;
 use Modules\PkgAutorisation\Models\Role;
+use Modules\PkgAutorisation\Models\User;
+use Modules\PkgNotification\Enums\NotificationType;
+use Modules\PkgNotification\Services\NotificationService;
 use Modules\PkgRealisationProjets\Models\AffectationProjet;
 use Modules\PkgRealisationTache\Models\HistoriqueRealisationTache;
+use Modules\PkgRealisationTache\Models\RealisationTache;
 use Modules\PkgRealisationTache\Services\RealisationTacheService;
 
 /**
@@ -28,6 +33,8 @@ trait TacheAffectationEncadrementWidgetTrait
      */
     public function getEncadrementTachesActives(?int $formateurId = null, array $scopeFilters = []): array
     {
+        $this->traiterPlanificationEtAlertesLiveCodingFormateur(null, $formateurId);
+
         $lcStats = $this->getLiveCodingTutorielActif($formateurId, null, $scopeFilters, true);
         $items = array_map(static function (array $item): array {
             $realisations = $item['realisations_tache'] ?? [];
@@ -181,9 +188,6 @@ trait TacheAffectationEncadrementWidgetTrait
                 $realisationsTache = [];
                 foreach ($realisationTaches as $rt) {
                     $code = optional($rt->etatRealisationTache?->workflowTache)->code ?? 'TODO';
-                    if (!in_array($code, $activeCodes, true)) {
-                        continue;
-                    }
                     $etatNom = $rt->etatRealisationTache?->nom ?? $code;
                     $app = $rt->realisationProjet?->apprenant;
                     $aid = $app?->id;
@@ -203,8 +207,10 @@ trait TacheAffectationEncadrementWidgetTrait
                     $etatOrder = match ($code) {
                         'IN_LIVE_CODING', 'READY_FOR_LIVE_CODING' => 0,
                         'IN_PROGRESS' => 1,
-                        'PAUSED' => 2,
-                        default => 3,
+                        'TO_APPROVE', 'EN_EVALUATION' => 2,
+                        'PAUSED', 'BESOIN_AIDE', 'EN_REMEDIATION', 'REVISION_NECESSAIRE' => 3,
+                        'TODO', 'ABSENT' => 4,
+                        default => 5,
                     };
 
                     $realisationsTache[] = [
@@ -216,6 +222,7 @@ trait TacheAffectationEncadrementWidgetTrait
                         'etat_code' => $code,
                         'etat_nom' => $etatNom,
                         'etat_order' => $etatOrder,
+                        'is_presenter' => (bool) $rt->is_live_coding || in_array($code, ['IN_LIVE_CODING', 'READY_FOR_LIVE_CODING'], true),
                         'date_debut_ts' => $debutCarbon?->timestamp ?? PHP_INT_MAX,
                         'date_debut_label' => $debutCarbon ? $debutCarbon->format('d/m H:i') : '—',
                         'taches_validees_projet' => $validesProjetTaches . ' / ' . $totalProjetTaches,
@@ -249,6 +256,8 @@ trait TacheAffectationEncadrementWidgetTrait
                     'seuil' => $ta->getSeuilLiveCoding(),
                     'seuil_atteint' => false,
                     'manquants_pour_seuil' => 0,
+                    'is_live_coding_task' => (bool) ($ta->tache?->is_live_coding_task ?? false),
+                    'date_live_coding_planifiee_hhmm' => $this->getDatePlanifieeHhmm($ta),
                     'is_running' => $entry['lc_count'] > 0,
                     'is_collectif_valide' => false,
                     'selected_realisation_tache_id' => null,
@@ -309,9 +318,10 @@ trait TacheAffectationEncadrementWidgetTrait
         }
 
         $ta->update(['seuil_live_coding' => $seuil]);
-        $ta->setRelation('tache', $ta->tache);
+        $ta->load(['tache', 'affectationProjet.projet', 'realisationTaches.etatRealisationTache.workflowTache']);
 
         $this->mettreAjourTacheProgression($ta);
+        $ta->load(['tache', 'affectationProjet.projet', 'realisationTaches.etatRealisationTache.workflowTache']);
         $this->lancerLiveCodingSiEligible($ta);
         $ta->refresh();
 
@@ -327,5 +337,185 @@ trait TacheAffectationEncadrementWidgetTrait
             'live_coding_lance' => $isLaunched,
             'selected_apprenant' => $selectedApprenant,
         ];
+    }
+
+    /**
+     * Planifie l'heure/minute du passage en Live Coding, lance immédiatement la sélection
+     * ou désigne explicitement un apprenant depuis le widget d'encadrement.
+     *
+     * @return array<string, mixed>
+     */
+    public function planifierOuLancerLiveCodingDepuisWidget(
+        int $tacheAffectationId,
+        ?string $heureMinute,
+        bool $clearSchedule,
+        bool $lancerMaintenant,
+        ?int $selectedRealisationTacheId,
+        $user
+    ): array {
+        if (!$user) {
+            throw new AuthorizationException(__('Authentification requise.'));
+        }
+
+        $ta = $this->model->newQuery()
+            ->with(['tache', 'affectationProjet.projet', 'realisationTaches.etatRealisationTache.workflowTache'])
+            ->find($tacheAffectationId);
+
+        if (!$ta) {
+            throw new BlException(__('Affectation de tâche introuvable.'));
+        }
+
+        $isAdmin = $user->hasAnyRole([Role::ADMIN_ROLE, 'root']);
+        if (!$isAdmin) {
+            $isFormateur = $user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE, Role::EVALUATEUR_ROLE]);
+            $ownerFormateurId = $ta->affectationProjet?->projet?->formateur_id;
+            if (!$isFormateur || ($ownerFormateurId && $user->formateur?->id !== $ownerFormateurId && !$user->hasRole(Role::EVALUATEUR_ROLE))) {
+                throw new AuthorizationException(__("Vous n'êtes pas autorisé à piloter le Live Coding de cette tâche."));
+            }
+        }
+
+        $hasPlanCol = Schema::hasColumn('tache_affectations', 'date_live_coding_planifiee');
+        if ($hasPlanCol) {
+            if ($clearSchedule) {
+                $ta->update(['date_live_coding_planifiee' => null]);
+            } elseif ($heureMinute !== null && trim($heureMinute) !== '') {
+                $scheduledAt = Carbon::today()->setTimeFromTimeString(trim($heureMinute));
+                $ta->update(['date_live_coding_planifiee' => $scheduledAt]);
+            }
+        }
+
+        if ($selectedRealisationTacheId !== null) {
+            $targetRt = RealisationTache::with(['etatRealisationTache.workflowTache', 'realisationProjet.apprenant'])
+                ->where('tache_affectation_id', $ta->id)
+                ->find($selectedRealisationTacheId);
+
+            if (!$targetRt) {
+                throw new BlException(__('Réalisation de tâche introuvable pour cette affectation.'));
+            }
+            $this->assignLiveCodingPresenter($ta, $targetRt);
+        } elseif ($lancerMaintenant || ($hasPlanCol && !empty($ta->date_live_coding_planifiee) && Carbon::parse($ta->date_live_coding_planifiee)->lte(now()))) {
+            $this->mettreAjourTacheProgression($ta);
+            $ta->load(['tache', 'affectationProjet.projet', 'realisationTaches.etatRealisationTache.workflowTache']);
+            $this->lancerLiveCodingSiEligible($ta, true);
+        }
+
+        $ta->refresh();
+        $isLaunched = $ta->realisationTaches()
+            ->where(function ($q) {
+                $q->where('is_live_coding', true)
+                    ->orWhereHas('etatRealisationTache.workflowTache', fn ($wf) => $wf->whereIn('code', ['READY_FOR_LIVE_CODING', 'IN_LIVE_CODING']));
+            })
+            ->exists();
+        $selectedApprenant = is_array($ta->apprenant_live_coding_cache)
+            ? ($ta->apprenant_live_coding_cache['apprenant'] ?? null)
+            : null;
+        $hhmm = $this->getDatePlanifieeHhmm($ta);
+
+        if ($selectedApprenant && $isLaunched) {
+            $message = __('Live Coding lancé pour :nom.', ['nom' => $selectedApprenant]);
+        } elseif ($lancerMaintenant || $selectedRealisationTacheId !== null) {
+            $message = __('Aucun apprenant éligible disponible pour lancer le Live Coding.');
+        } elseif ($clearSchedule) {
+            $message = __('Planification Live Coding supprimée.');
+        } elseif ($hhmm) {
+            $message = __('Passage en Live Coding planifié à :heure.', ['heure' => $hhmm]);
+        } else {
+            $message = __('Paramètre Live Coding enregistré.');
+        }
+
+        return [
+            'tache_affectation' => $ta,
+            'date_live_coding_planifiee_hhmm' => $hhmm,
+            'live_coding_lance' => $isLaunched,
+            'selected_apprenant' => $selectedApprenant,
+            'message' => $message,
+        ];
+    }
+
+    /**
+     * Traite les passages en Live Coding dont l'heure planifiée est échue et envoie
+     * une alerte sonore unique au formateur après 5 min d'attente sans démarrage (`IN_LIVE_CODING`).
+     */
+    public function traiterPlanificationEtAlertesLiveCodingFormateur(?User $user = null, ?int $explicitFormateurId = null): void
+    {
+        $formateurId = $explicitFormateurId ?? $user?->formateur?->id;
+        $hasPlanCol = Schema::hasColumn('tache_affectations', 'date_live_coding_planifiee');
+
+        if ($hasPlanCol) {
+            $dueQuery = $this->model->newQuery()
+                ->with(['tache', 'affectationProjet.projet', 'realisationTaches.etatRealisationTache.workflowTache'])
+                ->whereNull('date_fin_live_coding_collectif')
+                ->whereNotNull('date_live_coding_planifiee')
+                ->where('date_live_coding_planifiee', '<=', now());
+
+            if ($formateurId !== null) {
+                $dueQuery->whereHas('affectationProjet.projet', fn ($q) => $q->where('formateur_id', $formateurId));
+            }
+
+            foreach ($dueQuery->get() as $dueTa) {
+                $this->mettreAjourTacheProgression($dueTa);
+                $dueTa->load(['tache', 'affectationProjet.projet', 'realisationTaches.etatRealisationTache.workflowTache']);
+                $this->lancerLiveCodingSiEligible($dueTa, true);
+            }
+        }
+
+        $waitingQuery = $this->model->newQuery()
+            ->with(['tache:id,titre', 'affectationProjet.projet.formateur:id,user_id'])
+            ->whereNull('date_fin_live_coding_collectif')
+            ->whereNotNull('apprenant_live_coding_cache');
+
+        if ($formateurId !== null) {
+            $waitingQuery->whereHas('affectationProjet.projet', fn ($q) => $q->where('formateur_id', $formateurId));
+        }
+
+        $cutoff = now()->subMinutes(5);
+        $notifService = app(NotificationService::class);
+
+        foreach ($waitingQuery->get() as $ta) {
+            $cache = is_array($ta->apprenant_live_coding_cache) ? $ta->apprenant_live_coding_cache : [];
+            $selectedRtId = (int) ($cache['realisation_tache_id'] ?? 0);
+            $selectedAtRaw = $cache['date'] ?? null;
+
+            if ($selectedRtId <= 0 || empty($selectedAtRaw) || !empty($cache['trainer_delay_alert_sent_at'])) {
+                continue;
+            }
+
+            $selectedAt = Carbon::parse($selectedAtRaw);
+            if ($selectedAt->gt($cutoff)) {
+                continue;
+            }
+
+            $rt = RealisationTache::with(['etatRealisationTache.workflowTache', 'realisationProjet.apprenant'])
+                ->find($selectedRtId);
+            $wfCode = optional($rt?->etatRealisationTache?->workflowTache)->code;
+            if (!$rt || $wfCode !== 'READY_FOR_LIVE_CODING') {
+                continue;
+            }
+
+            $trainerUserId = $ta->affectationProjet?->projet?->formateur?->user_id ?? $user?->id;
+            if (!$trainerUserId) {
+                continue;
+            }
+
+            $apprenantNom = $cache['apprenant'] ?? trim((string) $rt->realisationProjet?->apprenant) ?: __('L’apprenant');
+            $tacheTitre = (string) ($ta->tache?->titre ?? __('Tâche Live Coding'));
+
+            $notifService->sendNotification(
+                (int) $trainerUserId,
+                __('Live Coding en attente (> 5 min) : :titre', ['titre' => $tacheTitre]),
+                __(':apprenant n’a pas encore démarré son Live Coding depuis plus de 5 minutes.', ['apprenant' => $apprenantNom]),
+                [
+                    'lien' => NotificationService::realisationTacheLink((int) $rt->id),
+                    'realisationTache' => (int) $rt->id,
+                    'tacheAffectation' => (int) $ta->id,
+                ],
+                NotificationType::LIVE_CODING->value,
+                NotificationService::PRIORITY_HIGH,
+                true
+            );
+
+            $cache['trainer_delay_alert_sent_at'] = now()->toDateTimeString();
+            $ta->update(['apprenant_live_coding_cache' => $cache]);
+        }
     }
 }

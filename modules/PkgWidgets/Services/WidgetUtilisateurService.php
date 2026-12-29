@@ -22,7 +22,7 @@ use Modules\PkgWidgets\Widgets\WidgetFilterContext;
  */
 class WidgetUtilisateurService extends BaseWidgetUtilisateurService
 {
-    protected ?int $tableRefreshInterval = 3000;
+    protected ?int $tableRefreshInterval = null;
     protected array $index_with_relations = ['user', 'widget.sysColor', 'widget.roles'];
 
     protected array $inlineEditableFields = [
@@ -413,7 +413,10 @@ class WidgetUtilisateurService extends BaseWidgetUtilisateurService
                 ['name' => 'presences', 'userCol' => null],
                 ['name' => 'seance_formations', 'userCol' => null],
                 ['name' => 'realisation_taches', 'userCol' => null],
+                ['name' => 'historique_realisation_taches', 'userCol' => null],
                 ['name' => 'tache_affectations', 'userCol' => null],
+                ['name' => 'taches', 'userCol' => null],
+                ['name' => 'projets', 'userCol' => null],
                 ['name' => 'affectation_projets', 'userCol' => null],
                 ['name' => 'realisation_projets', 'userCol' => null],
                 ['name' => 'live_codings', 'userCol' => null],
@@ -455,7 +458,6 @@ class WidgetUtilisateurService extends BaseWidgetUtilisateurService
                 'user_id' => $user->id,
                 'active_role' => app(ActiveRoleService::class)->getActiveRole($user),
                 'anonymized_mode' => WidgetFilterContext::isAnonymizedForUser($user),
-                'minute_bucket' => (int) floor(now()->timestamp / 60),
                 'sources' => $sources,
                 'params' => [
                     'search' => (string) ($params['search'] ?? ''),

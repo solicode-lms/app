@@ -107,7 +107,7 @@
         'initialPermissionsByItem' => $isMany
             ? ['update' => [], 'delete' => [], 'view' => []]
             : ($permissionsByItem ?? ['update' => [], 'delete' => [], 'view' => []]),
-        'refreshInterval' => $isMany ? null : ($refreshInterval ?? null),
+        'refreshInterval' => null,
         'initialVersion' => $isMany ? null : ($initialVersion ?? null),
         'isFilterPinned' => $isMany ? false : ($isFilterPinned ?? false),
     ];
@@ -147,10 +147,11 @@
 <div id="{{ $channelSlug }}-crud"
      class="space-y-4"
      x-data="dataGrid(JSON.parse(document.getElementById('{{ $channelSlug }}-grid-config').textContent))"
+     x-init="initDashboardFreshnessGuard($data, @js(['isMany' => $isMany, 'checkUrl' => route('widgetUtilisateurs.checkUpdates')]))"
      @if(!$isMany)
          @gapp:view-type-changed="if (!widgetViewConfig?.preview?.active) { window.GappUI.HttpClient.post('{{ route('widgetUtilisateurs.saveDashboardSettings') }}', { view_type: $event.detail.viewType, view_context: '{{ !empty($isDashboardPage) ? 'dashboard' : 'crud' }}' }).catch(() => {}); }"
      @endif
-     @gapp-widget-refresh.window="fetchItems(false)">
+     @gapp-widget-refresh.window="refreshDashboardNow ? refreshDashboardNow() : fetchItems(false)">
 
     {{-- Barre principale du Tableau de bord (ActiveUI) --}}
     <div id="{{ $channelSlug }}-card-crud" class="aui-card p-3.5">
@@ -180,6 +181,20 @@
 
             <div class="flex flex-wrap items-center justify-end gap-2">
                 @if(!$isMany)
+                    {{-- Bouton Mettre à jour affiché uniquement si le Tableau de bord n'est plus à jour --}}
+                    <button type="button"
+                            x-show="viewType === 'widgets' && isDashboardStale"
+                            x-cloak
+                            data-dashboard-refresh-btn="1"
+                            :disabled="loading"
+                            @click="refreshDashboardNow()"
+                            class="aui-btn aui-btn-sm font-semibold"
+                            style="background-color: var(--aui-status-amber-soft); border-color: var(--aui-status-amber-border); color: var(--aui-status-amber-text);"
+                            title="{{ __('Des changements sont disponibles en base — cliquer pour mettre à jour le Tableau de bord') }}">
+                        <i class="fas fa-sync-alt" :class="{ 'fa-spin': loading }"></i>
+                        <span>{{ __('Mettre à jour') }}</span>
+                    </button>
+
                     {{-- Guide utilisateur --}}
                     <button type="button"
                             class="aui-btn aui-btn-secondary aui-btn-sm"
@@ -480,4 +495,86 @@
         'modalIdPrefix' => $modalIdPrefix,
     ])
 @endif
+
+@once
+<script>
+window.initDashboardFreshnessGuard = function (grid, cfg = {}) {
+    if (!grid || cfg.isMany) return;
+
+    const checkUrl = cfg.checkUrl || '';
+    grid.isDashboardStale = false;
+    grid.checkingFreshness = false;
+    grid._freshnessTimer = null;
+
+    if (typeof grid.fetchItems === 'function') {
+        const baseFetchItems = grid.fetchItems.bind(grid);
+        grid.fetchItems = async function (...args) {
+            try {
+                return await baseFetchItems(...args);
+            } finally {
+                this.isDashboardStale = false;
+            }
+        };
+    }
+
+    grid.refreshDashboardNow = async function () {
+        if (this.loading) return;
+        this.isDashboardStale = false;
+        await this.fetchItems(false);
+    };
+
+    grid.checkDashboardFreshness = async function () {
+        if (
+            !checkUrl
+            || this._stopped
+            || this.loading
+            || this.checkingFreshness
+            || this.viewType !== 'widgets'
+            || !this.lastVersion
+            || document.hidden
+            || !window.GappUI?.HttpClient
+        ) {
+            return;
+        }
+
+        this.checkingFreshness = true;
+        try {
+            const res = await window.GappUI.HttpClient.get(checkUrl, {
+                _known_version: this.lastVersion,
+                view_type: this.viewType,
+                search: (this.search || '').trim(),
+                sort: this.sort,
+                dir: this.dir,
+                page: this.page,
+                per_page: this.perPage,
+                ...(this.filters || {}),
+            });
+            if (res && res.up_to_date === false) {
+                this.isDashboardStale = true;
+            } else if (res && res.up_to_date === true) {
+                this.isDashboardStale = false;
+            }
+        } catch (_) {
+            // Ignorer les erreurs transitoires de vérification
+        } finally {
+            this.checkingFreshness = false;
+        }
+    };
+
+    const onReturn = () => {
+        if (!document.hidden) {
+            grid.checkDashboardFreshness();
+        }
+    };
+
+    document.addEventListener('visibilitychange', onReturn);
+    window.addEventListener('focus', onReturn);
+    grid._freshnessTimer = window.setInterval(() => {
+        if (!document.hidden) {
+            grid.checkDashboardFreshness();
+        }
+    }, 20000);
+};
+</script>
+@endonce
 @endsection

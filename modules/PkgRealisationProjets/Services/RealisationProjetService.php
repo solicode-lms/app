@@ -26,6 +26,7 @@ use Modules\PkgRealisationProjets\Services\Traits\RealisationProjet\RealisationP
 use Modules\PkgRealisationProjets\Services\Traits\RealisationProjet\RealisationProjetWidgetAmorcageDetailTrait;
 use Modules\PkgRealisationProjets\Services\Traits\RealisationProjet\RealisationProjetWidgetAmorcagePresenceTrait;
 use Modules\PkgRealisationProjets\Services\Traits\RealisationProjet\RealisationProjetWidgetAmorcageTrait;
+use Modules\PkgRealisationProjets\Services\Traits\RealisationProjet\RealisationProjetWidgetGatingStatusTrait;
 use Modules\PkgRealisationProjets\Services\Traits\RealisationProjet\RealisationProjetWidgetGatingTrait;
 use Modules\PkgRealisationProjets\Services\Traits\RealisationProjet\RealisationProjetWidgetTrvsTrait;
 
@@ -44,6 +45,7 @@ class RealisationProjetService extends BaseRealisationProjetService
     use RealisationProjetWidgetAmorcagePresenceTrait;
     use RealisationProjetWidgetAmorcageDetailTrait;
     use RealisationProjetWidgetAmorcageTrait;
+    use RealisationProjetWidgetGatingStatusTrait;
     use RealisationProjetWidgetGatingTrait;
     use RealisationProjetWidgetTrvsTrait;
 

@@ -271,6 +271,40 @@ class WidgetUtilisateurController extends BaseWidgetUtilisateurController
     }
 
     /**
+     * Vérifie silencieusement si l'empreinte du Tableau de bord a changé en base
+     * sans recharger ni remplacer le DOM des widgets.
+     *
+     * @DynamicPermissionIgnore
+     */
+    public function checkUpdates(Request $request)
+    {
+        $this->authorizeAction('index');
+        $filters = $this->extractIndexFilters($request);
+        $preview = $this->resolvePreviewTarget($filters);
+        $targetUser = $preview['targetUser'] ?? Auth::user();
+        $viewType = (string) $request->query('view_type', 'widgets');
+
+        $params = [
+            'search' => trim((string) $request->query('search', '')),
+            'sort' => (string) $request->query('sort', 'ordre'),
+            'dir' => strtolower((string) $request->query('dir', 'asc')) === 'asc' ? 'asc' : 'desc',
+            'page' => max(1, (int) $request->query('page', 1)),
+            'per_page' => $this->extractPerPage($request),
+            'filters' => $filters,
+            'view_type' => $viewType,
+        ];
+
+        $currentVersion = $this->widgetUtilisateurService->getRefreshVersionHash($params, $targetUser);
+        $knownVersion = trim((string) $request->query('_known_version', ''));
+        $upToDate = $knownVersion !== '' && $currentVersion !== null && hash_equals($currentVersion, $knownVersion);
+
+        return response()->json([
+            'up_to_date' => $upToDate,
+            'version' => $currentVersion,
+        ]);
+    }
+
+    /**
      * Active ou désactive le mode anonymisé pour le rôle chercheur.
      *
      * @DynamicPermissionIgnore

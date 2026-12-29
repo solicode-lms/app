@@ -55,4 +55,42 @@ class TacheAffectationController extends BaseTacheAffectationController
             return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
         }
     }
+
+    /**
+     * Planifie l'heure/minute de passage en Live Coding, lance le Live Coding ou désigne un apprenant.
+     *
+     * @DynamicPermissionIgnore
+     */
+    public function liveCodingAction(Request $request, int $id): JsonResponse
+    {
+        $validated = $request->validate([
+            'heure_minute' => ['nullable', 'regex:/^\d{2}:\d{2}$/'],
+            'clear_schedule' => ['nullable', 'boolean'],
+            'lancer_maintenant' => ['nullable', 'boolean'],
+            'realisation_tache_id' => ['nullable', 'integer'],
+        ]);
+
+        try {
+            $result = $this->tacheAffectationService->planifierOuLancerLiveCodingDepuisWidget(
+                $id,
+                array_key_exists('heure_minute', $validated) ? $validated['heure_minute'] : null,
+                (bool) ($validated['clear_schedule'] ?? false),
+                (bool) ($validated['lancer_maintenant'] ?? false),
+                isset($validated['realisation_tache_id']) ? (int) $validated['realisation_tache_id'] : null,
+                Auth::user()
+            );
+
+            return response()->json([
+                'success' => true,
+                'message' => $result['message'],
+                'date_live_coding_planifiee_hhmm' => $result['date_live_coding_planifiee_hhmm'],
+                'live_coding_lance' => $result['live_coding_lance'],
+                'selected_apprenant' => $result['selected_apprenant'],
+            ]);
+        } catch (AuthorizationException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 403);
+        } catch (BlException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+        }
+    }
 }
