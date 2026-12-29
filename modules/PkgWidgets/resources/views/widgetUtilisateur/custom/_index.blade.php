@@ -161,6 +161,14 @@
                     <h2 class="truncate text-sm font-semibold" style="color: var(--aui-text);"
                         x-text="viewType === 'widgets' ? '{{ __('Tableau de bord') }}' : '{{ !empty($isDashboardPage) ? __('Tableau de bord') : __('PkgWidgets::widgetUtilisateur.plural') }}'"></h2>
                 </div>
+                @if(!empty($apprenantGroupeLabel) && empty($previewContext['active']))
+                    <span class="aui-badge aui-badge-info"
+                          data-dashboard-apprenant-groupe="1"
+                          title="{{ __('Votre groupe') }}">
+                        <i class="fas fa-users text-[10px]"></i>
+                        <span>{{ $apprenantGroupeLabel }}</span>
+                    </span>
+                @endif
                 <span class="inline-flex h-5 w-5 items-center justify-center" aria-live="polite">
                     <span x-show="loading" x-cloak class="aui-spinner h-4 w-4" title="{{ __('Chargement...') }}"></span>
                 </span>

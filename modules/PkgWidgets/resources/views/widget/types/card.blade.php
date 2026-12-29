@@ -6,6 +6,8 @@
     $resolvedIcon = str_contains((string) $icon, 'fa-') && !str_contains((string) $icon, 'fas ') && !str_contains((string) $icon, 'far ')
         ? 'fas ' . $icon
         : $icon;
+    $majFormatted = isset($derniereMaj) && $derniereMaj ? $derniereMaj->format('H:i') : now()->format('H:i');
+    $majFull = isset($derniereMaj) && $derniereMaj ? $derniereMaj->format('d/m/Y H:i') : now()->format('d/m/Y H:i');
 @endphp
 
 <div class="aui-widget-card flex h-full flex-col justify-between"
@@ -13,14 +15,14 @@
      x-data="{ showHelp: false }">
 
     <div class="p-3.5">
-        {{-- Ligne haute : Titre KPI visible sur toute la largeur (espace réservé à droite pour × / cadenas) --}}
-        <div class="pr-9">
-            <p class="line-clamp-2 text-xs font-semibold leading-snug" style="color: var(--aui-text);" title="{{ $title }}">
+        {{-- Ligne haute : Titre KPI à gauche + icône info juste à côté du bouton × (fermer) --}}
+        <div class="flex items-start justify-between gap-1.5 pr-8">
+            <p class="min-w-0 flex-1 line-clamp-2 pt-0.5 text-xs font-semibold leading-snug" style="color: var(--aui-text);" title="{{ $title }}">
                 {{ $title }}
             </p>
-        </div>
-        <div class="mt-1 flex items-center justify-end gap-1">
-            @include('PkgWidgets::widget.types._data_literacy_header', ['isSmallBox' => true])
+            <div class="flex shrink-0 items-center">
+                @include('PkgWidgets::widget.types._data_literacy_header', ['isSmallBox' => true, 'showTimestamp' => false])
+            </div>
         </div>
 
         @if($canRenderData)
@@ -98,13 +100,22 @@
 
     @include('PkgWidgets::widget.types._literacy_box', ['literacyBoxBorderClass' => 'border-t'])
 
-    @if(!empty($payload['link']) && $canRenderData)
-        <a href="{{ $payload['link'] }}"
-           class="flex items-center justify-between border-t px-3.5 py-2 text-xs font-medium transition hover:bg-[var(--aui-surface-subtle)]"
-           style="border-color: var(--aui-border); color: var(--aui-link);"
-           @if(!empty($payload['link_external']) || str_contains((string) $payload['link'], 'realisationTaches')) target="_blank" rel="noopener" @endif>
-            <span>{{ __('Voir les détails') }}</span>
-            <i class="fas fa-arrow-right text-[11px]"></i>
-        </a>
-    @endif
+    <div class="flex items-center justify-between gap-2 border-t px-3.5 py-2 text-xs"
+         style="border-color: var(--aui-border);">
+        <span class="inline-flex items-center gap-1 text-[11px] font-medium aui-tabular"
+              style="color: var(--aui-text-muted);"
+              title="{{ __('Dernière mise à jour : :date', ['date' => $majFull]) }}">
+            <i class="far fa-clock text-[10px]"></i>{{ $majFormatted }}
+        </span>
+
+        @if(!empty($payload['link']) && $canRenderData)
+            <a href="{{ $payload['link'] }}"
+               class="inline-flex items-center gap-1 font-medium transition hover:underline"
+               style="color: var(--aui-link);"
+               @if(!empty($payload['link_external']) || str_contains((string) $payload['link'], 'realisationTaches')) target="_blank" rel="noopener" @endif>
+                <span>{{ __('Voir les détails') }}</span>
+                <i class="fas fa-arrow-right text-[11px]"></i>
+            </a>
+        @endif
+    </div>
 </div>

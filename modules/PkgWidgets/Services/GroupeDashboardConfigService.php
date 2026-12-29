@@ -91,6 +91,39 @@ class GroupeDashboardConfigService
     }
 
     /**
+     * Retourne le libellé lisible du ou des groupes actifs d'un apprenant (nom + code si distincts).
+     */
+    public function resolveApprenantGroupeLabel(User $user): ?string
+    {
+        if (!$this->isApprenantContext($user)) {
+            return null;
+        }
+
+        $apprenant = $user->apprenant;
+        if (!$apprenant) {
+            return null;
+        }
+
+        $labels = $apprenant->groupes()
+            ->orderBy('code')
+            ->get(['groupes.id', 'groupes.code', 'groupes.nom'])
+            ->map(static function (Groupe $groupe): string {
+                $nom = trim((string) ($groupe->nom ?? ''));
+                $code = trim((string) ($groupe->code ?? ''));
+                if ($nom !== '' && $code !== '' && strcasecmp($nom, $code) !== 0) {
+                    return "{$nom} ({$code})";
+                }
+
+                return $nom !== '' ? $nom : $code;
+            })
+            ->filter()
+            ->unique()
+            ->values();
+
+        return $labels->isNotEmpty() ? $labels->implode(', ') : null;
+    }
+
+    /**
      * @return Collection<int, Groupe>
      */
     public function getAllowedFormateurGroupes(User $user): Collection

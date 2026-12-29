@@ -13,6 +13,15 @@
     $twIsMultiRole = $twAvailableRoles->count() >= 2;
     $twActiveRole = $twIsMultiRole ? $twActiveRoleService->getActiveRole($twUser) : null;
     $twAnneeFormation = $uiContext['annee_formation'] ?? session('user_annee_formation', '');
+    $twApprenantGroupeLabel = null;
+    if ($twUser instanceof User) {
+        try {
+            $twApprenantGroupeLabel = app(\Modules\PkgWidgets\Services\GroupeDashboardConfigService::class)
+                ->resolveApprenantGroupeLabel($twUser);
+        } catch (\Throwable) {
+            $twApprenantGroupeLabel = null;
+        }
+    }
 @endphp
 
 <aside class="fixed inset-y-0 left-0 flex flex-col border-r transition-all duration-200"
@@ -61,6 +70,15 @@
                 <div class="min-w-0 flex-1">
                     <p class="truncate text-xs font-semibold" style="color: var(--aui-text);">{{ $twUser->name }}</p>
                     <p class="truncate text-[11px]" style="color: var(--aui-sidebar-muted);">{{ $twUser->email }}</p>
+                    @if ($twApprenantGroupeLabel)
+                        <p class="mt-1 inline-flex max-w-full items-center gap-1 truncate rounded-md px-1.5 py-0.5 text-[10px] font-medium"
+                           data-sidebar-apprenant-groupe="1"
+                           style="background-color: var(--aui-brand-soft); color: var(--aui-brand-soft-text);"
+                           title="{{ __('Groupe : :groupe', ['groupe' => $twApprenantGroupeLabel]) }}">
+                            <i class="fas fa-users shrink-0 text-[9px]"></i>
+                            <span class="truncate">{{ $twApprenantGroupeLabel }}</span>
+                        </p>
+                    @endif
                 </div>
             </div>
 

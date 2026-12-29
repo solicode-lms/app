@@ -172,6 +172,7 @@ class WidgetUtilisateurController extends BaseWidgetUtilisateurController
         $filterContextConfig['defaultProjetLabel'] = $defaultProjet['titre'] ?? '';
         $isViewerApprenantContext = $viewer instanceof User && $configService->isApprenantContext($viewer);
         $canManageGroupeDashboard = $viewer instanceof User && $configService->canManageDashboardConfig($viewer);
+        $apprenantGroupeLabel = $isViewerApprenantContext ? $configService->resolveApprenantGroupeLabel($viewer) : null;
 
         return view("{$this->viewPrefix}.index", array_merge([
             "{$this->entitySlug}_title" => $entityTitle,
@@ -200,6 +201,7 @@ class WidgetUtilisateurController extends BaseWidgetUtilisateurController
                 : 1.0,
             'filterContextConfig' => $filterContextConfig,
             'isViewerApprenantContext' => $isViewerApprenantContext,
+            'apprenantGroupeLabel' => $apprenantGroupeLabel,
             'canManageGroupeDashboard' => $canManageGroupeDashboard,
             'initialFilterValues' => array_merge($filters, [
                 'filiere_id' => (string) ($filters['filiere_id'] ?? ''),
