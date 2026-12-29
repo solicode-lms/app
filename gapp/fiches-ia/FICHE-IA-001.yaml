@@ -1,0 +1,390 @@
+# Fiche IA Directive (FICHE-IA-001) — Échange asynchrone Concepteur <-> Agent IA
+id: 1
+reference: FICHE-IA-001
+gapp_entity_id: 43
+scope: attribute
+target_key: contenu
+type_demande: mixte
+statut: en_attente_ia
+demande_concepteur: 'merger les colonnds de Article dans un seul colonnes'
+contexte_snapshot: |
+  scope: attribute
+  target_key: contenu
+  contrat_reponse_attendu:
+    arbitrage: 'Synthèse courte + Niveau Gapp (1 à 4)'
+    attributes_patch: 'Optionnel : liste de champs calculables/YAML à créer ou modifier'
+    directives_patch:
+      set: 'Liste [{scope, target_key, slug, value, motif}]'
+      unset: 'Liste [{scope, target_key, slug, motif}]'
+    custom_work: 'Liste [{id, layer, path, action, description, approved}]'
+    gapp3_gaps: 'Directives du catalogue non implémentées détectées'
+    cli_steps: 'Commandes CLI recommandées'
+  entity:
+    id: 43
+    name: Article
+    package_name: PkgBlog
+    table_name: articles
+    generation: full_crud
+    storage_driver: sql
+  attributes:
+    -
+      name: id
+      type: Integer
+      table_visible: false
+      required: true
+    -
+      name: titre
+      type: String
+      table_visible: false
+      required: true
+    -
+      name: contenu
+      type: Text
+      table_visible: false
+      required: false
+    -
+      name: est_publie
+      type: Boolean
+      table_visible: true
+      required: true
+    -
+      name: date_publication
+      type: Date
+      table_visible: false
+      required: false
+    -
+      name: categorie_id
+      type: ManyToOne
+      table_visible: true
+      required: true
+    -
+      name: reference
+      type: String
+      table_visible: false
+      required: true
+    -
+      name: created_at
+      type: Date
+      table_visible: false
+      required: false
+    -
+      name: updated_at
+      type: Date
+      table_visible: false
+      required: false
+  relations:
+    -
+      key: categorie
+      type: ManyToOne
+      target: Categorie
+      display: ''
+    -
+      key: tags
+      type: ManyToMany
+      target: Tag
+      display: ''
+  active_directives:
+    -
+      scope: entity
+      target_key: ''
+      reference: Article.generation
+      value: full_crud
+    -
+      scope: entity
+      target_key: ''
+      reference: Article.creation_order
+      value: '125'
+    -
+      scope: entity
+      target_key: ''
+      reference: Article.mixins
+      value: '["editorial_content"]'
+    -
+      scope: entity
+      target_key: ''
+      reference: Article.hidden_in_menu
+      value: 'false'
+    -
+      scope: entity
+      target_key: ''
+      reference: Article.table_column_groups
+      value: '{"article":{"label":"Article","order":1,"sortable":"titre","wrapText":true,"inlineField":"titre"}}'
+    -
+      scope: entity
+      target_key: ''
+      reference: Article.record_title_field
+      value: titre
+    -
+      scope: entity
+      target_key: ''
+      reference: Article.custom_blocks
+      value: '[{"key":"editorial_preview","view":"PkgBlog::article.custom.blocks.editorial_preview","col_span":12,"order":99}]'
+    -
+      scope: attribute
+      target_key: id
+      reference: Article.id.col_span
+      value: '6'
+    -
+      scope: attribute
+      target_key: id
+      reference: Article.id.sortable
+      value: 'true'
+    -
+      scope: attribute
+      target_key: id
+      reference: Article.id.display_order
+      value: '1'
+    -
+      scope: attribute
+      target_key: id
+      reference: Article.id.required
+      value: 'true'
+    -
+      scope: attribute
+      target_key: titre
+      reference: Article.titre.table_visible
+      value: 'false'
+    -
+      scope: attribute
+      target_key: titre
+      reference: Article.titre.sortable
+      value: 'true'
+    -
+      scope: attribute
+      target_key: titre
+      reference: Article.titre.display_order
+      value: '2'
+    -
+      scope: attribute
+      target_key: titre
+      reference: Article.titre.table_column_group
+      value: article
+    -
+      scope: attribute
+      target_key: titre
+      reference: Article.titre.table_column_order
+      value: '10'
+    -
+      scope: attribute
+      target_key: titre
+      reference: Article.titre.required
+      value: 'true'
+    -
+      scope: attribute
+      target_key: titre
+      reference: Article.titre.placeholder
+      value: 'Saisir le titre...'
+    -
+      scope: attribute
+      target_key: titre
+      reference: Article.titre.help
+      value: 'Titre court affiché en en-tête et dans la colonne Article. test'
+    -
+      scope: attribute
+      target_key: titre
+      reference: Article.titre.widget
+      value: richtext
+    -
+      scope: attribute
+      target_key: titre
+      reference: Article.titre.filterable
+      value: 'true'
+    -
+      scope: attribute
+      target_key: titre
+      reference: Article.titre.tooltip
+      value: 'Code unique du module'
+    -
+      scope: attribute
+      target_key: contenu
+      reference: Article.contenu.display_order
+      value: '3'
+    -
+      scope: attribute
+      target_key: contenu
+      reference: Article.contenu.help
+      value: 'Rédigez le contenu complet de l’article (mise en forme riche).'
+    -
+      scope: attribute
+      target_key: contenu
+      reference: Article.contenu.tooltip
+      value: 'Code unique du module'
+    -
+      scope: attribute
+      target_key: contenu
+      reference: Article.contenu.table_visible
+      value: 'false'
+    -
+      scope: attribute
+      target_key: est_publie
+      reference: Article.est_publie.col_span
+      value: '6'
+    -
+      scope: attribute
+      target_key: est_publie
+      reference: Article.est_publie.table_visible
+      value: 'true'
+    -
+      scope: attribute
+      target_key: est_publie
+      reference: Article.est_publie.sortable
+      value: 'true'
+    -
+      scope: attribute
+      target_key: est_publie
+      reference: Article.est_publie.display_order
+      value: '4'
+    -
+      scope: attribute
+      target_key: est_publie
+      reference: Article.est_publie.required
+      value: 'true'
+    -
+      scope: attribute
+      target_key: est_publie
+      reference: Article.est_publie.help
+      value: 'Active la publication et pré-remplit la date si elle est vide.'
+    -
+      scope: attribute
+      target_key: est_publie
+      reference: Article.est_publie.on_change
+      value: 'server:suggest_publication_date'
+    -
+      scope: attribute
+      target_key: est_publie
+      reference: Article.est_publie.prefix
+      value: aaa
+    -
+      scope: attribute
+      target_key: date_publication
+      reference: Article.date_publication.col_span
+      value: '6'
+    -
+      scope: attribute
+      target_key: date_publication
+      reference: Article.date_publication.sortable
+      value: 'true'
+    -
+      scope: attribute
+      target_key: date_publication
+      reference: Article.date_publication.display_order
+      value: '5'
+    -
+      scope: attribute
+      target_key: date_publication
+      reference: Article.date_publication.table_column_group
+      value: article
+    -
+      scope: attribute
+      target_key: date_publication
+      reference: Article.date_publication.table_column_order
+      value: '20'
+    -
+      scope: attribute
+      target_key: date_publication
+      reference: Article.date_publication.help
+      value: 'Date et heure de mise en ligne (remplie automatiquement si publié).'
+    -
+      scope: attribute
+      target_key: categorie_id
+      reference: Article.categorie_id.col_span
+      value: '6'
+    -
+      scope: attribute
+      target_key: categorie_id
+      reference: Article.categorie_id.table_visible
+      value: 'true'
+    -
+      scope: attribute
+      target_key: categorie_id
+      reference: Article.categorie_id.sortable
+      value: 'true'
+    -
+      scope: attribute
+      target_key: categorie_id
+      reference: Article.categorie_id.filterable
+      value: 'true'
+    -
+      scope: attribute
+      target_key: categorie_id
+      reference: Article.categorie_id.display_order
+      value: '6'
+    -
+      scope: attribute
+      target_key: categorie_id
+      reference: Article.categorie_id.required
+      value: 'true'
+    -
+      scope: attribute
+      target_key: reference
+      reference: Article.reference.col_span
+      value: '6'
+    -
+      scope: attribute
+      target_key: reference
+      reference: Article.reference.sortable
+      value: 'true'
+    -
+      scope: attribute
+      target_key: reference
+      reference: Article.reference.display_order
+      value: '7'
+    -
+      scope: attribute
+      target_key: reference
+      reference: Article.reference.required
+      value: 'true'
+    -
+      scope: attribute
+      target_key: created_at
+      reference: Article.created_at.col_span
+      value: '6'
+    -
+      scope: attribute
+      target_key: created_at
+      reference: Article.created_at.sortable
+      value: 'true'
+    -
+      scope: attribute
+      target_key: created_at
+      reference: Article.created_at.display_order
+      value: '8'
+    -
+      scope: attribute
+      target_key: updated_at
+      reference: Article.updated_at.col_span
+      value: '6'
+    -
+      scope: attribute
+      target_key: updated_at
+      reference: Article.updated_at.sortable
+      value: 'true'
+    -
+      scope: attribute
+      target_key: updated_at
+      reference: Article.updated_at.display_order
+      value: '9'
+    -
+      scope: relation
+      target_key: tags
+      reference: Article.tags.col_span
+      value: '6'
+    -
+      scope: relation
+      target_key: tags
+      reference: Article.tags.display_order
+      value: '10'
+  audit:
+    custom_view_count: 3
+    custom_code_count: 1
+    unlocked_count: 0
+    files:
+      - resources/views/article/custom/blocks/editorial_preview.blade.php
+      - resources/views/article/custom/columns/article.blade.php
+      - resources/views/article/custom/slots/show_bottom.blade.php
+      - Services/ArticleService.php
+reponse_ia: ''
+custom_work_approvals: ''
+sent_at: '2026-12-29 14:14:35'
+answered_at: ''
+applied_at: ''

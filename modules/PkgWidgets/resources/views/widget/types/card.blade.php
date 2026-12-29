@@ -13,14 +13,14 @@
      x-data="{ showHelp: false }">
 
     <div class="p-3.5">
-        {{-- Ligne haute : Titre KPI + Horodatage / Info (espace réservé à droite pour le bouton × / cadenas) --}}
-        <div class="flex items-center justify-between gap-2 pr-11">
-            <p class="truncate text-[11px] font-semibold uppercase tracking-wide" style="color: var(--aui-text-muted);" title="{{ $title }}">
+        {{-- Ligne haute : Titre KPI visible sur toute la largeur (espace réservé à droite pour × / cadenas) --}}
+        <div class="pr-9">
+            <p class="line-clamp-2 text-xs font-semibold leading-snug" style="color: var(--aui-text);" title="{{ $title }}">
                 {{ $title }}
             </p>
-            <div class="flex shrink-0 items-center gap-1">
-                @include('PkgWidgets::widget.types._data_literacy_header', ['isSmallBox' => true])
-            </div>
+        </div>
+        <div class="mt-1 flex items-center justify-end gap-1">
+            @include('PkgWidgets::widget.types._data_literacy_header', ['isSmallBox' => true])
         </div>
 
         @if($canRenderData)

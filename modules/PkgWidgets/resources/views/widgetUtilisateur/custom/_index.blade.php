@@ -62,7 +62,7 @@
         'reloadOnViewTypeChange' => !$isMany,
         'dragItemKey' => 'widget_id',
         'urls' => [
-            'index' => route('widgetUtilisateurs.index'),
+            'index' => !empty($isDashboardPage) ? route('dashboard.index') : route('widgetUtilisateurs.index'),
             'show' => route('widgetUtilisateurs.show', ['widgetUtilisateur' => ':id']),
             'destroy' => route('widgetUtilisateurs.destroy', ['widgetUtilisateur' => ':id']),
             'bulkDelete' => route('widgetUtilisateurs.bulkDelete'),
@@ -159,7 +159,7 @@
                 </span>
                 <div class="min-w-0">
                     <h2 class="truncate text-sm font-semibold" style="color: var(--aui-text);"
-                        x-text="viewType === 'widgets' ? '{{ __('Tableau de bord') }}' : '{{ $widgetUtilisateur_title ?? __('PkgWidgets::widgetUtilisateur.plural') }}'"></h2>
+                        x-text="viewType === 'widgets' ? '{{ __('Tableau de bord') }}' : '{{ !empty($isDashboardPage) ? __('Tableau de bord') : __('PkgWidgets::widgetUtilisateur.plural') }}'"></h2>
                 </div>
                 <span class="inline-flex h-5 w-5 items-center justify-center" aria-live="polite">
                     <span x-show="loading" x-cloak class="aui-spinner h-4 w-4" title="{{ __('Chargement...') }}"></span>

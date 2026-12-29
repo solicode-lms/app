@@ -1,25 +1,26 @@
 @extends('PkgTableauBord::indicateurs.partials._layout_detail', [
-    'pageTitle' => __("Temps d'Amorçage & Mise au Travail (T_amorçage)"),
+    'hideCodeBadge' => true,
+    'pageTitle' => __("Temps d'amorçage et mise au travail"),
     'pageSubtitle' => __("Délai entre le lancement officiel de la session et la première soumission de tâche."),
 ])
 
 @section('indicateur-content')
 @php
     $dansSla = $detail['dans_sla'] ?? null;
-    $slaLabel = $detail['seuil_optimal_formate'] ?? '--';
-    $slaDefinition = __('SLA (Service Level Agreement) : objectif de délai maximal d\'amorçage fixé à :sla pour qu\'un apprenant présent démarre sa 1re tâche.', ['sla' => $slaLabel]);
+    $targetLabel = $detail['seuil_optimal_formate'] ?? '--';
+    $targetDefinition = __('Délai cible recommandé : maximum :cible entre le lancement officiel de la session et la 1re tâche soumise par un apprenant présent.', ['cible' => $targetLabel]);
     $presenceSource = $detail['presence_source'] ?? 'fallback_horaire';
     $presenceHint = match ($presenceSource) {
-        'pkg_absences' => __('Présences vérifiées via PkgAbsences'),
-        'mixte' => __('Présences via PkgAbsences + repli historique'),
-        default => __('Repli horaire (aucune séance PkgAbsences)'),
+        'pkg_absences' => __('Présences vérifiées sur la feuille de présence'),
+        'mixte' => __('Feuille de présence et activité horaire'),
+        default => __('Estimation horaire (aucune séance enregistrée)'),
     };
     $tranches = $detail['tranches'] ?? [];
     $totalApprenants = max(0, (int) ($detail['total_apprenants'] ?? 0));
     $trancheItems = [
         ['label' => __('Démarrage éclair (< 1h)'), 'count' => (int) ($tranches['eclair'] ?? 0), 'tone' => 'success', 'accent' => 'var(--aui-status-success)'],
-        ['label' => __('Dans les temps (<= SLA :sla)', ['sla' => $slaLabel]), 'count' => (int) ($tranches['optimal'] ?? 0), 'tone' => 'info', 'accent' => 'var(--aui-status-info)'],
-        ['label' => __('Démarrage tardif (> SLA :sla)', ['sla' => $slaLabel]), 'count' => (int) ($tranches['tardif'] ?? 0), 'tone' => 'amber', 'accent' => 'var(--aui-status-amber)'],
+        ['label' => __('Dans les temps (<= :cible)', ['cible' => $targetLabel]), 'count' => (int) ($tranches['optimal'] ?? 0), 'tone' => 'info', 'accent' => 'var(--aui-status-info)'],
+        ['label' => __('Démarrage tardif (> :cible)', ['cible' => $targetLabel]), 'count' => (int) ($tranches['tardif'] ?? 0), 'tone' => 'amber', 'accent' => 'var(--aui-status-amber)'],
         ['label' => __('Absent au lancement'), 'count' => (int) ($tranches['absence'] ?? 0), 'tone' => 'warning', 'accent' => 'var(--aui-status-warning)'],
         ['label' => __('Présent, non amorcé'), 'count' => (int) ($tranches['critique'] ?? 0), 'tone' => 'danger', 'accent' => 'var(--aui-status-danger)'],
     ];
@@ -55,13 +56,13 @@
             tone="success"
         />
         <x-ui.stat-card
-            :label="__('Objectif SLA')"
-            :value="$slaLabel"
-            :trend="$dansSla === null ? null : ($dansSla ? __('Dans le SLA') : __('Hors SLA'))"
-            :hint="__('SLA : délai maximal cible au lancement')"
+            :label="__('Objectif de délai')"
+            :value="$targetLabel"
+            :trend="$dansSla === null ? null : ($dansSla ? __('Dans les temps') : __('Hors délai'))"
+            :hint="__('Délai cible au lancement : max :cible', ['cible' => $targetLabel])"
             icon="fas fa-bullseye"
             :tone="$dansSla === false ? 'warning' : ($dansSla === true ? 'success' : 'neutral')"
-            :title="$slaDefinition"
+            :title="$targetDefinition"
         />
     </div>
 
@@ -107,9 +108,9 @@
                                 <td class="aui-tabular">{{ $row['nb_amorces'] }} / {{ $row['total_apprenants'] }} ({{ $row['taux_presence'] }}%)</td>
                                 <td>
                                     @if(($row['dans_sla'] ?? null) === true)
-                                        <span class="aui-badge aui-badge-success aui-tabular" title="{{ $slaDefinition }}">{{ $row['delai_moyen_formate'] }}</span>
+                                        <span class="aui-badge aui-badge-success aui-tabular" title="{{ $targetDefinition }}">{{ $row['delai_moyen_formate'] }}</span>
                                     @elseif(($row['dans_sla'] ?? null) === false)
-                                        <span class="aui-badge aui-badge-warning aui-tabular" title="{{ $slaDefinition }}">{{ $row['delai_moyen_formate'] }}</span>
+                                        <span class="aui-badge aui-badge-warning aui-tabular" title="{{ $targetDefinition }}">{{ $row['delai_moyen_formate'] }}</span>
                                     @else
                                         <span class="aui-badge aui-badge-neutral aui-tabular">{{ $row['delai_moyen_formate'] }}</span>
                                     @endif

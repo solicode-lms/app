@@ -65,14 +65,14 @@ class ChercheurUserSetupTest extends TestCase
         $this->assertTrue($chercheur->can('index-notification'));
         $this->assertFalse($chercheur->can('index-user'));
 
-        // Les 11 widgets recherche (9 indicateurs + 2 complémentaires amorçage) sont actifs et liés au rôle chercheur
+        // Les 11 widgets recherche (9 indicateurs + 2 complémentaires amorçage) sont actifs et réservés au seul rôle chercheur
         $rechercheWidgets = Widget::query()
             ->where('section', WidgetSectionEnum::RECHERCHE->value)
             ->get();
         $this->assertCount(11, $rechercheWidgets);
         foreach ($rechercheWidgets as $widget) {
             $this->assertTrue((bool) $widget->is_active, "Widget {$widget->reference} doit être actif.");
-            $this->assertTrue($widget->roles()->where('name', Role::CHERCHEUR_ROLE)->exists());
+            $this->assertSame([Role::CHERCHEUR_ROLE], $widget->roles()->pluck('name')->all());
         }
 
         // Menu latéral chercheur

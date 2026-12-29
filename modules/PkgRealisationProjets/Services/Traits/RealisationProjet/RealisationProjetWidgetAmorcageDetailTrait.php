@@ -70,9 +70,7 @@ trait RealisationProjetWidgetAmorcageDetailTrait
                 if ($attendance['is_absent']) {
                     $tranches['absence']++;
                     $nbAbsenceSession++;
-                    $statutLabel = $attendance['source'] === 'pkg_absences'
-                        ? __('Absent au lancement (PkgAbsences)')
-                        : __('Démarrage avec absence');
+                    $statutLabel = __('Absent au lancement');
                     $statutTone = 'warning';
                 } elseif ($minutes !== null) {
                     $delaisPresents[] = $minutes;

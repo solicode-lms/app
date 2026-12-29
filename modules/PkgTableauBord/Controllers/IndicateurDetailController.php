@@ -26,6 +26,7 @@ use Modules\PkgWidgets\Widgets\Recherche\InterventionRemediationRechercheWidget;
 use Modules\PkgWidgets\Widgets\Recherche\PlanificationUaRechercheWidget;
 use Modules\PkgWidgets\Widgets\Recherche\RevisionRechercheWidget;
 use Modules\PkgWidgets\Widgets\Recherche\TrvsRechercheWidget;
+use Modules\PkgWidgets\Widgets\WidgetFilterContext;
 use Modules\PkgWidgets\Widgets\SuiviTaches\RemediationBlocageWidget;
 
 class IndicateurDetailController extends Admin3Controller
@@ -78,7 +79,8 @@ class IndicateurDetailController extends Admin3Controller
         $isChercheur = $user->hasRole(Role::CHERCHEUR_ROLE);
         $isFormateur = $user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE]);
 
-        $isAnonymized = $isChercheur && !$isAdminOrRoot && !$isFormateur;
+        $canToggleAnonymization = $isChercheur && !$isAdminOrRoot && !$isFormateur;
+        $isAnonymized = $canToggleAnonymization ? WidgetFilterContext::isAnonymizedForUser($user) : false;
 
         $selectedFormateurId = $request->filled('formateur_id') ? (int) $request->get('formateur_id') : null;
         $selectedFiliereId = $request->filled('filiere_id') ? (int) $request->get('filiere_id') : null;
@@ -166,6 +168,7 @@ class IndicateurDetailController extends Admin3Controller
             'user' => $user,
             'from' => $from,
             'isAnonymized' => $isAnonymized,
+            'canToggleAnonymization' => $canToggleAnonymization,
             'dashboardRoute' => $dashboardRoute,
             'dashboardUrl' => $dashboardUrl,
             'isVisionGlobale' => $isVisionGlobale,
@@ -212,6 +215,7 @@ class IndicateurDetailController extends Admin3Controller
             'user' => $ctx['user'],
             'from' => $ctx['from'],
             'isAnonymized' => $ctx['isAnonymized'],
+            'canToggleAnonymization' => $ctx['canToggleAnonymization'] ?? false,
             'dashboardRoute' => $ctx['dashboardRoute'],
             'dashboardUrl' => $ctx['dashboardUrl'],
             'isVisionGlobale' => $ctx['isVisionGlobale'],

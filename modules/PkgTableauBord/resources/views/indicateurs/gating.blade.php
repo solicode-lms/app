@@ -5,108 +5,96 @@
 
 @section('indicateur-content')
 @php $counts = $detail['counts'] ?? []; @endphp
-<div class="row">
-    <div class="col-lg-3 col-md-6">
-        <div class="small-box bg-success">
-            <div class="inner">
-                <h3>{{ $detail['taux_gating_formate'] ?? '--' }}</h3>
-                <p>{{ __('Taux de gating (1er essai)') }}</p>
-            </div>
-            <div class="icon"><i class="fas fa-shield-alt"></i></div>
-        </div>
+<div class="space-y-4">
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <x-ui.stat-card
+            :label="__('Taux de gating (1er essai)')"
+            :value="$detail['taux_gating_formate'] ?? '--'"
+            icon="fas fa-shield-alt"
+            tone="success"
+        />
+        <x-ui.stat-card
+            :label="__('Validés au 1er essai')"
+            :value="($counts['valides_1er'] ?? 0) . ' / ' . ($counts['total_evalues'] ?? 0)"
+            icon="fas fa-check-circle"
+            tone="info"
+        />
+        <x-ui.stat-card
+            :label="__('En remédiation N2')"
+            :value="$counts['en_remediation'] ?? 0"
+            icon="fas fa-tools"
+            tone="warning"
+        />
+        <x-ui.stat-card
+            :label="__('Seuil excellence')"
+            :value="($detail['seuil_excellence'] ?? 80) . '%'"
+            icon="fas fa-award"
+            tone="neutral"
+        />
     </div>
-    <div class="col-lg-3 col-md-6">
-        <div class="small-box bg-info">
-            <div class="inner">
-                <h3>{{ $counts['valides_1er'] ?? 0 }} / {{ $counts['total_evalues'] ?? 0 }}</h3>
-                <p>{{ __('Validés au 1er essai') }}</p>
-            </div>
-            <div class="icon"><i class="fas fa-check-circle"></i></div>
-        </div>
-    </div>
-    <div class="col-lg-3 col-md-6">
-        <div class="small-box bg-warning">
-            <div class="inner">
-                <h3>{{ $counts['en_remediation'] ?? 0 }}</h3>
-                <p>{{ __('En remédiation N2') }}</p>
-            </div>
-            <div class="icon"><i class="fas fa-tools"></i></div>
-        </div>
-    </div>
-    <div class="col-lg-3 col-md-6">
-        <div class="small-box bg-secondary">
-            <div class="inner">
-                <h3>{{ $detail['seuil_excellence'] ?? 80 }}%</h3>
-                <p>{{ __('Seuil excellence') }}</p>
-            </div>
-            <div class="icon"><i class="fas fa-award"></i></div>
-        </div>
-    </div>
-</div>
 
-<div class="card card-outline card-info mb-3">
-    <div class="card-header">
-        <h3 class="card-title"><i class="fas fa-chart-bar mr-1"></i>{{ __('Benchmark par session') }}</h3>
-    </div>
-    <div class="card-body p-0 table-responsive">
-        <table class="table table-sm table-hover mb-0">
-            <thead>
-                <tr>
-                    <th>{{ __('Groupe') }}</th>
-                    <th>{{ __('Projet') }}</th>
-                    <th>{{ __('Évalués') }}</th>
-                    <th>{{ __('1er essai') }}</th>
-                    <th>{{ __('Taux Gating') }}</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse(($detail['benchmark_sessions'] ?? []) as $row)
+    <x-ui.card :title="__('Benchmark par session')" icon="fas fa-chart-bar" :padded="false">
+        <div class="aui-table-wrap rounded-none border-0">
+            <table class="aui-table">
+                <thead>
                     <tr>
-                        <td><span class="badge badge-light border">{{ $row['groupe_code'] }}</span></td>
-                        <td>{{ $row['projet_titre'] }}</td>
-                        <td>{{ $row['total_evalues'] }} / {{ $row['total_apprenants'] }}</td>
-                        <td>{{ $row['valides_1er'] }}</td>
-                        <td><strong>{{ $row['taux_gating_formate'] }}</strong></td>
+                        <th>{{ __('Groupe') }}</th>
+                        <th>{{ __('Projet') }}</th>
+                        <th>{{ __('Évalués') }}</th>
+                        <th>{{ __('1er essai') }}</th>
+                        <th>{{ __('Taux Gating') }}</th>
                     </tr>
-                @empty
-                    <tr><td colspan="5" class="text-center text-muted py-3">{{ __('Aucune session évaluée.') }}</td></tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
-</div>
+                </thead>
+                <tbody>
+                    @forelse(($detail['benchmark_sessions'] ?? []) as $row)
+                        <tr>
+                            <td><span class="aui-badge aui-badge-neutral">{{ $row['groupe_code'] }}</span></td>
+                            <td>{{ $row['projet_titre'] }}</td>
+                            <td class="aui-tabular">{{ $row['total_evalues'] }} / {{ $row['total_apprenants'] }}</td>
+                            <td class="aui-tabular">{{ $row['valides_1er'] }}</td>
+                            <td class="aui-tabular font-semibold">{{ $row['taux_gating_formate'] }}</td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="5" class="py-6 text-center text-xs" style="color: var(--aui-text-muted);">{{ __('Aucune session évaluée.') }}</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </x-ui.card>
 
-<div class="card card-outline card-primary">
-    <div class="card-header">
-        <h3 class="card-title"><i class="fas fa-users mr-1"></i>{{ __('Détail des évaluations N2') }}</h3>
-    </div>
-    <div class="card-body p-0 table-responsive" style="max-height: 360px;">
-        <table class="table table-sm table-striped mb-0">
-            <thead>
-                <tr>
-                    <th>{{ __('Apprenant') }}</th>
-                    <th>{{ __('Groupe') }}</th>
-                    <th>{{ __('Prototype') }}</th>
-                    <th>{{ __('Tentatives') }}</th>
-                    <th>{{ __('Statut') }}</th>
-                    <th>{{ __('Accès N3') }}</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse(($detail['apprenants'] ?? []) as $appr)
+    <x-ui.card :title="__('Détail des évaluations N2')" icon="fas fa-users" :padded="false">
+        <div class="aui-table-wrap overflow-y-auto rounded-none border-0" style="max-height: 360px;">
+            <table class="aui-table">
+                <thead>
                     <tr>
-                        <td>{{ $appr['nom_complet'] }}</td>
-                        <td><span class="badge badge-light border">{{ $appr['groupe_code'] }}</span></td>
-                        <td>{{ $appr['prototype_titre'] }}</td>
-                        <td>{{ $appr['tentatives'] }}</td>
-                        <td><span class="badge badge-info">{{ $appr['statut_label'] }}</span></td>
-                        <td>{{ $appr['acces_projet'] }}</td>
+                        <th>{{ __('Apprenant') }}</th>
+                        <th>{{ __('Groupe') }}</th>
+                        <th>{{ __('Prototype') }}</th>
+                        <th>{{ __('Tentatives') }}</th>
+                        <th>{{ __('Statut') }}</th>
+                        <th>{{ __('Accès N3') }}</th>
                     </tr>
-                @empty
-                    <tr><td colspan="6" class="text-center text-muted py-3">{{ __('Aucun apprenant.') }}</td></tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
+                </thead>
+                <tbody>
+                    @forelse(($detail['apprenants'] ?? []) as $appr)
+                        <tr>
+                            <td>{{ $appr['nom_complet'] }}</td>
+                            <td><span class="aui-badge aui-badge-neutral">{{ $appr['groupe_code'] }}</span></td>
+                            <td>{{ $appr['prototype_titre'] }}</td>
+                            <td class="aui-tabular">{{ $appr['tentatives'] }}</td>
+                            <td><span class="aui-badge aui-badge-info">{{ $appr['statut_label'] }}</span></td>
+                            <td>{{ $appr['acces_projet'] }}</td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="6" class="py-6 text-center text-xs" style="color: var(--aui-text-muted);">{{ __('Aucun apprenant.') }}</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </x-ui.card>
 </div>
 @endsection

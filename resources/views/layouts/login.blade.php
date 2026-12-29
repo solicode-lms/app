@@ -34,13 +34,16 @@
             <template x-for="item in $store.activeUi.themes" :key="item.id">
                 <button type="button"
                         @click="$store.activeUi.setTheme(item.id)"
-                        class="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium transition"
+                        class="inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs font-medium transition"
                         :style="$store.activeUi.theme === item.id
-                            ? { backgroundColor: 'var(--aui-brand-soft)', color: 'var(--aui-brand)' }
-                            : { color: 'var(--aui-text-muted)' }"
+                            ? { backgroundColor: 'var(--aui-brand-soft)', color: 'var(--aui-brand)', borderColor: 'var(--aui-border-strong)' }
+                            : { borderColor: 'transparent', color: 'var(--aui-text-secondary)' }"
                         :title="`Thème ${item.label}`">
-                    <span class="h-2.5 w-2.5 rounded-full border border-black/15"
-                          :style="{ backgroundColor: item.swatch }"></span>
+                    <span class="h-2.5 w-2.5 shrink-0 rounded-full border"
+                          :style="{
+                              backgroundColor: item.swatch,
+                              borderColor: $store.activeUi.theme === 'dark' ? 'rgba(255, 255, 255, 0.45)' : 'rgba(15, 23, 42, 0.22)'
+                          }"></span>
                     <span class="hidden sm:inline" x-text="item.label"></span>
                 </button>
             </template>

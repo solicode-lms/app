@@ -209,10 +209,20 @@ class AmorcageRechercheWidgetTest extends TestCase
             'AmorcageBenchmarkCohortesWidget',
         ])->get()->each(static function (Widget $widget) use ($roleChercheur): void {
             $widget->forceFill(['is_active' => true])->save();
-            $widget->roles()->syncWithoutDetaching([$roleChercheur->id]);
+            $widget->roles()->sync([$roleChercheur->id]);
         });
 
-        return compact('userChercheur', 'filiere', 'groupe', 'projet', 'rpPresent', 'rpAbsent');
+        $roleAdmin = Role::firstOrCreate(['name' => Role::ADMIN_ROLE, 'guard_name' => 'web'], ['reference' => Role::ADMIN_ROLE]);
+        $userAdmin = User::create([
+            'name' => 'Admin ' . $uid,
+            'email' => 'adm.' . strtolower($uid) . '@example.test',
+            'password' => Hash::make('password'),
+            'reference' => 'USR-ADM-' . $uid,
+            'must_change_password' => false,
+        ]);
+        $userAdmin->assignRole($roleAdmin);
+
+        return compact('userChercheur', 'userAdmin', 'filiere', 'groupe', 'projet', 'rpPresent', 'rpAbsent');
     }
 
     public function test_amorcage_uses_pkg_absences_sla_tooltip_and_renders_activeui_detail_page(): void
@@ -231,7 +241,11 @@ class AmorcageRechercheWidgetTest extends TestCase
         $this->assertSame(WidgetEtatEnum::DISPONIBLE, $cardRes->etat);
         $this->assertSame('45 min', $cardRes->payload['display']);
         $this->assertSame('success', $cardRes->payload['highlight_tone']);
-        $this->assertStringContainsString('Service Level Agreement', $cardRes->payload['highlight_title']);
+        $this->assertSame('Temps d\'amorçage', $cardWidget->defaultName());
+        $this->assertStringContainsString('Délai cible recommandé', $cardRes->payload['highlight_title']);
+        $this->assertStringNotContainsString('IND-100', $cardWidget->defaultName());
+        $this->assertStringNotContainsString('SLA', $cardRes->payload['highlight']);
+        $this->assertStringNotContainsString('PkgAbsences', (string) $cardWidget->defaultDefinitionMetier());
 
         $detail = app(RealisationProjetService::class)->getWidgetAmorcageDetail(
             ['projet_id' => $ctx['projet']->id],
@@ -271,11 +285,44 @@ class AmorcageRechercheWidgetTest extends TestCase
         $html = $response->getContent();
         $this->assertStringContainsString('aui-table', $html);
         $this->assertStringContainsString('Pourquoi le nom des apprenants ne figure pas', $html);
-        $this->assertStringContainsString('Service Level Agreement', $html);
-        $this->assertStringContainsString('PkgAbsences', $html);
+        $this->assertStringContainsString('Délai cible recommandé', $html);
+        $this->assertStringContainsString('feuille de présence', $html);
+        $this->assertStringContainsString('Mode Chercheur Anonymisé : Activé', $html);
+        $this->assertStringNotContainsString('IND-100', $html);
+        $this->assertStringNotContainsString('SLA', $html);
+        $this->assertStringNotContainsString('PkgAbsences', $html);
         $this->assertStringNotContainsString('small-box', $html);
         $this->assertStringNotContainsString('card-outline', $html);
         $this->assertStringNotContainsString('NomSecret1', $html);
         $this->assertStringNotContainsString('MAT-SEC-', $html);
+
+        // Toggle Mode Chercheur Anonymisé : Désactivé puis Réactivé
+        $this->actingAs($ctx['userChercheur'])
+            ->postJson(route('widgetUtilisateurs.toggleAnonymization'), ['enabled' => false])
+            ->assertOk()
+            ->assertJsonPath('isAnonymized', false);
+
+        $unmaskedResponse = $this->actingAs($ctx['userChercheur'])
+            ->get(route('admin.PkgTableauBord.indicateurs.amorcage', [
+                'projet_id' => $ctx['projet']->id,
+                'from' => 'chercheur',
+            ]));
+        $unmaskedResponse->assertOk();
+        $unmaskedHtml = $unmaskedResponse->getContent();
+        $this->assertStringContainsString('Mode Chercheur Anonymisé : Désactivé', $unmaskedHtml);
+        $this->assertStringContainsString('NomSecret1', $unmaskedHtml);
+
+        $this->actingAs($ctx['userChercheur'])
+            ->postJson(route('widgetUtilisateurs.toggleAnonymization'), ['enabled' => true])
+            ->assertOk()
+            ->assertJsonPath('isAnonymized', true);
+
+        // Le rôle admin ne doit pas voir les widgets de recherche ni accéder à la page détail
+        $this->assertSame(WidgetEtatEnum::ACCES_INTERDIT, $cardWidget->getData($ctx['userAdmin'])->etat);
+        $this->assertSame(WidgetEtatEnum::ACCES_INTERDIT, $chartWidget->getData($ctx['userAdmin'])->etat);
+        $this->assertSame(WidgetEtatEnum::ACCES_INTERDIT, $tableWidget->getData($ctx['userAdmin'])->etat);
+        $this->actingAs($ctx['userAdmin'])
+            ->get(route('admin.PkgTableauBord.indicateurs.amorcage', ['projet_id' => $ctx['projet']->id]))
+            ->assertStatus(403);
     }
 }

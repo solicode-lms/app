@@ -16,7 +16,7 @@ class AmorcageDistributionChartWidget extends AbstractRechercheWidget
 
     public function defaultName(): string
     {
-        return 'IND-100 — Tranches d\'amorçage';
+        return 'Tranches d\'amorçage';
     }
 
     public function defaultLabel(): string
@@ -26,7 +26,7 @@ class AmorcageDistributionChartWidget extends AbstractRechercheWidget
 
     public function defaultDefinitionMetier(): ?string
     {
-        return 'Ventile de façon anonymisée les réalisations par tranche de démarrage (< 1h, <= SLA, > SLA, absent au lancement via PkgAbsences, non amorcé). Les noms des apprenants ne sont pas exposés au rôle Chercheur afin de préserver la neutralité scientifique.';
+        return 'Ventile les réalisations par tranche de démarrage (< 1h, dans les temps, tardif, absent selon la feuille de présence, non amorcé). Le mode anonymisé masque l\'identité des apprenants et formateurs.';
     }
 
     public function defaultFormuleLabel(): ?string
@@ -73,11 +73,11 @@ class AmorcageDistributionChartWidget extends AbstractRechercheWidget
         }
 
         $tranches = $detail['tranches'] ?? [];
-        $slaLabel = (string) ($detail['seuil_optimal_formate'] ?? '3h');
+        $targetLabel = (string) ($detail['seuil_optimal_formate'] ?? '3h');
         $definitions = [
             ['key' => 'eclair', 'label' => __('Démarrage éclair (< 1h)')],
-            ['key' => 'optimal', 'label' => __('Dans les temps (<= SLA :sla)', ['sla' => $slaLabel])],
-            ['key' => 'tardif', 'label' => __('Démarrage tardif (> SLA :sla)', ['sla' => $slaLabel])],
+            ['key' => 'optimal', 'label' => __('Dans les temps (<= :cible)', ['cible' => $targetLabel])],
+            ['key' => 'tardif', 'label' => __('Démarrage tardif (> :cible)', ['cible' => $targetLabel])],
             ['key' => 'absence', 'label' => __('Absent au lancement')],
             ['key' => 'critique', 'label' => __('Présent, non amorcé')],
         ];

@@ -16,7 +16,7 @@ class AmorcageBenchmarkCohortesWidget extends AbstractRechercheWidget
 
     public function defaultName(): string
     {
-        return 'IND-100 — Amorçage par cohorte';
+        return 'Amorçage par cohorte';
     }
 
     public function defaultLabel(): string
@@ -26,7 +26,7 @@ class AmorcageBenchmarkCohortesWidget extends AbstractRechercheWidget
 
     public function defaultDefinitionMetier(): ?string
     {
-        return 'Compare de manière anonymisée le taux d\'amorçage et le délai moyen entre les cohortes (Groupes) et sessions (Projets), avec contrôle du seuil SLA et des absences via PkgAbsences.';
+        return 'Compare le taux d\'amorçage et le délai moyen entre les cohortes (Groupes) et sessions (Projets), avec contrôle du délai cible et des absences sur la feuille de présence. Le mode anonymisé masque les formateurs.';
     }
 
     public function defaultFormuleLabel(): ?string
@@ -77,8 +77,8 @@ class AmorcageBenchmarkCohortesWidget extends AbstractRechercheWidget
             return $ma <=> $mb;
         });
 
-        $slaLabel = (string) ($detail['seuil_optimal_formate'] ?? '3h');
-        $slaDefinition = __('SLA (Service Level Agreement) : objectif maximal d\'amorçage fixé à :sla.', ['sla' => $slaLabel]);
+        $targetLabel = (string) ($detail['seuil_optimal_formate'] ?? '3h');
+        $targetDefinition = __('Délai cible recommandé : maximum :cible entre le lancement de la session et la 1re tâche soumise.', ['cible' => $targetLabel]);
 
         $rows = [];
         $rowClasses = [];
@@ -119,7 +119,7 @@ class AmorcageBenchmarkCohortesWidget extends AbstractRechercheWidget
                     'type' => 'badge',
                     'value' => $session['delai_moyen_formate'],
                     'bg' => $delaiBg,
-                    'title' => $slaDefinition,
+                    'title' => $targetDefinition,
                 ],
             ];
             $rowFilters[$idx] = $tags;
@@ -134,8 +134,8 @@ class AmorcageBenchmarkCohortesWidget extends AbstractRechercheWidget
                 'count' => count($sessions),
                 'indicators' => [
                     ['label' => __('Sessions'), 'value' => count($sessions), 'bg' => '#e9ecef', 'filter_key' => 'all'],
-                    ['label' => __('Dans le SLA'), 'value' => $inSlaCount, 'bg' => '#28a745', 'filter_key' => 'in_sla'],
-                    ['label' => __('Hors SLA'), 'value' => $outSlaCount, 'bg' => $outSlaCount > 0 ? '#fd7e14' : '#6c757d', 'filter_key' => 'out_sla'],
+                    ['label' => __('Dans les temps'), 'value' => $inSlaCount, 'bg' => '#28a745', 'filter_key' => 'in_sla'],
+                    ['label' => __('Hors délai'), 'value' => $outSlaCount, 'bg' => $outSlaCount > 0 ? '#fd7e14' : '#6c757d', 'filter_key' => 'out_sla'],
                 ],
                 'columns' => [
                     __('Cohorte / Session'),

@@ -11,7 +11,9 @@
     <div class="flex flex-wrap items-start justify-between gap-3">
         <div>
             <h1 class="flex flex-wrap items-center gap-2 text-lg font-semibold" style="color: var(--aui-text);">
-                <span class="aui-badge aui-badge-brand">{{ $codeIndicateur ?? 'IND' }}</span>
+                @if(empty($hideCodeBadge))
+                    <span class="aui-badge aui-badge-brand">{{ $codeIndicateur ?? 'IND' }}</span>
+                @endif
                 <span>{{ $pageTitle ?? 'Détail de l\'indicateur' }}</span>
             </h1>
             @if(!empty($pageSubtitle))
@@ -20,7 +22,18 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-            @if(!empty($isAnonymized))
+            @if(!empty($canToggleAnonymization))
+                <form method="POST" action="{{ route('widgetUtilisateurs.toggleAnonymization') }}" class="inline-flex">
+                    @csrf
+                    <input type="hidden" name="enabled" value="{{ !empty($isAnonymized) ? '0' : '1' }}">
+                    <button type="submit"
+                            class="aui-badge cursor-pointer transition {{ !empty($isAnonymized) ? 'aui-badge-warning' : 'aui-badge-neutral' }}"
+                            title="{{ !empty($isAnonymized) ? __('Anonymisation active : cliquer pour afficher les identités') : __('Anonymisation désactivée : cliquer pour masquer les identités') }}">
+                        <i class="fas {{ !empty($isAnonymized) ? 'fa-user-secret' : 'fa-eye' }} mr-1"></i>
+                        {{ !empty($isAnonymized) ? __('Mode Chercheur Anonymisé : Activé') : __('Mode Chercheur Anonymisé : Désactivé') }}
+                    </button>
+                </form>
+            @elseif(!empty($isAnonymized))
                 <span class="aui-badge aui-badge-warning">
                     <i class="fas fa-user-secret mr-1"></i>{{ __('Mode Chercheur Anonymisé') }}
                 </span>

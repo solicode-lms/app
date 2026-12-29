@@ -60,6 +60,30 @@
         onProjetChange(val) {
             this.filters.projet_id = val ?? '';
             this.applyFilters();
+        },
+        togglingAnonymization: false,
+        async toggleAnonymization() {
+            if (this.togglingAnonymization) return;
+            this.togglingAnonymization = true;
+            const nextEnabled = !Boolean(this.ctxConfig.isAnonymized);
+            try {
+                const res = await window.GappUI.HttpClient.post('{{ route('widgetUtilisateurs.toggleAnonymization') }}', { enabled: nextEnabled });
+                this.ctxConfig.isAnonymized = Boolean(res?.isAnonymized ?? nextEnabled);
+                if (typeof window.GappUI?.Notifier?.success === 'function' && res?.message) {
+                    window.GappUI.Notifier.success(res.message);
+                }
+                if (typeof fetchItems === 'function') {
+                    fetchItems(false);
+                } else {
+                    window.location.reload();
+                }
+            } catch (e) {
+                if (typeof window.GappUI?.Notifier?.error === 'function') {
+                    window.GappUI.Notifier.error(e?.message || 'Erreur lors du changement de mode');
+                }
+            } finally {
+                this.togglingAnonymization = false;
+            }
         }
      }">
 
@@ -278,5 +302,19 @@
         <span class="aui-badge aui-badge-info">
             <i class="fas fa-layer-group"></i>{{ __('Filière') }}
         </span>
+    </template>
+
+    <template x-if="ctxConfig.canToggleAnonymization">
+        <button type="button"
+                class="aui-badge cursor-pointer transition"
+                :class="ctxConfig.isAnonymized ? 'aui-badge-warning' : 'aui-badge-neutral'"
+                :disabled="togglingAnonymization"
+                @click="toggleAnonymization()"
+                :title="ctxConfig.isAnonymized
+                    ? '{{ __('Anonymisation active : cliquer pour afficher les identités') }}'
+                    : '{{ __('Anonymisation désactivée : cliquer pour masquer les identités') }}'">
+            <i class="fas" :class="ctxConfig.isAnonymized ? 'fa-user-secret' : 'fa-eye'"></i>
+            <span x-text="ctxConfig.isAnonymized ? '{{ __('Mode Chercheur Anonymisé : Activé') }}' : '{{ __('Mode Chercheur Anonymisé : Désactivé') }}'"></span>
+        </button>
     </template>
 </div>

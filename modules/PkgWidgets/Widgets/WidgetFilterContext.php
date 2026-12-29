@@ -2,7 +2,9 @@
 
 namespace Modules\PkgWidgets\Widgets;
 
+use Illuminate\Support\Facades\Schema;
 use Modules\Core\Services\ActiveRoleService;
+use Modules\Core\Services\UserPackageParametreService;
 use Modules\PkgApprenants\Models\Apprenant;
 use Modules\PkgApprenants\Models\Groupe;
 use Modules\PkgAutorisation\Models\Role;
@@ -34,6 +36,39 @@ class WidgetFilterContext
     }
 
     /**
+     * Indique si le mode anonymisé est actif pour l'utilisateur courant (`chercheur`).
+     */
+    public static function isAnonymizedForUser(User $user): bool
+    {
+        $activeRoleService = app(ActiveRoleService::class);
+        $isAdmin = $activeRoleService->hasActiveUiRole($user, [Role::ADMIN_ROLE, 'root', 'responsable', Role::SURVEILLANT_GENERAL_ROLE]);
+        $isChercheur = $activeRoleService->hasActiveUiRole($user, Role::CHERCHEUR_ROLE);
+
+        if (!$isChercheur || $isAdmin) {
+            return false;
+        }
+
+        if (Schema::hasTable('user_package_parametres')) {
+            $pref = app(UserPackageParametreService::class)->getParametre($user->id, 'PkgWidgets', 'anonymized_mode', true);
+
+            return filter_var($pref, FILTER_VALIDATE_BOOLEAN);
+        }
+
+        return true;
+    }
+
+    /**
+     * Indique si l'utilisateur peut activer ou désactiver le mode anonymisé.
+     */
+    public static function canToggleAnonymizationForUser(User $user): bool
+    {
+        $activeRoleService = app(ActiveRoleService::class);
+        $isAdmin = $activeRoleService->hasActiveUiRole($user, [Role::ADMIN_ROLE, 'root', 'responsable', Role::SURVEILLANT_GENERAL_ROLE]);
+
+        return $activeRoleService->hasActiveUiRole($user, Role::CHERCHEUR_ROLE) && !$isAdmin;
+    }
+
+    /**
      * Construit le contexte filtré et sécurisé selon le rôle de `$user`.
      *
      * @param array<string, mixed> $filters
@@ -50,7 +85,7 @@ class WidgetFilterContext
         $isChercheur = $activeRoleService->hasActiveUiRole($user, Role::CHERCHEUR_ROLE);
         $isGlobal = $isAdmin || $isChercheur;
         $isFormateur = !$isGlobal && $activeRoleService->hasActiveUiRole($user, [Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE]);
-        $isAnonymized = $isChercheur && !$isAdmin;
+        $isAnonymized = self::isAnonymizedForUser($user);
 
         if ($isGlobal) {
             return self::resolveGlobal($rawFiliere, $rawGroupe, $rawProjet, $isAnonymized, $hasActiveFilter);
@@ -273,8 +308,9 @@ class WidgetFilterContext
         $isFormateur = !$isGlobal && $activeRoleService->hasActiveUiRole($user, [Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE]);
 
         if ($isGlobal) {
-            $isAnonymized = $isChercheur && !$isAdmin;
-            $canFilterApprenant = !$isAnonymized;
+            $isAnonymized = self::isAnonymizedForUser($user);
+            $canToggleAnonymization = self::canToggleAnonymizationForUser($user);
+            $canFilterApprenant = !$isChercheur || $isAdmin;
             $previewApprenant = ($canFilterApprenant && $apprenantId)
                 ? self::resolvePreviewApprenantUser($user, $apprenantId)
                 : null;
@@ -336,6 +372,7 @@ class WidgetFilterContext
                 'canFilterGroupe' => true,
                 'canFilterApprenant' => $canFilterApprenant,
                 'canFilterProjet' => true,
+                'canToggleAnonymization' => $canToggleAnonymization,
                 'isAnonymized' => $isAnonymized,
                 'filieres' => $filieres,
                 'groupes' => $groupes,
@@ -427,6 +464,7 @@ class WidgetFilterContext
                 'canFilterGroupe' => $hasMultipleGroupes,
                 'canFilterApprenant' => true,
                 'canFilterProjet' => true,
+                'canToggleAnonymization' => false,
                 'isAnonymized' => false,
                 'filieres' => $filieres,
                 'groupes' => $filteredGroupes,
@@ -452,6 +490,7 @@ class WidgetFilterContext
             'canFilterGroupe' => false,
             'canFilterApprenant' => false,
             'canFilterProjet' => true,
+            'canToggleAnonymization' => false,
             'isAnonymized' => false,
             'filieres' => [],
             'groupes' => [],

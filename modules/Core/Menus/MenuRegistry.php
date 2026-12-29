@@ -110,7 +110,7 @@ class MenuRegistry
     public static function apprenantMenu(): array
     {
         return [
-            self::item('menu:apprenant:dashboard', 'Tableau de bord', 'fas fa-home', 'widgetUtilisateurs.index', 'index-widgetUtilisateur', 'admin/PkgWidgets/widgetUtilisateurs*', 10, 'PkgWidgets'),
+            self::item('menu:apprenant:dashboard', 'Tableau de bord', 'fas fa-home', 'dashboard.index', 'index-widgetUtilisateur', 'admin/tableau-de-bord*', 10, 'PkgWidgets'),
             self::item('menu:apprenant:mes-projets', 'Mes Projets', 'fas fa-laptop', 'realisationProjets.index', 'index-realisationProjet', 'admin/PkgRealisationProjets/realisationProjets*', 20, 'PkgRealisationProjets'),
             self::item('menu:apprenant:mes-taches', 'Mes Tâches', 'fas fa-laptop-code', 'realisationTaches.index', 'index-realisationTache', 'admin/PkgRealisationTache/realisationTaches*', 30, 'PkgRealisationTache'),
             self::item('menu:apprenant:mes-modules', 'Mes notes et Modules', 'fas fa-medal', 'realisationModules.index', 'index-realisationModule', 'admin/PkgApprentissage/realisationModules*', 40, 'PkgApprentissage'),
@@ -126,7 +126,7 @@ class MenuRegistry
     public static function formateurMenu(): array
     {
         return [
-            self::item('menu:formateur:dashboard', 'Tableau de bord', 'fas fa-home', 'widgetUtilisateurs.index', 'index-widgetUtilisateur', 'admin/PkgWidgets/widgetUtilisateurs*', 10, 'PkgWidgets'),
+            self::item('menu:formateur:dashboard', 'Tableau de bord', 'fas fa-home', 'dashboard.index', 'index-widgetUtilisateur', 'admin/tableau-de-bord*', 10, 'PkgWidgets'),
             self::item('menu:formateur:groupe-dashboard-config', 'Paramétrage Dashboard', 'fas fa-sliders-h', 'widgetUtilisateurs.groupeDashboard.index', 'index-widgetUtilisateur', 'admin/PkgWidgets/groupe-dashboard-config*', 15, 'PkgWidgets'),
 
             self::group('menu:formateur:seances-presences', 'Séances & Présences', 'fas fa-calendar-check', 'admin/PkgAbsences*', 20, 'PkgAbsences'),
@@ -165,7 +165,7 @@ class MenuRegistry
     public static function adminFormateurMenu(): array
     {
         return [
-            self::item('menu:admin-formateur:dashboard', 'Tableau de bord', 'fas fa-home', 'widgetUtilisateurs.index', 'index-widgetUtilisateur', 'admin/PkgWidgets/widgetUtilisateurs*', 10, 'PkgWidgets'),
+            self::item('menu:admin-formateur:dashboard', 'Tableau de bord', 'fas fa-home', 'dashboard.index', 'index-widgetUtilisateur', 'admin/tableau-de-bord*', 10, 'PkgWidgets'),
 
             self::group('menu:admin-formateur:sessions', 'Planification & Sessions', 'fas fa-map-signs', 'admin/PkgSessions*', 20, 'PkgSessions'),
             self::item('menu:admin-formateur:sessions-formation', 'Sessions de formation', 'fas fa-map', 'sessionFormations.index', 'index-sessionFormation', 'admin/PkgSessions/sessionFormations*', 21, 'PkgSessions', 'menu:admin-formateur:sessions'),
@@ -191,7 +191,7 @@ class MenuRegistry
     public static function evaluateurMenu(): array
     {
         return [
-            self::item('menu:evaluateur:dashboard', 'Tableau de bord', 'fas fa-home', 'widgetUtilisateurs.index', 'index-widgetUtilisateur', 'admin/PkgWidgets/widgetUtilisateurs*', 10, 'PkgWidgets'),
+            self::item('menu:evaluateur:dashboard', 'Tableau de bord', 'fas fa-home', 'dashboard.index', 'index-widgetUtilisateur', 'admin/tableau-de-bord*', 10, 'PkgWidgets'),
             self::item('menu:evaluateur:realisations-projets', 'Réalisations Projets', 'fas fa-laptop', 'realisationProjets.index', 'index-realisationProjet', 'admin/PkgRealisationProjets/realisationProjets*', 20, 'PkgRealisationProjets'),
             self::item('menu:evaluateur:mon-profil', 'Mon Profil', 'fas fa-user-circle', 'profiles.index', 'index-profile', 'admin/PkgAutorisation/profiles*', 30, 'PkgAutorisation', null, ['modal' => 'edit', 'id' => '{auth_profile_id}']),
         ];
@@ -205,7 +205,7 @@ class MenuRegistry
     public static function surveillantGeneralMenu(): array
     {
         return [
-            self::item('menu:surveillant-general:dashboard', 'Tableau de bord', 'fas fa-home', 'widgetUtilisateurs.index', 'index-widgetUtilisateur', 'admin/PkgWidgets/widgetUtilisateurs*', 10, 'PkgWidgets'),
+            self::item('menu:surveillant-general:dashboard', 'Tableau de bord', 'fas fa-home', 'dashboard.index', 'index-widgetUtilisateur', 'admin/tableau-de-bord*', 10, 'PkgWidgets'),
 
             self::group('menu:surveillant-general:assiduite', 'Assiduité & Séances', 'fas fa-user-clock', 'admin/PkgAbsences*', 20, 'PkgAbsences'),
             self::item('menu:surveillant-general:presences', 'Présences', 'fas fa-user-check', 'presences.index', 'index-presence', 'admin/PkgAbsences/presences*', 21, 'PkgAbsences', 'menu:surveillant-general:assiduite'),
@@ -227,7 +227,7 @@ class MenuRegistry
     public static function chercheurMenu(): array
     {
         return [
-            self::item('menu:chercheur:dashboard', 'Tableau de bord Recherche', 'fas fa-microscope', 'widgetUtilisateurs.index', 'index-widgetUtilisateur', 'admin/PkgWidgets/widgetUtilisateurs*', 10, 'PkgWidgets'),
+            self::item('menu:chercheur:dashboard', 'Tableau de bord Recherche', 'fas fa-microscope', 'dashboard.index', 'index-widgetUtilisateur', 'admin/tableau-de-bord*', 10, 'PkgWidgets'),
             self::item('menu:chercheur:mon-profil', 'Mon Profil', 'fas fa-user-circle', 'profiles.index', 'index-profile', 'admin/PkgAutorisation/profiles*', 20, 'PkgAutorisation', null, ['modal' => 'edit', 'id' => '{auth_profile_id}']),
         ];
     }
@@ -240,7 +240,7 @@ class MenuRegistry
     public static function gappMenu(): array
     {
         return [
-            self::item('menu:gapp:dashboard', 'Tableau de bord', 'fas fa-home', 'widgetUtilisateurs.index', 'index-widgetUtilisateur', 'admin/PkgWidgets/widgetUtilisateurs*', 10, 'PkgWidgets'),
+            self::item('menu:gapp:dashboard', 'Tableau de bord', 'fas fa-home', 'dashboard.index', 'index-widgetUtilisateur', 'admin/tableau-de-bord*', 10, 'PkgWidgets'),
             self::item('menu:gapp:vs-directives', 'VS Directives', 'fas fa-code', 'vsDirectives.index', null, 'admin/PkgGapp/vs-directives*', 15, 'PkgGapp'),
             self::item('menu:gapp:gapp-packages', 'Packages Gapp', 'fas fa-box-open', 'gappPackages.index', 'index-gappPackage', 'admin/PkgGapp/gappPackages*', 20, 'PkgGapp'),
             self::item('menu:gapp:gapp-entities', 'Entités Gapp', 'fas fa-cubes', 'gappEntities.index', 'index-gappEntity', 'admin/PkgGapp/gappEntities*', 25, 'PkgGapp'),
@@ -266,9 +266,9 @@ class MenuRegistry
                 "menu:{$roleName}:dashboard",
                 'Tableau de bord',
                 'fas fa-home',
-                'widgetUtilisateurs.index',
+                'dashboard.index',
                 'index-widgetUtilisateur',
-                'admin/PkgWidgets/widgetUtilisateurs*',
+                'admin/tableau-de-bord*',
                 10,
                 'PkgWidgets'
             ),
@@ -283,10 +283,7 @@ class MenuRegistry
                 continue;
             }
 
-            $routes = array_values(array_filter(
-                $discoveredByModule[$moduleSlug] ?? [],
-                static fn (array $routeEntry): bool => ($routeEntry['route_name'] ?? null) !== 'widgetUtilisateurs.index'
-            ));
+            $routes = $discoveredByModule[$moduleSlug] ?? [];
             if (empty($routes)) {
                 continue;
             }
@@ -456,10 +453,6 @@ class MenuRegistry
 
         if ($routeName === 'roles.permissionsMatrix') {
             return true;
-        }
-
-        if ($routeName === 'widgetUtilisateurs.index') {
-            return false;
         }
 
         $route = app('router')->getRoutes()->getByName($routeName);

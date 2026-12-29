@@ -165,6 +165,7 @@ class GuideService
             'realisationUaProjets.' => 'evaluation-n2-n3-competences',
             'widgetUtilisateurs.groupeDashboard.' => 'usage-ethique-engagement',
             'widgetUtilisateurs.' => 'suivi-accompagnement-vs-besoin-aide',
+            'dashboard.' => 'suivi-accompagnement-vs-besoin-aide',
             'dashbaord' => 'suivi-accompagnement-vs-besoin-aide',
             'dashboard' => 'suivi-accompagnement-vs-besoin-aide',
             'home' => 'suivi-accompagnement-vs-besoin-aide',
@@ -182,6 +183,7 @@ class GuideService
             'realisationModules.' => 'live-coding-n2-et-n3',
             'profiles.' => 'progression-et-profil',
             'widgetUtilisateurs.' => 'besoin-aide-libre',
+            'dashboard.' => 'besoin-aide-libre',
             'dashbaord' => 'besoin-aide-libre',
             'dashboard' => 'besoin-aide-libre',
             'home' => 'besoin-aide-libre',
@@ -202,6 +204,7 @@ class GuideService
             'projets.' => 'referentiel-et-import',
             'widgets.' => 'referentiel-et-import',
             'widgetUtilisateurs.' => 'referentiel-et-import',
+            'dashboard.' => 'referentiel-et-import',
             'dashbaord' => 'referentiel-et-import',
             'dashboard' => 'referentiel-et-import',
             'home' => 'referentiel-et-import',
@@ -216,6 +219,7 @@ class GuideService
             'seancePlannings.' => 'cloture-seances-oubliees',
             'bordereauxOfficiels.' => 'liaison-api-centre',
             'widgetUtilisateurs.' => 'assiduite-et-seances',
+            'dashboard.' => 'assiduite-et-seances',
             'dashbaord' => 'assiduite-et-seances',
             'dashboard' => 'assiduite-et-seances',
             'home' => 'assiduite-et-seances',
@@ -224,6 +228,7 @@ class GuideService
         'chercheur' => [
             'profiles.' => 'acces-analytique-chercheur',
             'widgetUtilisateurs.' => 'indicateurs-recherche-action',
+            'dashboard.' => 'indicateurs-recherche-action',
             'dashbaord' => 'indicateurs-recherche-action',
             'dashboard' => 'indicateurs-recherche-action',
             'home' => 'indicateurs-recherche-action',
@@ -251,6 +256,7 @@ class GuideService
             'bordereauxOfficiels.' => 'pilotage-audit-pv',
             'widgets.' => 'pilotage-audit-pv',
             'widgetUtilisateurs.' => 'pilotage-audit-pv',
+            'dashboard.' => 'pilotage-audit-pv',
             'dashbaord' => 'pilotage-audit-pv',
             'dashboard' => 'pilotage-audit-pv',
             'home' => 'pilotage-audit-pv',
@@ -264,6 +270,7 @@ class GuideService
             'realisationTaches.' => 'evaluation-grilles-soutenance',
             'profiles.' => 'evaluation-consultation-projets',
             'widgetUtilisateurs.' => 'evaluation-consultation-projets',
+            'dashboard.' => 'evaluation-consultation-projets',
             'dashbaord' => 'evaluation-consultation-projets',
             'dashboard' => 'evaluation-consultation-projets',
             'home' => 'evaluation-consultation-projets',
@@ -847,12 +854,13 @@ class GuideService
     {
         if ($routeName !== null) {
             if (str_starts_with($routeName, 'widgetUtilisateurs.')
+                || str_starts_with($routeName, 'dashboard.')
                 || in_array($routeName, ['dashboard', 'dashbaord', 'home', 'admin.home'], true)) {
                 return true;
             }
         }
 
-        if ($path !== null && preg_match('#^admin(?:/PkgWidgets/widgetUtilisateurs)?$#', $path)) {
+        if ($path !== null && preg_match('#^admin(?:/(?:PkgWidgets/widgetUtilisateurs|tableau-de-bord))?$#', $path)) {
             return true;
         }
 

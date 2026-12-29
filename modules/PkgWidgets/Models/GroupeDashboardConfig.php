@@ -15,7 +15,15 @@ class GroupeDashboardConfig extends Model
     protected $fillable = [
         'groupe_id',
         'projet_actif_id',
+        'is_notifications_sound_muted',
+        'sound_muted_by_user_id',
+        'sound_muted_at',
         'updated_by_user_id',
+    ];
+
+    protected $casts = [
+        'is_notifications_sound_muted' => 'boolean',
+        'sound_muted_at' => 'datetime',
     ];
 
     public function groupe(): BelongsTo
@@ -26,6 +34,11 @@ class GroupeDashboardConfig extends Model
     public function projetActif(): BelongsTo
     {
         return $this->belongsTo(Projet::class, 'projet_actif_id');
+    }
+
+    public function soundMutedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'sound_muted_by_user_id');
     }
 
     public function updatedBy(): BelongsTo

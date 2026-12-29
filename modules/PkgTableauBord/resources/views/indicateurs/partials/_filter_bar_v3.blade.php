@@ -20,13 +20,29 @@
     ])->values()->all();
 @endphp
 
-<div class="aui-card p-3.5">
-    <form method="GET" action="{{ url()->current() }}" class="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 md:grid-cols-12">
+<div class="aui-card p-3.5"
+     x-data="{
+        submitting: false,
+        submitFilter(clearNames = []) {
+            if (this.submitting) return;
+            this.submitting = true;
+            this.$nextTick(() => {
+                const form = this.$refs.filterForm;
+                if (!form) return;
+                clearNames.forEach((fieldName) => {
+                    const input = form.querySelector('input[name=&quot;' + fieldName + '&quot;]');
+                    if (input) input.value = '';
+                });
+                form.submit();
+            });
+        }
+     }">
+    <form x-ref="filterForm" method="GET" action="{{ url()->current() }}" class="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 md:grid-cols-12">
         @if(!empty($from))
             <input type="hidden" name="from" value="{{ $from }}">
         @endif
 
-        <div class="md:col-span-3">
+        <div class="md:col-span-3" @aui-select-change="submitFilter(['groupe_id', 'projet_id'])">
             <label class="aui-label">{{ __('Filière') }}</label>
             <x-ui.select
                 name="filiere_id"
@@ -39,7 +55,7 @@
             />
         </div>
 
-        <div class="md:col-span-3">
+        <div class="md:col-span-3" @aui-select-change="submitFilter(['projet_id'])">
             <label class="aui-label">{{ __('Cohorte (Groupe)') }}</label>
             <x-ui.select
                 name="groupe_id"
@@ -52,7 +68,7 @@
             />
         </div>
 
-        <div class="md:col-span-3">
+        <div class="md:col-span-3" @aui-select-change="submitFilter()">
             <label class="aui-label">{{ __('Session (Projet)') }}</label>
             <x-ui.select
                 name="projet_id"
@@ -66,7 +82,7 @@
         </div>
 
         @if(empty($isAnonymized) && !empty($formateurOptions))
-            <div class="md:col-span-2">
+            <div class="md:col-span-2" @aui-select-change="submitFilter()">
                 <label class="aui-label">{{ __('Formateur') }}</label>
                 <x-ui.select
                     name="formateur_id"

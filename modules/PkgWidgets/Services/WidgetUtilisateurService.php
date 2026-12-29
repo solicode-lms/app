@@ -454,6 +454,7 @@ class WidgetUtilisateurService extends BaseWidgetUtilisateurService
             return md5((string) json_encode([
                 'user_id' => $user->id,
                 'active_role' => app(ActiveRoleService::class)->getActiveRole($user),
+                'anonymized_mode' => WidgetFilterContext::isAnonymizedForUser($user),
                 'minute_bucket' => (int) floor(now()->timestamp / 60),
                 'sources' => $sources,
                 'params' => [

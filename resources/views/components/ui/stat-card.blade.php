@@ -28,7 +28,7 @@
     style="border-top: 3px solid {{ $colors['accent'] }};">
     <div class="flex items-start justify-between gap-3">
         <div class="min-w-0 flex-1">
-            <p class="truncate text-xs font-medium uppercase tracking-wide" style="color: var(--aui-text-muted);">
+            <p class="truncate text-xs font-medium uppercase tracking-wide" style="color: var(--aui-text-muted);" title="{{ $label }}">
                 {{ $label }}
             </p>
             <div class="mt-1.5 flex items-baseline gap-2">
@@ -43,7 +43,7 @@
                 @endif
             </div>
             @if ($hint)
-                <p class="mt-1 truncate text-xs" style="color: var(--aui-text-secondary);">
+                <p class="mt-1 truncate text-xs" style="color: var(--aui-text-secondary);" title="{{ $hint }}">
                     {{ $hint }}
                 </p>
             @endif

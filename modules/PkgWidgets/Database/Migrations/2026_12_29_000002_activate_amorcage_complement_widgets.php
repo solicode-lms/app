@@ -3,6 +3,7 @@
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\Schema;
 use Modules\PkgAutorisation\Models\Role;
+use Modules\PkgWidgets\Enums\WidgetSectionEnum;
 use Modules\PkgWidgets\Models\Widget;
 use Modules\PkgWidgets\Services\WidgetService;
 use Modules\PkgWidgets\Widgets\WidgetRegistry;
@@ -10,7 +11,8 @@ use Modules\PkgWidgets\Widgets\WidgetRegistry;
 return new class extends Migration
 {
     /**
-     * Synchronise et active les 2 widgets complémentaires d'amorçage (`CHART` & `TABLE`).
+     * Synchronise et active les widgets de recherche (`IND-100`..`IND-108`, `IND-100B`, `IND-100C`)
+     * exclusivement pour le rôle `chercheur` (sans le rôle `admin`).
      */
     public function up(): void
     {
@@ -18,27 +20,43 @@ return new class extends Migration
             return;
         }
 
+        $chercheurRole = Role::firstOrCreate(
+            ['name' => Role::CHERCHEUR_ROLE, 'guard_name' => 'web'],
+            ['reference' => Role::CHERCHEUR_ROLE]
+        );
+
         WidgetRegistry::flush();
         app(WidgetService::class)->syncFromRegistry();
 
-        $roleIds = Role::query()
-            ->whereIn('name', [Role::CHERCHEUR_ROLE, Role::ADMIN_ROLE, 'root'])
-            ->pluck('id')
-            ->all();
+        $registryWidgets = WidgetRegistry::all();
 
         Widget::query()
-            ->whereIn('reference', [
-                'AmorcageDistributionChartWidget',
-                'AmorcageBenchmarkCohortesWidget',
-            ])
+            ->where('section', WidgetSectionEnum::RECHERCHE->value)
             ->get()
-            ->each(static function (Widget $widget) use ($roleIds): void {
-                if (!(bool) $widget->is_active) {
+            ->each(static function (Widget $widget) use ($chercheurRole, $registryWidgets): void {
+                $ref = (string) $widget->reference;
+                if (in_array($ref, [
+                    'AmorcageRechercheWidget',
+                    'AmorcageDistributionChartWidget',
+                    'AmorcageBenchmarkCohortesWidget',
+                ], true) && isset($registryWidgets[$ref])) {
+                    $def = $registryWidgets[$ref];
+                    $widget->forceFill([
+                        'name' => $def->defaultName(),
+                        'label' => $def->defaultLabel(),
+                        'definition_metier' => $def->defaultDefinitionMetier(),
+                        'formule_label' => $def->defaultFormuleLabel(),
+                    ])->save();
+                }
+
+                if (in_array($ref, [
+                    'AmorcageDistributionChartWidget',
+                    'AmorcageBenchmarkCohortesWidget',
+                ], true) && !(bool) $widget->is_active) {
                     $widget->forceFill(['is_active' => true])->save();
                 }
-                if (!empty($roleIds)) {
-                    $widget->roles()->syncWithoutDetaching($roleIds);
-                }
+
+                $widget->roles()->sync([$chercheurRole->id]);
             });
     }
 

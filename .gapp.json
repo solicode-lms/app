@@ -1,6 +1,6 @@
 {
   "generator_version": "0.5.0",
-  "updated_at": "2026-12-29T08:40:39.260Z",
+  "updated_at": "2026-12-29T14:05:55.956Z",
   "db_state": {
     "migrations_count": 268,
     "last_migration": "2026_12_28_000002_rename_taches_a_evaluer_to_valider_widget",

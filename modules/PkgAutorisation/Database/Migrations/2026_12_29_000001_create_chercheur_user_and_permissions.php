@@ -65,7 +65,7 @@ return new class extends Migration
                     if (!(bool) $widget->is_active) {
                         $widget->forceFill(['is_active' => true])->save();
                     }
-                    $widget->roles()->syncWithoutDetaching([$chercheurRole->id]);
+                    $widget->roles()->sync([$chercheurRole->id]);
                 });
         }
 

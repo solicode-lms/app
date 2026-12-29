@@ -5,6 +5,7 @@ namespace Modules\PkgWidgets\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
+use Modules\Core\Services\ActiveRoleService;
 use Modules\Core\Services\UserModelFilterService;
 use Modules\Core\Services\UserPackageParametreService;
 use Modules\PkgAutorisation\Models\User;
@@ -28,12 +29,29 @@ class WidgetUtilisateurController extends BaseWidgetUtilisateurController
         'visible' => true,
     ];
 
+    /**
+     * Affiche le Tableau de bord utilisateur (Vue Widgets par défaut) sur `/admin/tableau-de-bord`.
+     *
+     * @DynamicPermissionIgnore
+     */
+    public function dashboard(Request $request)
+    {
+        $this->authorizeAction('index');
+
+        return $this->renderDashboardOrCrud($request, 'widgets', true);
+    }
+
     public function index(Request $request)
+    {
+        return $this->renderDashboardOrCrud($request, 'table', false);
+    }
+
+    protected function renderDashboardOrCrud(Request $request, string $defaultViewType, bool $isDashboardPage)
     {
         $perPage = $this->extractPerPage($request);
         $viewType = $request->query->has('view_type')
             ? ((string) $request->query('view_type') === 'widgets' ? 'widgets' : 'table')
-            : 'widgets';
+            : $defaultViewType;
 
         $search = trim((string) $request->query('search', ''));
         $filters = $this->extractIndexFilters($request);
@@ -138,7 +156,7 @@ class WidgetUtilisateurController extends BaseWidgetUtilisateurController
             ]);
         }
 
-        $entityTitle = __($this->pluralTranslationKey);
+        $entityTitle = $isDashboardPage ? __('Tableau de bord') : __($this->pluralTranslationKey);
         $entityInstance = $this->service->createInstance();
         $entityFilters = $this->service->getFieldsFilterable();
         $viewer = Auth::user();
@@ -160,6 +178,7 @@ class WidgetUtilisateurController extends BaseWidgetUtilisateurController
             "{$this->entitySlug}_instance" => $entityInstance,
             'entity_title' => $entityTitle,
             'entity_instance' => $entityInstance,
+            'isDashboardPage' => $isDashboardPage,
             'initialData' => $dashboard['items']->all(),
             'initialMeta' => $dashboard['meta'],
             'initialStats' => $dashboard['stats'],
@@ -219,6 +238,41 @@ class WidgetUtilisateurController extends BaseWidgetUtilisateurController
         $options['defaultProjetLabel'] = $defaultProjet['titre'] ?? '';
 
         return response()->json($options);
+    }
+
+    /**
+     * Active ou désactive le mode anonymisé pour le rôle chercheur.
+     *
+     * @DynamicPermissionIgnore
+     */
+    public function toggleAnonymization(Request $request)
+    {
+        $this->authorizeAction('index');
+        /** @var User $user */
+        $user = Auth::user();
+        if (!WidgetFilterContext::canToggleAnonymizationForUser($user)) {
+            abort(403, __('Option réservée au rôle chercheur.'));
+        }
+
+        $enabled = $request->has('enabled')
+            ? $request->boolean('enabled')
+            : !WidgetFilterContext::isAnonymizedForUser($user);
+
+        app(UserPackageParametreService::class)->setParametres($user->id, 'PkgWidgets', [
+            'anonymized_mode' => $enabled,
+        ]);
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'isAnonymized' => $enabled,
+                'message' => $enabled
+                    ? __('Mode Chercheur Anonymisé activé.')
+                    : __('Mode Chercheur Anonymisé désactivé.'),
+            ]);
+        }
+
+        return back();
     }
 
     /**

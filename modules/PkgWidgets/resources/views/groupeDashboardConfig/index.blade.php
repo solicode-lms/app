@@ -71,8 +71,10 @@
                 sectionFilter: '',
                 searchQuery: '',
                 savingProjet: false,
+                savingSound: false,
                 savingWidgetId: null,
                 projetUrl: @js(route('widgetUtilisateurs.groupeDashboard.projetActif')),
+                soundUrl: @js(route('widgetUtilisateurs.groupeDashboard.notificationSound')),
                 ruleUrl: @js(route('widgetUtilisateurs.groupeDashboard.widgetRule')),
                 csrfToken: document.querySelector('meta[name=csrf-token]')?.getAttribute('content') || '',
                 notify(type, message) {
@@ -117,6 +119,34 @@
                         this.notify('error', e.message || 'Erreur');
                     } finally {
                         this.savingProjet = false;
+                    }
+                },
+                async toggleNotificationSound(muted) {
+                    this.savingSound = true;
+                    try {
+                        const res = await fetch(this.soundUrl, {
+                            method: 'POST',
+                            headers: {
+                                'Accept': 'application/json',
+                                'Content-Type': 'application/json',
+                                'X-Requested-With': 'XMLHttpRequest',
+                                'X-CSRF-TOKEN': this.csrfToken,
+                            },
+                            body: JSON.stringify({
+                                groupe_id: Number(this.summary.groupe_id),
+                                is_notifications_sound_muted: Boolean(muted),
+                            }),
+                        });
+                        const data = await res.json().catch(() => ({}));
+                        if (!res.ok) throw new Error(data.message || 'Erreur lors de la sauvegarde');
+                        if (data.summary) {
+                            this.summary = data.summary;
+                        }
+                        this.notify('success', data.message || 'Réglage sonore enregistré.');
+                    } catch (e) {
+                        this.notify('error', e.message || 'Erreur');
+                    } finally {
+                        this.savingSound = false;
                     }
                 },
                 async updateWidgetRule(widget, field, nextValue) {
@@ -233,7 +263,63 @@
                     </div>
                 </div>
 
-                {{-- Carte 2 : Widgets du Tableau de bord Apprenant --}}
+                {{-- Carte 2 : Audio & Notifications du groupe --}}
+                <div class="aui-card overflow-hidden">
+                    <div class="aui-card-header flex-wrap">
+                        <h3 class="flex items-center gap-2 text-sm font-semibold" style="color: var(--aui-text);">
+                            <i class="fas fa-volume-mute" style="color: var(--aui-brand);"></i>
+                            <span>{{ __('Audio & Notifications du groupe') }} — <strong x-text="summary.groupe_code"></strong></span>
+                        </h3>
+
+                        <div class="flex flex-wrap items-center gap-2">
+                            <template x-if="summary.is_notifications_sound_muted">
+                                <span class="aui-badge aui-badge-amber">
+                                    <i class="fas fa-volume-mute mr-1"></i>{{ __('Son coupé pour tout le groupe') }}
+                                </span>
+                            </template>
+                            <template x-if="!summary.is_notifications_sound_muted">
+                                <span class="aui-badge aui-badge-success">
+                                    <i class="fas fa-volume-up mr-1"></i>{{ __('Son autorisé') }}
+                                </span>
+                            </template>
+                        </div>
+                    </div>
+
+                    <div class="aui-card-body">
+                        <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                            <div class="space-y-1">
+                                <label for="sw-groupe-notif-sound" class="text-sm font-medium" style="color: var(--aui-text);">
+                                    {{ __('Couper le son des notifications pour tous les apprenants du groupe') }}
+                                </label>
+                                <p class="text-xs" style="color: var(--aui-text-muted);">
+                                    {{ __("Utile pendant une séance calme, un examen ou un Live Coding. Les apprenants verront que le formateur a coupé le son sans perdre leur préférence personnelle.") }}
+                                </p>
+                                <template x-if="summary.is_notifications_sound_muted && summary.sound_muted_by_name">
+                                    <p class="text-xs font-medium" style="color: var(--aui-status-amber-text);">
+                                        <i class="fas fa-user-check mr-1"></i>
+                                        {{ __('Coupé par') }} <span x-text="summary.sound_muted_by_name"></span>
+                                        <template x-if="summary.sound_muted_at_label">
+                                            <span> · <span x-text="summary.sound_muted_at_label"></span></span>
+                                        </template>
+                                    </p>
+                                </template>
+                            </div>
+
+                            <div class="flex shrink-0 items-center gap-3">
+                                <span class="text-xs font-medium" style="color: var(--aui-text-secondary);"
+                                      x-text="summary.is_notifications_sound_muted ? '{{ __('Muet') }}' : '{{ __('Actif') }}'"></span>
+                                <input type="checkbox"
+                                       class="aui-switch"
+                                       id="sw-groupe-notif-sound"
+                                       :checked="Boolean(summary.is_notifications_sound_muted)"
+                                       :disabled="savingSound"
+                                       @change="toggleNotificationSound($event.target.checked)">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Carte 3 : Widgets du Tableau de bord Apprenant --}}
                 <div class="aui-card overflow-hidden">
                     <div class="aui-card-header flex-wrap">
                         <h3 class="flex items-center gap-2 text-sm font-semibold" style="color: var(--aui-text);">

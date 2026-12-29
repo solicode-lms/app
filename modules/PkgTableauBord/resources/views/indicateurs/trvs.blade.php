@@ -4,53 +4,38 @@
 ])
 
 @section('indicateur-content')
-<div class="row">
-    <div class="col-lg-3 col-md-6">
-        <div class="small-box bg-primary">
-            <div class="inner">
-                <h3>{{ $detail['trvs_global_formate'] ?? '--' }}</h3>
-                <p>{{ __('TRVS global') }}</p>
-            </div>
-            <div class="icon"><i class="fas fa-chart-line"></i></div>
-        </div>
+<div class="space-y-4">
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <x-ui.stat-card
+            :label="__('TRVS global')"
+            :value="$detail['trvs_global_formate'] ?? '--'"
+            icon="fas fa-chart-line"
+            tone="brand"
+        />
+        <x-ui.stat-card
+            :label="__('Réalisations DONE')"
+            :value="($detail['total_validees'] ?? 0) . ' / ' . ($detail['total_attendues'] ?? 0)"
+            icon="fas fa-check-circle"
+            tone="info"
+        />
+        <x-ui.stat-card
+            :label="__('Avant Live Coding')"
+            :value="isset($detail['trvs_avant_lc']) && $detail['trvs_avant_lc'] !== null ? $detail['trvs_avant_lc'] . '%' : '--'"
+            icon="fas fa-step-backward"
+            tone="neutral"
+        />
+        <x-ui.stat-card
+            :label="__('Après Live Coding (Delta : :d)', ['d' => $detail['delta_trvs_formate'] ?? '--'])"
+            :value="isset($detail['trvs_apres_lc']) && $detail['trvs_apres_lc'] !== null ? $detail['trvs_apres_lc'] . '%' : '--'"
+            icon="fas fa-step-forward"
+            tone="success"
+        />
     </div>
-    <div class="col-lg-3 col-md-6">
-        <div class="small-box bg-info">
-            <div class="inner">
-                <h3>{{ $detail['total_validees'] ?? 0 }} / {{ $detail['total_attendues'] ?? 0 }}</h3>
-                <p>{{ __('Réalisations DONE') }}</p>
-            </div>
-            <div class="icon"><i class="fas fa-check-circle"></i></div>
-        </div>
-    </div>
-    <div class="col-lg-3 col-md-6">
-        <div class="small-box bg-secondary">
-            <div class="inner">
-                <h3>{{ isset($detail['trvs_avant_lc']) && $detail['trvs_avant_lc'] !== null ? $detail['trvs_avant_lc'] . '%' : '--' }}</h3>
-                <p>{{ __('Avant Live Coding') }}</p>
-            </div>
-            <div class="icon"><i class="fas fa-step-backward"></i></div>
-        </div>
-    </div>
-    <div class="col-lg-3 col-md-6">
-        <div class="small-box bg-success">
-            <div class="inner">
-                <h3>{{ isset($detail['trvs_apres_lc']) && $detail['trvs_apres_lc'] !== null ? $detail['trvs_apres_lc'] . '%' : '--' }}</h3>
-                <p>{{ __('Après Live Coding (Delta : :d)', ['d' => $detail['delta_trvs_formate'] ?? '--']) }}</p>
-            </div>
-            <div class="icon"><i class="fas fa-step-forward"></i></div>
-        </div>
-    </div>
-</div>
 
-<div class="row">
-    <div class="col-lg-6">
-        <div class="card card-outline card-info">
-            <div class="card-header">
-                <h3 class="card-title"><i class="fas fa-stream mr-1"></i>{{ __('Évolution par sprint') }}</h3>
-            </div>
-            <div class="card-body p-0 table-responsive">
-                <table class="table table-sm table-hover mb-0">
+    <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <x-ui.card :title="__('Évolution par sprint')" icon="fas fa-stream" :padded="false">
+            <div class="aui-table-wrap rounded-none border-0">
+                <table class="aui-table">
                     <thead>
                         <tr>
                             <th>{{ __('Groupe') }}</th>
@@ -63,28 +48,25 @@
                     <tbody>
                         @forelse(($detail['sprints_evolution'] ?? []) as $s)
                             <tr>
-                                <td><span class="badge badge-light border">{{ $s['groupe_code'] }}</span></td>
+                                <td><span class="aui-badge aui-badge-neutral">{{ $s['groupe_code'] }}</span></td>
                                 <td>{{ $s['projet_titre'] }}</td>
-                                <td><span class="badge {{ $s['has_live_coding'] ? 'badge-success' : 'badge-secondary' }}">{{ $s['periode'] }}</span></td>
-                                <td>{{ $s['n_validees'] }} / {{ $s['n_attendues'] }}</td>
-                                <td><strong>{{ $s['trvs_formate'] }}</strong></td>
+                                <td><span class="aui-badge {{ $s['has_live_coding'] ? 'aui-badge-success' : 'aui-badge-neutral' }}">{{ $s['periode'] }}</span></td>
+                                <td class="aui-tabular">{{ $s['n_validees'] }} / {{ $s['n_attendues'] }}</td>
+                                <td class="aui-tabular font-semibold">{{ $s['trvs_formate'] }}</td>
                             </tr>
                         @empty
-                            <tr><td colspan="5" class="text-center text-muted py-3">{{ __('Aucun sprint.') }}</td></tr>
+                            <tr>
+                                <td colspan="5" class="py-6 text-center text-xs" style="color: var(--aui-text-muted);">{{ __('Aucun sprint.') }}</td>
+                            </tr>
                         @endforelse
                     </tbody>
                 </table>
             </div>
-        </div>
-    </div>
+        </x-ui.card>
 
-    <div class="col-lg-6">
-        <div class="card card-outline card-primary">
-            <div class="card-header">
-                <h3 class="card-title"><i class="fas fa-users mr-1"></i>{{ __('Réalisations du périmètre') }}</h3>
-            </div>
-            <div class="card-body p-0 table-responsive" style="max-height: 360px;">
-                <table class="table table-sm table-striped mb-0">
+        <x-ui.card :title="__('Réalisations du périmètre')" icon="fas fa-users" :padded="false">
+            <div class="aui-table-wrap overflow-y-auto rounded-none border-0" style="max-height: 360px;">
+                <table class="aui-table">
                     <thead>
                         <tr>
                             <th>{{ __('Apprenant') }}</th>
@@ -97,21 +79,23 @@
                         @forelse(($detail['apprenants'] ?? []) as $appr)
                             <tr>
                                 <td>{{ $appr['nom_complet'] }}</td>
-                                <td><span class="badge badge-light border">{{ $appr['groupe_code'] }}</span></td>
+                                <td><span class="aui-badge aui-badge-neutral">{{ $appr['groupe_code'] }}</span></td>
                                 <td>{{ $appr['projet_titre'] }}</td>
                                 <td>
-                                    <span class="badge {{ $appr['est_valide'] ? 'badge-success' : 'badge-info' }}">
+                                    <span class="aui-badge {{ $appr['est_valide'] ? 'aui-badge-success' : 'aui-badge-info' }}">
                                         {{ $appr['etat_code'] }}
                                     </span>
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="4" class="text-center text-muted py-3">{{ __('Aucune réalisation.') }}</td></tr>
+                            <tr>
+                                <td colspan="4" class="py-6 text-center text-xs" style="color: var(--aui-text-muted);">{{ __('Aucune réalisation.') }}</td>
+                            </tr>
                         @endforelse
                     </tbody>
                 </table>
             </div>
-        </div>
+        </x-ui.card>
     </div>
 </div>
 @endsection

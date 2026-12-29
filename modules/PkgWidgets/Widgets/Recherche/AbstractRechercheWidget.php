@@ -2,10 +2,12 @@
 
 namespace Modules\PkgWidgets\Widgets\Recherche;
 
+use Modules\Core\Services\ActiveRoleService;
 use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgAutorisation\Models\User;
 use Modules\PkgWidgets\Enums\WidgetSectionEnum;
 use Modules\PkgWidgets\Enums\WidgetTypeEnum;
+use Modules\PkgWidgets\Models\Widget;
 use Modules\PkgWidgets\Models\WidgetUtilisateur;
 use Modules\PkgWidgets\Widgets\AbstractWidget;
 use Modules\PkgWidgets\Widgets\WidgetDataResult;
@@ -50,18 +52,30 @@ abstract class AbstractRechercheWidget extends AbstractWidget
     {
         return [
             Role::CHERCHEUR_ROLE,
-            Role::ADMIN_ROLE,
-            'root',
         ];
+    }
+
+    protected function userCanAccess(User $user, ?Widget $widget = null): bool
+    {
+        $activeRoleService = app(ActiveRoleService::class);
+        if (!$activeRoleService->hasActiveUiRole($user, Role::CHERCHEUR_ROLE)) {
+            return false;
+        }
+
+        $widgetModel = $widget ?? $this->resolveWidgetModel();
+        if ($widgetModel && $widgetModel->exists) {
+            $widgetModel->loadMissing('roles:id,name');
+            $dbRoles = $widgetModel->roles->pluck('name')->all();
+
+            return in_array(Role::CHERCHEUR_ROLE, $dbRoles, true);
+        }
+
+        return true;
     }
 
     public function defaultDetailRoute(User $user, ?WidgetFilterContext $context = null): ?string
     {
-        $from = $user->hasRole(Role::CHERCHEUR_ROLE) && !$user->hasAnyRole([Role::ADMIN_ROLE, 'root'])
-            ? 'chercheur'
-            : 'widgets';
-
-        $params = $context ? $context->toQueryParams($from) : ['from' => $from];
+        $params = $context ? $context->toQueryParams('chercheur') : ['from' => 'chercheur'];
 
         return $this->safeRoute($this->detailRouteName(), $params);
     }

@@ -17,11 +17,15 @@ Route::middleware('auth')
             ->name('widgetUtilisateurs.saveDashboardSettings');
         Route::get('widgetUtilisateurs/filter-context-options', [WidgetUtilisateurController::class, 'filterContextOptions'])
             ->name('widgetUtilisateurs.filterContextOptions');
+        Route::post('widgetUtilisateurs/toggle-anonymization', [WidgetUtilisateurController::class, 'toggleAnonymization'])
+            ->name('widgetUtilisateurs.toggleAnonymization');
 
         Route::get('groupe-dashboard-config', [GroupeDashboardConfigController::class, 'index'])
             ->name('widgetUtilisateurs.groupeDashboard.index');
         Route::post('groupe-dashboard-config/projet-actif', [GroupeDashboardConfigController::class, 'saveProjetActif'])
             ->name('widgetUtilisateurs.groupeDashboard.projetActif');
+        Route::post('groupe-dashboard-config/notification-sound', [GroupeDashboardConfigController::class, 'saveNotificationSound'])
+            ->name('widgetUtilisateurs.groupeDashboard.notificationSound');
         Route::post('groupe-dashboard-config/widget-rule', [GroupeDashboardConfigController::class, 'saveWidgetRule'])
             ->name('widgetUtilisateurs.groupeDashboard.widgetRule');
     });

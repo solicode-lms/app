@@ -29,7 +29,7 @@
         <div class="min-w-0">
             @hasSection('topbar_title')
                 @yield('topbar_title')
-            @else
+            @elseif (!\Illuminate\Support\Facades\View::hasSection('hide_topbar_title'))
                 <h1 class="truncate text-sm font-semibold" style="color: var(--aui-text);">
                     @yield('title', 'Soli LMS')
                 </h1>
@@ -173,25 +173,39 @@
             @endif
         @endif
 
-        {{-- Sélecteur 3 Thèmes ActiveUI (Indigo / Teal / Sombre) --}}
-        <div class="inline-flex items-center rounded-lg border p-0.5"
+        {{-- Sélecteur 2 Thèmes ActiveUI (Indigo / Sombre) --}}
+        <div class="inline-flex items-center gap-0.5 rounded-lg border p-0.5"
              style="background-color: var(--aui-surface-subtle); border-color: var(--aui-border);"
              role="group"
              aria-label="Choisir le thème">
             <template x-for="item in $store.activeUi.themes" :key="item.id">
                 <button type="button"
                         @click="$store.activeUi.setTheme(item.id)"
-                        class="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium transition"
+                        class="inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs font-medium transition"
                         :style="$store.activeUi.theme === item.id
-                            ? 'background-color: var(--aui-surface); color: var(--aui-text); box-shadow: var(--aui-shadow-xs);'
-                            : 'color: var(--aui-text-muted);'"
+                            ? {
+                                backgroundColor: 'var(--aui-surface)',
+                                color: 'var(--aui-text)',
+                                borderColor: 'var(--aui-border-strong)',
+                                boxShadow: 'var(--aui-shadow-xs)'
+                            }
+                            : {
+                                borderColor: 'transparent',
+                                color: 'var(--aui-text-secondary)'
+                            }"
                         :title="`Thème ${item.label}`">
-                    <span class="h-2.5 w-2.5 rounded-full border border-black/15"
-                          :style="`background-color: ${item.swatch}`"></span>
+                    <span class="h-2.5 w-2.5 shrink-0 rounded-full border"
+                          :style="{
+                              backgroundColor: item.swatch,
+                              borderColor: $store.activeUi.theme === 'dark' ? 'rgba(255, 255, 255, 0.45)' : 'rgba(15, 23, 42, 0.22)'
+                          }"></span>
                     <span class="hidden md:inline" x-text="item.label"></span>
                 </button>
             </template>
         </div>
+
+        {{-- Notifications & Contrôle sonore (ActiveUI) --}}
+        @include('layouts.tw._topbar_notifications')
 
         {{-- Journal des erreurs de la session (affiché uniquement si >= 1 erreur) --}}
         <button type="button"

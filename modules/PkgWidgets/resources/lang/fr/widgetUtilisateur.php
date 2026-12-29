@@ -2,8 +2,8 @@
 
 
 return [
-    'singular' => 'Widget',
-    'plural' => 'Tableau de bord',
+    'singular' => 'Widget utilisateur',
+    'plural' => 'Widgets utilisateur',
     'user_id' => 'Utilisateur',
     'widget_id' => 'Widget',
     'ordre' => 'Ordre',

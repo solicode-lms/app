@@ -466,7 +466,8 @@ class WidgetIteration2RechercheTest extends TestCase
         $dashboardResponse->assertOk();
         $html = $dashboardResponse->getContent();
         $this->assertStringContainsString('Périmètre d&#039;analyse', $html);
-        $this->assertStringContainsString('IND-100', $html);
+        $this->assertStringContainsString('Temps d&#039;amorçage', $html);
+        $this->assertStringNotContainsString('IND-100', $html);
         $this->assertStringNotContainsString('ElAlamiSecret', $html);
         $this->assertStringNotContainsString('ZinebSecret', $html);
         $this->assertStringNotContainsString('MAT-SECRET-', $html);

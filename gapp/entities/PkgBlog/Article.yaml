@@ -41,7 +41,7 @@ attributes:
     display_order: 3
     help: 'Rédigez le contenu complet de l’article (mise en forme riche).'
     tooltip: 'Code unique du module'
-    table_visible: true
+    table_visible: false
   est_publie:
     col_span: 6
     table_visible: true

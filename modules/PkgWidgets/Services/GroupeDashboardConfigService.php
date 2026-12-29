@@ -37,6 +37,18 @@ class GroupeDashboardConfigService
         }
     }
 
+    public function hasNotificationSoundColumns(): bool
+    {
+        try {
+            return Schema::hasTable('groupe_dashboard_configs')
+                && Schema::hasColumn('groupe_dashboard_configs', 'is_notifications_sound_muted')
+                && Schema::hasColumn('groupe_dashboard_configs', 'sound_muted_by_user_id')
+                && Schema::hasColumn('groupe_dashboard_configs', 'sound_muted_at');
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
     public function canManageDashboardConfig(User $user): bool
     {
         return app(ActiveRoleService::class)->hasActiveUiRole($user, [
@@ -260,7 +272,11 @@ class GroupeDashboardConfigService
 
         $config = $this->tablesExist()
             ? GroupeDashboardConfig::query()
-                ->with(['projetActif:id,titre', 'updatedBy:id,name'])
+                ->with(array_filter([
+                    'projetActif:id,titre',
+                    'updatedBy:id,name',
+                    $this->hasNotificationSoundColumns() ? 'soundMutedBy:id,name' : null,
+                ]))
                 ->where('groupe_id', $groupeId)
                 ->first()
             : null;
@@ -412,6 +428,15 @@ class GroupeDashboardConfigService
             'groupe_nom' => (string) ($groupe->nom ?: $groupe->code),
             'projet_actif_id' => $config?->projet_actif_id ? (int) $config->projet_actif_id : null,
             'projet_actif_titre' => $config?->projetActif?->titre,
+            'is_notifications_sound_muted' => $this->hasNotificationSoundColumns()
+                ? (bool) ($config?->is_notifications_sound_muted ?? false)
+                : false,
+            'sound_muted_by_name' => $this->hasNotificationSoundColumns()
+                ? $config?->soundMutedBy?->name
+                : null,
+            'sound_muted_at_label' => ($this->hasNotificationSoundColumns() && $config?->sound_muted_at)
+                ? $config->sound_muted_at->format('d/m H:i')
+                : null,
             'updated_at_label' => $config?->updated_at ? $config->updated_at->format('d/m H:i') : null,
             'updated_by_name' => $config?->updatedBy?->name,
             'apprenants_count' => $apprenantsCount,
@@ -479,6 +504,80 @@ class GroupeDashboardConfigService
                 'updated_by_user_id' => $actor->id,
             ]
         );
+    }
+
+    /**
+     * Active ou coupe le son des notifications pour tous les apprenants d'un groupe.
+     *
+     * @throws AuthorizationException
+     */
+    public function setNotificationSoundMuted(User $actor, int $groupeId, bool $muted): GroupeDashboardConfig
+    {
+        if (!$this->canManageGroupe($actor, $groupeId)) {
+            throw new AuthorizationException("Vous n'êtes pas autorisé à configurer ce groupe.");
+        }
+
+        return GroupeDashboardConfig::updateOrCreate(
+            ['groupe_id' => $groupeId],
+            [
+                'is_notifications_sound_muted' => $muted,
+                'sound_muted_by_user_id' => $muted ? $actor->id : null,
+                'sound_muted_at' => $muted ? now() : null,
+                'updated_by_user_id' => $actor->id,
+            ]
+        );
+    }
+
+    /**
+     * Indique si le son des notifications d'un apprenant est coupé par son formateur au niveau du groupe.
+     *
+     * @return array{muted_by_trainer: bool, trainer_name: ?string, groupe_label: ?string, muted_at_human: ?string}
+     */
+    public function resolveNotificationSoundStateForApprenant(User $apprenantUser): array
+    {
+        $default = [
+            'muted_by_trainer' => false,
+            'trainer_name' => null,
+            'groupe_label' => null,
+            'muted_at_human' => null,
+        ];
+
+        if (!$this->hasNotificationSoundColumns() || !$this->isApprenantContext($apprenantUser)) {
+            return $default;
+        }
+
+        $apprenant = $apprenantUser->apprenant;
+        if (!$apprenant) {
+            return $default;
+        }
+
+        $groupeIds = $apprenant->groupes()
+            ->pluck('groupes.id')
+            ->map(static fn ($id): int => (int) $id)
+            ->all();
+
+        if (empty($groupeIds)) {
+            return $default;
+        }
+
+        $mutedConfig = GroupeDashboardConfig::query()
+            ->with(['soundMutedBy:id,name', 'groupe:id,code,nom'])
+            ->whereIn('groupe_id', $groupeIds)
+            ->where('is_notifications_sound_muted', true)
+            ->orderByDesc('sound_muted_at')
+            ->orderByDesc('id')
+            ->first();
+
+        if (!$mutedConfig) {
+            return $default;
+        }
+
+        return [
+            'muted_by_trainer' => true,
+            'trainer_name' => $mutedConfig->soundMutedBy?->name ?: __('Formateur'),
+            'groupe_label' => $mutedConfig->groupe?->code ?: $mutedConfig->groupe?->nom,
+            'muted_at_human' => $mutedConfig->sound_muted_at?->diffForHumans(),
+        ];
     }
 
     /**

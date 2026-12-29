@@ -124,6 +124,52 @@ class GroupeDashboardConfigController extends Controller
     }
 
     /**
+     * Active ou coupe le son des notifications pour tous les apprenants d'un groupe.
+     *
+     * @DynamicPermissionIgnore
+     */
+    public function saveNotificationSound(Request $request): JsonResponse
+    {
+        $user = Auth::user();
+        if (!$user instanceof User || !$this->configService->canManageDashboardConfig($user)) {
+            return response()->json(['success' => false, 'message' => __("Accès non autorisé.")], 403);
+        }
+
+        $validated = $request->validate([
+            'groupe_id' => 'required|integer|exists:groupes,id',
+            'is_notifications_sound_muted' => 'required|boolean',
+        ]);
+
+        if (!$this->configService->hasNotificationSoundColumns()) {
+            return response()->json([
+                'success' => false,
+                'message' => __("Les colonnes de gestion sonore ne sont pas encore migrées. Exécutez php artisan migrate."),
+            ], 422);
+        }
+
+        try {
+            $config = $this->configService->setNotificationSoundMuted(
+                $user,
+                (int) $validated['groupe_id'],
+                (bool) $validated['is_notifications_sound_muted']
+            );
+        } catch (AuthorizationException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 403);
+        }
+
+        $summary = $this->configService->getControlSummaryForGroupe((int) $config->groupe_id);
+        $muted = (bool) ($summary['is_notifications_sound_muted'] ?? false);
+
+        return response()->json([
+            'success' => true,
+            'message' => $muted
+                ? __('Son des notifications coupé pour tout le groupe :code.', ['code' => $summary['groupe_code'] ?? ''])
+                : __('Son des notifications réactivé pour le groupe :code.', ['code' => $summary['groupe_code'] ?? '']),
+            'summary' => $summary,
+        ]);
+    }
+
+    /**
      * Enregistre les drapeaux `is_active` / `is_obligatoire` d'un widget apprenant pour un groupe.
      *
      * @DynamicPermissionIgnore

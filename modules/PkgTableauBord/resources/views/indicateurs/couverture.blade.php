@@ -4,102 +4,93 @@
 ])
 
 @section('indicateur-content')
-<div class="row">
-    <div class="col-lg-4 col-md-6">
-        <div class="small-box bg-info">
-            <div class="inner">
-                <h3>{{ $detail['taux_macro_formate'] ?? '--' }}</h3>
-                <p>{{ __('Taux de couverture macro (ICP)') }}</p>
-            </div>
-            <div class="icon"><i class="fas fa-graduation-cap"></i></div>
-        </div>
-    </div>
-    <div class="col-lg-4 col-md-6">
-        <div class="small-box bg-success">
-            <div class="inner">
-                <h3>{{ $detail['total_validations'] ?? 0 }} / {{ $detail['total_requis'] ?? 0 }}</h3>
-                <p>{{ __('Validations DONE') }}</p>
-            </div>
-            <div class="icon"><i class="fas fa-check-circle"></i></div>
-        </div>
-    </div>
-    <div class="col-lg-4 col-md-12">
-        <div class="small-box bg-primary">
-            <div class="inner">
-                <h3>{{ count($detail['groupes_benchmark'] ?? []) }}</h3>
-                <p>{{ __('Groupes évalués') }}</p>
-            </div>
-            <div class="icon"><i class="fas fa-users"></i></div>
-        </div>
-    </div>
-</div>
-
-<div class="row">
-    <div class="col-lg-5">
-        <div class="card card-outline card-info">
-            <div class="card-header">
-                <h3 class="card-title"><i class="fas fa-layer-group mr-1"></i>{{ __('Couverture par groupe') }}</h3>
-            </div>
-            <div class="card-body p-0 table-responsive">
-                <table class="table table-sm table-hover mb-0">
-                    <thead>
-                        <tr>
-                            <th>{{ __('Groupe') }}</th>
-                            <th>{{ __('Filière') }}</th>
-                            <th>{{ __('Effectif') }}</th>
-                            <th>{{ __('Validations') }}</th>
-                            <th>{{ __('ICP') }}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse(($detail['groupes_benchmark'] ?? []) as $g)
-                            <tr>
-                                <td><span class="badge badge-light border">{{ $g['groupe_code'] }}</span></td>
-                                <td class="small">{{ $g['filiere_nom'] }}</td>
-                                <td>{{ $g['effectif'] }}</td>
-                                <td>{{ $g['validations'] }} / {{ $g['requis'] }}</td>
-                                <td><strong>{{ $g['icp_formate'] }}</strong></td>
-                            </tr>
-                        @empty
-                            <tr><td colspan="5" class="text-center text-muted py-3">{{ __('Aucun groupe.') }}</td></tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-        </div>
+<div class="space-y-4">
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <x-ui.stat-card
+            :label="__('Taux de couverture macro (ICP)')"
+            :value="$detail['taux_macro_formate'] ?? '--'"
+            icon="fas fa-graduation-cap"
+            tone="info"
+        />
+        <x-ui.stat-card
+            :label="__('Validations DONE')"
+            :value="($detail['total_validations'] ?? 0) . ' / ' . ($detail['total_requis'] ?? 0)"
+            icon="fas fa-check-circle"
+            tone="success"
+        />
+        <x-ui.stat-card
+            :label="__('Groupes évalués')"
+            :value="count($detail['groupes_benchmark'] ?? [])"
+            icon="fas fa-users"
+            tone="brand"
+        />
     </div>
 
-    <div class="col-lg-7">
-        <div class="card card-outline card-primary">
-            <div class="card-header">
-                <h3 class="card-title"><i class="fas fa-th mr-1"></i>{{ __('Matrice des micro-compétences') }}</h3>
-            </div>
-            <div class="card-body p-0 table-responsive" style="max-height: 380px;">
-                <table class="table table-sm table-striped mb-0">
-                    <thead>
-                        <tr>
-                            <th>{{ __('Comp.') }}</th>
-                            <th>{{ __('Code') }}</th>
-                            <th>{{ __('Micro-compétence') }}</th>
-                            <th>{{ __('Validés') }}</th>
-                            <th>{{ __('Taux') }}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse(($detail['matrice_micro_competences'] ?? []) as $mc)
+    <div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <div class="lg:col-span-5">
+            <x-ui.card :title="__('Couverture par groupe')" icon="fas fa-layer-group" :padded="false">
+                <div class="aui-table-wrap rounded-none border-0">
+                    <table class="aui-table">
+                        <thead>
                             <tr>
-                                <td><span class="badge badge-secondary">{{ $mc['competence_code'] }}</span></td>
-                                <td><code>{{ $mc['code'] }}</code></td>
-                                <td>{{ $mc['titre'] }}</td>
-                                <td>{{ $mc['nb_valides'] }} / {{ $mc['total_inscrits'] }}</td>
-                                <td><strong>{{ $mc['taux_formate'] }}</strong></td>
+                                <th>{{ __('Groupe') }}</th>
+                                <th>{{ __('Filière') }}</th>
+                                <th>{{ __('Effectif') }}</th>
+                                <th>{{ __('Validations') }}</th>
+                                <th>{{ __('ICP') }}</th>
                             </tr>
-                        @empty
-                            <tr><td colspan="5" class="text-center text-muted py-3">{{ __('Aucune micro-compétence.') }}</td></tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
+                        </thead>
+                        <tbody>
+                            @forelse(($detail['groupes_benchmark'] ?? []) as $g)
+                                <tr>
+                                    <td><span class="aui-badge aui-badge-neutral">{{ $g['groupe_code'] }}</span></td>
+                                    <td class="text-xs">{{ $g['filiere_nom'] }}</td>
+                                    <td class="aui-tabular">{{ $g['effectif'] }}</td>
+                                    <td class="aui-tabular">{{ $g['validations'] }} / {{ $g['requis'] }}</td>
+                                    <td class="aui-tabular font-semibold">{{ $g['icp_formate'] }}</td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="5" class="py-6 text-center text-xs" style="color: var(--aui-text-muted);">{{ __('Aucun groupe.') }}</td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </x-ui.card>
+        </div>
+
+        <div class="lg:col-span-7">
+            <x-ui.card :title="__('Matrice des micro-compétences')" icon="fas fa-th" :padded="false">
+                <div class="aui-table-wrap overflow-y-auto rounded-none border-0" style="max-height: 380px;">
+                    <table class="aui-table">
+                        <thead>
+                            <tr>
+                                <th>{{ __('Comp.') }}</th>
+                                <th>{{ __('Code') }}</th>
+                                <th>{{ __('Micro-compétence') }}</th>
+                                <th>{{ __('Validés') }}</th>
+                                <th>{{ __('Taux') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse(($detail['matrice_micro_competences'] ?? []) as $mc)
+                                <tr>
+                                    <td><span class="aui-badge aui-badge-neutral">{{ $mc['competence_code'] }}</span></td>
+                                    <td><code class="aui-kbd">{{ $mc['code'] }}</code></td>
+                                    <td>{{ $mc['titre'] }}</td>
+                                    <td class="aui-tabular">{{ $mc['nb_valides'] }} / {{ $mc['total_inscrits'] }}</td>
+                                    <td class="aui-tabular font-semibold">{{ $mc['taux_formate'] }}</td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="5" class="py-6 text-center text-xs" style="color: var(--aui-text-muted);">{{ __('Aucune micro-compétence.') }}</td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </x-ui.card>
         </div>
     </div>
 </div>

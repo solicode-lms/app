@@ -24,7 +24,7 @@
 
     {{-- Marque Soli LMS (Instance Active LMS) --}}
     <div class="flex h-14 shrink-0 items-center justify-between border-b px-3.5" style="border-color: var(--aui-sidebar-border);">
-        <a href="{{ Auth::check() && app('router')->has('dashbaord') ? route('dashbaord') : url('/dev/design-system') }}"
+        <a href="{{ Auth::check() && app('router')->has('dashboard.index') ? route('dashboard.index') : (Auth::check() && app('router')->has('dashbaord') ? route('dashbaord') : url('/dev/design-system')) }}"
            class="flex min-w-0 items-center gap-2.5">
             <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white p-1 shadow-xs ring-1 ring-black/5">
                 <img src="{{ asset('images/logo.png') }}"
@@ -202,10 +202,10 @@
                 $twOrderedModules = \Modules\Core\Menus\MenuRegistry::orderDiscoveredModules($twDiscoveredByModule);
             @endphp
             <ul class="space-y-0.5">
-                @if (app('router')->has('dashbaord'))
+                @if (app('router')->has('dashboard.index') || app('router')->has('dashbaord'))
                     <li>
-                        <a href="{{ route('dashbaord') }}"
-                           class="aui-nav-link {{ request()->is('admin') || request()->is('admin/PkgWidgets/widgetUtilisateurs*') ? 'aui-nav-link-active' : '' }}"
+                        <a href="{{ app('router')->has('dashboard.index') ? route('dashboard.index') : route('dashbaord') }}"
+                           class="aui-nav-link {{ request()->is('admin') || request()->is('admin/tableau-de-bord*') ? 'aui-nav-link-active' : '' }}"
                            title="{{ __('Core::dashboard.title') }}">
                             <i class="fas fa-home w-4 shrink-0 text-center text-xs"></i>
                             <span class="truncate" x-show="!$store.activeUi.sidebarCollapsed || $store.activeUi.mobileSidebarOpen">{{ __('Core::dashboard.title') }}</span>
@@ -228,7 +228,7 @@
                     @endif
                     @php
                         $twModRoutes = $twDiscoveredByModule[$twModSlug] ?? [];
-                        $twVisibleRoutes = array_values(array_filter($twModRoutes, static fn ($r) => ($r['route_name'] ?? null) !== 'widgetUtilisateurs.index' && $twUser && $twUser->can($r['permission_name']) && app('router')->has($r['route_name'])));
+                        $twVisibleRoutes = array_values(array_filter($twModRoutes, static fn ($r) => $twUser && $twUser->can($r['permission_name']) && app('router')->has($r['route_name'])));
                     @endphp
                     @if (!empty($twVisibleRoutes))
                         <li x-data="{ open: @js(request()->is('admin/' . $twModSlug . '*')) }">
