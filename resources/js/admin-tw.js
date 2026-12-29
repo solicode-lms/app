@@ -613,6 +613,7 @@ Alpine.data('auiTopbarNotifications', (config = {}) => ({
     loading: false,
     savingSound: false,
     markingAll: false,
+    audioBlocked: false,
     userId: Number(config.userId || 0),
     feedUrl: config.feedUrl || '',
     markAsReadUrlTemplate: config.markAsReadUrlTemplate || '',
@@ -640,6 +641,7 @@ Alpine.data('auiTopbarNotifications', (config = {}) => ({
     _errorCount: 0,
     _onVisibility: null,
     _onRefreshEvent: null,
+    _unsubscribeSound: null,
 
     get lastSeenStorageKey() {
         return `aui-notif-last-seen-${this.userId}`;
@@ -655,11 +657,23 @@ Alpine.data('auiTopbarNotifications', (config = {}) => ({
 
     init() {
         NotificationSound.setupAutoUnlock();
+        this._unsubscribeSound = NotificationSound.onStatusChange(({ blocked }) => {
+            this.audioBlocked = Boolean(blocked);
+        });
 
-        const initialMax = Math.max(
-            Number(config.initialLatestUnreadId || 0),
-            this.readStoredLastSeenId()
-        );
+        const storedMax = this.readStoredLastSeenId();
+        const initialLatest = Number(config.initialLatestUnreadId || 0);
+        const initialMax = Math.max(initialLatest, storedMax);
+
+        if (storedMax > 0 && initialLatest > storedMax && !this.soundState?.effective_muted) {
+            const newSinceLastVisit = this.notifications.filter(
+                (item) => !item.is_read && Number(item.id) > storedMax
+            );
+            if (newSinceLastVisit.length > 0) {
+                this.playSoundForBatch(newSinceLastVisit);
+            }
+        }
+
         this.lastSeenId = initialMax;
         this.writeStoredLastSeenId(initialMax);
 
@@ -694,6 +708,10 @@ Alpine.data('auiTopbarNotifications', (config = {}) => ({
         }
         if (this._onRefreshEvent) {
             window.removeEventListener('gapp-notifications-refresh', this._onRefreshEvent);
+        }
+        if (this._unsubscribeSound) {
+            this._unsubscribeSound();
+            this._unsubscribeSound = null;
         }
     },
 
@@ -796,6 +814,9 @@ Alpine.data('auiTopbarNotifications', (config = {}) => ({
             this.latestUnreadId = Number(data.latest_unread_id || 0);
             if (data.sound_state && typeof data.sound_state === 'object') {
                 this.soundState = data.sound_state;
+                if (this.soundState.effective_muted) {
+                    NotificationSound.clearPending();
+                }
             }
 
             const newUnread = this.notifications.filter(
@@ -803,7 +824,7 @@ Alpine.data('auiTopbarNotifications', (config = {}) => ({
             );
 
             if (playSoundOnNew && newUnread.length > 0) {
-                this.playSoundForBatch(newUnread);
+                await this.playSoundForBatch(newUnread);
             }
 
             const nextSeen = Math.max(previousMax, this.latestUnreadId);
@@ -822,9 +843,10 @@ Alpine.data('auiTopbarNotifications', (config = {}) => ({
         }
     },
 
-    playSoundForBatch(newUnreadItems) {
+    async playSoundForBatch(newUnreadItems) {
         const effectiveMode = this.soundState?.effective_mode || 'all';
         if (effectiveMode === 'muted') {
+            NotificationSound.clearPending();
             return;
         }
 
@@ -833,7 +855,7 @@ Alpine.data('auiTopbarNotifications', (config = {}) => ({
             return;
         }
 
-        NotificationSound.play(hasPriority ? 'alert' : 'normal');
+        await NotificationSound.play(hasPriority ? 'alert' : 'normal', { queueIfBlocked: true });
     },
 
     async setSoundMode(mode) {
@@ -903,18 +925,27 @@ Alpine.data('auiTopbarNotifications', (config = {}) => ({
         this.setSoundMode('muted');
     },
 
-    testSound() {
+    async testSound() {
         if (this.soundState?.effective_muted) {
             return;
         }
         const variant = this.soundState?.effective_mode === 'priority_only' ? 'alert' : 'normal';
-        const played = NotificationSound.play(variant);
+        const played = await NotificationSound.play(variant, { queueIfBlocked: false });
         if (!played) {
             Alpine.store('activeUi')?.notify({
                 type: 'info',
                 message: 'Cliquez dans la page pour autoriser la lecture audio du navigateur.',
             });
         }
+    },
+
+    async unlockAudio() {
+        if (this.soundState?.effective_muted) {
+            NotificationSound.clearPending();
+            return;
+        }
+        const variant = this.soundState?.effective_mode === 'priority_only' ? 'alert' : 'normal';
+        await NotificationSound.unlockFromUserGesture(variant);
     },
 
     async markAsRead(item, navigateAfter = false) {

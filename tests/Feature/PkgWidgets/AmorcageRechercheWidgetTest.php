@@ -339,6 +339,36 @@ class AmorcageRechercheWidgetTest extends TestCase
             ->getContent();
         $this->assertStringContainsString('widget-detail-modal', $dashboardHtml);
         $this->assertStringContainsString('gapp-open-widget-detail-modal', $dashboardHtml);
+        $this->assertStringContainsString('"viewType":"widgets"', $dashboardHtml);
+
+        // Persistance du choix Vue Tableau / Vue Widgets pour le rôle chercheur
+        $this->actingAs($ctx['userChercheur'])
+            ->postJson(route('widgetUtilisateurs.saveDashboardSettings'), [
+                'view_type' => 'table',
+                'view_context' => 'dashboard',
+            ])
+            ->assertOk()
+            ->assertJsonPath('view_type', 'table');
+
+        $tablePersistedHtml = $this->actingAs($ctx['userChercheur'])
+            ->get(route('dashboard.index'))
+            ->assertOk()
+            ->getContent();
+        $this->assertStringContainsString('"viewType":"table"', $tablePersistedHtml);
+
+        $this->actingAs($ctx['userChercheur'])
+            ->postJson(route('widgetUtilisateurs.saveDashboardSettings'), [
+                'view_type' => 'widgets',
+                'view_context' => 'dashboard',
+            ])
+            ->assertOk()
+            ->assertJsonPath('view_type', 'widgets');
+
+        $widgetsPersistedHtml = $this->actingAs($ctx['userChercheur'])
+            ->get(route('widgetUtilisateurs.index'))
+            ->assertOk()
+            ->getContent();
+        $this->assertStringContainsString('"viewType":"widgets"', $widgetsPersistedHtml);
 
         // Le rôle admin ne doit pas voir les widgets de recherche ni accéder à la page détail
         $this->assertSame(WidgetEtatEnum::ACCES_INTERDIT, $cardWidget->getData($ctx['userAdmin'])->etat);

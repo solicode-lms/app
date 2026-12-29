@@ -98,6 +98,11 @@
                       x-cloak
                       class="absolute -bottom-0.5 -right-0.5 rounded px-0.5 text-[8px] font-bold leading-none"
                       style="background-color: var(--aui-status-warning-soft); color: var(--aui-status-warning-text);">P</span>
+                <span x-show="audioBlocked && !soundState.effective_muted"
+                      x-cloak
+                      title="{{ __('Son bloqué par le navigateur — cliquez pour activer') }}"
+                      class="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full ring-2 ring-white"
+                      style="background-color: var(--aui-status-warning);"></span>
             </button>
         </template>
 
@@ -217,6 +222,19 @@
                         </div>
                     </div>
                 </template>
+
+                <template x-if="audioBlocked && !soundState.effective_muted">
+                    <button type="button"
+                            @click="unlockAudio()"
+                            data-aui-audio-unlock
+                            class="mt-2 flex w-full items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-left text-[11px] font-medium transition"
+                            style="background-color: var(--aui-status-amber-soft); border-color: var(--aui-status-amber-border); color: var(--aui-status-amber-text);">
+                        <span>
+                            <i class="fas fa-volume-up mr-1"></i>{{ __('Son en attente d’autorisation navigateur') }}
+                        </span>
+                        <span class="underline">{{ __('Activer') }}</span>
+                    </button>
+                </template>
             </div>
 
             {{-- Liste des notifications --}}
@@ -277,6 +295,19 @@
                             <i class="fas fa-check text-[10px]" style="color: var(--aui-brand);"></i>
                         </button>
                     </div>
+                </template>
+
+                <template x-if="audioBlocked && !soundState.effective_muted">
+                    <button type="button"
+                            @click="unlockAudio()"
+                            data-aui-audio-unlock
+                            class="mt-2 flex w-full items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-left text-[11px] font-medium transition"
+                            style="background-color: var(--aui-status-amber-soft); border-color: var(--aui-status-amber-border); color: var(--aui-status-amber-text);">
+                        <span>
+                            <i class="fas fa-volume-up mr-1"></i>{{ __('Son en attente d’autorisation navigateur') }}
+                        </span>
+                        <span class="underline">{{ __('Activer') }}</span>
+                    </button>
                 </template>
             </div>
 

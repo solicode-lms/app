@@ -91,6 +91,7 @@
             ['type' => 'widgets', 'label' => __('Vue Widgets'), 'icon' => 'fas fa-th-large'],
             ['type' => 'table', 'label' => __('Vue Tableau'), 'icon' => 'fas fa-table'],
         ],
+        'defaultViewType' => $isMany ? 'table' : ($serverDefaultViewType ?? $defaultViewType),
         'viewType' => $defaultViewType,
         'initialFilters' => $resolvedInitialFilters,
         'nonPinnedFilterFields' => !empty($isViewerApprenantContext) ? ['apprenant_id', 'projet_id'] : ['apprenant_id'],
@@ -146,6 +147,9 @@
 <div id="{{ $channelSlug }}-crud"
      class="space-y-4"
      x-data="dataGrid(JSON.parse(document.getElementById('{{ $channelSlug }}-grid-config').textContent))"
+     @if(!$isMany)
+         @gapp:view-type-changed="if (!widgetViewConfig?.preview?.active) { window.GappUI.HttpClient.post('{{ route('widgetUtilisateurs.saveDashboardSettings') }}', { view_type: $event.detail.viewType, view_context: '{{ !empty($isDashboardPage) ? 'dashboard' : 'crud' }}' }).catch(() => {}); }"
+     @endif
      @gapp-widget-refresh.window="fetchItems(false)">
 
     {{-- Barre principale du Tableau de bord (ActiveUI) --}}

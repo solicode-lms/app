@@ -76,7 +76,7 @@ export function dataGrid(config = {}) {
         viewTypes: Array.isArray(config.viewTypes) && config.viewTypes.length > 0
             ? config.viewTypes
             : [{ type: 'table', label: 'Vue Tableau', icon: 'fas fa-table' }],
-        defaultViewType: (Array.isArray(config.viewTypes) && config.viewTypes[0]?.type) ? config.viewTypes[0].type : 'table',
+        defaultViewType: config.defaultViewType || ((Array.isArray(config.viewTypes) && config.viewTypes[0]?.type) ? config.viewTypes[0].type : 'table'),
         viewType: config.viewType || 'table',
         widgetViewConfig: config.widgetViewConfig ?? (!isMany ? (uiContext.widgetViewConfig ?? null) : null),
 
@@ -582,7 +582,7 @@ export function dataGrid(config = {}) {
                     dir: this.dir,
                     page: this.page,
                     per_page: this.perPage,
-                    view_type: this.viewType !== 'table' ? this.viewType : '',
+                    view_type: this.viewTypes.length > 1 ? this.viewType : (this.viewType !== 'table' ? this.viewType : ''),
                     ...this.filters,
                 };
                 if (silent && this.lastVersion) {
@@ -830,6 +830,11 @@ export function dataGrid(config = {}) {
             if (!nextType || this.viewType === nextType) return;
             this.viewType = nextType;
             this.cancelInlineEdit();
+            this.$dispatch('gapp:view-type-changed', {
+                viewType: nextType,
+                channel: this.channel,
+                entity: this.entity,
+            });
             if (this.reloadOnViewTypeChange) {
                 this.page = 1;
                 this.fetchItems();

@@ -157,8 +157,8 @@ class IndicateurDetailController extends Admin3Controller
         }
 
         $from = (string) $request->get('from', '');
-        $dashboardRoute = 'widgetUtilisateurs.index';
-        $dashboardUrl = route('widgetUtilisateurs.index', array_filter([
+        $dashboardRoute = 'dashboard.index';
+        $dashboardUrl = route($dashboardRoute, array_filter([
             'filiere_id' => $selectedFiliereId,
             'groupe_id' => $selectedGroupeId,
             'projet_id' => $selectedProjetId,

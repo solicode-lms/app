@@ -8,6 +8,7 @@ use Illuminate\Validation\ValidationException;
 use Modules\Core\Services\ActiveRoleService;
 use Modules\Core\Services\UserModelFilterService;
 use Modules\Core\Services\UserPackageParametreService;
+use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgAutorisation\Models\User;
 use Modules\PkgWidgets\Controllers\Base\BaseWidgetUtilisateurController;
 use Modules\PkgWidgets\Enums\WidgetSectionEnum;
@@ -46,12 +47,38 @@ class WidgetUtilisateurController extends BaseWidgetUtilisateurController
         return $this->renderDashboardOrCrud($request, 'table', false);
     }
 
+    protected function resolveViewSettingKey(bool $isDashboardPage): string
+    {
+        $user = Auth::user();
+        if (
+            $user instanceof User
+            && $user->hasRole(Role::CHERCHEUR_ROLE)
+            && !$user->hasAnyRole([Role::ADMIN_ROLE, 'root'])
+        ) {
+            return 'dashboard_view_type';
+        }
+
+        return $isDashboardPage ? 'dashboard_view_type' : 'crud_view_type';
+    }
+
     protected function renderDashboardOrCrud(Request $request, string $defaultViewType, bool $isDashboardPage)
     {
         $perPage = $this->extractPerPage($request);
+        $viewSettingKey = $this->resolveViewSettingKey($isDashboardPage);
+        $resolvedDefaultViewType = $defaultViewType;
+        if ($viewSettingKey === 'dashboard_view_type' && !$isDashboardPage) {
+            $resolvedDefaultViewType = 'widgets';
+        }
+        if (Auth::check()) {
+            $savedViewType = app(UserPackageParametreService::class)->getParametre((int) Auth::id(), 'PkgWidgets', $viewSettingKey);
+            if (in_array($savedViewType, ['widgets', 'table'], true)) {
+                $resolvedDefaultViewType = $savedViewType;
+            }
+        }
+
         $viewType = $request->query->has('view_type')
             ? ((string) $request->query('view_type') === 'widgets' ? 'widgets' : 'table')
-            : $defaultViewType;
+            : $resolvedDefaultViewType;
 
         $search = trim((string) $request->query('search', ''));
         $filters = $this->extractIndexFilters($request);
@@ -191,6 +218,7 @@ class WidgetUtilisateurController extends BaseWidgetUtilisateurController
             'editableFields' => $editableFields,
             'viewTypes' => $viewTypes,
             'viewType' => $viewType,
+            'serverDefaultViewType' => $resolvedDefaultViewType,
             'previewContext' => $previewContext,
             'ownedDefaults' => $owned['defaults'],
             'lockedFields' => $owned['lockedFields'],
@@ -365,7 +393,11 @@ class WidgetUtilisateurController extends BaseWidgetUtilisateurController
     {
         $this->authorizeAction('index');
         $deleted = $this->widgetUtilisateurService->resetForUser((int) Auth::id());
-        app(UserPackageParametreService::class)->setParametres((int) Auth::id(), 'PkgWidgets', ['ui_scale' => 1.0]);
+        app(UserPackageParametreService::class)->setParametres((int) Auth::id(), 'PkgWidgets', [
+            'ui_scale' => 1.0,
+            'dashboard_view_type' => null,
+            'crud_view_type' => null,
+        ]);
 
         return response()->json([
             'success' => true,
@@ -375,7 +407,7 @@ class WidgetUtilisateurController extends BaseWidgetUtilisateurController
     }
 
     /**
-     * Enregistre les paramètres globaux du tableau de bord pour l'utilisateur (ex. ui_scale).
+     * Enregistre les paramètres globaux du tableau de bord pour l'utilisateur (ex. ui_scale, view_type).
      *
      * @DynamicPermissionIgnore
      */
@@ -383,19 +415,34 @@ class WidgetUtilisateurController extends BaseWidgetUtilisateurController
     {
         $this->authorizeAction('index');
         $validated = $request->validate([
-            'ui_scale' => ['required', 'numeric', 'min:0.8', 'max:1.3'],
+            'ui_scale' => ['nullable', 'numeric', 'min:0.8', 'max:1.3'],
+            'view_type' => ['nullable', 'string', 'in:widgets,table'],
+            'view_context' => ['nullable', 'string', 'in:dashboard,crud'],
         ]);
 
-        $scale = round((float) $validated['ui_scale'], 2);
-        app(UserPackageParametreService::class)->setParametres((int) Auth::id(), 'PkgWidgets', [
-            'ui_scale' => $scale,
-        ]);
+        $updates = [];
+        $response = ['success' => true];
 
-        return response()->json([
-            'success' => true,
-            'ui_scale' => $scale,
-            'message' => __('Taille du tableau de bord enregistrée (:pct %).', ['pct' => (int) round($scale * 100)]),
-        ]);
+        if (array_key_exists('ui_scale', $validated) && $validated['ui_scale'] !== null) {
+            $scale = round((float) $validated['ui_scale'], 2);
+            $updates['ui_scale'] = $scale;
+            $response['ui_scale'] = $scale;
+            $response['message'] = __('Taille du tableau de bord enregistrée (:pct %).', ['pct' => (int) round($scale * 100)]);
+        }
+
+        if (array_key_exists('view_type', $validated) && $validated['view_type'] !== null) {
+            $isDashboardContext = ($validated['view_context'] ?? 'dashboard') === 'dashboard';
+            $settingKey = $this->resolveViewSettingKey($isDashboardContext);
+            $updates[$settingKey] = $validated['view_type'];
+            $response['view_type'] = $validated['view_type'];
+            $response['message'] = $response['message'] ?? __("Mode d'affichage enregistré.");
+        }
+
+        if (!empty($updates)) {
+            app(UserPackageParametreService::class)->setParametres((int) Auth::id(), 'PkgWidgets', $updates);
+        }
+
+        return response()->json($response);
     }
 
     /**

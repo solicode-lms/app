@@ -70,6 +70,7 @@ class LearnerNotificationTriggersTest extends TestCase
             'must_change_password' => false,
         ]);
         $formUser->assignRole($formRole);
+        Auth::login($formUser);
 
         $appUser = User::create([
             'name' => 'App ' . $uid,
@@ -127,6 +128,7 @@ class LearnerNotificationTriggersTest extends TestCase
             'ordre' => 1,
             'filiere_id' => $filiere->id,
             'formateur_id' => $formateur->id,
+            'groupe_id' => $groupe->id,
             'titre' => 'Projet ' . $uid,
             'travail_a_faire' => '<p>Travail</p>',
             'critere_de_travail' => '<p>Critère</p>',
@@ -151,29 +153,53 @@ class LearnerNotificationTriggersTest extends TestCase
             'reference' => 'AFF-TR-' . $uid,
         ]);
 
-        $tacheAffectation = TacheAffectation::create([
-            'tache_id' => $tache->id,
-            'affectation_projet_id' => $affectation->id,
+        $tacheAffectation = TacheAffectation::firstOrCreate(
+            [
+                'tache_id' => $tache->id,
+                'affectation_projet_id' => $affectation->id,
+            ],
+            [
+                'seuil_live_coding' => 50,
+                'pourcentage_realisation_cache' => 100,
+                'reference' => 'TA-TR-' . $uid,
+            ]
+        );
+        $tacheAffectation->update([
             'seuil_live_coding' => 50,
             'pourcentage_realisation_cache' => 100,
-            'reference' => 'TA-TR-' . $uid,
         ]);
 
-        $realisationProjet = RealisationProjet::create([
-            'affectation_projet_id' => $affectation->id,
-            'apprenant_id' => $apprenant->id,
-            'progression_execution_cache' => 0,
-            'reference' => 'RP-TR-' . $uid,
-        ]);
+        $realisationProjet = RealisationProjet::firstOrCreate(
+            [
+                'affectation_projet_id' => $affectation->id,
+                'apprenant_id' => $apprenant->id,
+            ],
+            [
+                'progression_execution_cache' => 0,
+                'reference' => 'RP-TR-' . $uid,
+            ]
+        );
 
         $etatTodo = $this->resolveOrCreateEtat($formateur->id, 'TODO', 'À faire', false);
-        $realisationTache = RealisationTache::create([
-            'tache_id' => $tache->id,
-            'realisation_projet_id' => $realisationProjet->id,
+        $realisationTache = RealisationTache::firstOrCreate(
+            [
+                'tache_id' => $tache->id,
+                'realisation_projet_id' => $realisationProjet->id,
+            ],
+            [
+                'tache_affectation_id' => $tacheAffectation->id,
+                'etat_realisation_tache_id' => $etatTodo->id,
+                'reference' => 'RT-TR-' . $uid,
+            ]
+        );
+        $realisationTache->update([
             'tache_affectation_id' => $tacheAffectation->id,
             'etat_realisation_tache_id' => $etatTodo->id,
-            'reference' => 'RT-TR-' . $uid,
         ]);
+
+        // Purger les notifications générées pendant le setup (ex. affectation de projet)
+        Notification::where('user_id', $appUser->id)->delete();
+        NotificationService::clearRequestDeduplication();
 
         return [
             'uid' => $uid,
