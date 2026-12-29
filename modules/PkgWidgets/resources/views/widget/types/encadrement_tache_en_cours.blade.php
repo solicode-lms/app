@@ -267,8 +267,6 @@
         </div>
 
         <div data-widget-zone-actions="1" x-show="showActions" x-cloak>
-            @include('PkgWidgets::widget.types._encadrement_summaries')
-
             @if($hasFilterInput)
                 <div class="border-b px-3 py-2" style="background-color: var(--aui-surface-subtle); border-color: var(--aui-border);">
                     <div class="relative">
