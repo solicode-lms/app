@@ -5,7 +5,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'SoliLMS — Instance Active LMS · Solicode Tanger')</title>
+    <title>@yield('title', 'Soli LMS — Instance Active LMS · Solicode Tanger')</title>
+    <link rel="icon" type="image/png" href="{{ asset('images/logo.png') }}">
 
     {{-- Anti-flash : applique immédiatement le thème sauvegardé --}}
     <script>
@@ -30,15 +31,16 @@
     <header class="sticky top-0 z-30 border-b backdrop-blur-md"
             style="background-color: color-mix(in srgb, var(--aui-surface) 92%, transparent); border-color: var(--aui-border);">
         <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-2.5 sm:px-6 lg:px-8">
-            {{-- Identité SoliLMS / Instance Active LMS --}}
-            <a href="{{ url('/') }}" class="flex items-center gap-2.5">
-                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-sm text-white shadow-sm"
-                      style="background-color: var(--aui-brand);">
-                    <i class="fas fa-graduation-cap"></i>
+            {{-- Identité Soli LMS / Instance Active LMS --}}
+            <a href="{{ app('router')->has('public.home') ? route('public.home') : url('/accueil') }}" class="flex items-center gap-2.5">
+                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white p-1 shadow-sm ring-1 ring-black/5">
+                    <img src="{{ asset('images/logo.png') }}"
+                         alt="Soli LMS"
+                         class="h-full w-full object-contain">
                 </span>
                 <span class="flex flex-wrap items-center gap-2">
                     <span class="text-lg font-bold tracking-tight" style="color: var(--aui-text);">
-                        Soli<span style="color: var(--aui-brand);">LMS</span>
+                        Soli<span style="color: var(--aui-brand);"> LMS</span>
                     </span>
                     <span class="hidden rounded-full border px-2.5 py-0.5 text-[11px] font-medium sm:inline-flex"
                           style="background-color: var(--aui-brand-soft); color: var(--aui-brand); border-color: var(--aui-brand-border);">
@@ -112,7 +114,7 @@
             style="background-color: var(--aui-surface); border-color: var(--aui-border); color: var(--aui-text-muted);">
         <div class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 py-6 text-xs sm:flex-row sm:px-6 lg:px-8">
             <div class="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
-                <strong style="color: var(--aui-text-secondary);">SoliLMS</strong>
+                <strong style="color: var(--aui-text-secondary);">Soli LMS</strong>
                 <span>—</span>
                 <span>Instance Active LMS · Solicode Tanger</span>
             </div>

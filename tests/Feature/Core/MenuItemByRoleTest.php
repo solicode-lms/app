@@ -874,6 +874,12 @@ class MenuItemByRoleTest extends TestCase
     {
         Route::get('admin/PkgTestEmbedded/embeddedDemos', [EmbeddedCrudMenuFixtureController::class, 'index'])
             ->name('embeddedDemos.index');
+        Route::get('admin/PkgTestEmbedded/businessDemos', [BusinessOnlyMenuFixtureController::class, 'index'])
+            ->name('businessDemos.index');
+        Route::get('admin/PkgTestEmbedded/noneDemos', [NoneMenuFixtureController::class, 'index'])
+            ->name('noneDemos.index');
+        Route::get('admin/PkgTestEmbedded/customPageDemos', [CustomPageMenuFixtureController::class, 'index'])
+            ->name('customPageDemos.index');
         Route::get('admin/PkgTestEmbedded/fullDemos', [FullCrudMenuFixtureController::class, 'index'])
             ->name('fullDemos.index');
 
@@ -882,6 +888,121 @@ class MenuItemByRoleTest extends TestCase
 
         $this->assertTrue($pkgEntries->contains('route_name', 'fullDemos.index'));
         $this->assertFalse($pkgEntries->contains('route_name', 'embeddedDemos.index'));
+        $this->assertFalse($pkgEntries->contains('route_name', 'businessDemos.index'));
+        $this->assertFalse($pkgEntries->contains('route_name', 'noneDemos.index'));
+        $this->assertFalse($pkgEntries->contains('route_name', 'customPageDemos.index'));
+
+        $widgetEntries = collect($discovered['PkgWidgets'] ?? []);
+        $this->assertFalse($widgetEntries->contains('route_name', 'widgetUtilisateurs.groupeDashboard.index'));
+    }
+
+    public function test_root_menu_is_organized_by_package_in_logical_order_with_only_full_crud_and_cleans_stale_items(): void
+    {
+        $this->requireMenuItemsTable();
+
+        $rootEntries = collect(MenuRegistry::forRole('root'));
+        $this->assertSame('menu:root:dashboard', $rootEntries->first()['reference'] ?? null);
+        $this->assertFalse($rootEntries->contains('route_name', 'widgetUtilisateurs.groupeDashboard.index'));
+        $this->assertFalse($rootEntries->contains('route_name', 'articles.index'));
+        $this->assertFalse($rootEntries->contains('route_name', 'categories.index'));
+        $this->assertFalse($rootEntries->contains('route_name', 'tags.index'));
+        $this->assertSame(1, $rootEntries->where('route_name', 'widgetUtilisateurs.index')->count());
+        $this->assertTrue($rootEntries->contains('route_name', 'vsDirectives.index'));
+        $this->assertTrue($rootEntries->contains('route_name', 'roles.permissionsMatrix'));
+
+        $groupSlugs = $rootEntries
+            ->whereNull('parent_reference')
+            ->whereNull('route_name')
+            ->pluck('sys_module_slug')
+            ->values()
+            ->all();
+        $this->assertSame('PkgWidgets', $groupSlugs[0] ?? null);
+        $this->assertSame('PkgGapp', $groupSlugs[count($groupSlugs) - 1] ?? null);
+        $this->assertLessThan(
+            array_search('PkgAutorisation', $groupSlugs, true),
+            array_search('PkgFormation', $groupSlugs, true)
+        );
+        $this->assertLessThan(
+            array_search('Core', $groupSlugs, true),
+            array_search('PkgAutorisation', $groupSlugs, true)
+        );
+
+        $rootRole = Role::firstOrCreate(['name' => 'root', 'guard_name' => 'web'], ['reference' => 'root']);
+        $this->menuItemService->syncFromCode($rootRole);
+
+        $widgetsGroup = MenuItem::where('reference', 'menu:root:group:pkgwidgets')->firstOrFail();
+        $staleNonCrud = MenuItem::updateOrCreate(
+            ['reference' => 'menu:root:widgetutilisateursgroupedashboardindex'],
+            [
+                'role_id' => $rootRole->id,
+                'parent_id' => $widgetsGroup->id,
+                'label' => 'Paramétrage Dashboard',
+                'icon' => 'fas fa-sliders-h',
+                'route_name' => 'widgetUtilisateurs.groupeDashboard.index',
+                'ordre' => 990,
+                'is_active' => true,
+                'is_custom' => true,
+            ]
+        );
+        $staleBlogGroup = MenuItem::updateOrCreate(
+            ['reference' => 'menu:root:group:pkgblog'],
+            [
+                'role_id' => $rootRole->id,
+                'parent_id' => null,
+                'label' => 'Blog',
+                'icon' => 'fas fa-folder',
+                'ordre' => 995,
+                'is_active' => true,
+                'is_custom' => true,
+            ]
+        );
+        $staleBlogChild = MenuItem::updateOrCreate(
+            ['reference' => 'menu:root:articlesindex'],
+            [
+                'role_id' => $rootRole->id,
+                'parent_id' => $staleBlogGroup->id,
+                'label' => 'Articles',
+                'icon' => 'fas fa-circle',
+                'route_name' => 'articles.index',
+                'ordre' => 996,
+                'is_active' => true,
+                'is_custom' => true,
+            ]
+        );
+        $manualCustomLink = MenuItem::updateOrCreate(
+            ['reference' => 'menu-custom-root-bookmark'],
+            [
+                'role_id' => $rootRole->id,
+                'parent_id' => null,
+                'label' => 'Raccourci Manuel',
+                'icon' => 'fas fa-star',
+                'route_name' => 'core.guides.index',
+                'ordre' => 999,
+                'is_active' => true,
+                'is_custom' => true,
+            ]
+        );
+
+        $this->menuItemService->syncFromCode($rootRole);
+
+        $this->assertFalse((bool) $staleNonCrud->fresh()->is_active);
+        $this->assertFalse((bool) $staleBlogChild->fresh()->is_active);
+        $this->assertFalse((bool) $staleBlogGroup->fresh()->is_active);
+        $this->assertTrue((bool) MenuItem::where('reference', 'menu:root:dashboard')->value('is_active'));
+        $this->assertTrue((bool) $manualCustomLink->fresh()->is_active);
+
+        $uid = Str::upper(Str::random(6));
+        $rootUser = $this->createUserWithRoles('RT-ORG-' . $uid, ['root']);
+        Auth::login($rootUser);
+        $rootTree = $this->menuItemService->getSidebarTreeForUser($rootUser);
+        $rootItems = collect($rootTree[0]['items'] ?? []);
+
+        $this->assertFalse($rootItems->contains('label', 'Blog'));
+        $widgetsSection = $rootItems->firstWhere('label', 'Widgets');
+        $this->assertNotNull($widgetsSection);
+        $widgetsChildrenRoutes = collect($widgetsSection['children'] ?? [])->pluck('label')->all();
+        $this->assertNotContains('Paramétrage Dashboard', $widgetsChildrenRoutes);
+        $this->assertCount(1, $widgetsChildrenRoutes);
     }
 
     public function test_gapp_menu_has_no_studio_duplicate_cleans_legacy_routes_and_exposes_yaml_cruds(): void
@@ -1060,6 +1181,31 @@ class EmbeddedCrudMenuFixtureController
 {
     public const GAPP_GENERATION_MODE = 'embedded_crud';
 
+    public function index(): void
+    {
+    }
+}
+
+class BusinessOnlyMenuFixtureController
+{
+    public const GAPP_GENERATION_MODE = 'business_only';
+
+    public function index(): void
+    {
+    }
+}
+
+class NoneMenuFixtureController
+{
+    public const GAPP_GENERATION_MODE = 'none';
+
+    public function index(): void
+    {
+    }
+}
+
+class CustomPageMenuFixtureController
+{
     public function index(): void
     {
     }

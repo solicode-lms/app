@@ -5,7 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <title>@yield('title', 'Erreur') - {{ config('app.name', 'SoliLMS') }}</title>
+    <title>@yield('title', 'Erreur') — Soli LMS · Active LMS</title>
+    <link rel="icon" type="image/png" href="{{ asset('images/logo.png') }}">
 
     <style>
         :root {
@@ -181,9 +182,9 @@
 </head>
 <body>
     <header>
-        <a href="{{ url('/') }}" class="brand-link">
-            <img src="{{ asset('images/logo.png') }}" alt="Logo" class="brand-logo" onerror="this.style.display='none'">
-            <span>{{ config('app.name', 'SoliLMS') }}</span>
+        <a href="{{ app('router')->has('public.home') ? route('public.home') : url('/accueil') }}" class="brand-link">
+            <img src="{{ asset('images/logo.png') }}" alt="Soli LMS" class="brand-logo" onerror="this.style.display='none'">
+            <span>Soli LMS</span>
         </a>
         <a href="{{ url('/admin') }}" class="btn btn-secondary" style="font-size: 0.85rem; padding: 0.4rem 0.85rem;">
             Espace Formation
@@ -207,7 +208,7 @@
                 <a href="{{ url('/admin') }}" class="btn btn-primary">
                     Tableau de bord
                 </a>
-                <a href="{{ url('/') }}" class="btn btn-secondary">
+                <a href="{{ app('router')->has('public.home') ? route('public.home') : url('/accueil') }}" class="btn btn-secondary">
                     Accueil
                 </a>
             </div>
@@ -215,7 +216,7 @@
     </main>
 
     <footer>
-        <p>&copy; {{ date('Y') }} {{ config('app.name', 'SoliLMS') }}. Tous droits réservés.</p>
+        <p>&copy; {{ date('Y') }} Soli LMS — Instance Active LMS. Tous droits réservés.</p>
     </footer>
 </body>
 </html>

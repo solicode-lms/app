@@ -5,7 +5,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Active LMS') — Active LMS</title>
+    <title>@yield('title', 'Soli LMS') — Soli LMS · Active LMS</title>
+    <link rel="icon" type="image/png" href="{{ asset('images/logo.png') }}">
 
     {{-- Anti-flash : applique immédiatement le thème sauvegardé avant le premier rendu --}}
     <script>
@@ -89,12 +90,13 @@
             </main>
 
             @unless($isEmbedded)
-                {{-- Footer discret Active LMS --}}
+                {{-- Footer discret Soli LMS (Instance Active LMS) --}}
                 <footer class="border-t px-4 py-3 text-xs sm:px-6"
                         style="border-color: var(--aui-border); color: var(--aui-text-muted); background-color: var(--aui-surface);">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <span>
-                            <strong style="color: var(--aui-text-secondary);">Active LMS</strong>
+                            <strong style="color: var(--aui-text-secondary);">Soli LMS</strong>
+                            <span>· Instance Active LMS</span>
                         </span>
                         <span>Version 0.1.0</span>
                     </div>

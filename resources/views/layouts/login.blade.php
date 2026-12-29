@@ -5,7 +5,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', __('Connexion')) — Active LMS</title>
+    <title>@yield('title', __('Connexion')) — Soli LMS</title>
+    <link rel="icon" type="image/png" href="{{ asset('images/logo.png') }}">
 
     {{-- Anti-flash : applique immédiatement le thème ActiveUI sauvegardé --}}
     <script>
@@ -47,15 +48,23 @@
 
         {{-- Conteneur principal centré --}}
         <div class="w-full max-w-md space-y-6">
-            {{-- En-tête de marque Active LMS --}}
+            {{-- En-tête de marque Soli LMS (Instance Active LMS) --}}
             <div class="text-center">
-                <a href="{{ url('/') }}" class="inline-flex items-center gap-2.5">
-                    <span class="flex h-10 w-10 items-center justify-center rounded-xl text-base text-white shadow-sm"
-                          style="background-color: var(--aui-brand);">
-                        <i class="fas fa-graduation-cap"></i>
+                <a href="{{ app('router')->has('public.home') ? route('public.home') : url('/accueil') }}"
+                   class="inline-flex flex-col items-center gap-2">
+                    <span class="inline-flex items-center gap-2.5">
+                        <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-white p-1.5 shadow-sm ring-1 ring-black/5">
+                            <img src="{{ asset('images/logo.png') }}"
+                                 alt="Soli LMS"
+                                 class="h-full w-full object-contain">
+                        </span>
+                        <span class="text-2xl font-bold tracking-tight" style="color: var(--aui-text);">
+                            <span>Soli</span><span style="color: var(--aui-brand);"> LMS</span>
+                        </span>
                     </span>
-                    <span class="text-2xl font-bold tracking-tight" style="color: var(--aui-text);">
-                        <span>Active</span><span style="color: var(--aui-brand);"> LMS</span>
+                    <span class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-medium"
+                          style="background-color: var(--aui-brand-soft); color: var(--aui-brand); border-color: var(--aui-brand-border);">
+                        Instance Active LMS
                     </span>
                 </a>
             </div>
@@ -65,7 +74,7 @@
 
             {{-- Pied discret --}}
             <p class="text-center text-xs" style="color: var(--aui-text-muted);">
-                Active LMS
+                Soli LMS — Propulsé par Active LMS
             </p>
         </div>
     </div>

@@ -22,20 +22,21 @@
        ]"
        style="z-index: var(--aui-z-sidebar); background-color: var(--aui-sidebar-bg); border-color: var(--aui-sidebar-border);">
 
-    {{-- Marque Active LMS --}}
+    {{-- Marque Soli LMS (Instance Active LMS) --}}
     <div class="flex h-14 shrink-0 items-center justify-between border-b px-3.5" style="border-color: var(--aui-sidebar-border);">
         <a href="{{ Auth::check() && app('router')->has('dashbaord') ? route('dashbaord') : url('/dev/design-system') }}"
            class="flex min-w-0 items-center gap-2.5">
-            <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-sm font-bold shadow-xs"
-                  style="background-color: var(--aui-brand); color: var(--aui-brand-fg);">
-                A
+            <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white p-1 shadow-xs ring-1 ring-black/5">
+                <img src="{{ asset('images/logo.png') }}"
+                     alt="Soli LMS"
+                     class="h-full w-full object-contain">
             </span>
             <div class="min-w-0 truncate" x-show="!$store.activeUi.sidebarCollapsed || $store.activeUi.mobileSidebarOpen">
-                <p class="truncate text-sm font-bold tracking-tight" style="color: var(--aui-text);">Active LMS</p>
+                <p class="truncate text-sm font-bold tracking-tight" style="color: var(--aui-text);">Soli LMS</p>
                 @if ($twAnneeFormation)
-                    <p class="truncate text-[11px]" style="color: var(--aui-sidebar-muted);">{{ $twAnneeFormation }}</p>
+                    <p class="truncate text-[11px]" style="color: var(--aui-sidebar-muted);">Active LMS · {{ $twAnneeFormation }}</p>
                 @else
-                    <p class="truncate text-[11px]" style="color: var(--aui-sidebar-muted);">ActiveUI · v1</p>
+                    <p class="truncate text-[11px]" style="color: var(--aui-sidebar-muted);">Propulsé par Active LMS</p>
                 @endif
             </div>
         </a>
@@ -198,6 +199,7 @@
             {{-- Repli dynamique pour tout rôle connecté sans entrées dans menu_items --}}
             @php
                 $twDiscoveredByModule = \Modules\Core\Menus\MenuRegistry::discoverModuleIndexEntries();
+                $twOrderedModules = \Modules\Core\Menus\MenuRegistry::orderDiscoveredModules($twDiscoveredByModule);
             @endphp
             <ul class="space-y-0.5">
                 @if (app('router')->has('dashbaord'))
@@ -220,19 +222,23 @@
                         </a>
                     </li>
                 @endif
-                @foreach ($twDiscoveredByModule as $twModSlug => $twModRoutes)
+                @foreach ($twOrderedModules as $twModSlug => $twModInfo)
+                    @if ($twModSlug === 'PkgBlog')
+                        @continue
+                    @endif
                     @php
-                        $twVisibleRoutes = array_values(array_filter($twModRoutes, static fn ($r) => $twUser && $twUser->can($r['permission_name']) && app('router')->has($r['route_name'])));
+                        $twModRoutes = $twDiscoveredByModule[$twModSlug] ?? [];
+                        $twVisibleRoutes = array_values(array_filter($twModRoutes, static fn ($r) => ($r['route_name'] ?? null) !== 'widgetUtilisateurs.index' && $twUser && $twUser->can($r['permission_name']) && app('router')->has($r['route_name'])));
                     @endphp
                     @if (!empty($twVisibleRoutes))
                         <li x-data="{ open: @js(request()->is('admin/' . $twModSlug . '*')) }">
                             <button type="button"
                                     @click="open = !open"
                                     class="aui-nav-link w-full justify-between {{ request()->is('admin/' . $twModSlug . '*') ? 'aui-nav-link-active' : '' }}"
-                                    title="{{ $twModSlug }}">
+                                    title="{{ $twModInfo['label'] }}">
                                 <span class="flex min-w-0 items-center gap-2.5">
-                                    <i class="fas fa-folder w-4 shrink-0 text-center text-xs"></i>
-                                    <span class="truncate" x-show="!$store.activeUi.sidebarCollapsed || $store.activeUi.mobileSidebarOpen">{{ \Illuminate\Support\Facades\Lang::has($twModSlug . '::' . $twModSlug . '.name') ? __($twModSlug . '::' . $twModSlug . '.name') : $twModSlug }}</span>
+                                    <i class="{{ $twModInfo['icon'] }} w-4 shrink-0 text-center text-xs"></i>
+                                    <span class="truncate" x-show="!$store.activeUi.sidebarCollapsed || $store.activeUi.mobileSidebarOpen">{{ $twModInfo['label'] }}</span>
                                 </span>
                                 <i class="fas fa-chevron-right text-[10px] transition-transform duration-150"
                                    :class="open ? 'rotate-90' : ''"

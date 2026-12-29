@@ -31,7 +31,7 @@
                 @yield('topbar_title')
             @else
                 <h1 class="truncate text-sm font-semibold" style="color: var(--aui-text);">
-                    @yield('title', 'Active LMS')
+                    @yield('title', 'Soli LMS')
                 </h1>
             @endif
         </div>
@@ -233,6 +233,18 @@
                 </button>
             @endif
         @endauth
+
+        {{-- Accès à la page d'accueil publique du site --}}
+        @if (app('router')->has('public.home'))
+            <a href="{{ route('public.home') }}"
+               class="aui-btn aui-btn-ghost aui-btn-sm aui-tooltip"
+               aria-label="{{ __('Site public') }}"
+               data-aui-tooltip="{{ __('Accueil du site (Partie publique)') }}"
+               title="{{ __('Accueil du site (Partie publique)') }}">
+                <i class="fas fa-globe"></i>
+                <span class="hidden xl:inline">{{ __('Site public') }}</span>
+            </a>
+        @endif
 
         {{-- Plein écran --}}
         <button type="button"

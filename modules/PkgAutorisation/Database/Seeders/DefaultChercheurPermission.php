@@ -44,7 +44,7 @@ class DefaultChercheurPermission extends Seeder
                 $actions = $featurePermissions[$type] ?? [];
 
                 foreach ($actions as $action) {
-                    $permissionName = strtolower("$action-$model");
+                    $permissionName = "$action-$model";
                     $permission = Permission::firstOrCreate(
                         ['name' => $permissionName, 'guard_name' => 'web'],
                         ['reference' => $permissionName]
@@ -56,6 +56,6 @@ class DefaultChercheurPermission extends Seeder
             }
         }
 
-        $this->command->info('Permissions associées au rôle "chercheur" avec succès.');
+        $this->command?->info('Permissions associées au rôle "chercheur" avec succès.');
     }
 }

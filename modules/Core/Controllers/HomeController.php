@@ -14,10 +14,19 @@ use Modules\Core\Controllers\Base\PublicController;
 class HomeController extends PublicController
 {
     /**
-     * Affiche la page d'accueil de l'application.
+     * Redirige l'entrée principale de l'application vers le Tableau de bord utilisateur
+     * (ou vers la page de connexion si l'utilisateur n'est pas encore authentifié).
+     */
+    public function entry()
+    {
+        return redirect()->route('dashbaord');
+    }
+
+    /**
+     * Affiche la page d'accueil publique de l'application.
      * 
-     * - Charge la vue `home`, qui est généralement utilisée pour afficher la page d'accueil.
-     * - Cette méthode peut être étendue pour ajouter des données dynamiques à la vue.
+     * - Charge la vue `Core::home.index`.
+     * - Accessible depuis `/accueil` (`public.home`).
      * 
      * @return \Illuminate\View\View La vue de la page d'accueil.
      */

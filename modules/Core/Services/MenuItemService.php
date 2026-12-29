@@ -436,9 +436,10 @@ class MenuItemService extends BaseMenuItemService
 
             $autoChildPrefix = "menu:{$role->name}:";
             $autoGroupPrefix = "menu:{$role->name}:group:";
+            $isFullAdminRole = in_array($role->name, [Role::ADMIN_ROLE, 'root'], true);
 
             $staleItems = $existingItemsByRef->filter(
-                static function (MenuItem $item) use ($resetCustom, $registryRefs, $activeRegistryRoutes, $autoChildPrefix, $autoGroupPrefix): bool {
+                static function (MenuItem $item) use ($resetCustom, $registryRefs, $activeRegistryRoutes, $autoChildPrefix, $autoGroupPrefix, $isFullAdminRole, $role): bool {
                     if (!(bool) $item->is_active) {
                         return false;
                     }
@@ -457,6 +458,16 @@ class MenuItemService extends BaseMenuItemService
                         && !empty($item->route_name)
                         && in_array(strtolower((string) $item->route_name), $activeRegistryRoutes, true);
                     if ($isAutoDiscoveredChild) {
+                        return true;
+                    }
+                    // Pour root / admin, désactive aussi toute entrée auto-générée devenue exclue (non full_crud, PkgBlog ou doublon).
+                    if (
+                        $isFullAdminRole
+                        && str_starts_with($ref, $autoChildPrefix)
+                        && !str_starts_with($ref, $autoGroupPrefix)
+                        && !empty($item->route_name)
+                        && !MenuRegistry::isAllowedInFullAdminMenu((string) $item->route_name, $role->name)
+                    ) {
                         return true;
                     }
 

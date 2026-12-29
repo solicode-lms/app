@@ -15,6 +15,32 @@ use Modules\PkgAutorisation\Models\Role;
 class MenuRegistry
 {
     /**
+     * Ordre logique canonique des packages dans les menus Root / Admin.
+     *
+     * @var array<string, int>
+     */
+    public const PACKAGE_ORDER = [
+        'PkgWidgets' => 1,
+        'PkgTableauBord' => 2,
+        'PkgFormation' => 3,
+        'PkgCompetences' => 4,
+        'PkgApprenants' => 5,
+        'PkgAbsences' => 6,
+        'PkgSessions' => 7,
+        'PkgCreationProjet' => 8,
+        'PkgCreationTache' => 9,
+        'PkgQcm' => 10,
+        'PkgRealisationProjets' => 11,
+        'PkgRealisationTache' => 12,
+        'PkgApprentissage' => 13,
+        'PkgEvaluateurs' => 14,
+        'PkgNotification' => 15,
+        'PkgAutorisation' => 16,
+        'Core' => 17,
+        'PkgGapp' => 18,
+    ];
+
+    /**
      * Retourne l'ensemble des définitions de menus par nom de rôle.
      *
      * @return array<string, array<int, array<string, mixed>>>
@@ -253,7 +279,14 @@ class MenuRegistry
         $ordre = 20;
 
         foreach ($moduleOrder as $moduleSlug => $moduleInfo) {
-            $routes = $discoveredByModule[$moduleSlug] ?? [];
+            if ($moduleSlug === 'PkgBlog') {
+                continue;
+            }
+
+            $routes = array_values(array_filter(
+                $discoveredByModule[$moduleSlug] ?? [],
+                static fn (array $routeEntry): bool => ($routeEntry['route_name'] ?? null) !== 'widgetUtilisateurs.index'
+            ));
             if (empty($routes)) {
                 continue;
             }
@@ -341,16 +374,13 @@ class MenuRegistry
             $moduleSlug = $matches[1];
             $resourceSlug = $matches[2];
             $action = $route->getActionName();
-            if (is_string($action)) {
-                [$controllerClass] = explode('@', $action, 2);
-                if (
-                    $controllerClass !== ''
-                    && class_exists($controllerClass)
-                    && defined("{$controllerClass}::GAPP_GENERATION_MODE")
-                    && constant("{$controllerClass}::GAPP_GENERATION_MODE") === 'embedded_crud'
-                ) {
-                    continue;
-                }
+            if (!is_string($action) || !str_contains($action, '@')) {
+                continue;
+            }
+
+            [$controllerClass] = explode('@', $action, 2);
+            if (!self::isFullCrudController($controllerClass)) {
+                continue;
             }
             $entitySlug = self::extractEntitySlug($action, $resourceSlug);
             $permissionName = 'index-' . $entitySlug;
@@ -401,12 +431,76 @@ class MenuRegistry
     }
 
     /**
+     * Indique si le contrôleur déclaré sur la route correspond à un CRUD complet Gapp (`full_crud`).
+     */
+    public static function isFullCrudController(string $controllerClass): bool
+    {
+        return $controllerClass !== ''
+            && class_exists($controllerClass)
+            && defined("{$controllerClass}::GAPP_GENERATION_MODE")
+            && constant("{$controllerClass}::GAPP_GENERATION_MODE") === 'full_crud';
+    }
+
+    /**
+     * Indique si une route est autorisée comme entrée auto-découverte dans le menu `root` / `admin`.
+     */
+    public static function isAllowedInFullAdminMenu(?string $routeName, string $roleName): bool
+    {
+        if (empty($routeName)) {
+            return true;
+        }
+
+        if ($roleName === 'root' && $routeName === 'vsDirectives.index') {
+            return true;
+        }
+
+        if ($routeName === 'roles.permissionsMatrix') {
+            return true;
+        }
+
+        if ($routeName === 'widgetUtilisateurs.index') {
+            return false;
+        }
+
+        $route = app('router')->getRoutes()->getByName($routeName);
+        if (!$route) {
+            return false;
+        }
+
+        $uri = ltrim((string) $route->uri(), '/');
+        if (preg_match('#^admin/([^/]+)/#', $uri, $matches) && $matches[1] === 'PkgBlog') {
+            return false;
+        }
+
+        $action = $route->getActionName();
+        if (!is_string($action) || !str_contains($action, '@')) {
+            return false;
+        }
+
+        [$controllerClass] = explode('@', $action, 2);
+
+        return self::isFullCrudController($controllerClass);
+    }
+
+    /**
+     * Retourne les modules découverts ordonnés selon `PACKAGE_ORDER` (puis `sys_modules.ordre`).
+     *
+     * @param array<string, array<int, array<string, mixed>>> $discoveredByModule
+     * @return array<string, array{label: string, icon: string}>
+     */
+    public static function orderDiscoveredModules(array $discoveredByModule): array
+    {
+        return self::resolveModuleOrder($discoveredByModule);
+    }
+
+    /**
      * @param array<string, array<int, array<string, mixed>>> $discoveredByModule
      * @return array<string, array{label: string, icon: string}>
      */
     protected static function resolveModuleOrder(array $discoveredByModule): array
     {
         $ordered = [];
+        $fallbackOrdre = [];
 
         if (self::hasSysModulesTable()) {
             $sysModules = SysModule::query()->orderBy('ordre')->orderBy('id')->get();
@@ -415,6 +509,7 @@ class MenuRegistry
                 if ($slug === '') {
                     continue;
                 }
+                $fallbackOrdre[$slug] = (int) ($sysModule->ordre ?? 999);
                 $ordered[$slug] = [
                     'label' => self::resolveModuleLabel($slug, $sysModule->name),
                     'icon' => self::resolveModuleIcon($slug),
@@ -430,6 +525,13 @@ class MenuRegistry
                 ];
             }
         }
+
+        uksort($ordered, static function (string $a, string $b) use ($fallbackOrdre): int {
+            $rankA = self::PACKAGE_ORDER[$a] ?? (1000 + ($fallbackOrdre[$a] ?? 999));
+            $rankB = self::PACKAGE_ORDER[$b] ?? (1000 + ($fallbackOrdre[$b] ?? 999));
+
+            return $rankA <=> $rankB ?: strcmp($a, $b);
+        });
 
         return $ordered;
     }
