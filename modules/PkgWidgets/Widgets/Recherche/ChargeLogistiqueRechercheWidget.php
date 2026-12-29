@@ -15,22 +15,22 @@ class ChargeLogistiqueRechercheWidget extends AbstractRechercheWidget
 
     public function defaultName(): string
     {
-        return 'IND-103 — Charge logistique formateur';
+        return 'Charge de préparation et suivi';
     }
 
     public function defaultLabel(): string
     {
-        return 'Charge administrative moyenne par session';
+        return 'Temps estimé de préparation et suivi par session';
     }
 
     public function defaultDefinitionMetier(): ?string
     {
-        return 'Évalue le temps logistique formateur (conception, suivi, validation, feedbacks) par session sur le périmètre analysé.';
+        return 'Estime le temps consacré par les formateurs à la préparation, au suivi, à la validation et aux retours par session. Les noms des formateurs sont masqués en mode anonymisé.';
     }
 
     public function defaultFormuleLabel(): ?string
     {
-        return 'Moyenne(actes_administratifs × barème_minutes) par formateur';
+        return 'Moyenne(actes de préparation, suivi et validation × barème) par session';
     }
 
     public function defaultIcon(): string
@@ -56,14 +56,41 @@ class ChargeLogistiqueRechercheWidget extends AbstractRechercheWidget
         }
 
         $d = $res['data'];
+        $heures = (float) ($d['charge_moyenne_heures'] ?? 0);
+        $seuilOptimal = (float) ($d['seuil_optimal'] ?? 2.5);
+        $plafond = (float) ($d['plafond_cible'] ?? 3.0);
+        $seuilAlerte = (float) ($d['seuil_alerte'] ?? 5.0);
+
+        if ($heures <= $seuilOptimal) {
+            $tone = 'success';
+            $statut = __('Maîtrisée');
+        } elseif ($heures <= $plafond) {
+            $tone = 'info';
+            $statut = __('Dans la cible');
+        } elseif ($heures <= $seuilAlerte) {
+            $tone = 'warning';
+            $statut = __('Vigilance');
+        } else {
+            $tone = 'danger';
+            $statut = __('Surcharge');
+        }
 
         return [
             'etat' => 'DISPONIBLE',
             'message_etat' => '',
             'payload' => [
                 'display' => $d['charge_moyenne_formatee'],
-                'highlight' => __('Plafond cible : :cible h', ['cible' => $d['plafond_cible']]),
-                'note' => __(':nb formateur(s) analysé(s)', ['nb' => $d['nombre_formateurs']]),
+                'highlight' => __(':statut · Cible <= :cible h', [
+                    'statut' => $statut,
+                    'cible' => $plafond,
+                ]),
+                'highlight_tone' => $tone,
+                'highlight_title' => __('Charge moyenne estimée par session : Maîtrisée (<= :opt h), Cible (<= :plaf h), Alerte (> :al h).', [
+                    'opt' => $seuilOptimal,
+                    'plaf' => $plafond,
+                    'al' => $seuilAlerte,
+                ]),
+                'note' => __(':nb formateur(s) · moyenne par session', ['nb' => $d['nombre_formateurs']]),
                 'sample_size' => $d['sample_size'],
             ],
         ];

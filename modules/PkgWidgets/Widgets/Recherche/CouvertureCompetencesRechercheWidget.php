@@ -15,22 +15,22 @@ class CouvertureCompetencesRechercheWidget extends AbstractRechercheWidget
 
     public function defaultName(): string
     {
-        return 'IND-107 — Couverture Compétences (ICP)';
+        return 'Couverture des compétences';
     }
 
     public function defaultLabel(): string
     {
-        return 'Taux de validation des micro-compétences';
+        return 'Taux d\'acquisition des micro-compétences';
     }
 
     public function defaultDefinitionMetier(): ?string
     {
-        return 'Évalue la couverture réelle du référentiel en comptant les micro-compétences validées (DONE) sur les groupes du périmètre.';
+        return 'Évalue la couverture du programme en mesurant la part des micro-compétences acquises sur les groupes analysés.';
     }
 
     public function defaultFormuleLabel(): ?string
     {
-        return 'Validations micro-compétences DONE / (Effectif × Micro-compétences) × 100';
+        return 'Acquisitions validées / (Effectif × Micro-compétences suivies) × 100';
     }
 
     public function defaultIcon(): string
@@ -56,14 +56,36 @@ class CouvertureCompetencesRechercheWidget extends AbstractRechercheWidget
         }
 
         $d = $res['data'];
+        $taux = (float) ($d['taux_macro'] ?? 0);
+        $cible = (float) ($d['seuil_cible'] ?? 90.0);
+        $impasse = (float) ($d['seuil_impasse'] ?? 50.0);
+
+        if ($taux >= $cible) {
+            $tone = 'success';
+            $statut = __('Cible atteinte');
+        } elseif ($taux >= $impasse) {
+            $tone = 'info';
+            $statut = __('En progression');
+        } else {
+            $tone = 'warning';
+            $statut = __('Sous le seuil');
+        }
 
         return [
             'etat' => 'DISPONIBLE',
             'message_etat' => '',
             'payload' => [
                 'display' => $d['taux_macro_formate'],
-                'highlight' => __(':g groupe(s)', ['g' => $d['nb_groupes']]),
-                'note' => __(':val / :req validations DONE', [
+                'highlight' => __(':statut · :g groupe(s)', [
+                    'statut' => $statut,
+                    'g' => $d['nb_groupes'],
+                ]),
+                'highlight_tone' => $tone,
+                'highlight_title' => __('Seuils de couverture : Cible (>= :cible %), En progression (:imp - :cible %), Sous le seuil (< :imp %).', [
+                    'cible' => $cible,
+                    'imp' => $impasse,
+                ]),
+                'note' => __(':val / :req acquisitions validées', [
                     'val' => $d['total_validations'],
                     'req' => $d['total_requis'],
                 ]),

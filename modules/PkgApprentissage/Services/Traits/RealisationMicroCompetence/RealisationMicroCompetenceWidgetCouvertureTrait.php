@@ -6,11 +6,12 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Modules\PkgApprenants\Models\Groupe;
 use Modules\PkgRealisationProjets\Models\AffectationProjet;
+use Modules\PkgTableauBord\Services\ParametrePedagogiqueService;
 
 trait RealisationMicroCompetenceWidgetCouvertureTrait
 {
     /**
-     * Calcule le KPI IND-107 (Couverture Pédagogique ICP) sans fallback fictif ('DWB-101' / 91.2%).
+     * Calcule le KPI IND-107 (Couverture des compétences) sans fallback fictif.
      *
      * @param array<string, mixed> $scope
      * @return array<string, mixed>
@@ -34,6 +35,8 @@ trait RealisationMicroCompetenceWidgetCouvertureTrait
                 'taux_macro_formate' => $detail['taux_macro_formate'],
                 'total_validations' => $detail['total_validations'],
                 'total_requis' => $detail['total_requis'],
+                'seuil_cible' => $detail['seuil_cible'],
+                'seuil_impasse' => $detail['seuil_impasse'],
                 'nb_groupes' => count($detail['groupes_benchmark']),
                 'sample_size' => $detail['total_requis'],
             ],
@@ -41,7 +44,7 @@ trait RealisationMicroCompetenceWidgetCouvertureTrait
     }
 
     /**
-     * Analyse détaillée IND-107 (couverture référentiel par groupe et micro-compétence).
+     * Analyse détaillée IND-107 (préchargée sans N+1, couverture référentiel par groupe et micro-compétence).
      *
      * @param array<string, mixed> $filters
      * @return array<string, mixed>
@@ -57,7 +60,7 @@ trait RealisationMicroCompetenceWidgetCouvertureTrait
             ];
         }
 
-        $groupesQuery = Groupe::query()->with('filiere');
+        $groupesQuery = Groupe::query()->with(['filiere', 'apprenants:id']);
         if (!empty($filters['groupe_id'])) {
             $groupesQuery->where('id', (int) $filters['groupe_id']);
         } elseif (!empty($filters['groupe_ids'])) {
@@ -84,42 +87,60 @@ trait RealisationMicroCompetenceWidgetCouvertureTrait
             ];
         }
 
-        $etatDoneId = DB::table('etat_realisation_micro_competences')->where('code', 'DONE')->value('id');
-        if (!$etatDoneId) {
+        $etatDoneId = (int) DB::table('etat_realisation_micro_competences')->where('code', 'DONE')->value('id');
+        if ($etatDoneId <= 0) {
             return [
                 'etat_donnee' => 'NON_CALCULABLE',
-                'message_etat' => __('État workflow DONE introuvable pour les micro-compétences.'),
+                'message_etat' => __('État de validation introuvable pour les micro-compétences.'),
                 'groupes_benchmark' => [],
                 'matrice_micro_competences' => [],
             ];
         }
 
+        $allApprenantsIds = $groupes->flatMap(static fn ($g) => $g->apprenants->pluck('id'))->unique()->values()->all();
+        if (empty($allApprenantsIds)) {
+            return [
+                'etat_donnee' => 'AUCUN_ENREGISTREMENT',
+                'message_etat' => __('Aucun apprenant inscrit dans les groupes filtrés.'),
+                'groupes_benchmark' => [],
+                'matrice_micro_competences' => [],
+            ];
+        }
+
+        $rmcStats = DB::table('realisation_micro_competences')
+            ->whereIn('apprenant_id', $allApprenantsIds)
+            ->select([
+                'apprenant_id',
+                'micro_competence_id',
+                DB::raw("CASE WHEN etat_realisation_micro_competence_id = {$etatDoneId} THEN 1 ELSE 0 END as is_done"),
+            ])
+            ->get()
+            ->groupBy('apprenant_id');
+
         $benchmark = [];
         $totalValidations = 0;
         $totalRequis = 0;
-        $allApprenantsIds = [];
 
         foreach ($groupes as $g) {
-            $apprenantsIds = $g->apprenants()->pluck('apprenants.id')->all();
+            $apprenantsIds = $g->apprenants->pluck('id')->all();
             $effectif = count($apprenantsIds);
             if ($effectif === 0) {
                 continue;
             }
-            $allApprenantsIds = array_merge($allApprenantsIds, $apprenantsIds);
 
-            $totalMc = DB::table('realisation_micro_competences')
-                ->whereIn('apprenant_id', $apprenantsIds)
-                ->distinct('micro_competence_id')
-                ->count('micro_competence_id');
+            $distinctMcIds = [];
+            $validations = 0;
+            foreach ($apprenantsIds as $aId) {
+                foreach ($rmcStats->get($aId, collect()) as $row) {
+                    $distinctMcIds[(int) $row->micro_competence_id] = true;
+                    $validations += (int) $row->is_done;
+                }
+            }
 
+            $totalMc = count($distinctMcIds);
             if ($totalMc === 0) {
                 continue;
             }
-
-            $validations = DB::table('realisation_micro_competences')
-                ->whereIn('apprenant_id', $apprenantsIds)
-                ->where('etat_realisation_micro_competence_id', $etatDoneId)
-                ->count();
 
             $requis = $effectif * $totalMc;
             $icp = round(($validations / $requis) * 100, 1);
@@ -154,7 +175,7 @@ trait RealisationMicroCompetenceWidgetCouvertureTrait
         $mcRows = DB::table('realisation_micro_competences as rmc')
             ->join('micro_competences as mc', 'mc.id', '=', 'rmc.micro_competence_id')
             ->join('competences as c', 'c.id', '=', 'mc.competence_id')
-            ->whereIn('rmc.apprenant_id', array_values(array_unique($allApprenantsIds)))
+            ->whereIn('rmc.apprenant_id', $allApprenantsIds)
             ->select([
                 'mc.id',
                 'mc.code',
@@ -167,7 +188,7 @@ trait RealisationMicroCompetenceWidgetCouvertureTrait
             ->orderBy('c.code')
             ->orderBy('mc.code')
             ->get()
-            ->map(function ($row) {
+            ->map(static function ($row): array {
                 $tx = $row->total_inscrits > 0 ? round(($row->nb_valides / $row->total_inscrits) * 100, 1) : 0.0;
                 return [
                     'code' => $row->code ?? ('MC-' . $row->id),
@@ -181,12 +202,17 @@ trait RealisationMicroCompetenceWidgetCouvertureTrait
             })
             ->all();
 
+        $param = app(ParametrePedagogiqueService::class);
+        $projetId = $filters['projet_id'] ?? null;
+
         return [
             'etat_donnee' => 'DISPONIBLE',
             'taux_macro' => $tauxMacro,
             'taux_macro_formate' => "{$tauxMacro}%",
             'total_validations' => $totalValidations,
             'total_requis' => $totalRequis,
+            'seuil_cible' => (float) $param->get('couverture_cible_nationale_pourcentage', 90.0, $projetId),
+            'seuil_impasse' => (float) $param->get('couverture_seuil_impasse_pourcentage', 50.0, $projetId),
             'groupes_benchmark' => $benchmark,
             'matrice_micro_competences' => $mcRows,
             'is_anonymized' => $isAnonymized,

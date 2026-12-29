@@ -5,19 +5,15 @@ namespace Modules\PkgTableauBord\Services\Traits\LogActiviteFormateur;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Modules\PkgCreationProjet\Models\MobilisationUa;
 use Modules\PkgCreationProjet\Models\Projet;
-use Modules\PkgCreationTache\Models\Tache;
 use Modules\PkgFormation\Models\Formateur;
 use Modules\PkgRealisationProjets\Models\AffectationProjet;
-use Modules\PkgRealisationTache\Models\RealisationTache;
-use Modules\PkgRealisationTache\Models\RevisionTache;
 use Modules\PkgTableauBord\Services\ParametrePedagogiqueService;
 
 trait LogActiviteFormateurWidgetChargeTrait
 {
     /**
-     * Calcule le KPI IND-103 (Charge Logistique Hebdomadaire) sans fallback fictif.
+     * Calcule le KPI IND-103 (Charge de préparation et suivi par session) sans fallback fictif.
      *
      * @param array<string, mixed> $scope
      * @return array<string, mixed>
@@ -25,7 +21,7 @@ trait LogActiviteFormateurWidgetChargeTrait
     public function getWidgetChargeLogistiqueKpi(array $scope = []): array
     {
         $detail = $this->getWidgetChargeLogistiqueDetail($scope, true);
-        if (($detail['etat_donnee'] ?? '') === 'AUCUN_ENREGISTREMENT') {
+        if (($detail['etat_donnee'] ?? '') !== 'DISPONIBLE') {
             return [
                 'etat' => 'AUCUN_ENREGISTREMENT',
                 'message_etat' => $detail['message_etat'] ?? __('Aucune session ou activité formateur sur ce périmètre.'),
@@ -49,7 +45,7 @@ trait LogActiviteFormateurWidgetChargeTrait
     }
 
     /**
-     * Analyse détaillée IND-103 (actes par session + benchmark formateurs, anonymisable).
+     * Analyse détaillée IND-103 (préchargée sans N+1, anonymisable pour le chercheur).
      *
      * @param array<string, mixed> $filters
      * @return array<string, mixed>
@@ -79,24 +75,23 @@ trait LogActiviteFormateurWidgetChargeTrait
             $projetsQuery->where('formateur_id', (int) $filters['formateur_id']);
         }
 
-        $projetsScoped = $projetsQuery->get(['id', 'formateur_id', 'titre']);
+        $projetsScoped = $projetsQuery->whereNotNull('formateur_id')->get(['id', 'formateur_id', 'titre']);
         if ($projetsScoped->isEmpty()) {
             return [
                 'etat_donnee' => 'AUCUN_ENREGISTREMENT',
-                'message_etat' => __('Aucun projet trouvé pour mesurer la charge logistique sur ce périmètre.'),
+                'message_etat' => __('Aucun projet rattaché à un formateur sur ce périmètre.'),
                 'benchmark' => [],
                 'nombre_formateurs' => 0,
             ];
         }
 
-        $formateurIds = $projetsScoped->pluck('formateur_id')->filter()->unique()->values()->all();
-        if (!empty($filters['formateur_id'])) {
-            $formateurIds = [(int) $filters['formateur_id']];
-        }
+        $formateurIds = !empty($filters['formateur_id'])
+            ? [(int) $filters['formateur_id']]
+            : $projetsScoped->pluck('formateur_id')->filter()->unique()->values()->all();
 
         $formateurs = !empty($formateurIds)
             ? Formateur::query()->whereIn('id', $formateurIds)->orderBy('nom')->get()
-            : Formateur::query()->orderBy('nom')->get();
+            : collect();
 
         if ($formateurs->isEmpty()) {
             return [
@@ -107,16 +102,29 @@ trait LogActiviteFormateurWidgetChargeTrait
             ];
         }
 
+        $projetIds = $projetsScoped->pluck('id')->all();
+        $counts = $this->preloadChargeCountsByProjet($projetIds);
+        $logsByFormateur = !$isAnonymized && Schema::hasTable('log_activite_formateurs')
+            ? DB::table('log_activite_formateurs')
+                ->whereIn('formateur_id', $formateurs->pluck('id')->all())
+                ->selectRaw('formateur_id, COUNT(*) as nb')
+                ->groupBy('formateur_id')
+                ->pluck('nb', 'formateur_id')
+                ->all()
+            : [];
+
         $param = app(ParametrePedagogiqueService::class);
         $benchmark = [];
         $totalHeures = 0.0;
+        $rang = 0;
 
-        foreach ($formateurs as $idx => $formateur) {
+        foreach ($formateurs as $formateur) {
             $pIds = $projetsScoped->where('formateur_id', $formateur->id)->pluck('id')->values()->all();
             if (empty($pIds)) {
                 continue;
             }
-            $kpi = $this->computeChargeForProjets($pIds, $formateur, $idx + 1, $isAnonymized);
+            $rang++;
+            $kpi = $this->aggregateChargeForFormateur($pIds, $formateur, $rang, $isAnonymized, $counts, $logsByFormateur, $param);
             $totalHeures += $kpi['total_heures'];
             $benchmark[] = $kpi;
         }
@@ -124,26 +132,26 @@ trait LogActiviteFormateurWidgetChargeTrait
         if (empty($benchmark)) {
             return [
                 'etat_donnee' => 'AUCUN_ENREGISTREMENT',
-                'message_etat' => __('Aucune activité logistique formateur mesurée sur ce périmètre.'),
+                'message_etat' => __('Aucune activité de préparation mesurée sur ce périmètre.'),
                 'benchmark' => [],
                 'nombre_formateurs' => 0,
             ];
         }
 
-        usort($benchmark, fn ($a, $b) => $b['total_heures'] <=> $a['total_heures']);
+        usort($benchmark, static fn ($a, $b) => $b['total_heures'] <=> $a['total_heures']);
         $nbFormateurs = count($benchmark);
-        $moyHeures = round($totalHeures / $nbFormateurs, 1);
+        $moyHeures = round($totalHeures / $nbFormateurs, 2);
         $moyMinutes = ($totalHeures * 60.0) / $nbFormateurs;
-        $nbSemaines = $this->resolveSessionWeeks($projetsScoped->pluck('id')->all());
+        $nbSemaines = $this->resolveSessionWeeks($projetIds);
 
         return [
             'etat_donnee' => 'DISPONIBLE',
             'nombre_formateurs' => $nbFormateurs,
             'charge_moyenne_heures' => $moyHeures,
             'charge_moyenne_formatee' => ParametrePedagogiqueService::formatDureeMinutes($moyMinutes),
-            'plafond_cible' => round($nbSemaines * $param->getPlafondChargeLogistiqueHeures(), 1),
-            'seuil_optimal' => round($nbSemaines * $param->getSeuilChargeOptimalHeures(), 1),
-            'seuil_alerte' => round($nbSemaines * $param->getSeuilChargeAlerteHeures(), 1),
+            'plafond_cible' => round($param->getPlafondChargeLogistiqueHeures(), 1),
+            'seuil_optimal' => round($param->getSeuilChargeOptimalHeures(), 1),
+            'seuil_alerte' => round($param->getSeuilChargeAlerteHeures(), 1),
             'nb_semaines' => $nbSemaines,
             'benchmark' => $benchmark,
         ];
@@ -151,54 +159,85 @@ trait LogActiviteFormateurWidgetChargeTrait
 
     /**
      * @param array<int, int> $projetIds
+     * @return array<string, array<int, int>>
+     */
+    protected function preloadChargeCountsByProjet(array $projetIds): array
+    {
+        $mob = DB::table('mobilisation_uas')->whereIn('projet_id', $projetIds)->selectRaw('projet_id, COUNT(*) as nb')->groupBy('projet_id')->pluck('nb', 'projet_id')->all();
+        $taches = DB::table('taches')->whereIn('projet_id', $projetIds)->selectRaw('projet_id, COUNT(*) as nb')->groupBy('projet_id')->pluck('nb', 'projet_id')->all();
+        $affs = DB::table('affectation_projets')->whereIn('projet_id', $projetIds)->selectRaw('projet_id, COUNT(*) as nb')->groupBy('projet_id')->pluck('nb', 'projet_id')->all();
+
+        $validations = DB::table('realisation_taches as rt')
+            ->join('realisation_projets as rp', 'rp.id', '=', 'rt.realisation_projet_id')
+            ->join('affectation_projets as ap', 'ap.id', '=', 'rp.affectation_projet_id')
+            ->join('etat_realisation_taches as ert', 'ert.id', '=', 'rt.etat_realisation_tache_id')
+            ->join('workflow_taches as wt', 'wt.id', '=', 'ert.workflow_tache_id')
+            ->whereIn('ap.projet_id', $projetIds)
+            ->where('wt.code', 'APPROVED')
+            ->selectRaw('ap.projet_id, COUNT(DISTINCT rt.tache_id) as nb')
+            ->groupBy('ap.projet_id')
+            ->pluck('nb', 'ap.projet_id')
+            ->all();
+
+        $feedbacks = DB::table('revision_taches as rev')
+            ->join('realisation_taches as rt', 'rt.id', '=', 'rev.realisation_tache_id')
+            ->join('realisation_projets as rp', 'rp.id', '=', 'rt.realisation_projet_id')
+            ->join('affectation_projets as ap', 'ap.id', '=', 'rp.affectation_projet_id')
+            ->whereIn('ap.projet_id', $projetIds)
+            ->whereNotNull('rev.message_formateur')
+            ->where('rev.message_formateur', '!=', '')
+            ->selectRaw('ap.projet_id, COUNT(DISTINCT rev.realisation_tache_id) as nb')
+            ->groupBy('ap.projet_id')
+            ->pluck('nb', 'ap.projet_id')
+            ->all();
+
+        return compact('mob', 'taches', 'affs', 'validations', 'feedbacks');
+    }
+
+    /**
+     * @param array<int, int> $projetIds
+     * @param array<string, array<int, int>> $counts
+     * @param array<int, int> $logsByFormateur
      * @return array<string, mixed>
      */
-    protected function computeChargeForProjets(array $projetIds, Formateur $formateur, int $rang, bool $isAnonymized): array
-    {
-        $param = app(ParametrePedagogiqueService::class);
+    protected function aggregateChargeForFormateur(
+        array $projetIds,
+        Formateur $formateur,
+        int $rang,
+        bool $isAnonymized,
+        array $counts,
+        array $logsByFormateur,
+        ParametrePedagogiqueService $param
+    ): array {
         $nbSessions = count($projetIds);
-        $nbMob = MobilisationUa::whereIn('projet_id', $projetIds)->count();
-        $nbTaches = Tache::whereIn('projet_id', $projetIds)->count();
-        $affIds = AffectationProjet::whereIn('projet_id', $projetIds)->pluck('id');
-        $nbAff = $affIds->count();
+        $nbMob = 0;
+        $nbTaches = 0;
+        $nbAff = 0;
+        $nbValidations = 0;
+        $nbFeedbacks = 0;
+
+        foreach ($projetIds as $pid) {
+            $nbMob += (int) ($counts['mob'][$pid] ?? 0);
+            $nbTaches += (int) ($counts['taches'][$pid] ?? 0);
+            $nbAff += (int) ($counts['affs'][$pid] ?? 0);
+            $nbValidations += (int) ($counts['validations'][$pid] ?? 0);
+            $nbFeedbacks += (int) ($counts['feedbacks'][$pid] ?? 0);
+        }
 
         $minConception = ($nbSessions * $param->getTempsCreationProjetMinutes())
             + ($nbMob * $param->getTempsMobilisationUaMinutes())
             + ($nbTaches * $param->getTempsCreationTacheMinutes())
             + ($nbAff * $param->getTempsAffectationGroupeMinutes());
-
         $minSuivi = $nbTaches * $param->getTempsSuiviTacheMinutes();
-        $nbValidations = DB::table('realisation_taches as rt')
-            ->join('realisation_projets as rp', 'rp.id', '=', 'rt.realisation_projet_id')
-            ->join('etat_realisation_taches as ert', 'ert.id', '=', 'rt.etat_realisation_tache_id')
-            ->join('workflow_taches as wt', 'wt.id', '=', 'ert.workflow_tache_id')
-            ->whereIn('rp.affectation_projet_id', $affIds)
-            ->where('wt.code', 'APPROVED')
-            ->distinct('rt.tache_id')
-            ->count('rt.tache_id');
         $minValidation = $nbValidations * $param->getTempsValidationTacheMinutes();
-
-        $nbFeedbacks = DB::table('revision_taches as rev')
-            ->join('realisation_taches as rt', 'rt.id', '=', 'rev.realisation_tache_id')
-            ->join('realisation_projets as rp', 'rp.id', '=', 'rt.realisation_projet_id')
-            ->whereIn('rp.affectation_projet_id', $affIds)
-            ->whereNotNull('rev.message_formateur')
-            ->where('rev.message_formateur', '!=', '')
-            ->distinct('rev.realisation_tache_id')
-            ->count('rev.realisation_tache_id');
         $minFeedback = $nbFeedbacks * $param->getTempsFeedbackTacheMinutes();
 
         $moyMin = ($minConception + $minSuivi + $minValidation + $minFeedback) / max(1, $nbSessions);
-        $heures = round($moyMin / 60.0, 1);
+        $heures = round($moyMin / 60.0, 2);
 
-        $logsCount = Schema::hasTable('log_activite_formateurs')
-            ? DB::table('log_activite_formateurs')->where('formateur_id', $formateur->id)->count()
-            : 0;
-
-        return [
-            'formateur_id' => $formateur->id,
+        $row = [
             'formateur_nom' => $isAnonymized
-                ? ('Formateur #' . $rang)
+                ? __('Formateur #:num', ['num' => $rang])
                 : trim(($formateur->prenom ?? '') . ' ' . ($formateur->nom ?? '')),
             'nb_sessions' => $nbSessions,
             'total_heures' => $heures,
@@ -207,8 +246,14 @@ trait LogActiviteFormateurWidgetChargeTrait
             'suivi_min' => round($minSuivi / max(1, $nbSessions), 1),
             'validation_min' => round($minValidation / max(1, $nbSessions), 1),
             'feedback_min' => round($minFeedback / max(1, $nbSessions), 1),
-            'logs_telemetrie' => $logsCount,
         ];
+
+        if (!$isAnonymized) {
+            $row['formateur_id'] = $formateur->id;
+            $row['logs_telemetrie'] = (int) ($logsByFormateur[$formateur->id] ?? 0);
+        }
+
+        return $row;
     }
 
     /**
@@ -225,7 +270,7 @@ trait LogActiviteFormateurWidgetChargeTrait
             ->whereNotNull('date_debut')
             ->whereNotNull('date_fin')
             ->get(['date_debut', 'date_fin'])
-            ->map(fn ($a) => max(1, (int) round(max(1, Carbon::parse($a->date_debut)->diffInDays(Carbon::parse($a->date_fin))) / 7.0)))
+            ->map(static fn ($a) => max(1, (int) round(max(1, Carbon::parse($a->date_debut)->diffInDays(Carbon::parse($a->date_fin))) / 7.0)))
             ->all();
 
         return !empty($durees) ? (int) max($durees) : $defaut;

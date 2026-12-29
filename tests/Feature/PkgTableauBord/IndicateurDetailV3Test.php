@@ -159,7 +159,7 @@ class IndicateurDetailV3Test extends TestCase
             $response->assertOk();
             $html = $response->getContent();
             $this->assertStringContainsString('Mode Chercheur Anonymisé', $html);
-            $this->assertStringContainsString('/admin/PkgWidgets/widgetUtilisateurs', $html);
+            $this->assertStringContainsString('/admin/tableau-de-bord', $html);
             $this->assertStringNotContainsString('NomConfidentiel' . $uid, $html);
             $this->assertStringNotContainsString('PrenomConfidentiel' . $uid, $html);
             $this->assertStringNotContainsString('MAT-CONF-' . $uid, $html);

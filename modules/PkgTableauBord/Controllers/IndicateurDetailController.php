@@ -81,6 +81,7 @@ class IndicateurDetailController extends Admin3Controller
 
         $canToggleAnonymization = $isChercheur && !$isAdminOrRoot && !$isFormateur;
         $isAnonymized = $canToggleAnonymization ? WidgetFilterContext::isAnonymizedForUser($user) : false;
+        $canPerformActions = ($isAdminOrRoot || $isFormateur) && !$isAnonymized;
 
         $selectedFormateurId = $request->filled('formateur_id') ? (int) $request->get('formateur_id') : null;
         $selectedFiliereId = $request->filled('filiere_id') ? (int) $request->get('filiere_id') : null;
@@ -169,6 +170,7 @@ class IndicateurDetailController extends Admin3Controller
             'from' => $from,
             'isAnonymized' => $isAnonymized,
             'canToggleAnonymization' => $canToggleAnonymization,
+            'canPerformActions' => $canPerformActions,
             'dashboardRoute' => $dashboardRoute,
             'dashboardUrl' => $dashboardUrl,
             'isVisionGlobale' => $isVisionGlobale,
@@ -216,6 +218,7 @@ class IndicateurDetailController extends Admin3Controller
             'from' => $ctx['from'],
             'isAnonymized' => $ctx['isAnonymized'],
             'canToggleAnonymization' => $ctx['canToggleAnonymization'] ?? false,
+            'canPerformActions' => $ctx['canPerformActions'] ?? false,
             'dashboardRoute' => $ctx['dashboardRoute'],
             'dashboardUrl' => $ctx['dashboardUrl'],
             'isVisionGlobale' => $ctx['isVisionGlobale'],

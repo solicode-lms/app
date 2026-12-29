@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\DB;
 trait RealisationProjetWidgetTrvsTrait
 {
     /**
-     * Calcule le KPI IND-106 (TRVS) sans aucun fallback fictif (ni 71.4%, ni 62.5%, ni 80%).
+     * Calcule le KPI IND-106 (Validation des sprints) en requêtes groupées sans fallback fictif.
      *
      * @param array<string, mixed> $scope
      * @return array<string, mixed>
@@ -27,6 +27,45 @@ trait RealisationProjetWidgetTrvsTrait
             ];
         }
 
+        $affIds = $affectations->pluck('id')->all();
+        $projetIds = $affectations->pluck('projet_id')->filter()->unique()->values()->all();
+
+        $totalByAff = DB::table('realisation_projets')
+            ->whereIn('affectation_projet_id', $affIds)
+            ->selectRaw('affectation_projet_id, COUNT(*) as nb')
+            ->groupBy('affectation_projet_id')
+            ->pluck('nb', 'affectation_projet_id')
+            ->all();
+
+        $validesByAff = DB::table('realisation_projets as rp')
+            ->join('etats_realisation_projets as erp', 'erp.id', '=', 'rp.etats_realisation_projet_id')
+            ->whereIn('rp.affectation_projet_id', $affIds)
+            ->where('erp.code', 'DONE')
+            ->selectRaw('rp.affectation_projet_id, COUNT(*) as nb')
+            ->groupBy('rp.affectation_projet_id')
+            ->pluck('nb', 'rp.affectation_projet_id')
+            ->all();
+
+        $lcAffSet = DB::table('realisation_projets as rp')
+            ->join('realisation_taches as rt', 'rt.realisation_projet_id', '=', 'rp.id')
+            ->whereIn('rp.affectation_projet_id', $affIds)
+            ->where('rt.is_live_coding', 1)
+            ->distinct()
+            ->pluck('rp.affectation_projet_id')
+            ->flip()
+            ->all();
+
+        $n2ProjetSet = !empty($projetIds)
+            ? DB::table('taches as t')
+                ->join('phase_evaluations as pe', 'pe.id', '=', 't.phase_evaluation_id')
+                ->whereIn('t.projet_id', $projetIds)
+                ->where('pe.code', 'N2')
+                ->distinct()
+                ->pluck('t.projet_id')
+                ->flip()
+                ->all()
+            : [];
+
         $totalAttendues = 0;
         $totalValidees = 0;
         $avantAttendues = 0;
@@ -36,30 +75,13 @@ trait RealisationProjetWidgetTrvsTrait
         $sprints = [];
 
         foreach ($affectations as $idx => $aff) {
-            $totalRp = DB::table('realisation_projets')->where('affectation_projet_id', $aff->id)->count();
+            $totalRp = (int) ($totalByAff[$aff->id] ?? 0);
             if ($totalRp === 0) {
                 continue;
             }
 
-            $validesRp = DB::table('realisation_projets as rp')
-                ->join('etats_realisation_projets as erp', 'erp.id', '=', 'rp.etats_realisation_projet_id')
-                ->where('rp.affectation_projet_id', $aff->id)
-                ->where('erp.code', 'DONE')
-                ->count();
-
-            $hasLiveCoding = DB::table('realisation_projets as rp')
-                ->join('realisation_taches as rt', 'rt.realisation_projet_id', '=', 'rp.id')
-                ->where('rp.affectation_projet_id', $aff->id)
-                ->where('rt.is_live_coding', 1)
-                ->exists();
-
-            if (!$hasLiveCoding) {
-                $hasLiveCoding = DB::table('taches as t')
-                    ->join('phase_evaluations as pe', 'pe.id', '=', 't.phase_evaluation_id')
-                    ->where('t.projet_id', $aff->projet_id)
-                    ->where('pe.code', 'N2')
-                    ->exists();
-            }
+            $validesRp = (int) ($validesByAff[$aff->id] ?? 0);
+            $hasLiveCoding = isset($lcAffSet[$aff->id]) || isset($n2ProjetSet[$aff->projet_id]);
 
             $totalAttendues += $totalRp;
             $totalValidees += $validesRp;
@@ -76,11 +98,11 @@ trait RealisationProjetWidgetTrvsTrait
             $sprints[] = [
                 'index' => $idx + 1,
                 'affectation_id' => $aff->id,
-                'groupe_code' => $aff->groupe->code ?? 'Groupe',
-                'projet_titre' => $aff->projet->titre ?? 'Sprint',
+                'groupe_code' => $aff->groupe->code ?? __('Groupe'),
+                'projet_titre' => $aff->projet->titre ?? __('Sprint'),
                 'date_debut' => $aff->date_debut ? date('d/m/Y', strtotime((string) $aff->date_debut)) : '-',
                 'has_live_coding' => $hasLiveCoding,
-                'periode' => $hasLiveCoding ? 'Après Live Coding' : 'Avant Live Coding',
+                'periode' => $hasLiveCoding ? __('Avec soutenance') : __('Sans soutenance'),
                 'n_attendues' => $totalRp,
                 'n_validees' => $validesRp,
                 'trvs' => $trvs,
@@ -135,17 +157,35 @@ trait RealisationProjetWidgetTrvsTrait
             ->get();
 
         $apprenants = [];
+        $globalIndex = 0;
+
         foreach ($affectations as $aff) {
-            foreach ($aff->realisationProjets as $idx => $rp) {
+            foreach ($aff->realisationProjets as $rp) {
+                $globalIndex++;
                 $appr = $rp->apprenant;
-                $etatCode = $rp->etatsRealisationProjet?->code ?? 'TODO';
+                $etatCode = (string) ($rp->etatsRealisationProjet?->code ?? 'TODO');
+                $etatLabel = match ($etatCode) {
+                    'DONE' => __('Validé'),
+                    'IN_PROGRESS' => __('En cours'),
+                    'READY_FOR_LIVE_CODING' => __('Prêt pour évaluation'),
+                    'TODO' => __('À faire'),
+                    default => $rp->etatsRealisationProjet?->titre ?? ucfirst(strtolower(str_replace('_', ' ', $etatCode))),
+                };
+                $etatTone = match ($etatCode) {
+                    'DONE' => 'success',
+                    'IN_PROGRESS', 'READY_FOR_LIVE_CODING' => 'info',
+                    default => 'neutral',
+                };
+
                 $apprenants[] = [
                     'nom_complet' => $isAnonymized
-                        ? ('Apprenant #' . ($idx + 1))
-                        : trim(($appr?->prenom ?? '') . ' ' . ($appr?->nom ?? 'Apprenant')),
-                    'groupe_code' => $aff->groupe?->code ?? 'Groupe',
-                    'projet_titre' => $aff->projet?->titre ?? 'Sprint',
+                        ? __('Apprenant #:num', ['num' => $globalIndex])
+                        : trim(($appr?->prenom ?? '') . ' ' . ($appr?->nom ?? __('Apprenant'))),
+                    'groupe_code' => $aff->groupe?->code ?? __('Groupe'),
+                    'projet_titre' => $aff->projet?->titre ?? __('Sprint'),
                     'etat_code' => $etatCode,
+                    'etat_label' => $etatLabel,
+                    'etat_tone' => $etatTone,
                     'est_valide' => $etatCode === 'DONE',
                     'note' => $rp->note_cache,
                 ];
@@ -161,6 +201,7 @@ trait RealisationProjetWidgetTrvsTrait
             'total_validees' => $data['total_validees'] ?? 0,
             'trvs_avant_lc' => $data['trvs_avant_lc'] ?? null,
             'trvs_apres_lc' => $data['trvs_apres_lc'] ?? null,
+            'delta_trvs' => $data['delta_trvs'] ?? null,
             'delta_trvs_formate' => $data['delta_trvs_formate'] ?? '--',
             'sprints_evolution' => $data['sprints_evolution'] ?? [],
             'apprenants' => $apprenants,

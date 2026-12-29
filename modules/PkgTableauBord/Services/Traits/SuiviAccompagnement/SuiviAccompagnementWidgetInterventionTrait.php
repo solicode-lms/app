@@ -2,6 +2,7 @@
 
 namespace Modules\PkgTableauBord\Services\Traits\SuiviAccompagnement;
 
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -13,7 +14,7 @@ use Modules\PkgTableauBord\Services\ParametrePedagogiqueService;
 trait SuiviAccompagnementWidgetInterventionTrait
 {
     /**
-     * Calcule le KPI IND-105 (Intervention & Accompagnement Ciblé) sans fallback fictif.
+     * Calcule le KPI IND-105 (Autonomie initiale et résolution des remédiations) sans fallback fictif.
      *
      * @param array<string, mixed> $scope
      * @return array<string, mixed>
@@ -37,6 +38,7 @@ trait SuiviAccompagnementWidgetInterventionTrait
                 'taux_intervention_formate' => $detail['taux_autonomie_formate'],
                 'taux_resolution' => $detail['taux_resolution'],
                 'taux_resolution_formate' => $detail['taux_resolution_formate'],
+                'seuil_excellence' => $detail['seuil_excellence'],
                 'total_bloques' => $detail['total_bloques'],
                 'total_remedies' => $detail['total_remedies'],
                 'total_resolus' => $detail['total_resolus'],
@@ -47,7 +49,7 @@ trait SuiviAccompagnementWidgetInterventionTrait
     }
 
     /**
-     * Analyse détaillée IND-105 (consomme la table `suivi_accompagnements` + tâches `BESOIN_AIDE`).
+     * Analyse détaillée IND-105 (préchargée sans N+1, identifiants anonymes stables par apprenant).
      *
      * @param array<string, mixed> $filters
      * @return array<string, mixed>
@@ -88,7 +90,14 @@ trait SuiviAccompagnementWidgetInterventionTrait
         }
 
         $affIds = $affectations->pluck('id')->all();
-        $totalApprenants = RealisationProjet::whereIn('affectation_projet_id', $affIds)->count();
+        $rpCountByAff = RealisationProjet::query()
+            ->whereIn('affectation_projet_id', $affIds)
+            ->selectRaw('affectation_projet_id, COUNT(*) as nb')
+            ->groupBy('affectation_projet_id')
+            ->pluck('nb', 'affectation_projet_id')
+            ->all();
+
+        $totalApprenants = (int) array_sum($rpCountByAff);
         if ($totalApprenants === 0) {
             return [
                 'etat_donnee' => 'AUCUN_ENREGISTREMENT',
@@ -144,37 +153,50 @@ trait SuiviAccompagnementWidgetInterventionTrait
         $tauxAutonomie = round(($totalAutonomes / $totalApprenants) * 100, 1);
         $tauxResolution = $totalRemedies > 0 ? round(($totalResolus / $totalRemedies) * 100, 1) : null;
 
-        $remediationsList = $remediations->values()->map(function ($rem, $idx) use ($isAnonymized) {
-            return [
-                'id' => $rem->id,
+        $anonIndexByApprId = [];
+        $nextAnonIndex = 0;
+        $remediationsList = $remediations->values()->map(static function ($rem) use ($isAnonymized, &$anonIndexByApprId, &$nextAnonIndex): array {
+            $apprId = (int) $rem->apprenant_id;
+            if (!isset($anonIndexByApprId[$apprId])) {
+                $nextAnonIndex++;
+                $anonIndexByApprId[$apprId] = $nextAnonIndex;
+            }
+
+            $item = [
                 'apprenant_nom' => $isAnonymized
-                    ? ('Apprenant #' . ($idx + 1))
-                    : trim(($rem->prenom ?? '') . ' ' . ($rem->nom ?? 'Apprenant')),
+                    ? __('Apprenant #:num', ['num' => $anonIndexByApprId[$apprId]])
+                    : trim(($rem->prenom ?? '') . ' ' . ($rem->nom ?? __('Apprenant'))),
                 'tache_titre' => $rem->tache_titre,
                 'type_remediation' => $rem->type_remediation,
                 'diagnostic' => $rem->constat_accompagnement ?: $rem->diagnostic,
                 'est_resolu' => (bool) $rem->est_traite_flag,
                 'est_traite' => (bool) $rem->est_traite_flag,
                 'traite_le' => $rem->traite_le,
-                'traite_le_label' => $rem->traite_le ? \Carbon\Carbon::parse($rem->traite_le)->format('d/m H:i') : null,
+                'traite_le_label' => $rem->traite_le ? Carbon::parse($rem->traite_le)->format('d/m H:i') : null,
             ];
+
+            if (!$isAnonymized) {
+                $item['id'] = $rem->id;
+            }
+
+            return $item;
         })->all();
 
+        $remediationsByAff = $remediations->groupBy('affectation_projet_id');
         $benchmark = [];
         foreach ($affectations as $aff) {
-            $rpCount = RealisationProjet::where('affectation_projet_id', $aff->id)->count();
+            $rpCount = (int) ($rpCountByAff[$aff->id] ?? 0);
             if ($rpCount === 0) {
                 continue;
             }
-            $remAff = $remediations->where('affectation_projet_id', $aff->id);
-            $remCount = $remAff->pluck('apprenant_id')->unique()->count();
+            $remCount = $remediationsByAff->get($aff->id, collect())->pluck('apprenant_id')->unique()->count();
             $autonomeAff = max(0, $rpCount - $remCount);
             $txAff = round(($autonomeAff / $rpCount) * 100, 1);
 
             $benchmark[] = [
                 'affectation_id' => $aff->id,
-                'groupe_code' => $aff->groupe?->code ?? 'Groupe',
-                'projet_titre' => $aff->projet?->titre ?? 'Session',
+                'groupe_code' => $aff->groupe?->code ?? __('Groupe'),
+                'projet_titre' => $aff->projet?->titre ?? __('Session'),
                 'total_apprenants' => $rpCount,
                 'total_remedies' => $remCount,
                 'taux_autonomie' => $txAff,
@@ -182,9 +204,13 @@ trait SuiviAccompagnementWidgetInterventionTrait
             ];
         }
 
+        $param = app(ParametrePedagogiqueService::class);
+        $projetId = $filters['projet_id'] ?? null;
+
         return [
             'etat_donnee' => 'DISPONIBLE',
-            'seuil_minutes' => app(ParametrePedagogiqueService::class)->getSeuilBlocagePostLiveCodingMinutes($filters['projet_id'] ?? null),
+            'seuil_minutes' => $param->getSeuilBlocagePostLiveCodingMinutes($projetId),
+            'seuil_excellence' => (float) $param->get('remediation_seuil_prise_en_charge_excellence', 85.0, $projetId),
             'taux_autonomie' => $tauxAutonomie,
             'taux_autonomie_formate' => "{$tauxAutonomie}%",
             'taux_resolution' => $tauxResolution,

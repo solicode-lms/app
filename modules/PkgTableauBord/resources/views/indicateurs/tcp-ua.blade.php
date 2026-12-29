@@ -1,32 +1,63 @@
 @extends('PkgTableauBord::indicateurs.partials._layout_detail', [
-    'pageTitle' => __('Taux de Couverture de Planification des UA (TCP-UA)'),
-    'pageSubtitle' => __("Part des unités d'apprentissage du référentiel alignées dans les sessions de formation."),
+    'hideCodeBadge' => true,
+    'pageTitle' => __("Planification des unités d'apprentissage"),
+    'pageSubtitle' => __("Part des unités d'apprentissage du référentiel intégrées dans les sessions de formation."),
 ])
 
 @section('indicateur-content')
+@php
+    $macro = (float) ($detail['tcp_ua_macro'] ?? 0);
+    $cible = (float) ($detail['seuil_cible'] ?? 90.0);
+    $impasse = (float) ($detail['seuil_impasse'] ?? 50.0);
+    $seuilDef = __('Seuils de planification : Complète (>= :cible %), Partielle (:imp - :cible %), Incomplète (< :imp %).', [
+        'cible' => $cible,
+        'imp' => $impasse,
+    ]);
+    $badgeFor = static function (?float $rate) use ($cible, $impasse): array {
+        if ($rate === null) {
+            return ['label' => null, 'tone' => 'neutral'];
+        }
+        if ($rate >= $cible) {
+            return ['label' => __('Complète'), 'tone' => 'success'];
+        }
+        if ($rate >= $impasse) {
+            return ['label' => __('Partielle'), 'tone' => 'info'];
+        }
+
+        return ['label' => __('Incomplète'), 'tone' => 'warning'];
+    };
+    $globalBadge = $badgeFor($macro);
+@endphp
+
 <div class="space-y-4">
     <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <x-ui.stat-card
-            :label="__('Taux de planification TCP-UA')"
+            :label="__('Taux de planification')"
             :value="$detail['tcp_ua_macro_formate'] ?? '--'"
+            :trend="$globalBadge['label']"
+            :hint="__('Cible programme : >= :cible %', ['cible' => $cible])"
             icon="fas fa-calendar-check"
-            tone="info"
+            :tone="$globalBadge['tone']"
+            :title="$seuilDef"
         />
         <x-ui.stat-card
-            :label="__('UA planifiées')"
+            :label="__('Unités planifiées')"
             :value="($detail['total_couvertes'] ?? 0) . ' / ' . ($detail['total_attendues'] ?? 0)"
+            :hint="__('Intégrées en session')"
             icon="fas fa-check"
             tone="success"
         />
         <x-ui.stat-card
-            :label="__('UA non planifiées')"
+            :label="__('Unités non planifiées')"
             :value="$detail['total_manquantes'] ?? 0"
+            :hint="__('Restantes sur le programme')"
             icon="fas fa-exclamation"
             tone="warning"
         />
         <x-ui.stat-card
             :label="__('Sessions de formation')"
             :value="$detail['total_sessions'] ?? 0"
+            :hint="__('Sessions prises en compte')"
             icon="fas fa-folder-open"
             tone="brand"
         />
@@ -34,7 +65,7 @@
 
     <div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <div class="lg:col-span-5">
-            <x-ui.card :title="__('Benchmark par filière')" icon="fas fa-sitemap" :padded="false">
+            <x-ui.card :title="__('Comparatif par filière')" icon="fas fa-sitemap" :padded="false">
                 <div class="aui-table-wrap rounded-none border-0">
                     <table class="aui-table">
                         <thead>
@@ -42,16 +73,23 @@
                                 <th>{{ __('Filière') }}</th>
                                 <th>{{ __('Sessions') }}</th>
                                 <th>{{ __('Planifiées') }}</th>
-                                <th>{{ __('TCP-UA') }}</th>
+                                <th>{{ __('Taux') }}</th>
                             </tr>
                         </thead>
                         <tbody>
                             @forelse(($detail['filieres_benchmark'] ?? []) as $f)
+                                @php $fBadge = $badgeFor(isset($f['tcp_ua']) && $f['tcp_ua'] !== null ? (float) $f['tcp_ua'] : null); @endphp
                                 <tr>
-                                    <td><strong>{{ $f['filiere_code'] }}</strong> — {{ $f['filiere_nom'] }}</td>
+                                    <td class="max-w-[180px] truncate" title="{{ $f['filiere_code'] }} — {{ $f['filiere_nom'] }}">
+                                        <strong>{{ $f['filiere_code'] }}</strong> — {{ $f['filiere_nom'] }}
+                                    </td>
                                     <td class="aui-tabular">{{ $f['nb_sessions'] }}</td>
                                     <td class="aui-tabular">{{ $f['couvertes_uas'] }} / {{ $f['total_uas'] }}</td>
-                                    <td class="aui-tabular font-semibold">{{ $f['tcp_ua_formate'] }}</td>
+                                    <td>
+                                        <span class="aui-badge aui-badge-{{ $fBadge['tone'] }} aui-tabular" title="{{ $seuilDef }}">
+                                            {{ $f['tcp_ua_formate'] }}
+                                        </span>
+                                    </td>
                                 </tr>
                             @empty
                                 <tr>
@@ -72,8 +110,8 @@
                             <tr>
                                 <th>{{ __('Module') }}</th>
                                 <th>{{ __('Comp.') }}</th>
-                                <th>{{ __('Code UA') }}</th>
-                                <th>{{ __('Libellé') }}</th>
+                                <th>{{ __('Code') }}</th>
+                                <th>{{ __('Unité d\'apprentissage') }}</th>
                                 <th>{{ __('Statut') }}</th>
                             </tr>
                         </thead>
@@ -83,7 +121,7 @@
                                     <td><span class="aui-badge aui-badge-neutral">{{ $ua['module_code'] }}</span></td>
                                     <td><span class="aui-badge aui-badge-neutral">{{ $ua['comp_code'] }}</span></td>
                                     <td><code class="aui-kbd">{{ $ua['code'] }}</code></td>
-                                    <td>{{ $ua['nom'] }}</td>
+                                    <td class="max-w-[220px] truncate" title="{{ $ua['nom'] }}">{{ $ua['nom'] }}</td>
                                     <td>
                                         @if($ua['est_couverte'])
                                             <span class="aui-badge aui-badge-success">{{ __('Planifiée') }}</span>
@@ -94,7 +132,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="5" class="py-6 text-center text-xs" style="color: var(--aui-text-muted);">{{ __('Aucune UA.') }}</td>
+                                    <td colspan="5" class="py-6 text-center text-xs" style="color: var(--aui-text-muted);">{{ __('Aucune unité d\'apprentissage.') }}</td>
                                 </tr>
                             @endforelse
                         </tbody>

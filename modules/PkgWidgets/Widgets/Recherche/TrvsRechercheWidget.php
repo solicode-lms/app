@@ -15,22 +15,22 @@ class TrvsRechercheWidget extends AbstractRechercheWidget
 
     public function defaultName(): string
     {
-        return 'IND-106 — TRVS (Validation Sprint)';
+        return 'Validation des sprints';
     }
 
     public function defaultLabel(): string
     {
-        return 'Taux de réalisation validée par sprint';
+        return 'Part des réalisations validées par sprint';
     }
 
     public function defaultDefinitionMetier(): ?string
     {
-        return 'Mesure la proportion de réalisations de projets validées (DONE) sur les sprints, en comparant avant et après Live Coding.';
+        return 'Mesure la proportion de réalisations de projets validées sur les sprints, avec comparaison entre les sprints sans et avec soutenance Live Coding.';
     }
 
     public function defaultFormuleLabel(): ?string
     {
-        return '(Réalisations DONE / Total réalisations attendues) × 100';
+        return '(Réalisations validées / Total réalisations attendues) × 100';
     }
 
     public function defaultIcon(): string
@@ -56,13 +56,26 @@ class TrvsRechercheWidget extends AbstractRechercheWidget
         }
 
         $d = $res['data'];
+        $delta = $d['delta_trvs'] ?? null;
+        if ($delta === null) {
+            $tone = ((float) ($d['trvs_global'] ?? 0)) >= 75.0 ? 'success' : 'info';
+            $highlight = __('Comparaison indisponible');
+        } elseif ((float) $delta >= 0) {
+            $tone = 'success';
+            $highlight = __('Écart soutenance : :delta', ['delta' => $d['delta_trvs_formate']]);
+        } else {
+            $tone = 'warning';
+            $highlight = __('Écart soutenance : :delta', ['delta' => $d['delta_trvs_formate']]);
+        }
 
         return [
             'etat' => 'DISPONIBLE',
             'message_etat' => '',
             'payload' => [
                 'display' => $d['trvs_global_formate'],
-                'highlight' => __('Delta LC : :delta', ['delta' => $d['delta_trvs_formate']]),
+                'highlight' => $highlight,
+                'highlight_tone' => $tone,
+                'highlight_title' => __('Compare le taux de validation entre les sprints avec soutenance Live Coding et ceux sans soutenance.'),
                 'note' => __(':val / :att réalisations validées', [
                     'val' => $d['total_validees'],
                     'att' => $d['total_attendues'],

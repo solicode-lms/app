@@ -3,6 +3,7 @@
 namespace Modules\PkgRealisationTache\Services\Traits\RealisationTache;
 
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 use Modules\PkgRealisationProjets\Models\AffectationProjet;
 use Modules\PkgTableauBord\Services\ParametrePedagogiqueService;
 
@@ -43,7 +44,21 @@ trait RealisationTacheWidgetRevisionTrait
     }
 
     /**
-     * Calcule le KPI IND-102 (Fréquence de révision & Stabilité du 1er jet) sans fallback fictif.
+     * Alignement cohérent de sessionsOnly entre KPI carte et vue détail.
+     *
+     * @param array<string, mixed> $scope
+     */
+    protected function shouldRestrictTacheScopeToSessions(array $scope): bool
+    {
+        if (!empty($scope['projet_id']) || !empty($scope['projet_ids'])) {
+            return false;
+        }
+
+        return ($scope['filter_type'] ?? 'sessions') === 'sessions';
+    }
+
+    /**
+     * Calcule le KPI IND-102 (Fréquence des révisions & réussite au 1er essai) sans fallback fictif.
      *
      * @param array<string, mixed> $scope
      * @return array<string, mixed>
@@ -52,7 +67,7 @@ trait RealisationTacheWidgetRevisionTrait
     {
         $affIds = $this->buildWidgetTacheAffectationsQuery(
             $scope,
-            empty($scope['projet_id']) && empty($scope['projet_ids'])
+            $this->shouldRestrictTacheScopeToSessions($scope)
         )->pluck('id')->all();
 
         if (empty($affIds)) {
@@ -63,7 +78,7 @@ trait RealisationTacheWidgetRevisionTrait
             ];
         }
 
-        $stats = \Illuminate\Support\Facades\DB::table('realisation_taches as rt')
+        $stats = DB::table('realisation_taches as rt')
             ->join('realisation_projets as rp', 'rp.id', '=', 'rt.realisation_projet_id')
             ->whereIn('rp.affectation_projet_id', $affIds)
             ->selectRaw('COUNT(*) as total_taches')
@@ -94,7 +109,7 @@ trait RealisationTacheWidgetRevisionTrait
             'message_etat' => '',
             'data' => [
                 'frequence_globale' => $frequence,
-                'frequence_globale_formatee' => "{$frequence} itér. / tâche",
+                'frequence_globale_formatee' => "{$frequence} / tâche",
                 'taux_premier_jet' => $tauxPremierJet,
                 'taux_premier_jet_formate' => "{$tauxPremierJet}%",
                 'total_taches' => $totalTaches,
@@ -118,13 +133,12 @@ trait RealisationTacheWidgetRevisionTrait
         $seuilOptimal = $param->getSeuilRevisionOptimal($filters['projet_id'] ?? null);
         $seuilAlerte = $param->getSeuilRevisionAlerte($filters['projet_id'] ?? null);
 
-        $affectations = $this->buildWidgetTacheAffectationsQuery($filters, ($filters['filter_type'] ?? 'sessions') === 'sessions')
+        $affectations = $this->buildWidgetTacheAffectationsQuery($filters, $this->shouldRestrictTacheScopeToSessions($filters))
             ->with([
                 'groupe.filiere',
                 'projet.formateur',
                 'realisationProjets.apprenant',
                 'realisationProjets.realisationTaches.tache',
-                'realisationProjets.realisationTaches.etatRealisationTache.workflowTache',
             ])
             ->latest('date_debut')
             ->get();
@@ -136,13 +150,15 @@ trait RealisationTacheWidgetRevisionTrait
         $tachesPareto = [];
         $apprenants = [];
         $benchmarkSessions = [];
+        $globalIndex = 0;
 
         foreach ($affectations as $aff) {
             $tachesSession = 0;
             $rejetsSession = 0;
             $premierJetSession = 0;
 
-            foreach ($aff->realisationProjets as $idx => $rp) {
+            foreach ($aff->realisationProjets as $rp) {
+                $globalIndex++;
                 $tachesAppr = 0;
                 $rejetsAppr = 0;
                 $premierJetAppr = 0;
@@ -173,7 +189,7 @@ trait RealisationTacheWidgetRevisionTrait
                     if (!isset($tachesPareto[$tId])) {
                         $tachesPareto[$tId] = [
                             'tache_id' => $tId,
-                            'titre' => $rt->tache?->titre ?? "Tâche #{$tId}",
+                            'titre' => $rt->tache?->titre ?? __('Tâche #:num', ['num' => $tId]),
                             'total_rejets' => 0,
                             'total_evaluations' => 0,
                         ];
@@ -186,9 +202,9 @@ trait RealisationTacheWidgetRevisionTrait
                 $freqAppr = $tachesAppr > 0 ? round($rejetsAppr / $tachesAppr, 2) : null;
                 $apprenants[] = [
                     'nom_complet' => $isAnonymized
-                        ? ('Apprenant #' . ($idx + 1))
-                        : trim(($appr?->prenom ?? '') . ' ' . ($appr?->nom ?? 'Apprenant')),
-                    'groupe_code' => $aff->groupe?->code ?? 'Groupe',
+                        ? __('Apprenant #:num', ['num' => $globalIndex])
+                        : trim(($appr?->prenom ?? '') . ' ' . ($appr?->nom ?? __('Apprenant'))),
+                    'groupe_code' => $aff->groupe?->code ?? __('Groupe'),
                     'total_taches' => $tachesAppr,
                     'total_revisions' => $rejetsAppr,
                     'frequence' => $freqAppr,
@@ -199,23 +215,23 @@ trait RealisationTacheWidgetRevisionTrait
             $freqSession = $tachesSession > 0 ? round($rejetsSession / $tachesSession, 2) : null;
             $benchmarkSessions[] = [
                 'affectation_id' => $aff->id,
-                'groupe_code' => $aff->groupe?->code ?? 'Groupe',
-                'projet_titre' => $aff->projet?->titre ?? 'Projet',
+                'groupe_code' => $aff->groupe?->code ?? __('Groupe'),
+                'projet_titre' => $aff->projet?->titre ?? __('Projet'),
                 'total_taches' => $tachesSession,
                 'frequence' => $freqSession,
-                'frequence_formatee' => $freqSession !== null ? "{$freqSession} itér." : '--',
+                'frequence_formatee' => $freqSession !== null ? "{$freqSession} / tâche" : '--',
                 'taux_premier_jet' => $tachesSession > 0 ? round(($premierJetSession / $tachesSession) * 100, 1) : null,
             ];
         }
 
-        usort($tachesPareto, fn ($a, $b) => $b['total_rejets'] <=> $a['total_rejets']);
+        usort($tachesPareto, static fn ($a, $b) => $b['total_rejets'] <=> $a['total_rejets']);
         $frequence = $totalTaches > 0 ? round($totalRevisions / $totalTaches, 2) : null;
         $tauxPremierJet = $totalTaches > 0 ? round(($tachesPremierJet / $totalTaches) * 100, 1) : null;
 
         return [
             'etat_donnee' => $totalTaches === 0 ? 'AUCUN_ENREGISTREMENT' : 'DISPONIBLE',
             'frequence_globale' => $frequence,
-            'frequence_globale_formatee' => $frequence !== null ? "{$frequence} itér." : '--',
+            'frequence_globale_formatee' => $frequence !== null ? "{$frequence} / tâche" : '--',
             'taux_premier_jet' => $tauxPremierJet,
             'taux_premier_jet_formate' => $tauxPremierJet !== null ? "{$tauxPremierJet}%" : '--',
             'total_taches' => $totalTaches,

@@ -1,26 +1,53 @@
 @extends('PkgTableauBord::indicateurs.partials._layout_detail', [
-    'pageTitle' => __('Couverture Pédagogique du Référentiel (ICP)'),
-    'pageSubtitle' => __('Taux de validation (DONE) des micro-compétences sur les groupes du périmètre.'),
+    'hideCodeBadge' => true,
+    'pageTitle' => __('Couverture des compétences'),
+    'pageSubtitle' => __('Taux d\'acquisition des micro-compétences du référentiel sur les groupes analysés.'),
 ])
 
 @section('indicateur-content')
+@php
+    $tauxMacro = (float) ($detail['taux_macro'] ?? 0);
+    $cible = (float) ($detail['seuil_cible'] ?? 90.0);
+    $impasse = (float) ($detail['seuil_impasse'] ?? 50.0);
+    $seuilDef = __('Seuils de couverture : Cible (>= :cible %), En progression (:imp - :cible %), Sous le seuil (< :imp %).', [
+        'cible' => $cible,
+        'imp' => $impasse,
+    ]);
+    $badgeFor = static function (float $rate) use ($cible, $impasse): array {
+        if ($rate >= $cible) {
+            return ['label' => __('Cible atteinte'), 'tone' => 'success'];
+        }
+        if ($rate >= $impasse) {
+            return ['label' => __('En progression'), 'tone' => 'info'];
+        }
+
+        return ['label' => __('Sous le seuil'), 'tone' => 'warning'];
+    };
+    $globalBadge = $badgeFor($tauxMacro);
+@endphp
+
 <div class="space-y-4">
     <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <x-ui.stat-card
-            :label="__('Taux de couverture macro (ICP)')"
+            :label="__('Couverture globale')"
             :value="$detail['taux_macro_formate'] ?? '--'"
+            :trend="$globalBadge['label']"
+            :hint="__('Objectif cible : >= :cible %', ['cible' => $cible])"
             icon="fas fa-graduation-cap"
-            tone="info"
+            :tone="$globalBadge['tone']"
+            :title="$seuilDef"
         />
         <x-ui.stat-card
-            :label="__('Validations DONE')"
+            :label="__('Acquisitions validées')"
             :value="($detail['total_validations'] ?? 0) . ' / ' . ($detail['total_requis'] ?? 0)"
+            :hint="__('Validations sur micro-compétences')"
             icon="fas fa-check-circle"
             tone="success"
         />
         <x-ui.stat-card
             :label="__('Groupes évalués')"
             :value="count($detail['groupes_benchmark'] ?? [])"
+            :hint="__('Cohortes disposant d\'évaluations')"
             icon="fas fa-users"
             tone="brand"
         />
@@ -36,18 +63,23 @@
                                 <th>{{ __('Groupe') }}</th>
                                 <th>{{ __('Filière') }}</th>
                                 <th>{{ __('Effectif') }}</th>
-                                <th>{{ __('Validations') }}</th>
-                                <th>{{ __('ICP') }}</th>
+                                <th>{{ __('Validées') }}</th>
+                                <th>{{ __('Taux') }}</th>
                             </tr>
                         </thead>
                         <tbody>
                             @forelse(($detail['groupes_benchmark'] ?? []) as $g)
+                                @php $gBadge = $badgeFor((float) ($g['icp'] ?? 0)); @endphp
                                 <tr>
                                     <td><span class="aui-badge aui-badge-neutral">{{ $g['groupe_code'] }}</span></td>
-                                    <td class="text-xs">{{ $g['filiere_nom'] }}</td>
+                                    <td class="max-w-[140px] truncate text-xs" title="{{ $g['filiere_nom'] }}">{{ $g['filiere_nom'] }}</td>
                                     <td class="aui-tabular">{{ $g['effectif'] }}</td>
                                     <td class="aui-tabular">{{ $g['validations'] }} / {{ $g['requis'] }}</td>
-                                    <td class="aui-tabular font-semibold">{{ $g['icp_formate'] }}</td>
+                                    <td>
+                                        <span class="aui-badge aui-badge-{{ $gBadge['tone'] }} aui-tabular" title="{{ $gBadge['label'] }} · {{ $seuilDef }}">
+                                            {{ $g['icp_formate'] }}
+                                        </span>
+                                    </td>
                                 </tr>
                             @empty
                                 <tr>
@@ -75,12 +107,13 @@
                         </thead>
                         <tbody>
                             @forelse(($detail['matrice_micro_competences'] ?? []) as $mc)
+                                @php $mcBadge = $badgeFor((float) ($mc['taux'] ?? 0)); @endphp
                                 <tr>
                                     <td><span class="aui-badge aui-badge-neutral">{{ $mc['competence_code'] }}</span></td>
                                     <td><code class="aui-kbd">{{ $mc['code'] }}</code></td>
-                                    <td>{{ $mc['titre'] }}</td>
+                                    <td class="max-w-[220px] truncate" title="{{ $mc['titre'] }}">{{ $mc['titre'] }}</td>
                                     <td class="aui-tabular">{{ $mc['nb_valides'] }} / {{ $mc['total_inscrits'] }}</td>
-                                    <td class="aui-tabular font-semibold">{{ $mc['taux_formate'] }}</td>
+                                    <td><span class="aui-badge aui-badge-{{ $mcBadge['tone'] }} aui-tabular">{{ $mc['taux_formate'] }}</span></td>
                                 </tr>
                             @empty
                                 <tr>

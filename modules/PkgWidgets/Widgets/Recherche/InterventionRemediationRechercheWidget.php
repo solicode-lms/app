@@ -15,22 +15,22 @@ class InterventionRemediationRechercheWidget extends AbstractRechercheWidget
 
     public function defaultName(): string
     {
-        return 'IND-105 — Intervention & Remédiation';
+        return 'Autonomie et remédiations';
     }
 
     public function defaultLabel(): string
     {
-        return 'Autonomie initiale et résolution des remédiations';
+        return 'Part d\'apprenants autonomes et suivi des remédiations';
     }
 
     public function defaultDefinitionMetier(): ?string
     {
-        return 'Suit la part d\'apprenants autonomes sans remédiation et le taux de résolution des interventions d\'étayage enregistrées.';
+        return 'Indique la part d\'apprenants autonomes sans intervention de remédiation et le taux de clôture des accompagnements engagés.';
     }
 
     public function defaultFormuleLabel(): ?string
     {
-        return 'Autonomie = (N_total - N_remédiés) / N_total × 100';
+        return 'Autonomie = (Effectif - Apprenants avec remédiation) / Effectif × 100';
     }
 
     public function defaultIcon(): string
@@ -56,14 +56,34 @@ class InterventionRemediationRechercheWidget extends AbstractRechercheWidget
         }
 
         $d = $res['data'];
+        $resRate = $d['taux_resolution'];
+        $seuilExc = (float) ($d['seuil_excellence'] ?? 85.0);
+
+        if ($resRate === null) {
+            $tone = 'success';
+            $highlight = __('Aucune remédiation');
+        } elseif ((float) $resRate >= $seuilExc) {
+            $tone = 'success';
+            $highlight = __('Clôturées : :res', ['res' => $d['taux_resolution_formate']]);
+        } elseif ((float) $resRate >= 65.0) {
+            $tone = 'warning';
+            $highlight = __('Clôturées : :res', ['res' => $d['taux_resolution_formate']]);
+        } else {
+            $tone = 'danger';
+            $highlight = __('Clôturées : :res', ['res' => $d['taux_resolution_formate']]);
+        }
 
         return [
             'etat' => 'DISPONIBLE',
             'message_etat' => '',
             'payload' => [
                 'display' => $d['taux_intervention_formate'],
-                'highlight' => __('Résolution : :res', ['res' => $d['taux_resolution_formate']]),
-                'note' => __(':rem remédié(s), :blo en cours sur :tot apprenants', [
+                'highlight' => $highlight,
+                'highlight_tone' => $tone,
+                'highlight_title' => __('La valeur principale mesure l\'autonomie sans remédiation. Objectif de clôture des remédiations engagées : >= :exc %.', [
+                    'exc' => $seuilExc,
+                ]),
+                'note' => __(':rem accompagné(s) · :blo en cours sur :tot', [
                     'rem' => $d['total_remedies'],
                     'blo' => $d['total_bloques'],
                     'tot' => $d['total_apprenants'],
