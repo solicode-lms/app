@@ -110,6 +110,7 @@ class HomeEntryAndBrandingTest extends TestCase
         $topbarHtml = view('layouts.tw._topbar')->render();
         $this->assertStringContainsString(route('public.home'), $topbarHtml);
         $this->assertStringContainsString('Site public', $topbarHtml);
+        $this->assertStringContainsString("borderColor: \$store.activeUi.theme === 'dark'", $topbarHtml);
 
         $sidebarHtml = app(ActiveRoleService::class)->withUiScope(
             static fn () => view('layouts.tw._sidebar')->render()
@@ -118,13 +119,26 @@ class HomeEntryAndBrandingTest extends TestCase
         $this->assertStringContainsString('Active LMS', $sidebarHtml);
         $this->assertStringContainsString('images/logo.png', $sidebarHtml);
 
-        $adminResponse = $this->actingAs($user)
-            ->get('/admin/PkgWidgets/widgetUtilisateurs')
+        $dashboardResponse = $this->actingAs($user)
+            ->get('/admin/tableau-de-bord')
             ->assertOk();
 
-        $adminResponse->assertSee('Soli LMS', false);
-        $adminResponse->assertSee('Instance Active LMS', false);
-        $adminResponse->assertSee('images/logo.png', false);
-        $adminResponse->assertSee(route('public.home'), false);
+        $dashboardResponse->assertSee('Soli LMS', false);
+        $dashboardResponse->assertSee('Instance Active LMS', false);
+        $dashboardResponse->assertSee('images/logo.png', false);
+        $dashboardResponse->assertSee(route('public.home'), false);
+        $dashboardResponse->assertSee('<title>Tableau de bord — Soli LMS · Active LMS</title>', false);
+        $dashboardResponse->assertDontSee('Liste des tableau de bord', false);
+
+        $crudJson = $this->actingAs($user)
+            ->getJson('/admin/PkgWidgets/widgetUtilisateurs')
+            ->assertOk()
+            ->assertJsonPath('viewType', 'table');
+        $this->assertSame('table', $crudJson->json('viewType'));
+
+        $crudHtml = $this->actingAs($user)
+            ->get('/admin/PkgWidgets/widgetUtilisateurs')
+            ->assertOk();
+        $crudHtml->assertDontSee('Liste des tableau de bord', false);
     }
 }

@@ -103,8 +103,15 @@
         </div>
 
         @if(!empty($payload['link']))
+            @php
+                $isModalDetailLink = str_contains((string) $payload['link'], '/indicateurs/');
+            @endphp
             <div class="aui-card-footer text-xs" x-show="!isCollapsed" x-cloak>
                 <a href="{{ $payload['link'] }}"
+                   @if($isModalDetailLink)
+                       data-widget-detail-modal-trigger="1"
+                       @click.prevent="window.dispatchEvent(new CustomEvent('gapp-open-widget-detail-modal', { detail: { url: @js($payload['link']), title: @js($title) } }))"
+                   @endif
                    class="ml-auto inline-flex items-center gap-1 font-semibold underline-offset-2 hover:underline"
                    style="color: var(--aui-link);">
                     <span>{{ __('Voir les détails') }}</span>

@@ -462,7 +462,7 @@ class WidgetIteration2RechercheTest extends TestCase
 
         // Vérification calcul réel des 9 widgets sur Filiere 1 + anonymisation stricte
         $dashboardResponse = $this->actingAs($ctx['userChercheur'])
-            ->get(route('widgetUtilisateurs.index', ['filiere_id' => $ctx['filiere1']->id]));
+            ->get(route('dashboard.index', ['filiere_id' => $ctx['filiere1']->id]));
         $dashboardResponse->assertOk();
         $html = $dashboardResponse->getContent();
         $this->assertStringContainsString('Périmètre d&#039;analyse', $html);
@@ -545,7 +545,7 @@ class WidgetIteration2RechercheTest extends TestCase
         $this->assertTrue($apprenantOptions['canFilterProjet']);
 
         $responseAppr = $this->actingAs($ctx['userAppr'])
-            ->get(route('widgetUtilisateurs.index'));
+            ->get(route('dashboard.index'));
         $responseAppr->assertOk();
         $this->assertStringContainsString("Périmètre d&#039;analyse", $responseAppr->getContent());
 
@@ -684,7 +684,7 @@ class WidgetIteration2RechercheTest extends TestCase
 
         // Au chargement suivant sans query string, le serveur pré-applique le filtre fixé
         $pageResponse = $this->actingAs($ctx['userChercheur'])
-            ->get(route('widgetUtilisateurs.index'));
+            ->get(route('dashboard.index'));
         $pageResponse->assertOk();
         $html = $pageResponse->getContent();
         $this->assertStringContainsString('"isFilterPinned":true', $html);

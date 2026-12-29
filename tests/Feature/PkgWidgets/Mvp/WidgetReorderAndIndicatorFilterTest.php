@@ -185,7 +185,7 @@ class WidgetReorderAndIndicatorFilterTest extends TestCase
         $wuService = app(WidgetUtilisateurService::class);
         $this->actingAs($ctx['userFormateur']);
 
-        $initialRes = $this->getJson('/admin/PkgWidgets/widgetUtilisateurs')->assertOk();
+        $initialRes = $this->getJson('/admin/tableau-de-bord')->assertOk();
         $items = $initialRes->json('data');
         $this->assertGreaterThanOrEqual(2, count($items));
 
@@ -202,7 +202,7 @@ class WidgetReorderAndIndicatorFilterTest extends TestCase
         $this->assertNotSame($hashOrder12, $hashOrder21);
 
         // L'endpoint JSON avec l'ancienne version ne court-circuite pas et renvoie le nouvel ordre
-        $afterReorder = $this->getJson('/admin/PkgWidgets/widgetUtilisateurs?_known_version=' . urlencode($hashOrder12))
+        $afterReorder = $this->getJson('/admin/tableau-de-bord?_known_version=' . urlencode($hashOrder12))
             ->assertOk();
         $this->assertNull($afterReorder->json('unchanged'));
         $this->assertSame([$w2, $w1], collect($afterReorder->json('data'))->pluck('widget_id')->take(2)->all());
@@ -367,7 +367,7 @@ class WidgetReorderAndIndicatorFilterTest extends TestCase
             ->assertJsonPath('success', true)
             ->assertJsonPath('ui_scale', 1.2);
 
-        $html = $this->get('/admin/PkgWidgets/widgetUtilisateurs')
+        $html = $this->get('/admin/tableau-de-bord')
             ->assertOk()
             ->getContent();
 

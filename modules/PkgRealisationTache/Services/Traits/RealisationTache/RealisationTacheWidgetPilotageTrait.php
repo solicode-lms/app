@@ -8,6 +8,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Modules\Core\App\Exceptions\BlException;
 use Modules\PkgAutorisation\Models\Role;
+use Modules\PkgNotification\Enums\NotificationType;
+use Modules\PkgNotification\Services\NotificationService;
 use Modules\PkgRealisationTache\Models\EtatRealisationTache;
 use Modules\PkgRealisationTache\Models\HistoriqueRealisationTache;
 use Modules\PkgRealisationTache\Models\RealisationTache;
@@ -254,6 +256,25 @@ trait RealisationTacheWidgetPilotageTrait
                 'user_id' => null,
                 'isFeedback' => false,
             ]);
+
+            $rt->loadMissing(['tache:id,titre', 'realisationProjet.apprenant:id,user_id']);
+            $apprenantUserId = $rt->realisationProjet?->apprenant?->user_id;
+            if ($apprenantUserId) {
+                $tacheTitre = (string) ($rt->tache?->titre ?? __('Tâche'));
+                app(NotificationService::class)->notifyLearnerSafe(
+                    (int) $apprenantUserId,
+                    __("Besoin d'aide ouvert : :titre", ['titre' => $tacheTitre]),
+                    __('Délai post-Live Coding (:min min) dépassé sur « :titre ». Un accompagnement formateur a été ouvert.', [
+                        'min' => $seuilMinutes,
+                        'titre' => $tacheTitre,
+                    ]),
+                    ['lien' => NotificationService::realisationTacheLink((int) $rt->id), 'realisationTache' => (int) $rt->id],
+                    NotificationType::ACCOMPAGNEMENT_TRAITE->value,
+                    NotificationService::PRIORITY_HIGH,
+                    true,
+                    "post_lc_besoin_aide:{$rt->id}"
+                );
+            }
             $count++;
         }
 

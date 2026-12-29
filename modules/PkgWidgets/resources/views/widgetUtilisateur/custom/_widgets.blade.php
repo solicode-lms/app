@@ -170,5 +170,9 @@
             </div>
         </template>
     </div>
+
+    @if(empty($isMany))
+        @include('PkgWidgets::widget.types._widget_detail_modal')
+    @endif
 </div>
 @endsection

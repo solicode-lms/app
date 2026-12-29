@@ -6,6 +6,8 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Modules\Core\App\Exceptions\BlException;
 use Modules\PkgAutorisation\Models\Role;
+use Modules\PkgNotification\Enums\NotificationType;
+use Modules\PkgNotification\Services\NotificationService;
 use Modules\PkgRealisationTache\Models\HistoriqueRealisationTache;
 use Modules\PkgRealisationTache\Models\RealisationTache;
 use Modules\PkgRealisationTache\Models\TacheAffectation;
@@ -56,6 +58,21 @@ trait RealisationTacheWidgetFormateurTrait
         if ($rt->tacheAffectation) {
             app(TacheAffectationService::class)->mettreAjourTacheProgression(
                 $rt->tacheAffectation->fresh('realisationTaches.etatRealisationTache.workflowTache')
+            );
+        }
+
+        $apprenantUserId = $rt->realisationProjet?->apprenant?->user_id;
+        if ($apprenantUserId) {
+            $tacheTitre = (string) ($rt->tache?->titre ?? __('Tâche'));
+            app(NotificationService::class)->notifyLearnerSafe(
+                (int) $apprenantUserId,
+                __('Tâche mise en pause : :titre', ['titre' => $tacheTitre]),
+                __('Votre formateur a mis votre tâche « :titre » en pause.', ['titre' => $tacheTitre]),
+                ['lien' => NotificationService::realisationTacheLink((int) $rt->id), 'realisationTache' => (int) $rt->id],
+                NotificationType::TACHE_EN_PAUSE->value,
+                NotificationService::PRIORITY_NORMAL,
+                false,
+                "tache_pause:{$rt->id}"
             );
         }
 

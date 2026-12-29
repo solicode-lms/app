@@ -59,7 +59,7 @@ class MenuItemAndBlogV3UiTest extends DuskTestCase
                 $browser->screenshot('t029-t030-article-v3');
 
                 // 3. Tableau de bord / Widgets (T-031)
-                $browser->visit('/admin/PkgWidgets/widgetUtilisateurs')
+                $browser->visit('/admin/tableau-de-bord')
                     ->waitFor('#widgetutilisateur-crud', 15);
                 $browser->screenshot('t031-dashboard-widgets');
             });

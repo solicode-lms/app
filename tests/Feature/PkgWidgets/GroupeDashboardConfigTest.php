@@ -309,7 +309,7 @@ class GroupeDashboardConfigTest extends TestCase
 
         // 1. Accès neuf -> revient sur p1 (Projet Actif du formateur), jamais sur p2 épinglé
         $freshHtml = $this->actingAs($ctx['app1']['user'])
-            ->get('/admin/PkgWidgets/widgetUtilisateurs')
+            ->get('/admin/tableau-de-bord')
             ->assertOk()
             ->getContent();
 
@@ -319,7 +319,7 @@ class GroupeDashboardConfigTest extends TestCase
 
         // 2. Changement temporaire vers p2
         $overrideJson = $this->actingAs($ctx['app1']['user'])
-            ->getJson('/admin/PkgWidgets/widgetUtilisateurs?projet_id=' . $ctx['p2']->id)
+            ->getJson('/admin/tableau-de-bord?projet_id=' . $ctx['p2']->id)
             ->assertOk();
         $projetsOverride = collect($overrideJson->json('data'))->firstWhere('widget_key', 'ProjetsEnCoursWidget');
         $this->assertStringContainsString($ctx['p2']->titre, $projetsOverride['widget_html']);
@@ -327,7 +327,7 @@ class GroupeDashboardConfigTest extends TestCase
 
         // 3. Suppression du filtre (projet_id vide) -> vision globale (p1 et p2)
         $globalJson = $this->actingAs($ctx['app1']['user'])
-            ->getJson('/admin/PkgWidgets/widgetUtilisateurs?projet_id=')
+            ->getJson('/admin/tableau-de-bord?projet_id=')
             ->assertOk();
         $projetsGlobal = collect($globalJson->json('data'))->firstWhere('widget_key', 'ProjetsEnCoursWidget');
         $this->assertStringContainsString($ctx['p1']->titre, $projetsGlobal['widget_html']);
@@ -335,7 +335,7 @@ class GroupeDashboardConfigTest extends TestCase
 
         // 4. Mode Aperçu Formateur -> s'ouvre aussi sur le Projet Actif p1
         $previewHtml = $this->actingAs($ctx['f1']['user'])
-            ->get('/admin/PkgWidgets/widgetUtilisateurs?apprenant_id=' . $ctx['app1']['model']->id)
+            ->get('/admin/tableau-de-bord?apprenant_id=' . $ctx['app1']['model']->id)
             ->assertOk()
             ->getContent();
         $this->assertStringContainsString('"projet_id":"' . $ctx['p1']->id . '"', $previewHtml);
@@ -378,7 +378,7 @@ class GroupeDashboardConfigTest extends TestCase
 
         // Apprenant 1 : ProjetsEnCoursWidget forcé visible & obligatoire, TachesEnCoursWidget absent
         $res = $this->actingAs($ctx['app1']['user'])
-            ->getJson('/admin/PkgWidgets/widgetUtilisateurs')
+            ->getJson('/admin/tableau-de-bord')
             ->assertOk();
 
         $items = collect($res->json('data'));
@@ -399,7 +399,7 @@ class GroupeDashboardConfigTest extends TestCase
 
         // Apprenant 2 (autre groupe sans règle) voit toujours TachesEnCoursWidget
         $resApp2 = $this->actingAs($ctx['app2']['user'])
-            ->getJson('/admin/PkgWidgets/widgetUtilisateurs')
+            ->getJson('/admin/tableau-de-bord')
             ->assertOk();
         $this->assertNotNull(collect($resApp2->json('data'))->firstWhere('widget_key', 'TachesEnCoursWidget'));
     }
@@ -409,7 +409,7 @@ class GroupeDashboardConfigTest extends TestCase
         $ctx = $this->seedContext();
 
         $res = $this->actingAs($ctx['f1']['user'])
-            ->getJson('/admin/PkgWidgets/widgetUtilisateurs')
+            ->getJson('/admin/tableau-de-bord')
             ->assertOk();
 
         $controlItem = collect($res->json('data'))->firstWhere('widget_key', 'ControleTableauBordApprenantWidget');

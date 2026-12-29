@@ -511,7 +511,7 @@ class FormateurApercuApprenantWidgetTest extends TestCase
 
         // 1. Vérifier JSON en mode Aperçu Apprenant
         $jsonRes = $this->actingAs($ctx['userFormateur1'])
-            ->getJson('/admin/PkgWidgets/widgetUtilisateurs?apprenant_id=' . $app1Id)
+            ->getJson('/admin/tableau-de-bord?apprenant_id=' . $app1Id)
             ->assertOk()
             ->assertJsonPath('widgetViewConfig.preview.active', true)
             ->assertJsonPath('widgetViewConfig.preview.apprenant_id', (string) $app1Id)
@@ -558,14 +558,14 @@ class FormateurApercuApprenantWidgetTest extends TestCase
 
         // 2. Filtre projet_id cumulable en mode Aperçu Apprenant
         $filteredOutJson = $this->actingAs($ctx['userFormateur1'])
-            ->getJson('/admin/PkgWidgets/widgetUtilisateurs?apprenant_id=' . $app1Id . '&projet_id=' . $ctx['projet3']->id)
+            ->getJson('/admin/tableau-de-bord?apprenant_id=' . $app1Id . '&projet_id=' . $ctx['projet3']->id)
             ->assertOk();
         $filteredProjetsItem = collect($filteredOutJson->json('data'))->firstWhere('widget_key', 'ProjetsEnCoursWidget');
         $this->assertStringNotContainsString($ctx['projet1']->titre, $filteredProjetsItem['widget_html']);
 
         // 3. Vérifier HTML initial : bandeau aperçu, conservation des filtres Formateur et nonPinnedFilterFields
         $html = $this->actingAs($ctx['userFormateur1'])
-            ->get('/admin/PkgWidgets/widgetUtilisateurs?apprenant_id=' . $app1Id)
+            ->get('/admin/tableau-de-bord?apprenant_id=' . $app1Id)
             ->assertOk()
             ->getContent();
 
@@ -584,7 +584,7 @@ class FormateurApercuApprenantWidgetTest extends TestCase
 
         // Formateur 1 ne peut pas prévisualiser l'apprenant de Formateur 2
         $resOther = $this->actingAs($ctx['userFormateur1'])
-            ->getJson('/admin/PkgWidgets/widgetUtilisateurs?apprenant_id=' . $ctx['app3OtherFormateur']['model']->id)
+            ->getJson('/admin/tableau-de-bord?apprenant_id=' . $ctx['app3OtherFormateur']['model']->id)
             ->assertOk()
             ->assertJsonPath('widgetViewConfig.preview.active', false)
             ->assertJsonPath('permissions.edit', true);
@@ -592,24 +592,24 @@ class FormateurApercuApprenantWidgetTest extends TestCase
 
         // Formateur 1 ne peut pas prévisualiser un apprenant inactif ou sans user_id
         $this->actingAs($ctx['userFormateur1'])
-            ->getJson('/admin/PkgWidgets/widgetUtilisateurs?apprenant_id=' . $ctx['appInactif']['model']->id)
+            ->getJson('/admin/tableau-de-bord?apprenant_id=' . $ctx['appInactif']['model']->id)
             ->assertOk()
             ->assertJsonPath('widgetViewConfig.preview.active', false);
 
         $this->actingAs($ctx['userFormateur1'])
-            ->getJson('/admin/PkgWidgets/widgetUtilisateurs?apprenant_id=' . $ctx['appSansUser']['model']->id)
+            ->getJson('/admin/tableau-de-bord?apprenant_id=' . $ctx['appSansUser']['model']->id)
             ->assertOk()
             ->assertJsonPath('widgetViewConfig.preview.active', false);
 
         // Chercheur reste strictement sur son propre tableau de bord
         $this->actingAs($ctx['userChercheur'])
-            ->getJson('/admin/PkgWidgets/widgetUtilisateurs?apprenant_id=' . $ctx['app1']['model']->id)
+            ->getJson('/admin/tableau-de-bord?apprenant_id=' . $ctx['app1']['model']->id)
             ->assertOk()
             ->assertJsonPath('widgetViewConfig.preview.active', false);
 
         // Apprenant 2 ne peut pas voir le tableau de bord de Apprenant 1
         $resApp2 = $this->actingAs($ctx['app2']['user'])
-            ->getJson('/admin/PkgWidgets/widgetUtilisateurs?apprenant_id=' . $ctx['app1']['model']->id)
+            ->getJson('/admin/tableau-de-bord?apprenant_id=' . $ctx['app1']['model']->id)
             ->assertOk()
             ->assertJsonPath('widgetViewConfig.preview.active', false);
         $projetsApp2 = collect($resApp2->json('data'))->firstWhere('widget_key', 'ProjetsEnCoursWidget');

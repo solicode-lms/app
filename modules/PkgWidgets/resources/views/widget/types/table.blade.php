@@ -310,10 +310,17 @@
                         @endif
                     </span>
                     @if(!empty($payload['link']))
+                        @php
+                            $isModalDetailLink = str_contains((string) $payload['link'], '/indicateurs/');
+                        @endphp
                         <a href="{{ $payload['link'] }}"
+                           @if($isModalDetailLink)
+                               data-widget-detail-modal-trigger="1"
+                               @click.prevent="window.dispatchEvent(new CustomEvent('gapp-open-widget-detail-modal', { detail: { url: @js($payload['link']), title: @js($title) } }))"
+                           @endif
                            class="ml-auto inline-flex items-center gap-1 font-semibold underline-offset-2 hover:underline"
                            style="color: var(--aui-link);"
-                           @if(!empty($payload['link_external']) || str_contains((string) $payload['link'], 'realisationTaches')) target="_blank" rel="noopener" @endif>
+                           @if(!$isModalDetailLink && (!empty($payload['link_external']) || str_contains((string) $payload['link'], 'realisationTaches'))) target="_blank" rel="noopener" @endif>
                             <span>{{ __('Voir tout') }}</span>
                             <i class="fas fa-arrow-right text-[11px]"></i>
                         </a>

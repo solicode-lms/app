@@ -8,6 +8,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Modules\Core\App\Exceptions\BlException;
+use Modules\PkgNotification\Enums\NotificationType;
+use Modules\PkgNotification\Services\NotificationService;
 use Modules\PkgRealisationTache\Models\HistoriqueRealisationTache;
 use Modules\PkgRealisationTache\Models\RealisationTache;
 
@@ -69,6 +71,21 @@ trait RealisationTacheWidgetAccompagnementTrait
             'user_id' => $user?->id,
             'isFeedback' => false,
         ]);
+
+        $apprenantUserId = $rt->realisationProjet?->apprenant?->user_id;
+        if ($apprenantUserId) {
+            $tacheTitre = (string) ($rt->tache?->titre ?? __('Tâche'));
+            app(NotificationService::class)->notifyLearnerSafe(
+                (int) $apprenantUserId,
+                __('Accompagnement traité : :titre', ['titre' => $tacheTitre]),
+                __('Votre demande d’aide sur la tâche « :titre » a été traitée par votre formateur.', ['titre' => $tacheTitre]),
+                ['lien' => NotificationService::realisationTacheLink((int) $rt->id), 'realisationTache' => (int) $rt->id],
+                NotificationType::ACCOMPAGNEMENT_TRAITE->value,
+                NotificationService::PRIORITY_HIGH,
+                true,
+                "accompagnement_traite:{$rt->id}"
+            );
+        }
 
         return [
             'realisation_tache' => $rt->fresh(['etatRealisationTache.workflowTache']),
@@ -152,6 +169,21 @@ trait RealisationTacheWidgetAccompagnementTrait
             'user_id' => $user?->id,
             'isFeedback' => false,
         ]);
+
+        $apprenantUserId = $rt->realisationProjet?->apprenant?->user_id;
+        if ($apprenantUserId) {
+            $tacheTitre = (string) ($rt->tache?->titre ?? __('Tâche'));
+            app(NotificationService::class)->notifyLearnerSafe(
+                (int) $apprenantUserId,
+                __('Tâche remise en cours : :titre', ['titre' => $tacheTitre]),
+                __('Votre formateur a remis votre tâche « :titre » à l’état En cours.', ['titre' => $tacheTitre]),
+                ['lien' => NotificationService::realisationTacheLink((int) $rt->id), 'realisationTache' => (int) $rt->id],
+                NotificationType::ACCOMPAGNEMENT_TRAITE->value,
+                NotificationService::PRIORITY_HIGH,
+                true,
+                "accompagnement_encours:{$rt->id}"
+            );
+        }
 
         return $rt->fresh(['etatRealisationTache.workflowTache']);
     }

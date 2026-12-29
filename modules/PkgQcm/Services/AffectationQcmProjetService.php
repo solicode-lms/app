@@ -4,8 +4,11 @@ namespace Modules\PkgQcm\Services;
 
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Modules\Core\App\Exceptions\BlException;
+use Modules\PkgNotification\Enums\NotificationType;
+use Modules\PkgNotification\Services\NotificationService;
 use Modules\PkgQcm\Models\EtatRealisationQcm;
 use Modules\PkgQcm\Models\Qcm;
 use Modules\PkgQcm\Models\RealisationQcm;
@@ -92,6 +95,13 @@ class AffectationQcmProjetService extends BaseAffectationQcmProjetService
         }
 
         $etatId = EtatRealisationQcm::where('reference', 'A_FAIRE')->value('id');
+        $item->loadMissing('qcm:id,titre,is_publie');
+        $qcm = $item->qcm;
+        $shouldNotify = (bool) ($qcm?->is_publie ?? false);
+        $qcmLink = Route::has('realisationQcms.index')
+            ? route('realisationQcms.index')
+            : '/admin/PkgQcm/realisationQcms';
+        $notifService = $shouldNotify ? app(NotificationService::class) : null;
 
         foreach ($apprenants as $apprenant) {
             RealisationQcm::create([
@@ -101,6 +111,20 @@ class AffectationQcmProjetService extends BaseAffectationQcmProjetService
                 'etat_realisation_qcm_id' => $etatId,
                 'reference' => (string) Str::uuid(),
             ]);
+
+            if ($notifService && $apprenant->user_id) {
+                $qcmTitre = (string) ($qcm->titre ?? __('QCM'));
+                $notifService->notifyLearnerSafe(
+                    (int) $apprenant->user_id,
+                    __('Nouveau QCM disponible : :titre', ['titre' => $qcmTitre]),
+                    __('Un nouveau QCM « :titre » vous a été assigné.', ['titre' => $qcmTitre]),
+                    ['lien' => $qcmLink, 'affectationQcmProjet' => (int) $item->id],
+                    NotificationType::QCM_ASSIGNE->value,
+                    NotificationService::PRIORITY_NORMAL,
+                    false,
+                    "qcm_assigne:{$item->id}:{$apprenant->user_id}"
+                );
+            }
         }
     }
 

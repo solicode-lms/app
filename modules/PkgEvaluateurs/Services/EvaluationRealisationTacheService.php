@@ -8,6 +8,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\PkgEvaluateurs\Models\EtatEvaluationProjet;
 use Modules\PkgEvaluateurs\Services\Base\BaseEvaluationRealisationTacheService;
+use Modules\PkgNotification\Enums\NotificationType;
+use Modules\PkgNotification\Services\NotificationService;
 use Modules\PkgRealisationTache\Services\RealisationTacheService;
 
 /**
@@ -119,6 +121,30 @@ class EvaluationRealisationTacheService extends BaseEvaluationRealisationTacheSe
                 $realisationTacheService->update($realisationTache, [
                     'note' => $averageNote,
                 ]);
+
+                if ($evaluationRealisationTache->note !== null) {
+                    $realisationTache->loadMissing(['tache:id,titre', 'realisationProjet.apprenant:id,user_id']);
+                    $apprenantUserId = $realisationTache->realisationProjet?->apprenant?->user_id;
+                    if ($apprenantUserId) {
+                        $tacheTitre = (string) ($realisationTache->tache?->titre ?? __('Tâche'));
+                        app(NotificationService::class)->notifyLearnerSafe(
+                            (int) $apprenantUserId,
+                            __('Note attribuée : :titre', ['titre' => $tacheTitre]),
+                            __('Une note d’évaluation (:note) a été enregistrée sur votre tâche « :titre ».', [
+                                'note' => number_format((float) $evaluationRealisationTache->note, 2, '.', ''),
+                                'titre' => $tacheTitre,
+                            ]),
+                            [
+                                'lien' => NotificationService::realisationTacheLink((int) $realisationTache->id),
+                                'realisationTache' => (int) $realisationTache->id,
+                            ],
+                            NotificationType::EVALUATION_NOTE->value,
+                            NotificationService::PRIORITY_NORMAL,
+                            false,
+                            "eval_note:{$realisationTache->id}"
+                        );
+                    }
+                }
             }
 
             $evaluationRealisationProjet = $evaluationRealisationTache->evaluationRealisationProjet;

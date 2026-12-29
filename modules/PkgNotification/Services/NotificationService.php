@@ -4,11 +4,13 @@ namespace Modules\PkgNotification\Services;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Modules\Core\Services\UserPackageParametreService;
 use Modules\PkgAutorisation\Models\User;
 use Modules\PkgNotification\Enums\NotificationType;
+use Modules\PkgNotification\Models\Notification;
 use Modules\PkgNotification\Services\Base\BaseNotificationService;
 use Modules\PkgWidgets\Services\GroupeDashboardConfigService;
 
@@ -31,6 +33,9 @@ class NotificationService extends BaseNotificationService
     ];
     public const PRIORITY_NORMAL = 'normal';
     public const PRIORITY_HIGH = 'high';
+
+    /** @var array<string, bool> */
+    protected static array $requestDedupKeys = [];
     /**
      * Ne pas rechercher sur la colonne JSON `data`.
      *
@@ -112,7 +117,16 @@ class NotificationService extends BaseNotificationService
         $normalizedPriority = $priority === self::PRIORITY_HIGH ? self::PRIORITY_HIGH : self::PRIORITY_NORMAL;
         if ($isSoundAlert === null) {
             $isSoundAlert = $normalizedPriority === self::PRIORITY_HIGH
-                || in_array($type, [NotificationType::FEEDBACK_FORMATEUR->value, NotificationType::TACHE_REJETEE->value], true);
+                || in_array($type, [
+                    NotificationType::FEEDBACK_FORMATEUR->value,
+                    NotificationType::TACHE_REJETEE->value,
+                    NotificationType::LIVE_CODING->value,
+                    NotificationType::COMMENTAIRE_TACHE->value,
+                    NotificationType::REVISION_TACHE->value,
+                    NotificationType::ACCOMPAGNEMENT_TRAITE->value,
+                    NotificationType::ABSENCE_SIGNALEE->value,
+                    NotificationType::RATTRAPAGE->value,
+                ], true);
         }
 
         $payload = [
@@ -144,6 +158,171 @@ class NotificationService extends BaseNotificationService
         }
 
         return $notification;
+    }
+
+    /**
+     * Construit le lien direct vers la modale d'une RealisationTache sans dépendre d'une route manquante.
+     */
+    public static function realisationTacheLink(int $realisationTacheId): string
+    {
+        return \Illuminate\Support\Facades\Route::has('realisationTaches.index')
+            ? route('realisationTaches.index', ['modal' => 'edit', 'id' => $realisationTacheId])
+            : '/admin/PkgRealisationTache/realisationTaches';
+    }
+
+    /**
+     * Réinitialise le cache mémoire de déduplication (utile entre deux cas de test).
+     */
+    public static function clearRequestDeduplication(): void
+    {
+        self::$requestDedupKeys = [];
+    }
+
+    /**
+     * Envoie une notification à un apprenant de façon sûre (sans auto-notification,
+     * sans exception bloquante et avec déduplication optionnelle dans la requête).
+     */
+    public function notifyLearnerSafe(
+        ?int $userId,
+        string $title,
+        string $message,
+        array $data = [],
+        ?string $type = null,
+        string $priority = self::PRIORITY_NORMAL,
+        ?bool $isSoundAlert = null,
+        ?string $dedupKey = null
+    ): ?Notification {
+        if (!$userId || $userId <= 0) {
+            return null;
+        }
+
+        if (Auth::check() && (int) Auth::id() === (int) $userId) {
+            return null;
+        }
+
+        if ($dedupKey !== null && $dedupKey !== '') {
+            if (isset(self::$requestDedupKeys[$dedupKey])) {
+                return null;
+            }
+            self::$requestDedupKeys[$dedupKey] = true;
+        }
+
+        try {
+            $notification = $this->sendNotification(
+                (int) $userId,
+                $title,
+                $message,
+                $data,
+                $type,
+                $priority,
+                $isSoundAlert
+            );
+
+            return $notification instanceof Notification ? $notification : null;
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * Notifie l'apprenant pour un fil de chat de tâche (1 notification par conversation non lue,
+     * mise à jour avec compteur si un message précédent n'a pas encore été lu).
+     */
+    public function notifyTaskChatThreadSafe(
+        ?int $userId,
+        int $realisationTacheId,
+        string $taskTitle,
+        string $excerpt,
+        string $link
+    ): ?Notification {
+        if (!$userId || $userId <= 0 || $realisationTacheId <= 0) {
+            return null;
+        }
+
+        if (Auth::check() && (int) Auth::id() === (int) $userId) {
+            return null;
+        }
+
+        try {
+            $existing = $this->newQuery()
+                ->where('user_id', (int) $userId)
+                ->where('is_read', false)
+                ->where('type', NotificationType::COMMENTAIRE_TACHE->value)
+                ->orderByDesc('id')
+                ->get()
+                ->first(static fn (Notification $n): bool => (int) ($n->data['realisationTache'] ?? 0) === $realisationTacheId);
+
+            if ($existing instanceof Notification) {
+                $rawData = is_array($existing->data) ? $existing->data : [];
+                $nextCount = max(1, (int) ($rawData['unread_messages_count'] ?? 1)) + 1;
+                $nextData = array_merge($rawData, [
+                    'lien' => $link,
+                    'realisationTache' => $realisationTacheId,
+                    'unread_messages_count' => $nextCount,
+                ]);
+
+                $existing->forceFill([
+                    'title' => __(':count nouveaux messages dans le chat : :titre', [
+                        'count' => $nextCount,
+                        'titre' => $taskTitle,
+                    ]),
+                    'message' => $excerpt,
+                    'data' => $nextData,
+                    'sent_at' => now(),
+                ])->save();
+
+                return $existing->fresh() ?? $existing;
+            }
+
+            $created = $this->sendNotification(
+                (int) $userId,
+                __('Nouveau message dans le chat : :titre', ['titre' => $taskTitle]),
+                $excerpt,
+                [
+                    'lien' => $link,
+                    'realisationTache' => $realisationTacheId,
+                    'unread_messages_count' => 1,
+                ],
+                NotificationType::COMMENTAIRE_TACHE->value,
+                self::PRIORITY_HIGH,
+                true
+            );
+
+            return $created instanceof Notification ? $created : null;
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * Marque comme lues les notifications de chat associées à une tâche lorsque l'apprenant ouvre le fil.
+     */
+    public function markTaskChatNotificationsRead(?int $userId, int $realisationTacheId): int
+    {
+        if (!$userId || $userId <= 0 || $realisationTacheId <= 0) {
+            return 0;
+        }
+
+        try {
+            $matchingIds = $this->newQuery()
+                ->where('user_id', (int) $userId)
+                ->where('is_read', false)
+                ->where('type', NotificationType::COMMENTAIRE_TACHE->value)
+                ->get(['id', 'data'])
+                ->filter(static fn (Notification $n): bool => (int) ($n->data['realisationTache'] ?? 0) === $realisationTacheId)
+                ->pluck('id')
+                ->all();
+
+            if (empty($matchingIds)) {
+                return 0;
+            }
+
+            return $this->newQuery()
+                ->whereIn('id', $matchingIds)
+                ->update(['is_read' => true]);
+        } catch (\Throwable) {
+            return 0;
+        }
     }
 
     /**

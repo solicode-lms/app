@@ -270,27 +270,82 @@ trait RealisationTacheCrudTrait
             }
         }
 
-        // 🔄 Propagation automatique de l'absence et recalcul Live Coding
-        if ($realisationTache->wasChanged('etat_realisation_tache_id')) {
-            $nouvelEtat = \Modules\PkgRealisationTache\Models\EtatRealisationTache::with('workflowTache')->find($realisationTache->etat_realisation_tache_id);
-            $wfCode = optional($nouvelEtat?->workflowTache)->code;
-            if ($wfCode === 'IN_PROGRESS') {
-                $this->propagerEtatAbsentPourTacheSuivante($realisationTache);
+        // 🔄 Propagation automatique de l'absence, notifications apprenant et recalcul Live Coding
+        $etatChanged = $realisationTache->wasChanged('etat_realisation_tache_id');
+        $liveCodingSelected = $realisationTache->wasChanged('is_live_coding') && (bool) $realisationTache->is_live_coding;
+
+        if ($etatChanged || $liveCodingSelected) {
+            $wfCode = null;
+            if ($etatChanged) {
+                $nouvelEtat = \Modules\PkgRealisationTache\Models\EtatRealisationTache::with('workflowTache')->find($realisationTache->etat_realisation_tache_id);
+                $wfCode = optional($nouvelEtat?->workflowTache)->code;
             }
 
-            if ($realisationTache->tache_affectation_id) {
-                $ta = \Modules\PkgRealisationTache\Models\TacheAffectation::with([
-                    'tache',
-                    'affectationProjet.projet',
-                    'realisationTaches.etatRealisationTache.workflowTache',
-                ])->find($realisationTache->tache_affectation_id);
+            $realisationTache->loadMissing(['tache:id,titre', 'realisationProjet.apprenant:id,user_id']);
+            $apprenantUserId = $realisationTache->realisationProjet?->apprenant?->user_id;
+            $tacheTitre = (string) ($realisationTache->tache?->titre ?? __('Tâche'));
 
-                if ($ta) {
-                    $taService = app(\Modules\PkgRealisationTache\Services\TacheAffectationService::class);
-                    $taService->mettreAjourTacheProgression($ta);
-                    if (!in_array($wfCode, ['READY_FOR_LIVE_CODING', 'IN_LIVE_CODING'], true)) {
-                        $ta->load(['tache', 'affectationProjet.projet', 'realisationTaches.etatRealisationTache.workflowTache']);
-                        $taService->lancerLiveCodingSiEligible($ta);
+            if ($apprenantUserId) {
+                $notifService = app(\Modules\PkgNotification\Services\NotificationService::class);
+                $taskLink = \Modules\PkgNotification\Services\NotificationService::realisationTacheLink((int) $realisationTache->id);
+
+                if ($liveCodingSelected || in_array($wfCode, ['READY_FOR_LIVE_CODING', 'IN_LIVE_CODING'], true)) {
+                    $notifService->notifyLearnerSafe(
+                        (int) $apprenantUserId,
+                        __('Passage en Live Coding : :titre', ['titre' => $tacheTitre]),
+                        $wfCode === 'IN_LIVE_CODING'
+                            ? __('Votre passage en Live Coding a démarré sur la tâche « :titre ».', ['titre' => $tacheTitre])
+                            : __('Vous êtes appelé(e) pour passer en Live Coding sur la tâche « :titre ».', ['titre' => $tacheTitre]),
+                        ['lien' => $taskLink, 'realisationTache' => (int) $realisationTache->id],
+                        \Modules\PkgNotification\Enums\NotificationType::LIVE_CODING->value,
+                        \Modules\PkgNotification\Services\NotificationService::PRIORITY_HIGH,
+                        true,
+                        "live_coding:{$realisationTache->id}"
+                    );
+                } elseif ($wfCode === 'NOT_VALIDATED') {
+                    $notifService->notifyLearnerSafe(
+                        (int) $apprenantUserId,
+                        __('Tâche non validée : :titre', ['titre' => $tacheTitre]),
+                        __('Votre tâche « :titre » a été marquée comme non validée. Consultez votre formateur ou le chat.', ['titre' => $tacheTitre]),
+                        ['lien' => $taskLink, 'realisationTache' => (int) $realisationTache->id],
+                        \Modules\PkgNotification\Enums\NotificationType::TACHE_REJETEE->value,
+                        \Modules\PkgNotification\Services\NotificationService::PRIORITY_HIGH,
+                        true,
+                        "etat_alerte:{$realisationTache->id}:NOT_VALIDATED"
+                    );
+                } elseif ($wfCode === 'REVISION_NECESSAIRE') {
+                    $notifService->notifyLearnerSafe(
+                        (int) $apprenantUserId,
+                        __('Révision demandée : :titre', ['titre' => $tacheTitre]),
+                        __('Des corrections sont demandées sur votre tâche « :titre ».', ['titre' => $tacheTitre]),
+                        ['lien' => $taskLink, 'realisationTache' => (int) $realisationTache->id],
+                        \Modules\PkgNotification\Enums\NotificationType::REVISION_TACHE->value,
+                        \Modules\PkgNotification\Services\NotificationService::PRIORITY_HIGH,
+                        true,
+                        "etat_alerte:{$realisationTache->id}:REVISION_NECESSAIRE"
+                    );
+                }
+            }
+
+            if ($etatChanged) {
+                if ($wfCode === 'IN_PROGRESS') {
+                    $this->propagerEtatAbsentPourTacheSuivante($realisationTache);
+                }
+
+                if ($realisationTache->tache_affectation_id) {
+                    $ta = \Modules\PkgRealisationTache\Models\TacheAffectation::with([
+                        'tache',
+                        'affectationProjet.projet',
+                        'realisationTaches.etatRealisationTache.workflowTache',
+                    ])->find($realisationTache->tache_affectation_id);
+
+                    if ($ta) {
+                        $taService = app(\Modules\PkgRealisationTache\Services\TacheAffectationService::class);
+                        $taService->mettreAjourTacheProgression($ta);
+                        if (!in_array($wfCode, ['READY_FOR_LIVE_CODING', 'IN_LIVE_CODING'], true)) {
+                            $ta->load(['tache', 'affectationProjet.projet', 'realisationTaches.etatRealisationTache.workflowTache']);
+                            $taService->lancerLiveCodingSiEligible($ta);
+                        }
                     }
                 }
             }

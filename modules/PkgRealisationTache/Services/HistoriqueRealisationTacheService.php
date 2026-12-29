@@ -9,8 +9,6 @@ use Illuminate\Support\Facades\Auth;
 use Modules\Core\Utils\DateUtil;
 use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgAutorisation\Models\User;
-use Modules\PkgNotification\Enums\NotificationType;
-use Modules\PkgNotification\Services\NotificationService;
 use Modules\PkgRealisationTache\Models\HistoriqueRealisationTache;
 use Modules\PkgRealisationTache\Models\RealisationTache;
 use Modules\PkgRealisationTache\Services\Base\BaseHistoriqueRealisationTacheService;
@@ -233,28 +231,6 @@ class HistoriqueRealisationTacheService extends BaseHistoriqueRealisationTacheSe
                 'user_id' => Auth::user()?->id,
                 'isFeedback' => $isFeedback,
             ]);
-
-            if ($isFeedback) {
-                $userId = $realisationTache->realisationProjet?->apprenant?->user_id;
-
-                if ($userId) {
-                    $tacheTitre = $realisationTache->tache?->titre ?? 'Tâche';
-                    (new NotificationService())->sendNotification(
-                        $userId,
-                        'Feedback sur :' . $tacheTitre,
-                        'Le formateur a ajouté un feedback sur votre tâche "' . $tacheTitre . '".',
-                        [
-                            'lien' => route('realisationTaches.index', [
-                                'contextKey' => 'realisationTache.index',
-                                'modal' => 'edit',
-                                'id' => $realisationTache->id,
-                            ]),
-                            'realisationTache' => $realisationTache->id,
-                        ],
-                        NotificationType::FEEDBACK_FORMATEUR->value
-                    );
-                }
-            }
         }
     }
 

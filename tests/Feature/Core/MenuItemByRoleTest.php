@@ -386,7 +386,7 @@ class MenuItemByRoleTest extends TestCase
             static fn () => view('layouts.tw._sidebar')->render()
         );
         $this->assertStringContainsString('fas fa-home', $apprenantHtml);
-        $this->assertStringContainsString(route('widgetUtilisateurs.index'), $apprenantHtml);
+        $this->assertStringContainsString(route('dashboard.index'), $apprenantHtml);
         $this->assertStringContainsString('Tableau de bord', $apprenantHtml);
         $this->assertStringContainsString(route('realisationProjets.index'), $apprenantHtml);
         $this->assertStringContainsString('Mes Projets', $apprenantHtml);
@@ -424,7 +424,7 @@ class MenuItemByRoleTest extends TestCase
         $multiApprenantHtml = $activeRoleService->withUiScope(
             static fn () => view('layouts.tw._sidebar')->render()
         );
-        $this->assertStringContainsString(route('widgetUtilisateurs.index'), $multiApprenantHtml);
+        $this->assertStringContainsString(route('dashboard.index'), $multiApprenantHtml);
         $this->assertStringContainsString(route('realisationProjets.index'), $multiApprenantHtml);
         $this->assertStringContainsString(route('realisationTaches.index'), $multiApprenantHtml);
         $this->assertStringContainsString(route('realisationModules.index'), $multiApprenantHtml);
@@ -1002,7 +1002,9 @@ class MenuItemByRoleTest extends TestCase
         $this->assertNotNull($widgetsSection);
         $widgetsChildrenRoutes = collect($widgetsSection['children'] ?? [])->pluck('label')->all();
         $this->assertNotContains('Paramétrage Dashboard', $widgetsChildrenRoutes);
-        $this->assertCount(1, $widgetsChildrenRoutes);
+        $this->assertContains('Widgets', $widgetsChildrenRoutes);
+        $this->assertContains('Widgets utilisateur', $widgetsChildrenRoutes);
+        $this->assertCount(2, $widgetsChildrenRoutes);
     }
 
     public function test_gapp_menu_has_no_studio_duplicate_cleans_legacy_routes_and_exposes_yaml_cruds(): void

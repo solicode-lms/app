@@ -109,10 +109,17 @@
         </span>
 
         @if(!empty($payload['link']) && $canRenderData)
+            @php
+                $isModalDetailLink = str_contains((string) $payload['link'], '/indicateurs/');
+            @endphp
             <a href="{{ $payload['link'] }}"
+               @if($isModalDetailLink)
+                   data-widget-detail-modal-trigger="1"
+                   @click.prevent="window.dispatchEvent(new CustomEvent('gapp-open-widget-detail-modal', { detail: { url: @js($payload['link']), title: @js($title) } }))"
+               @endif
                class="inline-flex items-center gap-1 font-medium transition hover:underline"
                style="color: var(--aui-link);"
-               @if(!empty($payload['link_external']) || str_contains((string) $payload['link'], 'realisationTaches')) target="_blank" rel="noopener" @endif>
+               @if(!$isModalDetailLink && (!empty($payload['link_external']) || str_contains((string) $payload['link'], 'realisationTaches'))) target="_blank" rel="noopener" @endif>
                 <span>{{ __('Voir les détails') }}</span>
                 <i class="fas fa-arrow-right text-[11px]"></i>
             </a>

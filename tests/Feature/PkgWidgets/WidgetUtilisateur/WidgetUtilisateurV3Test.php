@@ -182,9 +182,9 @@ class WidgetUtilisateurV3Test extends TestCase
 
         $this->assertSame(0, WidgetUtilisateur::where('user_id', $formateur->id)->count());
 
-        // 1. Lecture directe en Vue Widgets (défaut) : 0 INSERT dans widget_utilisateurs
+        // 1. Lecture directe en Vue Widgets sur /admin/tableau-de-bord (défaut) : 0 INSERT dans widget_utilisateurs
         $widgetsRes = $this->actingAs($formateur)
-            ->getJson('/admin/PkgWidgets/widgetUtilisateurs')
+            ->getJson('/admin/tableau-de-bord')
             ->assertOk()
             ->assertJsonPath('viewType', 'widgets')
             ->assertJsonPath('hiddenWidgets', []);
@@ -211,7 +211,7 @@ class WidgetUtilisateurV3Test extends TestCase
 
         // 3. Vue Widgets exclut le widget masqué et l'expose dans hiddenWidgets ; Vue Table le garde visible à gérer
         $afterHide = $this->actingAs($formateur)
-            ->getJson('/admin/PkgWidgets/widgetUtilisateurs')
+            ->getJson('/admin/tableau-de-bord')
             ->assertOk();
         $visibleIds = collect($afterHide->json('data'))->pluck('widget_id')->all();
         $this->assertNotContains($firstWidgetId, $visibleIds);
@@ -243,7 +243,7 @@ class WidgetUtilisateurV3Test extends TestCase
             ->assertJsonPath('success', true);
 
         $reorderedRes = $this->actingAs($formateur)
-            ->getJson('/admin/PkgWidgets/widgetUtilisateurs')
+            ->getJson('/admin/tableau-de-bord')
             ->assertOk();
         $reorderedIds = collect($reorderedRes->json('data'))->pluck('widget_id')->take(2)->all();
         $this->assertSame([$secondWidgetId, $firstWidgetId], $reorderedIds);
@@ -263,7 +263,7 @@ class WidgetUtilisateurV3Test extends TestCase
         $userB = $this->createWidgetUser(User::FORMATEUR);
 
         $html = $this->actingAs($userA)
-            ->get('/admin/PkgWidgets/widgetUtilisateurs')
+            ->get('/admin/tableau-de-bord')
             ->assertOk()
             ->getContent();
 

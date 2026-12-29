@@ -7,6 +7,8 @@ use Modules\PkgApprentissage\Models\RealisationCompetence;
 use Modules\PkgCreationTache\Models\Tache;
 use Modules\Core\Services\ActiveAnneeFormationService;
 use Modules\PkgFormation\Services\AnneeFormationService;
+use Modules\PkgNotification\Enums\NotificationType;
+use Modules\PkgNotification\Services\NotificationService;
 use Modules\PkgRealisationProjets\Models\AffectationProjet;
 use Modules\PkgRealisationTache\Models\EtatRealisationTache;
 use Modules\PkgRealisationTache\Models\HistoriqueRealisationTache;
@@ -188,6 +190,25 @@ class TacheAffectationService extends BaseTacheAffectationService
                 'date' => now()->toDateTimeString(),
             ],
         ]);
+
+        $apprenantSelectionne->loadMissing(['tache:id,titre', 'realisationProjet.apprenant:id,user_id']);
+        $apprenantUserId = $apprenantSelectionne->realisationProjet?->apprenant?->user_id;
+        if ($apprenantUserId) {
+            $tacheTitre = (string) ($apprenantSelectionne->tache?->titre ?? __('Tâche'));
+            app(NotificationService::class)->notifyLearnerSafe(
+                (int) $apprenantUserId,
+                __('Passage en Live Coding : :titre', ['titre' => $tacheTitre]),
+                __('Vous avez été sélectionné pour présenter la tâche « :titre » en Live Coding.', ['titre' => $tacheTitre]),
+                [
+                    'lien' => NotificationService::realisationTacheLink((int) $apprenantSelectionne->id),
+                    'realisationTache' => (int) $apprenantSelectionne->id,
+                ],
+                NotificationType::LIVE_CODING->value,
+                NotificationService::PRIORITY_HIGH,
+                true,
+                "live_coding:{$apprenantSelectionne->id}"
+            );
+        }
     }
 
     /**

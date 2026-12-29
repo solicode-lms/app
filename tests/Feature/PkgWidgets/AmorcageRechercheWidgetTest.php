@@ -317,6 +317,29 @@ class AmorcageRechercheWidgetTest extends TestCase
             ->assertOk()
             ->assertJsonPath('isAnonymized', true);
 
+        // Mode fragment modal Alpine (`?modal=1`) sans wrapper de page complet
+        $modalResponse = $this->actingAs($ctx['userChercheur'])
+            ->get(route('admin.PkgTableauBord.indicateurs.amorcage', [
+                'projet_id' => $ctx['projet']->id,
+                'from' => 'chercheur',
+                'modal' => 1,
+            ]));
+        $modalResponse->assertOk();
+        $modalHtml = $modalResponse->getContent();
+        $this->assertStringContainsString('aui-table', $modalHtml);
+        $this->assertStringContainsString('gapp-widget-detail-navigate', $modalHtml);
+        $this->assertStringContainsString('Mode Chercheur Anonymisé : Activé', $modalHtml);
+        $this->assertStringNotContainsString('<!DOCTYPE html>', $modalHtml);
+        $this->assertStringNotContainsString('Retour Tableau de Bord', $modalHtml);
+
+        // Le tableau de bord embarque la modale Alpine de détail et les déclencheurs sur les widgets
+        $dashboardHtml = $this->actingAs($ctx['userChercheur'])
+            ->get(route('dashboard.index'))
+            ->assertOk()
+            ->getContent();
+        $this->assertStringContainsString('widget-detail-modal', $dashboardHtml);
+        $this->assertStringContainsString('gapp-open-widget-detail-modal', $dashboardHtml);
+
         // Le rôle admin ne doit pas voir les widgets de recherche ni accéder à la page détail
         $this->assertSame(WidgetEtatEnum::ACCES_INTERDIT, $cardWidget->getData($ctx['userAdmin'])->etat);
         $this->assertSame(WidgetEtatEnum::ACCES_INTERDIT, $chartWidget->getData($ctx['userAdmin'])->etat);

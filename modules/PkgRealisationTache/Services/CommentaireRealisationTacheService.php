@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgAutorisation\Models\User;
+use Modules\PkgNotification\Services\NotificationService;
 use Modules\PkgRealisationTache\Models\CommentaireRealisationTache;
 use Modules\PkgRealisationTache\Models\RealisationTache;
 use Modules\PkgRealisationTache\Services\Base\BaseCommentaireRealisationTacheService;
@@ -54,6 +55,10 @@ class CommentaireRealisationTacheService extends BaseCommentaireRealisationTache
     public function getMessagesForRealisationTache(RealisationTache $realisationTache, User $user): array
     {
         $this->assertCanAccessChat($realisationTache, $user);
+        $realisationTache->loadMissing('realisationProjet.apprenant:id,user_id');
+        if ((int) ($realisationTache->realisationProjet?->apprenant?->user_id ?? 0) === (int) $user->id) {
+            app(NotificationService::class)->markTaskChatNotificationsRead((int) $user->id, (int) $realisationTache->id);
+        }
         $pinnedFeedbackText = $this->getPinnedFeedbackText($realisationTache);
 
         return CommentaireRealisationTache::query()
@@ -270,6 +275,21 @@ class CommentaireRealisationTacheService extends BaseCommentaireRealisationTache
 
         $message->load(['formateur', 'apprenant']);
 
+        if ($isFormateurSide) {
+            $realisationTache->loadMissing(['tache:id,titre', 'realisationProjet.apprenant:id,user_id']);
+            $apprenantUserId = $realisationTache->realisationProjet?->apprenant?->user_id;
+            if ($apprenantUserId) {
+                $tacheTitre = (string) ($realisationTache->tache?->titre ?? __('Tâche'));
+                app(NotificationService::class)->notifyTaskChatThreadSafe(
+                    (int) $apprenantUserId,
+                    (int) $realisationTache->id,
+                    $tacheTitre,
+                    Str::limit((string) $message->commentaire, 120),
+                    NotificationService::realisationTacheLink((int) $realisationTache->id)
+                );
+            }
+        }
+
         return $this->serializeChatMessage($message, $user, $this->getPinnedFeedbackText($realisationTache));
     }
 
@@ -303,6 +323,21 @@ class CommentaireRealisationTacheService extends BaseCommentaireRealisationTache
         $message->save();
 
         $message->load(['formateur', 'apprenant']);
+
+        if ($isFormateurSide) {
+            $realisationTache->loadMissing(['tache:id,titre', 'realisationProjet.apprenant:id,user_id']);
+            $apprenantUserId = $realisationTache->realisationProjet?->apprenant?->user_id;
+            if ($apprenantUserId) {
+                $tacheTitre = (string) ($realisationTache->tache?->titre ?? __('Tâche'));
+                app(NotificationService::class)->notifyTaskChatThreadSafe(
+                    (int) $apprenantUserId,
+                    (int) $realisationTache->id,
+                    $tacheTitre,
+                    Str::limit((string) $message->commentaire, 120),
+                    NotificationService::realisationTacheLink((int) $realisationTache->id)
+                );
+            }
+        }
 
         return $this->serializeChatMessage($message, $user, $this->getPinnedFeedbackText($realisationTache));
     }

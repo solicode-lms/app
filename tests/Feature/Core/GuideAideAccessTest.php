@@ -215,7 +215,7 @@ class GuideAideAccessTest extends TestCase
         // Ouverture d'une ancre widget depuis le tableau de bord en tant qu'Admin
         $resWidgetAnchor = $this->actingAs($admin)
             ->getJson(route('core.guides.show', [
-                'route' => 'widgetUtilisateurs.index',
+                'route' => 'dashboard.index',
                 'anchor' => 'validation-pairs-n1',
             ]));
 

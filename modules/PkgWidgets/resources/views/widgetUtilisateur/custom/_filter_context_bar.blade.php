@@ -12,6 +12,7 @@
 <div class="flex flex-wrap items-center gap-2"
      @gapp:context-filters-reset.window="if ($event.detail?.channel === '{{ $channelName }}') refreshOptions(false, false)"
      @gapp:exit-apprenant-preview.window="if (!$event.detail?.channel || $event.detail.channel === '{{ $channelName }}') { filters.apprenant_id = ''; refreshOptions(false, true, { pin: false }); }"
+     @gapp-anonymization-toggled.window="ctxConfig.isAnonymized = Boolean($event.detail?.isAnonymized); if (typeof fetchItems === 'function') fetchItems(false);"
      x-data="{
         ctxConfig: JSON.parse(document.getElementById('{{ $channelSlug }}-filter-context-config').textContent || '{}'),
         async refreshOptions(resetChildren = false, triggerApply = true, applyOptions = {}) {

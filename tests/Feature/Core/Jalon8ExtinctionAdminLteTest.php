@@ -43,15 +43,25 @@ class Jalon8ExtinctionAdminLteTest extends TestCase
 
         $this->actingAs($user)
             ->get('/admin')
-            ->assertRedirect('/admin/PkgWidgets/widgetUtilisateurs');
+            ->assertRedirect('/admin/tableau-de-bord');
 
-        $response = $this->actingAs($user)
+        $dashboardResponse = $this->actingAs($user)
+            ->get('/admin/tableau-de-bord')
+            ->assertOk();
+
+        $dashboardResponse->assertDontSee('.iziModal', false);
+        $dashboardResponse->assertDontSee('Liste des tableau de bord', false);
+        $dashboardResponse->assertSee('id="widgetutilisateur-form-modal"', false);
+        $dashboardResponse->assertSee('id="widgetutilisateur-show-modal"', false);
+
+        $crudResponse = $this->actingAs($user)
             ->get('/admin/PkgWidgets/widgetUtilisateurs')
             ->assertOk();
 
-        $response->assertDontSee('.iziModal', false);
-        $response->assertSee('id="widgetutilisateur-form-modal"', false);
-        $response->assertSee('id="widgetutilisateur-show-modal"', false);
+        $crudResponse->assertDontSee('.iziModal', false);
+        $crudResponse->assertDontSee('Liste des tableau de bord', false);
+        $crudResponse->assertSee('id="widgetutilisateur-form-modal"', false);
+        $crudResponse->assertSee('id="widgetutilisateur-show-modal"', false);
     }
 
     public function test_adminlte_and_v1_crud_assets_are_deleted_and_autonomous_controllers_extend_admin3(): void

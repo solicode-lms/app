@@ -7,6 +7,8 @@
     'size' => 'md', // sm | md | lg | xl
     'fullscreenable' => true,
     'flush' => false,
+    'compactHeader' => false,
+    'bodyClass' => 'p-5',
 ])
 
 @php
@@ -86,7 +88,7 @@
                             {{ $slot }}
                         </div>
                     @else
-                        <div data-aui-modal-body class="flex-1 overflow-y-auto p-5">
+                        <div data-aui-modal-body class="flex-1 overflow-y-auto {{ $bodyClass }}">
                             {{ $slot }}
                         </div>
                     @endif
@@ -111,7 +113,7 @@
                      class="relative flex w-full flex-col overflow-hidden border transition-all duration-150"
                      :class="fullscreen ? 'h-[95vh] max-w-[96vw] rounded-lg' : 'max-h-[90vh] {{ $widthClass }} rounded-xl'"
                      style="background-color: var(--aui-surface); border-color: var(--aui-border); box-shadow: var(--aui-shadow-md);">
-                    <div class="flex items-center justify-between gap-3 border-b px-5 py-3.5" style="border-color: var(--aui-border);">
+                    <div class="flex items-center justify-between gap-3 border-b {{ $compactHeader ? 'px-4 py-2.5' : 'px-5 py-3.5' }}" style="border-color: var(--aui-border);">
                         <div class="min-w-0">
                             <h3 id="aui-modal-title-{{ $name }}"
                                 class="truncate text-sm font-semibold"
@@ -123,6 +125,9 @@
                                style="color: var(--aui-text-muted);">{{ $subtitle }}</p>
                         </div>
                         <div class="flex shrink-0 items-center gap-1">
+                            @isset($headerActions)
+                                {{ $headerActions }}
+                            @endisset
                             @if ($fullscreenable)
                                 <button type="button"
                                         @click="fullscreen = !fullscreen"
@@ -147,7 +152,7 @@
                             {{ $slot }}
                         </div>
                     @else
-                        <div data-aui-modal-body class="flex-1 overflow-y-auto p-5">
+                        <div data-aui-modal-body class="flex-1 overflow-y-auto {{ $bodyClass }}">
                             {{ $slot }}
                         </div>
                     @endif

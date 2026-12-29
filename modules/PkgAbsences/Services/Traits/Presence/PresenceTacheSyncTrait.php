@@ -3,9 +3,12 @@
 namespace Modules\PkgAbsences\Services\Traits\Presence;
 
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Modules\PkgAbsences\Models\Presence;
 use Modules\PkgAbsences\Models\PresenceTacheAbsence;
+use Modules\PkgNotification\Enums\NotificationType;
+use Modules\PkgNotification\Services\NotificationService;
 use Modules\PkgRealisationTache\Services\RealisationTacheService;
 
 /**
@@ -78,6 +81,35 @@ trait PresenceTacheSyncTrait
                     [
                         'ancien_etat_realisation_tache_id' => $snapshot['ancien_etat_realisation_tache_id'],
                     ]
+                );
+            }
+
+            $presence->loadMissing('apprenant:id,user_id');
+            $apprenantUserId = $presence->apprenant?->user_id;
+            if ($apprenantUserId) {
+                $seanceLabel = (string) ($presence->seanceFormation?->seancePlanning?->code_seance ?? __('Séance du jour'));
+                $countTaches = count($snapshots);
+                $msg = $countTaches > 0
+                    ? __(':count tâche(s) en cours passée(s) à l’état Absent suite à votre absence (:seance).', [
+                        'count' => $countTaches,
+                        'seance' => $seanceLabel,
+                    ])
+                    : __('Une absence a été enregistrée pour votre séance (:seance).', ['seance' => $seanceLabel]);
+
+                app(NotificationService::class)->notifyLearnerSafe(
+                    (int) $apprenantUserId,
+                    __('Absence enregistrée : :seance', ['seance' => $seanceLabel]),
+                    $msg,
+                    [
+                        'lien' => Route::has('realisationTaches.index')
+                            ? route('realisationTaches.index')
+                            : '/admin/PkgRealisationTache/realisationTaches',
+                        'presence' => (int) $presence->id,
+                    ],
+                    NotificationType::ABSENCE_SIGNALEE->value,
+                    NotificationService::PRIORITY_HIGH,
+                    true,
+                    "absence_presence:{$presence->id}"
                 );
             }
 
