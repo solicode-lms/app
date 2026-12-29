@@ -23,6 +23,8 @@ use Modules\PkgRealisationProjets\Services\Traits\RealisationProjet\RealisationP
 use Modules\PkgRealisationProjets\Services\Traits\RealisationProjet\RealisationProjetCrudTrait;
 use Modules\PkgRealisationProjets\Services\Traits\RealisationProjet\RealisationProjetGetterTrait;
 use Modules\PkgRealisationProjets\Services\Traits\RealisationProjet\RealisationProjetJobTrait;
+use Modules\PkgRealisationProjets\Services\Traits\RealisationProjet\RealisationProjetWidgetAmorcageDetailTrait;
+use Modules\PkgRealisationProjets\Services\Traits\RealisationProjet\RealisationProjetWidgetAmorcagePresenceTrait;
 use Modules\PkgRealisationProjets\Services\Traits\RealisationProjet\RealisationProjetWidgetAmorcageTrait;
 use Modules\PkgRealisationProjets\Services\Traits\RealisationProjet\RealisationProjetWidgetGatingTrait;
 use Modules\PkgRealisationProjets\Services\Traits\RealisationProjet\RealisationProjetWidgetTrvsTrait;
@@ -39,6 +41,8 @@ class RealisationProjetService extends BaseRealisationProjetService
     use RealisationProjetJobTrait;
     use RealisationProjetActionsTrait;
     use RealisationProjetCalculTrait;
+    use RealisationProjetWidgetAmorcagePresenceTrait;
+    use RealisationProjetWidgetAmorcageDetailTrait;
     use RealisationProjetWidgetAmorcageTrait;
     use RealisationProjetWidgetGatingTrait;
     use RealisationProjetWidgetTrvsTrait;

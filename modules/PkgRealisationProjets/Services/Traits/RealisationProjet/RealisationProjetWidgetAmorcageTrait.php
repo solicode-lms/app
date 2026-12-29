@@ -43,16 +43,17 @@ trait RealisationProjetWidgetAmorcageTrait
     }
 
     /**
-     * Calcule le KPI IND-100 (Temps d'amorçage) sans aucun fallback fictif.
+     * Calcule le KPI IND-100 (Temps d'amorçage) en s'appuyant prioritairement sur `PkgAbsences`.
      *
      * @param array<string, mixed> $scope
      * @return array<string, mixed>
      */
     public function getWidgetAmorcageKpi(array $scope = []): array
     {
-        $affectations = $this->buildWidgetAffectationsQuery($scope, empty($scope['projet_id']) && empty($scope['projet_ids']))
-            ->select(['id', 'projet_id', 'date_debut', 'cache_date_lancement'])
-            ->with(['realisationProjets:id,affectation_projet_id,cache_date_lancement,cache_date_premiere_soumission'])
+        $sessionsOnly = empty($scope['projet_id']) && empty($scope['projet_ids']);
+        $affectations = $this->buildWidgetAffectationsQuery($scope, $sessionsOnly)
+            ->select(['id', 'projet_id', 'groupe_id', 'date_debut', 'cache_date_lancement'])
+            ->with(['realisationProjets:id,affectation_projet_id,apprenant_id,cache_date_lancement,cache_date_premiere_soumission'])
             ->latest('date_debut')
             ->get();
 
@@ -66,30 +67,47 @@ trait RealisationProjetWidgetAmorcageTrait
 
         $param = app(ParametrePedagogiqueService::class);
         $seuilOptimal = $param->getSeuilAmorcageOptimalGroupeMinutes($scope['projet_id'] ?? null);
+        $presenceCache = $this->preloadPkgAbsencesLaunchStatuses($affectations);
+        $rpIds = $affectations->flatMap(static fn ($a) => $a->realisationProjets->pluck('id'))->all();
+        $firstActivityMap = $this->preloadFirstNonTodoActivityDates($rpIds);
+
         $delaisPresents = [];
         $totalApprenants = 0;
         $nbAmorcesPresents = 0;
         $nbDemarrageAbsence = 0;
+        $sourcesUsed = [];
 
         foreach ($affectations as $aff) {
-            $dateLancement = $aff->cache_date_lancement ?? $aff->date_debut;
-            $dateFinSeance = $param->determinerFinSeanceLancement($dateLancement, $aff->projet_id ?? null);
+            $effectiveLaunch = $this->resolveEffectiveLaunchTimestamp($aff);
+            $dateFinSeance = $param->determinerFinSeanceLancement($effectiveLaunch, $aff->projet_id ?? null);
 
             foreach ($aff->realisationProjets as $rp) {
                 $totalApprenants++;
-                $minutes = $this->calculerTempsAmorcageMinutes($rp);
-                $dateEnCours = $this->resolveFirstInProgressDate($rp);
+                $attendance = $this->resolveLaunchAttendanceStatus(
+                    $aff,
+                    $rp,
+                    $effectiveLaunch,
+                    $dateFinSeance,
+                    $presenceCache,
+                    $firstActivityMap
+                );
+                $sourcesUsed[$attendance['source']] = true;
+
+                $minutes = $this->resolveAmorcageMinutes($rp, $effectiveLaunch);
+
+                if ($attendance['is_absent']) {
+                    if ($minutes !== null) {
+                        $nbDemarrageAbsence++;
+                    }
+                    continue;
+                }
 
                 if ($minutes === null) {
                     continue;
                 }
 
-                if ($dateEnCours && $dateEnCours->lte($dateFinSeance)) {
-                    $delaisPresents[] = $minutes;
-                    $nbAmorcesPresents++;
-                } else {
-                    $nbDemarrageAbsence++;
-                }
+                $delaisPresents[] = $minutes;
+                $nbAmorcesPresents++;
             }
         }
 
@@ -136,152 +154,25 @@ trait RealisationProjetWidgetAmorcageTrait
                 'seuil_optimal_minutes' => $seuilOptimal,
                 'seuil_optimal_formate' => ParametrePedagogiqueService::formatDureeMinutes($seuilOptimal),
                 'dans_sla' => $moyenne <= $seuilOptimal,
+                'presence_source' => $this->summarizePresenceSource($sourcesUsed),
                 'sample_size' => $totalApprenants,
             ],
         ];
     }
 
     /**
-     * Analyse détaillée IND-100 (anonymisable pour le rôle chercheur).
-     *
-     * @param array<string, mixed> $filters
-     * @return array<string, mixed>
+     * @param array<string, bool> $sourcesUsed
      */
-    public function getWidgetAmorcageDetail(array $filters = [], bool $isAnonymized = false): array
+    protected function summarizePresenceSource(array $sourcesUsed): string
     {
-        $param = app(ParametrePedagogiqueService::class);
-        $seuilOptimal = $param->getSeuilAmorcageOptimalGroupeMinutes($filters['projet_id'] ?? null);
-        $affectations = $this->buildWidgetAffectationsQuery($filters, ($filters['filter_type'] ?? 'sessions') === 'sessions')
-            ->with([
-                'groupe.filiere',
-                'projet.formateur',
-                'realisationProjets.apprenant.user',
-                'realisationProjets.realisationTaches.tache',
-                'realisationProjets.realisationTaches.etatRealisationTache.workflowTache',
-            ])
-            ->latest('date_debut')
-            ->get();
-
-        $apprenants = [];
-        $delaisPresents = [];
-        $benchmarkSessions = [];
-        $tranches = ['eclair' => 0, 'optimal' => 0, 'tardif' => 0, 'absence' => 0, 'critique' => 0];
-
-        foreach ($affectations as $aff) {
-            $delaisSession = [];
-            $totalSession = 0;
-            $nbPresentsSession = 0;
-            $nbAbsenceSession = 0;
-            $dateLancement = $aff->cache_date_lancement ?? $aff->date_debut;
-            $dateFinSeance = $param->determinerFinSeanceLancement($dateLancement, $aff->projet_id ?? null);
-
-            foreach ($aff->realisationProjets as $idx => $rp) {
-                $apprenant = $rp->apprenant;
-                if (!$apprenant) {
-                    continue;
-                }
-                $totalSession++;
-                $minutes = $this->calculerTempsAmorcageMinutes($rp);
-                $dateEnCours = $this->resolveFirstInProgressDate($rp);
-
-                if ($minutes !== null && $dateEnCours && $dateEnCours->lte($dateFinSeance)) {
-                    $delaisPresents[] = $minutes;
-                    $delaisSession[] = $minutes;
-                    $nbPresentsSession++;
-                    if ($minutes < 60) {
-                        $tranches['eclair']++;
-                        $statutLabel = 'Démarrage éclair';
-                    } elseif ($minutes <= $seuilOptimal) {
-                        $tranches['optimal']++;
-                        $statutLabel = 'Dans les temps';
-                    } else {
-                        $tranches['tardif']++;
-                        $statutLabel = 'Démarrage tardif';
-                    }
-                } elseif ($minutes !== null) {
-                    $tranches['absence']++;
-                    $nbAbsenceSession++;
-                    $statutLabel = 'Démarrage avec absence';
-                } else {
-                    $tranches['critique']++;
-                    $statutLabel = 'Non amorcé';
-                }
-
-                $apprenants[] = [
-                    'id' => $apprenant->id,
-                    'identifiant_anonyme' => 'Apprenant #' . ($idx + 1),
-                    'nom_complet' => $isAnonymized ? ('Apprenant #' . ($idx + 1)) : trim(($apprenant->prenom ?? '') . ' ' . ($apprenant->nom ?? '')),
-                    'matricule' => $isAnonymized ? null : ($apprenant->matricule ?? '-'),
-                    'groupe_code' => $aff->groupe->code ?? 'Groupe',
-                    'projet_titre' => $aff->projet->titre ?? 'Projet',
-                    'delai_minutes' => $minutes,
-                    'delai_formate' => $minutes !== null ? ParametrePedagogiqueService::formatDureeMinutes($minutes) : '--',
-                    'statut_label' => $statutLabel,
-                ];
-            }
-
-            $moySession = !empty($delaisSession) ? (int) round(array_sum($delaisSession) / count($delaisSession)) : null;
-            $benchmarkSessions[] = [
-                'affectation_id' => $aff->id,
-                'groupe_code' => $aff->groupe->code ?? 'Groupe',
-                'projet_titre' => $aff->projet->titre ?? 'Projet',
-                'total_apprenants' => $totalSession,
-                'nb_amorces' => $nbPresentsSession,
-                'nb_absences' => $nbAbsenceSession,
-                'taux_presence' => $totalSession > 0 ? round(($nbPresentsSession / $totalSession) * 100, 1) : 0.0,
-                'delai_moyen_minutes' => $moySession,
-                'delai_moyen_formate' => $moySession !== null ? ParametrePedagogiqueService::formatDureeMinutes($moySession) : '--',
-            ];
+        if (isset($sourcesUsed['pkg_absences'], $sourcesUsed['fallback_horaire'])) {
+            return 'mixte';
         }
 
-        $totalApprenants = count($apprenants);
-        $moyenne = !empty($delaisPresents) ? (int) round(array_sum($delaisPresents) / count($delaisPresents)) : null;
-        sort($delaisPresents);
-        $countD = count($delaisPresents);
-        $mediane = $countD > 0
-            ? ($countD % 2 === 1 ? $delaisPresents[(int) floor($countD / 2)] : (int) round(($delaisPresents[$countD / 2 - 1] + $delaisPresents[$countD / 2]) / 2))
-            : null;
-        $nbAmorces = $tranches['eclair'] + $tranches['optimal'] + $tranches['tardif'];
-
-        return [
-            'etat_donnee' => $totalApprenants === 0 ? 'AUCUN_ENREGISTREMENT' : ($moyenne === null ? 'NON_CALCULABLE' : 'DISPONIBLE'),
-            'delai_moyen_minutes' => $moyenne,
-            'delai_moyen_formate' => $moyenne !== null ? ParametrePedagogiqueService::formatDureeMinutes($moyenne) : '--',
-            'delai_median_formate' => $mediane !== null ? ParametrePedagogiqueService::formatDureeMinutes($mediane) : '--',
-            'seuil_optimal_minutes' => $seuilOptimal,
-            'seuil_optimal_formate' => ParametrePedagogiqueService::formatDureeMinutes($seuilOptimal),
-            'total_apprenants' => $totalApprenants,
-            'nb_amorces' => $nbAmorces,
-            'taux_presence' => $totalApprenants > 0 ? round(($nbAmorces / $totalApprenants) * 100, 1) : 0.0,
-            'tranches' => $tranches,
-            'benchmark_sessions' => $benchmarkSessions,
-            'apprenants' => $apprenants,
-        ];
-    }
-
-    protected function resolveFirstInProgressDate($rp): ?\Carbon\Carbon
-    {
-        if (!empty($rp->cache_date_premiere_soumission)) {
-            return \Carbon\Carbon::parse($rp->cache_date_premiere_soumission);
+        if (isset($sourcesUsed['pkg_absences'])) {
+            return 'pkg_absences';
         }
 
-        if ($rp->relationLoaded('realisationTaches')) {
-            $first = $rp->realisationTaches
-                ->filter(fn ($rt) => optional($rt->etatRealisationTache?->workflowTache)->code !== 'TODO')
-                ->sortBy('updated_at')
-                ->first();
-
-            return $first?->updated_at ? \Carbon\Carbon::parse($first->updated_at) : null;
-        }
-
-        $firstDate = \Illuminate\Support\Facades\DB::table('realisation_taches as rt')
-            ->join('etat_realisation_taches as ert', 'ert.id', '=', 'rt.etat_realisation_tache_id')
-            ->join('workflow_taches as wt', 'wt.id', '=', 'ert.workflow_tache_id')
-            ->where('rt.realisation_projet_id', $rp->id)
-            ->where('wt.code', '!=', 'TODO')
-            ->orderBy('rt.updated_at')
-            ->value('rt.updated_at');
-
-        return $firstDate ? \Carbon\Carbon::parse($firstDate) : null;
+        return 'fallback_horaire';
     }
 }

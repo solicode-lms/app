@@ -25,12 +25,12 @@ class AmorcageRechercheWidget extends AbstractRechercheWidget
 
     public function defaultDefinitionMetier(): ?string
     {
-        return 'Mesure le délai moyen entre le lancement officiel d\'une session et la première soumission de tâche des apprenants présents en séance.';
+        return 'Mesure le délai moyen entre le lancement officiel d\'une session et la première soumission de tâche des apprenants présents en séance (vérifié via PkgAbsences lorsque disponible). Les données affichées au rôle Chercheur sont agrégées et anonymisées.';
     }
 
     public function defaultFormuleLabel(): ?string
     {
-        return 'Moyenne(date_1ere_soumission - date_lancement_officiel) en minutes';
+        return 'Moyenne(date_1ere_soumission - date_lancement_officiel) des présents (PkgAbsences) en minutes';
     }
 
     public function defaultIcon(): string
@@ -56,6 +56,7 @@ class AmorcageRechercheWidget extends AbstractRechercheWidget
         }
 
         $d = $res['data'];
+        $slaLabel = $d['seuil_optimal_formate'] ?? '3h';
 
         return [
             'etat' => 'DISPONIBLE',
@@ -63,10 +64,15 @@ class AmorcageRechercheWidget extends AbstractRechercheWidget
             'payload' => [
                 'display' => $d['delai_moyen_formate'],
                 'highlight' => $d['dans_sla'] ? __('Dans le SLA') : __('Hors SLA'),
-                'note' => __(':amorces / :total apprenants amorcés (médiane : :med)', [
+                'highlight_tone' => $d['dans_sla'] ? 'success' : 'warning',
+                'highlight_title' => __('SLA (Service Level Agreement) : objectif de délai maximal d\'amorçage fixé à :sla pour qu\'un apprenant présent démarre sa 1re tâche.', [
+                    'sla' => $slaLabel,
+                ]),
+                'note' => __(':amorces / :total amorcés · Médiane : :med · SLA : :sla', [
                     'amorces' => $d['nb_amorces'],
                     'total' => $d['total_apprenants'],
                     'med' => $d['delai_median_formate'],
+                    'sla' => $slaLabel,
                 ]),
                 'sample_size' => $d['sample_size'],
             ],

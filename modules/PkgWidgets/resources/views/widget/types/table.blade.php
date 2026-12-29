@@ -226,6 +226,7 @@
     </div>
 
     @include('PkgWidgets::widget.types._etat_notice')
+    @include('PkgWidgets::widget.types._literacy_box')
 
     @if($canRenderData)
         <div data-widget-zone-indicators="1" x-show="showIndicators" x-cloak>

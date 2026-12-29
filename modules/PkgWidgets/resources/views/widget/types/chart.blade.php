@@ -82,6 +82,7 @@
     </div>
 
     @include('PkgWidgets::widget.types._etat_notice')
+    @include('PkgWidgets::widget.types._literacy_box')
 
     @if($canRenderData)
         <div class="aui-card-body space-y-2.5" x-show="!isCollapsed" x-cloak>
@@ -90,7 +91,7 @@
                 <div class="space-y-1">
                     <div class="flex items-center justify-between text-xs">
                         <span style="color: var(--aui-text);">{{ $bar['label'] ?? '—' }}</span>
-                        <strong class="aui-tabular" style="color: var(--aui-text);">{{ $bar['value'] ?? 0 }}</strong>
+                        <strong class="aui-tabular" style="color: var(--aui-text);">{{ $bar['display'] ?? ($bar['value'] ?? 0) }}</strong>
                     </div>
                     <div class="aui-progress">
                         <div class="aui-progress-bar" style="width: {{ $pct }}%; background-color: var(--sc-accent, var(--aui-brand));"></div>
@@ -100,5 +101,16 @@
                 <p class="text-xs" style="color: var(--aui-text-muted);">{{ __('Aucune donnée graphique disponible.') }}</p>
             @endforelse
         </div>
+
+        @if(!empty($payload['link']))
+            <div class="aui-card-footer text-xs" x-show="!isCollapsed" x-cloak>
+                <a href="{{ $payload['link'] }}"
+                   class="ml-auto inline-flex items-center gap-1 font-semibold underline-offset-2 hover:underline"
+                   style="color: var(--aui-link);">
+                    <span>{{ __('Voir les détails') }}</span>
+                    <i class="fas fa-arrow-right text-[11px]"></i>
+                </a>
+            </div>
+        @endif
     @endif
 </div>

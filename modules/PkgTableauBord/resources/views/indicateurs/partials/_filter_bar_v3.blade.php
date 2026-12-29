@@ -1,3 +1,25 @@
+@php
+    $filiereOptions = collect($filieres ?? [])->map(static fn ($f) => [
+        'value' => (string) $f->id,
+        'label' => ($f->code ? $f->code . ' — ' : '') . $f->nom,
+    ])->values()->all();
+
+    $groupeOptions = collect($groupes ?? [])->map(static fn ($g) => [
+        'value' => (string) $g->id,
+        'label' => (string) ($g->code ?? $g->nom),
+    ])->values()->all();
+
+    $projetOptions = collect($projets ?? [])->map(static fn ($p) => [
+        'value' => (string) $p->id,
+        'label' => (string) $p->titre,
+    ])->values()->all();
+
+    $formateurOptions = collect($formateurs ?? [])->map(static fn ($form) => [
+        'value' => (string) $form->id,
+        'label' => trim(($form->prenom ?? '') . ' ' . ($form->nom ?? '')),
+    ])->values()->all();
+@endphp
+
 <div class="aui-card p-3.5">
     <form method="GET" action="{{ url()->current() }}" class="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 md:grid-cols-12">
         @if(!empty($from))
@@ -6,51 +28,55 @@
 
         <div class="md:col-span-3">
             <label class="aui-label">{{ __('Filière') }}</label>
-            <select name="filiere_id" class="aui-select aui-select-sm">
-                <option value="">{{ __('Toutes les filières') }}</option>
-                @foreach(($filieres ?? collect()) as $f)
-                    <option value="{{ $f->id }}" @selected((int) ($selectedFiliereId ?? 0) === (int) $f->id)>
-                        {{ $f->code ? $f->code . ' — ' : '' }}{{ $f->nom }}
-                    </option>
-                @endforeach
-            </select>
+            <x-ui.select
+                name="filiere_id"
+                size="sm"
+                :options="$filiereOptions"
+                :value="!empty($selectedFiliereId) ? (string) $selectedFiliereId : null"
+                :placeholder="__('Toutes les filières')"
+                :searchPlaceholder="__('Filtrer une filière...')"
+                :emptyText="__('Aucune filière')"
+            />
         </div>
 
         <div class="md:col-span-3">
             <label class="aui-label">{{ __('Cohorte (Groupe)') }}</label>
-            <select name="groupe_id" class="aui-select aui-select-sm">
-                <option value="">{{ __('Tous les groupes') }}</option>
-                @foreach(($groupes ?? collect()) as $g)
-                    <option value="{{ $g->id }}" @selected((int) ($selectedGroupeId ?? 0) === (int) $g->id)>
-                        {{ $g->code ?? $g->nom }}
-                    </option>
-                @endforeach
-            </select>
+            <x-ui.select
+                name="groupe_id"
+                size="sm"
+                :options="$groupeOptions"
+                :value="!empty($selectedGroupeId) ? (string) $selectedGroupeId : null"
+                :placeholder="__('Tous les groupes')"
+                :searchPlaceholder="__('Filtrer une cohorte...')"
+                :emptyText="__('Aucune cohorte')"
+            />
         </div>
 
         <div class="md:col-span-3">
             <label class="aui-label">{{ __('Session (Projet)') }}</label>
-            <select name="projet_id" class="aui-select aui-select-sm">
-                <option value="">{{ __('Tous les projets') }}</option>
-                @foreach(($projets ?? collect()) as $p)
-                    <option value="{{ $p->id }}" @selected((int) ($selectedProjetId ?? 0) === (int) $p->id)>
-                        {{ $p->titre }}
-                    </option>
-                @endforeach
-            </select>
+            <x-ui.select
+                name="projet_id"
+                size="sm"
+                :options="$projetOptions"
+                :value="!empty($selectedProjetId) ? (string) $selectedProjetId : null"
+                :placeholder="__('Tous les projets')"
+                :searchPlaceholder="__('Filtrer une session...')"
+                :emptyText="__('Aucune session')"
+            />
         </div>
 
-        @if(empty($isAnonymized) && ($formateurs ?? collect())->isNotEmpty())
+        @if(empty($isAnonymized) && !empty($formateurOptions))
             <div class="md:col-span-2">
                 <label class="aui-label">{{ __('Formateur') }}</label>
-                <select name="formateur_id" class="aui-select aui-select-sm">
-                    <option value="">{{ __('Tous') }}</option>
-                    @foreach($formateurs as $form)
-                        <option value="{{ $form->id }}" @selected((int) ($selectedFormateurId ?? 0) === (int) $form->id)>
-                            {{ trim(($form->prenom ?? '') . ' ' . ($form->nom ?? '')) }}
-                        </option>
-                    @endforeach
-                </select>
+                <x-ui.select
+                    name="formateur_id"
+                    size="sm"
+                    :options="$formateurOptions"
+                    :value="!empty($selectedFormateurId) ? (string) $selectedFormateurId : null"
+                    :placeholder="__('Tous')"
+                    :searchPlaceholder="__('Filtrer un formateur...')"
+                    :emptyText="__('Aucun formateur')"
+                />
             </div>
         @endif
 

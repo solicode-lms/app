@@ -14,7 +14,7 @@
 
     <div class="p-3.5">
         {{-- Ligne haute : Titre KPI + Horodatage / Info (espace réservé à droite pour le bouton × / cadenas) --}}
-        <div class="flex items-center justify-between gap-2 pr-8">
+        <div class="flex items-center justify-between gap-2 pr-11">
             <p class="truncate text-[11px] font-semibold uppercase tracking-wide" style="color: var(--aui-text-muted);" title="{{ $title }}">
                 {{ $title }}
             </p>
@@ -43,9 +43,25 @@
                         @endif
 
                         @if(!empty($payload['highlight']))
-                            <span class="aui-syscolor-badge text-[11px]" data-syscolor="{{ $resolvedColorSlug }}">
-                                {{ $payload['highlight'] }}
-                            </span>
+                            @php
+                                $allowedHighlightTones = ['neutral', 'brand', 'info', 'success', 'amber', 'warning', 'danger'];
+                                $highlightTone = isset($payload['highlight_tone']) && in_array($payload['highlight_tone'], $allowedHighlightTones, true)
+                                    ? $payload['highlight_tone']
+                                    : null;
+                                $highlightTitle = $payload['highlight_title'] ?? null;
+                            @endphp
+                            @if($highlightTone)
+                                <span class="aui-badge aui-badge-{{ $highlightTone }} text-[11px]"
+                                      @if(!empty($highlightTitle)) title="{{ $highlightTitle }}" @endif>
+                                    {{ $payload['highlight'] }}
+                                </span>
+                            @else
+                                <span class="aui-syscolor-badge text-[11px]"
+                                      data-syscolor="{{ $resolvedColorSlug }}"
+                                      @if(!empty($highlightTitle)) title="{{ $highlightTitle }}" @endif>
+                                    {{ $payload['highlight'] }}
+                                </span>
+                            @endif
                         @endif
                     </div>
 

@@ -8,6 +8,8 @@ use Modules\PkgWidgets\Widgets\Notifications\NotificationsUaNonAligneeWidget;
 use Modules\PkgWidgets\Widgets\Planning\AbsentsJourWidget;
 use Modules\PkgWidgets\Widgets\Planning\SeancesNonFermeesWidget;
 use Modules\PkgWidgets\Widgets\Progression\SuiviCompetencesWidget;
+use Modules\PkgWidgets\Widgets\Recherche\AmorcageBenchmarkCohortesWidget;
+use Modules\PkgWidgets\Widgets\Recherche\AmorcageDistributionChartWidget;
 use Modules\PkgWidgets\Widgets\Recherche\AmorcageRechercheWidget;
 use Modules\PkgWidgets\Widgets\Recherche\ChargeLogistiqueRechercheWidget;
 use Modules\PkgWidgets\Widgets\Recherche\CouvertureCompetencesRechercheWidget;
@@ -60,6 +62,8 @@ class WidgetRegistry
         SuiviCompetencesWidget::class,
         ApprenantsSansTacheAFaireWidget::class,
         AmorcageRechercheWidget::class,
+        AmorcageDistributionChartWidget::class,
+        AmorcageBenchmarkCohortesWidget::class,
         GatingRechercheWidget::class,
         RevisionRechercheWidget::class,
         ChargeLogistiqueRechercheWidget::class,
