@@ -173,6 +173,14 @@
 
     @if(empty($isMany))
         @include('PkgWidgets::widget.types._widget_detail_modal')
+        @if(\Illuminate\Support\Facades\Route::has('discussions.workspace'))
+            <x-ui.discussion-modal
+                id="dashboard-discussions-modal"
+                name="dashboard-discussions"
+                channel="dashboard-discussions"
+                :title="__('Discussions')"
+            />
+        @endif
     @endif
 </div>
 @endsection

@@ -139,6 +139,7 @@ class NotificationService extends BaseNotificationService
                     NotificationType::COMMENTAIRE_TACHE->value,
                     NotificationType::REVISION_TACHE->value,
                     NotificationType::ACCOMPAGNEMENT_TRAITE->value,
+                    NotificationType::BESOIN_AIDE->value,
                     NotificationType::ABSENCE_SIGNALEE->value,
                     NotificationType::RATTRAPAGE->value,
                 ], true);
@@ -285,6 +286,7 @@ class NotificationService extends BaseNotificationService
                     'data' => $nextData,
                     'sent_at' => now(),
                 ])->save();
+                self::bumpUserFeedVersion((int) $userId);
 
                 return $existing->fresh() ?? $existing;
             }
@@ -299,6 +301,159 @@ class NotificationService extends BaseNotificationService
                     'unread_messages_count' => 1,
                 ],
                 NotificationType::COMMENTAIRE_TACHE->value,
+                self::PRIORITY_HIGH,
+                true
+            );
+
+            return $created instanceof Notification ? $created : null;
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * Notifie le formateur lorsqu'un apprenant passe une tâche en « Besoin d'aide ».
+     * Si une notification non lue existe déjà pour cette même tâche, elle est mise à jour en place
+     * sans créer de doublon.
+     */
+    public function notifyTrainerBesoinAideSafe(
+        ?int $trainerUserId,
+        int $tacheId,
+        string $taskTitle,
+        int $realisationTacheId,
+        int $apprenantId,
+        string $apprenantNom,
+        ?int $affectationProjetId = null
+    ): ?Notification {
+        if (!$trainerUserId || $trainerUserId <= 0 || $tacheId <= 0 || $realisationTacheId <= 0) {
+            return null;
+        }
+
+        if (Auth::check() && (int) Auth::id() === (int) $trainerUserId) {
+            return null;
+        }
+
+        $cleanNom = trim($apprenantNom) !== '' ? trim($apprenantNom) : __('Un apprenant');
+        $cleanTitle = trim($taskTitle) !== '' ? trim($taskTitle) : __('Tâche');
+
+        try {
+            $existing = $this->newQuery()
+                ->where('user_id', (int) $trainerUserId)
+                ->where('is_read', false)
+                ->where('type', NotificationType::BESOIN_AIDE->value)
+                ->orderByDesc('id')
+                ->get()
+                ->first(static fn (Notification $n): bool => (int) ($n->data['tache_id'] ?? 0) === $tacheId);
+
+            if ($existing instanceof Notification) {
+                $rawData = is_array($existing->data) ? $existing->data : [];
+                $apprenants = is_array($rawData['apprenants'] ?? null) ? $rawData['apprenants'] : [];
+                $rtIds = is_array($rawData['realisation_tache_ids'] ?? null) ? $rawData['realisation_tache_ids'] : [];
+                $affIds = is_array($rawData['affectation_projet_ids'] ?? null) ? $rawData['affectation_projet_ids'] : [];
+
+                if (!empty($rawData['affectation_projet_id'])) {
+                    $affIds[] = (int) $rawData['affectation_projet_id'];
+                }
+                if ($affectationProjetId !== null && $affectationProjetId > 0) {
+                    $affIds[] = (int) $affectationProjetId;
+                }
+                $affIds = array_values(array_unique(array_filter(array_map('intval', $affIds))));
+
+                $rtIds[] = (int) $realisationTacheId;
+                $rtIds = array_values(array_unique(array_filter(array_map('intval', $rtIds))));
+
+                $found = false;
+                foreach ($apprenants as $idx => $entry) {
+                    if ((int) ($entry['id'] ?? 0) === $apprenantId && $apprenantId > 0) {
+                        $apprenants[$idx]['nom'] = $cleanNom;
+                        $found = true;
+                        break;
+                    }
+                }
+                if (!$found) {
+                    $apprenants[] = ['id' => $apprenantId, 'nom' => $cleanNom];
+                }
+
+                $count = count($apprenants);
+                $noms = array_values(array_filter(array_map(static fn (array $a): string => (string) ($a['nom'] ?? ''), $apprenants)));
+                $commonAffId = count($affIds) === 1 ? $affIds[0] : null;
+
+                if ($count <= 1) {
+                    $title = __("Besoin d'aide : :titre", ['titre' => $cleanTitle]);
+                    $message = __(':nom a mis la tâche « :titre » en Besoin d’aide.', [
+                        'nom' => $noms[0] ?? $cleanNom,
+                        'titre' => $cleanTitle,
+                    ]);
+                    $link = self::realisationTacheLink($realisationTacheId);
+                } else {
+                    $title = __("Besoin d'aide (:count apprenants) : :titre", [
+                        'count' => $count,
+                        'titre' => $cleanTitle,
+                    ]);
+                    $nomsText = $count === 2
+                        ? ($noms[0] . ' et ' . $noms[1])
+                        : ($noms[0] . ', ' . $noms[1] . ' et ' . ($count - 2) . ' autre(s)');
+                    $message = __(':noms ont mis la tâche « :titre » en Besoin d’aide.', [
+                        'noms' => $nomsText,
+                        'titre' => $cleanTitle,
+                    ]);
+                    $link = \Illuminate\Support\Facades\Route::has('realisationTaches.index')
+                        ? route('realisationTaches.index', [
+                            'filters' => array_filter([
+                                'RealisationProjet.Affectation_projet_id' => $commonAffId,
+                                'tache_id' => $tacheId,
+                                'etatRealisationTache.WorkflowTache.Code' => 'BESOIN_AIDE',
+                            ], static fn ($v) => $v !== null),
+                        ])
+                        : '/admin/PkgRealisationTache/realisationTaches';
+                }
+
+                $nextData = array_merge($rawData, [
+                    'lien' => $link,
+                    'tache_id' => $tacheId,
+                    'affectation_projet_id' => $commonAffId,
+                    'affectation_projet_ids' => $affIds,
+                    'realisationTache' => $realisationTacheId,
+                    'realisation_tache_ids' => $rtIds,
+                    'apprenants' => $apprenants,
+                    'besoin_aide_count' => $count,
+                ]);
+
+                $fill = [
+                    'title' => $title,
+                    'message' => $message,
+                    'data' => $nextData,
+                    'sent_at' => now(),
+                ];
+                if ($this->hasSoundColumns()) {
+                    $fill['priority'] = self::PRIORITY_HIGH;
+                    $fill['is_sound_alert'] = true;
+                }
+
+                $existing->forceFill($fill)->save();
+                self::bumpUserFeedVersion((int) $trainerUserId);
+
+                return $existing->fresh() ?? $existing;
+            }
+
+            $created = $this->sendNotification(
+                (int) $trainerUserId,
+                __("Besoin d'aide : :titre", ['titre' => $cleanTitle]),
+                __(':nom a mis la tâche « :titre » en Besoin d’aide.', [
+                    'nom' => $cleanNom,
+                    'titre' => $cleanTitle,
+                ]),
+                [
+                    'lien' => self::realisationTacheLink($realisationTacheId),
+                    'tache_id' => $tacheId,
+                    'affectation_projet_id' => $affectationProjetId,
+                    'affectation_projet_ids' => $affectationProjetId ? [$affectationProjetId] : [],
+                    'realisationTache' => $realisationTacheId,
+                    'realisation_tache_ids' => [$realisationTacheId],
+                    'apprenants' => [['id' => $apprenantId, 'nom' => $cleanNom]],
+                    'besoin_aide_count' => 1,
+                ],
+                NotificationType::BESOIN_AIDE->value,
                 self::PRIORITY_HIGH,
                 true
             );
@@ -621,6 +776,7 @@ class NotificationService extends BaseNotificationService
         $rows = $this->newQuery()
             ->where('user_id', $userId)
             ->orderBy('is_read')
+            ->orderByDesc('sent_at')
             ->orderByDesc('id')
             ->limit($limit)
             ->get();

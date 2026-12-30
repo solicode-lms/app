@@ -228,6 +228,22 @@
                 </option>
             @endforeach
         </select>
+    @elseif(($cell['type'] ?? '') === 'event')
+        @php
+            $eventName = (string) ($cell['event'] ?? '');
+            $eventDetail = is_array($cell['detail'] ?? null) ? $cell['detail'] : [];
+        @endphp
+        <button type="button"
+                class="{{ $cell['class'] ?? 'aui-btn aui-btn-xs aui-btn-ghost' }}"
+                @if(!empty($cell['title'])) title="{{ $cell['title'] }}" @endif
+                @click.stop.prevent="window.dispatchEvent(new CustomEvent(@js($eventName), { detail: @js($eventDetail) }))">
+            @if(!empty($cell['icon']))
+                <i class="{{ $cell['icon'] }}"></i>
+            @endif
+            @if(isset($cell['label']) && $cell['label'] !== '')
+                <span>{{ $cell['label'] }}</span>
+            @endif
+        </button>
     @elseif(($cell['type'] ?? '') === 'actions')
         <div class="flex flex-wrap items-center gap-1">
             @foreach(($cell['items'] ?? []) as $subAction)

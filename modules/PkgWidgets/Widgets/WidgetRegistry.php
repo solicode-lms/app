@@ -6,6 +6,7 @@ use Modules\PkgWidgets\Widgets\AutoFormation\UaNonAligneeWidget;
 use Modules\PkgWidgets\Widgets\Kpi\TachesEnCoursApprenantsWidget;
 use Modules\PkgWidgets\Widgets\Notifications\NotificationsUaNonAligneeWidget;
 use Modules\PkgWidgets\Widgets\Planning\AbsentsJourWidget;
+use Modules\PkgWidgets\Widgets\Planning\GroupesSuiviSessionsWidget;
 use Modules\PkgWidgets\Widgets\Planning\SeancesNonFermeesWidget;
 use Modules\PkgWidgets\Widgets\Progression\SuiviCompetencesWidget;
 use Modules\PkgWidgets\Widgets\Recherche\AmorcageBenchmarkCohortesWidget;
@@ -46,6 +47,7 @@ class WidgetRegistry
     private const WIDGET_CLASSES = [
         AbsentsJourWidget::class,
         SeancesNonFermeesWidget::class,
+        GroupesSuiviSessionsWidget::class,
         ProjetsActifsFormateurWidget::class,
         ActiviteGroupeSeanceWidget::class,
         ControleTableauBordApprenantWidget::class,

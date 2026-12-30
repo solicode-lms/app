@@ -279,12 +279,37 @@ trait RealisationTacheCrudTrait
                 $wfCode = optional($nouvelEtat?->workflowTache)->code;
             }
 
-            $realisationTache->loadMissing(['tache:id,titre', 'realisationProjet.apprenant:id,user_id']);
-            $apprenantUserId = $realisationTache->realisationProjet?->apprenant?->user_id;
+            $realisationTache->loadMissing([
+                'tache:id,titre',
+                'realisationProjet.apprenant:id,nom,prenom,user_id',
+                'realisationProjet.affectationProjet.projet.formateur:id,user_id',
+            ]);
+            $apprenant = $realisationTache->realisationProjet?->apprenant;
+            $apprenantUserId = $apprenant?->user_id;
             $tacheTitre = (string) ($realisationTache->tache?->titre ?? __('Tâche'));
+            $notifService = app(\Modules\PkgNotification\Services\NotificationService::class);
+
+            if ($etatChanged && in_array($wfCode, ['BESOIN_AIDE', 'EN_REMEDIATION'], true)) {
+                $trainerUserId = $realisationTache->realisationProjet?->affectationProjet?->projet?->formateur?->user_id
+                    ?? $nouvelEtat?->formateur?->user_id;
+                $apprenantNom = $apprenant
+                    ? (trim(($apprenant->nom ?? '') . ' ' . ($apprenant->prenom ?? '')) ?: (string) $apprenant)
+                    : __('Un apprenant');
+
+                $notifService->notifyTrainerBesoinAideSafe(
+                    $trainerUserId ? (int) $trainerUserId : null,
+                    (int) ($realisationTache->tache_id ?? 0),
+                    $tacheTitre,
+                    (int) $realisationTache->id,
+                    (int) ($apprenant?->id ?? 0),
+                    $apprenantNom,
+                    $realisationTache->realisationProjet?->affectation_projet_id
+                        ? (int) $realisationTache->realisationProjet->affectation_projet_id
+                        : null
+                );
+            }
 
             if ($apprenantUserId) {
-                $notifService = app(\Modules\PkgNotification\Services\NotificationService::class);
                 $taskLink = \Modules\PkgNotification\Services\NotificationService::realisationTacheLink((int) $realisationTache->id);
 
                 if ($liveCodingSelected || in_array($wfCode, ['READY_FOR_LIVE_CODING', 'IN_LIVE_CODING'], true)) {

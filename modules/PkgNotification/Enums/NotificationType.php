@@ -16,6 +16,7 @@ enum NotificationType: string
     case COMMENTAIRE_TACHE = 'commentaire_tache';
     case REVISION_TACHE = 'revision_tache';
     case ACCOMPAGNEMENT_TRAITE = 'accompagnement_traite';
+    case BESOIN_AIDE = 'besoin_aide';
     case TACHE_EN_PAUSE = 'tache_en_pause';
     case ABSENCE_SIGNALEE = 'absence_signalee';
     case QCM_ASSIGNE = 'qcm_assigne';
@@ -41,6 +42,7 @@ enum NotificationType: string
             self::COMMENTAIRE_TACHE => 'Message dans le chat de tâche',
             self::REVISION_TACHE => 'Révision demandée sur une tâche',
             self::ACCOMPAGNEMENT_TRAITE => 'Accompagnement mis à jour',
+            self::BESOIN_AIDE => 'Demande d’aide sur une tâche',
             self::TACHE_EN_PAUSE => 'Tâche mise en pause',
             self::ABSENCE_SIGNALEE => 'Absence enregistrée sur séance',
             self::QCM_ASSIGNE => 'Nouveau QCM disponible',

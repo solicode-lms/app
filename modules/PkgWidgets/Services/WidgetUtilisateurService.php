@@ -424,6 +424,14 @@ class WidgetUtilisateurService extends BaseWidgetUtilisateurService
                 ['name' => 'suivi_accompagnements', 'userCol' => null],
                 ['name' => 'realisation_micro_competences', 'userCol' => null],
                 ['name' => 'alignement_uas', 'userCol' => null],
+                ['name' => 'session_formations', 'userCol' => null],
+                ['name' => 'chapitres', 'userCol' => null],
+                ['name' => 'workflow_validation_sessions', 'userCol' => null],
+                ['name' => 'session_validations', 'userCol' => null],
+                ['name' => 'chapitre_validations', 'userCol' => null],
+                ['name' => 'discussions', 'userCol' => null],
+                ['name' => 'discussion_messages', 'userCol' => null],
+                ['name' => 'user_package_parametres', 'userCol' => 'user_id'],
             ];
 
             $sources = [];
