@@ -3,6 +3,7 @@
 namespace Modules\PkgRealisationTache\Services\Traits\RealisationTache;
 
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 use Modules\PkgAbsences\Models\Presence;
 use Modules\PkgAbsences\Services\PresenceService;
 use Modules\PkgRealisationProjets\Models\AffectationProjet;
@@ -60,18 +61,60 @@ trait RealisationTacheWidgetDebutSeanceTrait
             return $this->emptyDebutSeanceResult();
         }
 
-        $realisationProjets = RealisationProjet::query()
-            ->with([
-                'apprenant',
-                'affectationProjet.projet',
-                'affectationProjet.groupe',
-                'realisationTaches.tache.phaseEvaluation',
-                'realisationTaches.tache.phaseProjet',
-                'realisationTaches.tache.chapitre',
-                'realisationTaches.etatRealisationTache.workflowTache',
+        $rpRows = DB::table('realisation_projets as rp')
+            ->join('apprenants as a', 'a.id', '=', 'rp.apprenant_id')
+            ->join('affectation_projets as ap', 'ap.id', '=', 'rp.affectation_projet_id')
+            ->leftJoin('projets as p', 'p.id', '=', 'ap.projet_id')
+            ->leftJoin('groupes as g', 'g.id', '=', 'ap.groupe_id')
+            ->whereIn('rp.affectation_projet_id', $affectationIds)
+            ->where('a.actif', true)
+            ->select([
+                'rp.id as rp_id',
+                'rp.affectation_projet_id',
+                'rp.created_at as rp_created_at',
+                'ap.projet_id',
+                'p.titre as projet_titre',
+                'ap.groupe_id',
+                'g.code as groupe_code',
+                'g.nom as groupe_nom',
+                'a.id as apprenant_id',
+                'a.nom as apprenant_nom',
+                'a.prenom as apprenant_prenom',
             ])
-            ->whereIn('affectation_projet_id', $affectationIds)
             ->get();
+
+        $rpIds = $rpRows->pluck('rp_id')->map(static fn ($id): int => (int) $id)->all();
+        $rtRowsByRpId = [];
+        if (!empty($rpIds)) {
+            $rtRows = DB::table('realisation_taches as rt')
+                ->leftJoin('taches as t', 't.id', '=', 'rt.tache_id')
+                ->leftJoin('chapitres as ch', 'ch.id', '=', 't.chapitre_id')
+                ->leftJoin('phase_evaluations as pe', 'pe.id', '=', 't.phase_evaluation_id')
+                ->leftJoin('phase_projets as pp', 'pp.id', '=', 't.phase_projet_id')
+                ->leftJoin('etat_realisation_taches as ert', 'ert.id', '=', 'rt.etat_realisation_tache_id')
+                ->leftJoin('workflow_taches as wt', 'wt.id', '=', 'ert.workflow_tache_id')
+                ->whereIn('rt.realisation_projet_id', $rpIds)
+                ->select([
+                    'rt.id',
+                    'rt.tache_id',
+                    'rt.realisation_projet_id',
+                    'rt.is_parallel_allowed',
+                    'rt.updated_at',
+                    't.titre as tache_titre',
+                    't.chapitre_id',
+                    't.is_live_coding_task',
+                    'ch.lien as tuto_url',
+                    'pe.code as pe_code',
+                    'pp.code as pp_code',
+                    'ert.nom as etat_nom',
+                    'wt.code as etat_code',
+                ])
+                ->get();
+
+            foreach ($rtRows as $rtRow) {
+                $rtRowsByRpId[(int) $rtRow->realisation_projet_id][] = $rtRow;
+            }
+        }
 
         // Dernière modification strictement effectuée par l'apprenant lui-même (ignore les actions formateur/système)
         $lastApprenantHist = HistoriqueRealisationTache::query()
@@ -86,21 +129,16 @@ trait RealisationTacheWidgetDebutSeanceTrait
             ->pluck('last_date', 'apprenant_id');
 
         $parApprenant = [];
-        foreach ($realisationProjets as $rp) {
-            $apprenant = $rp->apprenant;
-            if (!$apprenant) {
-                continue;
-            }
-            $aid = $apprenant->id;
-            $groupe = $rp->affectationProjet?->groupe;
-            $groupeId = $rp->affectationProjet?->groupe_id;
-            $groupeNom = $groupe?->code ?: ($groupe?->nom ?? null);
-            $projetId = $rp->affectationProjet?->projet_id;
-            $projetTitre = $rp->affectationProjet?->projet?->titre ?? '-';
+        foreach ($rpRows as $rp) {
+            $aid = (int) $rp->apprenant_id;
+            $groupeId = $rp->groupe_id;
+            $groupeNom = $rp->groupe_code ?: ($rp->groupe_nom ?? null);
+            $projetId = $rp->projet_id;
+            $projetTitre = $rp->projet_titre ?? '-';
 
             $parApprenant[$aid] ??= [
                 'apprenant_id' => $aid,
-                'apprenant_nom' => $this->formatApprenantNom($apprenant),
+                'apprenant_nom' => trim(($rp->apprenant_nom ?? '') . ' ' . ($rp->apprenant_prenom ?? '')) ?: ('Apprenant #' . $aid),
                 'groupe_id' => $groupeId,
                 'groupe_nom' => $groupeNom,
                 'projet_ids' => [],
@@ -113,7 +151,7 @@ trait RealisationTacheWidgetDebutSeanceTrait
                 'dernier_statut_nom' => null,
                 'fallback_tache_id' => null,
                 'fallback_statut' => null,
-                'rp_created_at' => $rp->created_at,
+                'rp_created_at' => $rp->rp_created_at,
             ];
 
             if (!$parApprenant[$aid]['groupe_id'] && $groupeId) {
@@ -128,16 +166,16 @@ trait RealisationTacheWidgetDebutSeanceTrait
             if ($rp->affectation_projet_id) {
                 $parApprenant[$aid]['affectation_projet_ids'][(int) $rp->affectation_projet_id] = true;
             }
-            if ($rp->created_at && (!$parApprenant[$aid]['rp_created_at'] || Carbon::parse($rp->created_at)->lt(Carbon::parse($parApprenant[$aid]['rp_created_at'])))) {
-                $parApprenant[$aid]['rp_created_at'] = $rp->created_at;
+            if ($rp->rp_created_at && (!$parApprenant[$aid]['rp_created_at'] || Carbon::parse($rp->rp_created_at)->lt(Carbon::parse($parApprenant[$aid]['rp_created_at'])))) {
+                $parApprenant[$aid]['rp_created_at'] = $rp->rp_created_at;
             }
 
-            foreach ($rp->realisationTaches as $rt) {
-                $code = optional($rt->etatRealisationTache?->workflowTache)->code;
-                $statutNom = $rt->etatRealisationTache?->nom ?? $code;
+            foreach ($rtRowsByRpId[(int) $rp->rp_id] ?? [] as $rt) {
+                $code = $rt->etat_code;
+                $statutNom = $rt->etat_nom ?? $code;
                 $rtTs = $rt->updated_at ? Carbon::parse($rt->updated_at)->timestamp : 0;
 
-                if ($rtTs > $parApprenant[$aid]['dernier_statut_ts'] || ($rtTs === $parApprenant[$aid]['dernier_statut_ts'] && $rt->id > $parApprenant[$aid]['dernier_statut_id'])) {
+                if ($rtTs > $parApprenant[$aid]['dernier_statut_ts'] || ($rtTs === $parApprenant[$aid]['dernier_statut_ts'] && (int) $rt->id > $parApprenant[$aid]['dernier_statut_id'])) {
                     $parApprenant[$aid]['dernier_statut_ts'] = $rtTs;
                     $parApprenant[$aid]['dernier_statut_id'] = (int) $rt->id;
                     $parApprenant[$aid]['dernier_statut_code'] = $code;
@@ -145,12 +183,17 @@ trait RealisationTacheWidgetDebutSeanceTrait
                 }
 
                 if (in_array($code, ['IN_PROGRESS', 'IN_LIVE_CODING', 'READY_FOR_LIVE_CODING'], true)) {
-                    $parcours = $this->resolveParcoursNiveau($rt->tache);
+                    $parcours = $this->resolveParcoursNiveau((object) [
+                        'chapitre_id' => $rt->chapitre_id,
+                        'is_live_coding_task' => $rt->is_live_coding_task,
+                        'phaseEvaluation' => (object) ['code' => $rt->pe_code],
+                        'phaseProjet' => (object) ['code' => $rt->pp_code],
+                    ]);
                     $parApprenant[$aid]['in_progress'][] = [
-                        'id' => $rt->id,
-                        'tache_id' => $rt->tache_id,
-                        'titre' => $rt->tache?->titre ?? 'Tâche',
-                        'tuto_url' => $rt->tache?->chapitre?->lien ?: null,
+                        'id' => (int) $rt->id,
+                        'tache_id' => (int) $rt->tache_id,
+                        'titre' => $rt->tache_titre ?? 'Tâche',
+                        'tuto_url' => $rt->tuto_url ?: null,
                         'projet_id' => $projetId,
                         'affectation_projet_id' => $rp->affectation_projet_id,
                         'projet_titre' => $projetTitre,
@@ -165,7 +208,7 @@ trait RealisationTacheWidgetDebutSeanceTrait
                     ];
                 } else {
                     if (!$parApprenant[$aid]['fallback_tache_id'] || ($code === 'ABSENT' && $parApprenant[$aid]['fallback_statut'] !== 'ABSENT')) {
-                        $parApprenant[$aid]['fallback_tache_id'] = $rt->id;
+                        $parApprenant[$aid]['fallback_tache_id'] = (int) $rt->id;
                         $parApprenant[$aid]['fallback_statut'] = $code;
                     }
                 }

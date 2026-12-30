@@ -4,6 +4,7 @@ namespace Modules\PkgRealisationTache\Services;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Modules\PkgApprentissage\Models\RealisationCompetence;
 use Modules\PkgCreationTache\Models\Tache;
@@ -27,6 +28,30 @@ use Modules\PkgRealisationTache\Services\Traits\TacheAffectation\TacheAffectatio
 class TacheAffectationService extends BaseTacheAffectationService
 {
     use TacheAffectationEncadrementWidgetTrait;
+
+    /**
+     * Cache mémoire scopé à la requête HTTP courante pour éviter de recalculer
+     * 3 fois les mêmes agrégats d'encadrement entre KPI, LiveCodingTutoriel et Encadrement.
+     *
+     * @var array<string, mixed>
+     */
+    protected static array $widgetRequestMemo = [];
+
+    public static function flushWidgetMemoCache(): void
+    {
+        self::$widgetRequestMemo = [];
+    }
+
+    /**
+     * @param array<int, mixed> $parts
+     */
+    protected static function currentRequestMemoKey(string $prefix, array $parts): string
+    {
+        $req = request();
+        $reqId = is_object($req) ? spl_object_id($req) : 0;
+
+        return $reqId . ':' . $prefix . ':' . md5((string) json_encode($parts));
+    }
 
     protected array $index_with_relations = [
         'tache',
@@ -255,6 +280,7 @@ class TacheAffectationService extends BaseTacheAffectationService
                 'date' => now()->toDateTimeString(),
             ],
         ]);
+        self::flushWidgetMemoCache();
 
         $apprenantSelectionne->loadMissing(['tache:id,titre', 'realisationProjet.apprenant:id,user_id']);
         $apprenantUserId = $apprenantSelectionne->realisationProjet?->apprenant?->user_id;
@@ -317,14 +343,19 @@ class TacheAffectationService extends BaseTacheAffectationService
      */
     public function getLiveCodingTutorielActif(?int $formateurId = null, ?int $apprenantId = null, array $scopeFilters = [], bool $includeRunning = true): array
     {
+        $memoKey = self::currentRequestMemoKey('lc_actif', [$formateurId, $apprenantId, $scopeFilters, $includeRunning]);
+        if (array_key_exists($memoKey, self::$widgetRequestMemo)) {
+            return self::$widgetRequestMemo[$memoKey];
+        }
+
         $query = $this->model->newQuery()
             ->with([
-                'tache.chapitre',
-                'affectationProjet.projet.formateur',
-                'affectationProjet.groupe',
-                'realisationTaches.etatRealisationTache.workflowTache',
-                'realisationTaches.realisationProjet.apprenant',
-                'realisationTaches.realisationProjet.realisationTaches.etatRealisationTache.workflowTache',
+                'tache:id,ordre,priorite,titre,chapitre_id,seuil_live_coding,is_live_coding_task',
+                'tache.chapitre:id,lien',
+                'affectationProjet:id,projet_id,groupe_id,date_fin_live_coding_collectif,seuil_live_coding',
+                'affectationProjet.projet:id,titre,formateur_id',
+                'affectationProjet.projet.formateur:id,nom,prenom,user_id',
+                'affectationProjet.groupe:id,code,nom',
             ])
             ->whereHas('tache', fn ($q) => $q->where('is_live_coding_task', true))
             ->whereHas('affectationProjet.realisationProjets', function ($q) {
@@ -349,7 +380,7 @@ class TacheAffectationService extends BaseTacheAffectationService
 
         $tacheAffectations = $query->orderByDesc('id')->get();
         if ($tacheAffectations->isEmpty()) {
-            return [
+            return self::$widgetRequestMemo[$memoKey] = [
                 'has_live_coding_tasks' => false,
                 'active_count' => 0,
                 'seuil_atteint_count' => 0,
@@ -357,34 +388,10 @@ class TacheAffectationService extends BaseTacheAffectationService
             ];
         }
 
-        $allApprenantIds = $tacheAffectations
-            ->flatMap(fn ($ta) => $ta->realisationTaches->map(fn ($rt) => $rt->realisationProjet?->apprenant_id))
-            ->filter()
-            ->unique()
-            ->values();
-
-        $competencesPctByApprenant = $allApprenantIds->isNotEmpty()
-            ? RealisationCompetence::query()
-                ->whereIn('apprenant_id', $allApprenantIds)
-                ->selectRaw('apprenant_id, AVG(COALESCE(progression_cache, 0)) as avg_pct')
-                ->groupBy('apprenant_id')
-                ->pluck('avg_pct', 'apprenant_id')
-            : collect();
-
-        $allRtIds = $tacheAffectations->flatMap(fn ($ta) => $ta->realisationTaches->pluck('id'))->values();
-        $firstInProgressHist = $allRtIds->isNotEmpty()
-            ? HistoriqueRealisationTache::query()
-                ->whereIn('realisation_tache_id', $allRtIds)
-                ->whereNotNull('dateModification')
-                ->orderBy('dateModification', 'asc')
-                ->get()
-                ->groupBy('realisation_tache_id')
-                ->map(fn ($rows) => $rows->first()?->dateModification)
-            : collect();
+        $rtsByTaId = $this->loadRealisationTacheSummariesByTaIds($tacheAffectations->pluck('id')->all());
 
         $etatsExclus = ['PAUSED', 'NOT_VALIDATED', 'ABSENT'];
         $etatsRealises = ['TO_APPROVE', 'EN_EVALUATION', 'APPROVED', 'READY_FOR_LIVE_CODING', 'IN_LIVE_CODING', 'VALIDE_INTERMEDIAIRE'];
-        $etatsValidesProjet = ['APPROVED', 'VALIDE_INTERMEDIAIRE'];
         $items = [];
         $activeCount = 0;
         $seuilAtteintCount = 0;
@@ -399,31 +406,46 @@ class TacheAffectationService extends BaseTacheAffectationService
             ->all();
 
         foreach ($tacheAffectations as $ta) {
-            $realisationTaches = $ta->realisationTaches;
-            $actives = $realisationTaches->filter(
-                fn ($rt) => !in_array(optional($rt->etatRealisationTache?->workflowTache)->code, $etatsExclus, true)
-            );
-            $realisees = $actives->filter(
-                fn ($rt) => in_array(optional($rt->etatRealisationTache?->workflowTache)->code, $etatsRealises, true)
-            );
+            $rtRows = $rtsByTaId[(int) $ta->id] ?? [];
+            $activesCount = 0;
+            $realiseesCount = 0;
+            $selectedRt = null;
+            $hasLiveCoding = false;
 
-            $activesCount = $actives->count();
-            $realiseesCount = $realisees->count();
+            foreach ($rtRows as $rtRow) {
+                $code = $rtRow->etat_code ?? 'TODO';
+                if (!in_array($code, $etatsExclus, true)) {
+                    $activesCount++;
+                    if (in_array($code, $etatsRealises, true)) {
+                        $realiseesCount++;
+                    }
+                }
+                if ($rtRow->is_live_coding) {
+                    $hasLiveCoding = true;
+                }
+                if ($selectedRt === null && in_array($code, ['READY_FOR_LIVE_CODING', 'IN_LIVE_CODING'], true)) {
+                    $selectedRt = $rtRow;
+                }
+            }
+
+            if ($selectedRt === null) {
+                foreach ($rtRows as $rtRow) {
+                    if ($rtRow->is_live_coding) {
+                        $selectedRt = $rtRow;
+                        break;
+                    }
+                }
+            }
+
             $progression = $activesCount > 0 ? round(($realiseesCount / $activesCount) * 100, 1) : 0.0;
             $seuil = $ta->getSeuilLiveCoding();
             $seuilAtteint = $activesCount > 0 && $progression >= $seuil;
 
-            $selectedRt = $realisationTaches->first(function ($rt) {
-                $code = optional($rt->etatRealisationTache?->workflowTache)->code;
-                return in_array($code, ['READY_FOR_LIVE_CODING', 'IN_LIVE_CODING'], true);
-            }) ?? $realisationTaches->first(fn ($rt) => (bool) $rt->is_live_coding);
-
-            $selectedCode = optional($selectedRt?->etatRealisationTache?->workflowTache)->code;
+            $selectedCode = $selectedRt?->etat_code ?? null;
             $isRunning = in_array($selectedCode, ['READY_FOR_LIVE_CODING', 'IN_LIVE_CODING'], true);
             $isCollectifValide = !empty($ta->date_fin_live_coding_collectif)
                 || (!in_array((int) $ta->affectation_projet_id, array_map('intval', $affIdsAvecTaDate), true)
                     && !empty($ta->affectationProjet?->date_fin_live_coding_collectif));
-            $hasLiveCoding = $realisationTaches->contains(fn ($rt) => (bool) $rt->is_live_coding);
             $estTerminee = $activesCount === 0 || $realiseesCount >= $activesCount;
 
             if ((!$includeRunning && $isRunning) || (!$isRunning && ($hasLiveCoding || $estTerminee || $isCollectifValide))) {
@@ -440,6 +462,7 @@ class TacheAffectationService extends BaseTacheAffectationService
             $entryData = [
                 'rank' => $rank,
                 'ta' => $ta,
+                'rtRows' => $rtRows,
                 'activesCount' => $activesCount,
                 'realiseesCount' => $realiseesCount,
                 'progression' => $progression,
@@ -476,9 +499,37 @@ class TacheAffectationService extends BaseTacheAffectationService
             }
         }
 
+        if (empty($selectedEntries)) {
+            return self::$widgetRequestMemo[$memoKey] = [
+                'has_live_coding_tasks' => true,
+                'active_count' => 0,
+                'seuil_atteint_count' => 0,
+                'items' => [],
+            ];
+        }
+
+        $selectedRtIds = [];
+        $selectedRpIds = [];
+        $selectedApprenantIds = [];
+        foreach ($selectedEntries as $entry) {
+            foreach ($entry['rtRows'] as $rtRow) {
+                $selectedRtIds[] = (int) $rtRow->id;
+                if (!empty($rtRow->realisation_projet_id)) {
+                    $selectedRpIds[] = (int) $rtRow->realisation_projet_id;
+                }
+                if (!empty($rtRow->apprenant_id)) {
+                    $selectedApprenantIds[] = (int) $rtRow->apprenant_id;
+                }
+            }
+        }
+
+        $competencesPctByApprenant = $this->loadCompetencesPctByApprenantIds($selectedApprenantIds);
+        $firstInProgressHist = $this->loadFirstHistoriqueDatesByRtIds($selectedRtIds);
+        $projetTacheCounts = $this->loadProjetTacheCountsByRpIds($selectedRpIds);
+
         foreach ($selectedEntries as $entry) {
             $ta = $entry['ta'];
-            $realisationTaches = $ta->realisationTaches;
+            $rtRows = $entry['rtRows'];
             $activesCount = $entry['activesCount'];
             $realiseesCount = $entry['realiseesCount'];
             $progression = $entry['progression'];
@@ -496,29 +547,27 @@ class TacheAffectationService extends BaseTacheAffectationService
                 $seuilAtteintCount++;
             }
 
-            $selectedApprenant = $selectedRt?->realisationProjet?->apprenant;
-            $selectedNom = $selectedApprenant
-                ? (trim(($selectedApprenant->nom ?? '') . ' ' . ($selectedApprenant->prenom ?? '')) ?: (string) $selectedApprenant)
+            $selectedNom = $selectedRt
+                ? (trim(($selectedRt->apprenant_nom ?? '') . ' ' . ($selectedRt->apprenant_prenom ?? '')) ?: 'Apprenant')
                 : ($ta->apprenant_live_coding_cache['apprenant'] ?? null);
 
             $apprenantsEnCours = [];
             $realisationsTache = [];
-            foreach ($realisationTaches as $rt) {
-                $code = optional($rt->etatRealisationTache?->workflowTache)->code ?? 'TODO';
-                $etatNom = $rt->etatRealisationTache?->nom ?? $code;
-                $app = $rt->realisationProjet?->apprenant;
-                $aid = $app?->id;
-                $debutRaw = $rt->dateDebut ?? $firstInProgressHist->get($rt->id) ?? $rt->created_at;
-                $debutCarbon = $debutRaw ? \Illuminate\Support\Carbon::parse($debutRaw) : null;
+            foreach ($rtRows as $rt) {
+                $code = $rt->etat_code ?? 'TODO';
+                $etatNom = $rt->etat_nom ?? $code;
+                $aid = $rt->apprenant_id ? (int) $rt->apprenant_id : null;
+                $rtId = (int) $rt->id;
+                $rpId = (int) ($rt->realisation_projet_id ?? 0);
+                $debutRaw = $rt->dateDebut ?? ($firstInProgressHist[$rtId] ?? $rt->created_at);
+                $debutCarbon = $debutRaw ? Carbon::parse($debutRaw) : null;
 
-                $rpTaches = $rt->realisationProjet?->realisationTaches ?? collect();
-                $totalProjetTaches = $rpTaches->count();
-                $validesProjetTaches = $rpTaches->filter(
-                    fn ($prt) => in_array(optional($prt->etatRealisationTache?->workflowTache)->code, $etatsValidesProjet, true)
-                )->count();
+                $counts = $projetTacheCounts[$rpId] ?? ['total' => 0, 'valides' => 0];
+                $totalProjetTaches = $counts['total'];
+                $validesProjetTaches = $counts['valides'];
 
-                $compPct = ($aid && $competencesPctByApprenant->has($aid))
-                    ? (int) round((float) $competencesPctByApprenant->get($aid))
+                $compPct = ($aid && isset($competencesPctByApprenant[$aid]))
+                    ? (int) round((float) $competencesPctByApprenant[$aid])
                     : null;
 
                 $etatOrder = match ($code) {
@@ -546,11 +595,9 @@ class TacheAffectationService extends BaseTacheAffectationService
                 }
 
                 $rowItem = [
-                    'realisation_tache_id' => $rt->id,
+                    'realisation_tache_id' => $rtId,
                     'apprenant_id' => $aid,
-                    'apprenant_nom' => $app
-                        ? (trim(($app->nom ?? '') . ' ' . ($app->prenom ?? '')) ?: (string) $app)
-                        : 'Apprenant',
+                    'apprenant_nom' => trim(($rt->apprenant_nom ?? '') . ' ' . ($rt->apprenant_prenom ?? '')) ?: 'Apprenant',
                     'etat_code' => $code,
                     'etat_nom' => $etatNom,
                     'etat_order' => $etatOrder,
@@ -601,7 +648,7 @@ class TacheAffectationService extends BaseTacheAffectationService
                 'date_live_coding_planifiee_hhmm' => $this->getDatePlanifieeHhmm($ta),
                 'is_running' => $isRunning,
                 'is_collectif_valide' => $isCollectifValide,
-                'selected_realisation_tache_id' => $selectedRt?->id,
+                'selected_realisation_tache_id' => $selectedRt?->id ? (int) $selectedRt->id : null,
                 'selected_apprenant_nom' => $selectedNom,
                 'selected_statut_code' => $selectedCode,
                 'apprenants_en_cours' => $apprenantsEnCours,
@@ -609,7 +656,7 @@ class TacheAffectationService extends BaseTacheAffectationService
             ];
         }
 
-        return [
+        return self::$widgetRequestMemo[$memoKey] = [
             'has_live_coding_tasks' => !empty($items),
             'active_count' => $activeCount,
             'seuil_atteint_count' => $seuilAtteintCount,
