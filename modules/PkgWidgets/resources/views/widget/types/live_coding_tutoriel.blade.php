@@ -150,19 +150,19 @@
                                 </span>
                             @endif
 
-                            @if(!empty($session['can_formateur_act']) && empty($isPreviewMode))
-                                @if($isRunning && !empty($session['selected_realisation_tache_id']))
+                            @if(empty($isPreviewMode))
+                                @if($isRunning && !empty($session['valider_url']))
                                     <button type="button"
                                             class="aui-btn aui-btn-success-soft aui-btn-xs"
                                             :disabled="actingId !== null"
-                                            @click="runPostAction('{{ route('realisationTaches.validerLiveCodingTutoriel', ['id' => $session['selected_realisation_tache_id']]) }}')">
+                                            @click="runPostAction(@js($session['valider_url']))">
                                         <i class="fas fa-check-double"></i>{{ __('Valider Live Coding') }}
                                     </button>
-                                @elseif(!$isRunning && !empty($session['tache_affectation_id']) && \Illuminate\Support\Facades\Route::has('tacheAffectations.liveCodingAction'))
+                                @elseif(!$isRunning && !empty($session['lancer_url']))
                                     <button type="button"
                                             class="aui-btn aui-btn-primary aui-btn-xs"
                                             :disabled="actingId !== null"
-                                            @click="runPostAction('{{ route('tacheAffectations.liveCodingAction', ['id' => $session['tache_affectation_id']]) }}', { lancer_maintenant: true })">
+                                            @click="runPostAction(@js($session['lancer_url']), { lancer_maintenant: true })">
                                         <i class="fas fa-play"></i>{{ __('Lancer Live Coding') }}
                                     </button>
                                 @endif

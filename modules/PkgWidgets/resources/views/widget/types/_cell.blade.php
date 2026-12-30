@@ -25,11 +25,15 @@
             <span class="aui-tabular text-[11px] font-medium" style="color: var(--aui-text-muted);">{{ $pct }}%</span>
         </div>
     @elseif(($cell['type'] ?? '') === 'action')
-        @php $isPreview = !empty($isPreviewMode); @endphp
+        @php
+            $isPreview = !empty($isPreviewMode);
+            $actionUrl = trim((string) ($cell['url'] ?? ''));
+        @endphp
+        @if(!$isPreview && $actionUrl !== '' && $actionUrl !== '#')
         <button type="button"
                 class="{{ $cell['class'] ?? 'aui-btn aui-btn-xs aui-btn-soft' }}"
-                @if($isPreview) disabled title="{{ __('Lecture seule (Aperçu Apprenant)') }}" @elseif(!empty($cell['title'])) title="{{ $cell['title'] }}" @endif
-                data-widget-action-url="{{ $cell['url'] ?? '' }}"
+                @if(!empty($cell['title'])) title="{{ $cell['title'] }}" @endif
+                data-widget-action-url="{{ $actionUrl }}"
                 data-widget-action-method="{{ strtoupper($cell['method'] ?? 'POST') }}"
                 data-widget-action-payload="{{ json_encode($cell['payload'] ?? [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}"
                 @click.stop.prevent="
@@ -71,17 +75,22 @@
             @endif
             <span>{{ $cell['label'] ?? __('Action') }}</span>
         </button>
+        @endif
     @elseif(($cell['type'] ?? '') === 'action_dropdown')
         @php
             $isPreview = !empty($isPreviewMode);
             $primary = $cell['primary'] ?? [];
-            $dropdownItems = $cell['items'] ?? [];
+            $primaryUrl = trim((string) ($primary['url'] ?? ''));
+            $dropdownItems = array_values(array_filter(
+                is_array($cell['items'] ?? null) ? $cell['items'] : [],
+                static fn ($d): bool => is_array($d) && trim((string) ($d['url'] ?? '')) !== '' && trim((string) ($d['url'] ?? '')) !== '#'
+            ));
         @endphp
+        @if(!$isPreview && $primaryUrl !== '' && $primaryUrl !== '#')
         <div class="relative inline-flex items-center" x-data="{ openDrop: false }" @click.outside="openDrop = false">
             <button type="button"
                     class="{{ $primary['class'] ?? 'aui-btn aui-btn-xs aui-btn-success-soft' }} {{ !empty($dropdownItems) ? 'rounded-r-none' : '' }}"
-                    @if($isPreview) disabled title="{{ __('Lecture seule (Aperçu Apprenant)') }}" @endif
-                    data-widget-action-url="{{ $primary['url'] ?? '' }}"
+                    data-widget-action-url="{{ $primaryUrl }}"
                     data-widget-action-method="{{ strtoupper($primary['method'] ?? 'POST') }}"
                     data-widget-action-payload="{{ json_encode($primary['payload'] ?? [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}"
                     @click.stop.prevent="
@@ -179,18 +188,29 @@
                 @endif
             @endif
         </div>
+        @endif
     @elseif(($cell['type'] ?? '') === 'select_action')
         @php
             $isPreview = !empty($isPreviewMode);
+            $selectUrl = trim((string) ($cell['url'] ?? ''));
             $selectField = $cell['field'] ?? 'value';
             $selectValue = $cell['value'] ?? '';
             $selectOptions = is_array($cell['options'] ?? null) ? $cell['options'] : [];
             $selectPayload = is_array($cell['payload'] ?? null) ? $cell['payload'] : [];
+            $selectedText = (string) ($cell['empty_label'] ?? '—');
+            foreach ($selectOptions as $opt) {
+                if ((string) ($opt['id'] ?? '') === (string) $selectValue) {
+                    $selectedText = (string) ($opt['label'] ?? $selectedText);
+                    break;
+                }
+            }
         @endphp
+        @if($isPreview || $selectUrl === '' || $selectUrl === '#')
+            <span class="aui-badge aui-badge-neutral">{{ $selectedText }}</span>
+        @else
         <select class="aui-select aui-select-sm max-w-[230px]"
-                @if($isPreview) disabled title="{{ __('Lecture seule (Aperçu Apprenant)') }}" @endif
                 @if(!empty($cell['title'])) title="{{ $cell['title'] }}" @endif
-                data-widget-select-url="{{ $cell['url'] ?? '' }}"
+                data-widget-select-url="{{ $selectUrl }}"
                 data-widget-select-field="{{ $selectField }}"
                 data-widget-select-payload="{{ json_encode($selectPayload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}"
                 @change.stop="
@@ -228,6 +248,7 @@
                 </option>
             @endforeach
         </select>
+        @endif
     @elseif(($cell['type'] ?? '') === 'event')
         @php
             $eventName = (string) ($cell['event'] ?? '');
@@ -245,17 +266,29 @@
             @endif
         </button>
     @elseif(($cell['type'] ?? '') === 'actions')
-        <div class="flex flex-wrap items-center gap-1">
-            @foreach(($cell['items'] ?? []) as $subAction)
-                @include('PkgWidgets::widget.types._cell', ['cell' => $subAction])
-            @endforeach
-        </div>
+        @php
+            $actionList = array_values(array_filter(
+                is_array($cell['items'] ?? null) ? $cell['items'] : [],
+                static fn ($sub): bool => $sub !== null
+            ));
+        @endphp
+        @if(!empty($actionList))
+            <div class="flex flex-wrap items-center gap-1">
+                @foreach($actionList as $subAction)
+                    @include('PkgWidgets::widget.types._cell', ['cell' => $subAction])
+                @endforeach
+            </div>
+        @else
+            <span class="text-xs" style="color: var(--aui-text-muted);">—</span>
+        @endif
     @elseif(($cell['type'] ?? '') === 'link')
         @php
+            $linkUrl = trim((string) ($cell['url'] ?? ''));
             $linkClass = $cell['class'] ?? '';
             $isAuiButton = str_contains($linkClass, 'aui-btn');
         @endphp
-        <a href="{{ $cell['url'] ?? '#' }}"
+        @if($linkUrl !== '' && $linkUrl !== '#')
+        <a href="{{ $linkUrl }}"
            class="{{ $isAuiButton ? $linkClass : 'inline-flex items-center gap-1 font-medium underline-offset-2 hover:underline' }}"
            @unless($isAuiButton) style="color: var(--aui-link);" @endunless
            @if(!empty($cell['external'])) target="_blank" rel="noopener" @endif
@@ -267,6 +300,7 @@
                 <span>{{ $cell['label'] }}</span>
             @endif
         </a>
+        @endif
     @elseif(($cell['type'] ?? '') === 'stack')
         <div class="flex flex-col gap-1">
             @if(!empty($cell['title']))

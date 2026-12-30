@@ -76,12 +76,13 @@ class IndicateurDetailController extends Admin3Controller
         }
 
         $isAdminOrRoot = $user->hasAnyRole([Role::RESPONSABLE_FORMATION_ROLE, 'root']);
+        $isRoot = $user->hasRole('root');
         $isChercheur = $user->hasRole(Role::CHERCHEUR_ROLE);
         $isFormateur = $user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE]);
 
         $canToggleAnonymization = $isChercheur && !$isAdminOrRoot && !$isFormateur;
         $isAnonymized = $canToggleAnonymization ? WidgetFilterContext::isAnonymizedForUser($user) : false;
-        $canPerformActions = ($isAdminOrRoot || $isFormateur) && !$isAnonymized;
+        $canPerformActions = ($isRoot || $isFormateur) && !$isAnonymized;
 
         $selectedFormateurId = $request->filled('formateur_id') ? (int) $request->get('formateur_id') : null;
         $selectedFiliereId = $request->filled('filiere_id') ? (int) $request->get('filiere_id') : null;
@@ -241,11 +242,10 @@ class IndicateurDetailController extends Admin3Controller
     {
         $user = Auth::user();
         if (
-            $user
-            && $user->hasRole(Role::CHERCHEUR_ROLE)
-            && !$user->hasAnyRole([Role::RESPONSABLE_FORMATION_ROLE, 'root', Role::FORMATEUR_ROLE])
+            !$user
+            || !$user->hasAnyRole(['root', Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE])
         ) {
-            abort(403, 'Accès refusé. Le profil chercheur est strictement en lecture seule.');
+            abort(403, 'Accès refusé. Votre profil est en lecture seule sur cette action.');
         }
     }
 

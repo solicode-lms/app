@@ -101,10 +101,10 @@ class RemediationBlocageWidget extends AbstractWidget
             return WidgetDataResult::accesInterdit();
         }
 
-        $isAdmin = $user->hasAnyRole([Role::RESPONSABLE_FORMATION_ROLE, 'root']);
-        $isFormateur = $isAdmin || $user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE]);
+        $isAdmin = $this->hasActiveUiRole($user, [Role::RESPONSABLE_FORMATION_ROLE, 'root']);
+        $isFormateur = $isAdmin || $this->hasActiveUiRole($user, [Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE]);
 
-        if (!$isFormateur && $user->hasRole(Role::APPRENANT_ROLE)) {
+        if (!$isFormateur && $this->hasActiveUiRole($user, Role::APPRENANT_ROLE)) {
             return $this->buildApprenantResult($user, $context);
         }
 
@@ -120,19 +120,20 @@ class RemediationBlocageWidget extends AbstractWidget
             return WidgetDataResult::sourceEnErreur($e->getMessage());
         }
 
-        $canOpenCrud = $user->can('index-suiviAccompagnement') || $isAdmin;
-        $crudLink = $canOpenCrud ? $this->safeRoute('suiviAccompagnements.index') : null;
-        $crudEmbeddedLink = $canOpenCrud ? $this->safeRoute('suiviAccompagnements.index', ['embedded' => 1]) : null;
+        $canOpenCrud = $this->canAccessRoute($user, 'suiviAccompagnements.index');
+        $crudLink = $canOpenCrud ? $this->safeAuthorizedRoute($user, 'suiviAccompagnements.index') : null;
+        $crudEmbeddedLink = $canOpenCrud ? $this->safeAuthorizedRoute($user, 'suiviAccompagnements.index', ['embedded' => 1]) : null;
 
         if ($stats['total'] === 0 && !$crudLink) {
             return WidgetDataResult::aucunEnregistrement(__('Aucun apprenant à accompagner actuellement.'));
         }
 
-        $buildEditUrl = static fn (array $item): string => route('realisationTaches.index', array_filter([
+        $canEditRt = $this->canAccessRoute($user, 'realisationTaches.edit');
+        $buildConsultUrl = fn (array $item): ?string => $this->safeAuthorizedRoute($user, 'realisationTaches.index', array_filter([
             'contextKey' => 'realisationTache.index',
             'filter.realisationTache.RealisationProjet.Affectation_projet_id' => $item['affectation_projet_id'] ?? null,
             'filter.realisationTache.tache_id' => $item['tache_id'] ?? null,
-            'action' => 'edit',
+            'action' => $canEditRt ? 'edit' : 'show',
             'id' => $item['realisation_tache_id'],
         ], static fn ($v) => $v !== null));
 
@@ -147,7 +148,7 @@ class RemediationBlocageWidget extends AbstractWidget
             };
         };
 
-        $rows = array_map(static function (array $item) use ($buildEditUrl, $etatBadgeColor): array {
+        $rows = array_map(function (array $item) use ($user, $buildConsultUrl, $etatBadgeColor): array {
             $sourceBg = match ($item['source']) {
                 'Auto post-Validation Live Coding' => '#dc3545',
                 'Demande Apprenant' => '#fd7e14',
@@ -197,35 +198,44 @@ class RemediationBlocageWidget extends AbstractWidget
                 $tacheCell['subtitle'] = __('Cause : :cause', ['cause' => $item['cause']]);
             }
 
-            $editUrl = $buildEditUrl($item);
-            $actionItems = [
-                [
+            $consultUrl = $buildConsultUrl($item);
+            $authCtx = ['owner_formateur_id' => $item['formateur_id'] ?? null];
+            $actionItems = [];
+
+            $marquerUrl = $this->safeAuthorizedRoute($user, 'realisationTaches.marquerAccompagne', ['id' => $item['realisation_tache_id']], $authCtx);
+            if ($marquerUrl !== null) {
+                $actionItems[] = [
                     'type' => 'action',
                     'label' => __('Traité'),
                     'icon' => 'fas fa-check',
                     'class' => 'aui-btn aui-btn-xs aui-btn-success-soft',
-                    'url' => route('realisationTaches.marquerAccompagne', ['id' => $item['realisation_tache_id']]),
-                ],
-            ];
-
-            if ($etatCode && !in_array($etatCode, ['IN_PROGRESS', 'APPROVED', 'VALIDE_INTERMEDIAIRE'], true)) {
-                $actionItems[] = [
-                    'type' => 'action',
-                    'label' => __('En cours'),
-                    'icon' => 'fas fa-play',
-                    'class' => 'aui-btn aui-btn-xs aui-btn-soft',
-                    'url' => route('realisationTaches.mettreEnCoursDepuisWidget', ['id' => $item['realisation_tache_id']]),
+                    'url' => $marquerUrl,
                 ];
             }
 
-            $actionItems[] = [
-                'type' => 'link',
-                'label' => __('Voir'),
-                'icon' => 'fas fa-external-link-alt',
-                'class' => 'aui-btn aui-btn-xs aui-btn-secondary',
-                'external' => true,
-                'url' => $editUrl,
-            ];
+            if ($etatCode && !in_array($etatCode, ['IN_PROGRESS', 'APPROVED', 'VALIDE_INTERMEDIAIRE'], true)) {
+                $enCoursUrl = $this->safeAuthorizedRoute($user, 'realisationTaches.mettreEnCoursDepuisWidget', ['id' => $item['realisation_tache_id']], $authCtx);
+                if ($enCoursUrl !== null) {
+                    $actionItems[] = [
+                        'type' => 'action',
+                        'label' => __('En cours'),
+                        'icon' => 'fas fa-play',
+                        'class' => 'aui-btn aui-btn-xs aui-btn-soft',
+                        'url' => $enCoursUrl,
+                    ];
+                }
+            }
+
+            if ($consultUrl !== null) {
+                $actionItems[] = [
+                    'type' => 'link',
+                    'label' => __('Voir'),
+                    'icon' => 'fas fa-external-link-alt',
+                    'class' => 'aui-btn aui-btn-xs aui-btn-secondary',
+                    'external' => true,
+                    'url' => $consultUrl,
+                ];
+            }
 
             return [
                 $apprenantCell,
@@ -381,63 +391,75 @@ class RemediationBlocageWidget extends AbstractWidget
                 $stackCell['subtitle'] = mb_strimwidth($item['diagnostic'], 0, 90, '…');
             }
 
-            $actionUrl = route('realisationTaches.changerEtatDepuisWidget', ['id' => $item['realisation_tache_id']]);
-            $candidates = [
-                'IN_PROGRESS' => [
-                    'label' => __('En cours'),
-                    'icon' => 'fas fa-play',
-                    'class' => 'aui-btn aui-btn-xs aui-btn-primary',
-                    'url' => $actionUrl,
-                    'method' => 'POST',
-                    'payload' => ['etat_code' => 'IN_PROGRESS'],
-                ],
-                'PAUSED' => [
-                    'label' => __('En pause'),
-                    'icon' => 'fas fa-pause',
-                    'class' => 'aui-btn aui-btn-xs aui-btn-warning-soft',
-                    'url' => $actionUrl,
-                    'method' => 'POST',
-                    'payload' => ['etat_code' => 'PAUSED'],
-                ],
-                'TODO' => [
-                    'label' => __('À faire'),
-                    'icon' => 'fas fa-list',
-                    'class' => 'aui-btn aui-btn-xs aui-btn-secondary',
-                    'url' => $actionUrl,
-                    'method' => 'POST',
-                    'payload' => ['etat_code' => 'TODO'],
-                ],
-            ];
-            if ($etatCode && isset($candidates[$etatCode])) {
-                unset($candidates[$etatCode]);
-            }
-            $candidates = array_values($candidates);
-            $primary = array_shift($candidates);
-
-            $editUrl = route('realisationTaches.index', array_filter([
-                'contextKey' => 'realisationTache.index',
-                'filter.realisationTache.RealisationProjet.Affectation_projet_id' => $item['affectation_projet_id'] ?? null,
-                'filter.realisationTache.tache_id' => $item['tache_id'] ?? null,
-                'action' => 'edit',
-                'id' => $item['realisation_tache_id'],
-            ], static fn ($v) => $v !== null));
-
+            $actionUrl = $this->safeAuthorizedRoute(
+                $user,
+                'realisationTaches.changerEtatDepuisWidget',
+                ['id' => $item['realisation_tache_id']],
+                ['owner_apprenant_user_id' => (int) $user->id]
+            );
             $actionItems = [];
-            if ($primary) {
+            if ($actionUrl !== null) {
+                $candidates = [
+                    'IN_PROGRESS' => [
+                        'label' => __('En cours'),
+                        'icon' => 'fas fa-play',
+                        'class' => 'aui-btn aui-btn-xs aui-btn-primary',
+                        'url' => $actionUrl,
+                        'method' => 'POST',
+                        'payload' => ['etat_code' => 'IN_PROGRESS'],
+                    ],
+                    'PAUSED' => [
+                        'label' => __('En pause'),
+                        'icon' => 'fas fa-pause',
+                        'class' => 'aui-btn aui-btn-xs aui-btn-warning-soft',
+                        'url' => $actionUrl,
+                        'method' => 'POST',
+                        'payload' => ['etat_code' => 'PAUSED'],
+                    ],
+                    'TODO' => [
+                        'label' => __('À faire'),
+                        'icon' => 'fas fa-list',
+                        'class' => 'aui-btn aui-btn-xs aui-btn-secondary',
+                        'url' => $actionUrl,
+                        'method' => 'POST',
+                        'payload' => ['etat_code' => 'TODO'],
+                    ],
+                ];
+                if ($etatCode && isset($candidates[$etatCode])) {
+                    unset($candidates[$etatCode]);
+                }
+                $candidates = array_values($candidates);
+                $primary = array_shift($candidates);
+                if ($primary) {
+                    $actionItems[] = [
+                        'type' => 'action_dropdown',
+                        'primary' => $primary,
+                        'items' => $candidates,
+                    ];
+                }
+            }
+
+            $canEditOwnTask = !$this->isPreviewMode() && $this->canAccessRoute($user, 'realisationTaches.edit');
+            $editUrl = $canEditOwnTask
+                ? $this->safeAuthorizedRoute($user, 'realisationTaches.index', array_filter([
+                    'contextKey' => 'realisationTache.index',
+                    'filter.realisationTache.RealisationProjet.Affectation_projet_id' => $item['affectation_projet_id'] ?? null,
+                    'filter.realisationTache.tache_id' => $item['tache_id'] ?? null,
+                    'action' => 'edit',
+                    'id' => $item['realisation_tache_id'],
+                ], static fn ($v) => $v !== null))
+                : null;
+
+            if ($editUrl !== null) {
                 $actionItems[] = [
-                    'type' => 'action_dropdown',
-                    'primary' => $primary,
-                    'items' => $candidates,
+                    'type' => 'link',
+                    'label' => __('Modifier'),
+                    'icon' => 'fas fa-edit',
+                    'class' => 'aui-btn aui-btn-xs aui-btn-secondary',
+                    'external' => true,
+                    'url' => $editUrl,
                 ];
             }
-            $actionItems[] = [
-                'type' => 'link',
-                'label' => __('Modifier'),
-                'icon' => 'fas fa-edit',
-                'class' => 'aui-btn aui-btn-xs aui-btn-secondary',
-                'external' => true,
-                'url' => $editUrl,
-            ];
 
             $rows[] = [
                 $stackCell,

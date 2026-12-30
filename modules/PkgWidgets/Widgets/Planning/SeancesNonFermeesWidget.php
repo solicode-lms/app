@@ -91,7 +91,7 @@ class SeancesNonFermeesWidget extends AbstractWidget
             return WidgetDataResult::accesInterdit();
         }
 
-        $isGlobal = $user->hasAnyRole([Role::SURVEILLANT_GENERAL_ROLE, Role::RESPONSABLE_FORMATION_ROLE, 'root']);
+        $isGlobal = $this->hasActiveUiRole($user, [Role::SURVEILLANT_GENERAL_ROLE, Role::RESPONSABLE_FORMATION_ROLE, 'root']);
         $formateurId = $isGlobal ? null : $user->formateur?->id;
 
         if (!$isGlobal && !$formateurId) {
@@ -135,23 +135,28 @@ class SeancesNonFermeesWidget extends AbstractWidget
                     ? ['type' => 'badge', 'value' => __('Terminée — à clôturer'), 'bg' => '#ffc107', 'color' => '#212529']
                     : ['type' => 'badge', 'value' => __('En cours'), 'bg' => '#17a2b8', 'color' => '#ffffff']);
 
+            $authCtx = [
+                'owner_formateur_id' => $item['formateur_id'] ?? null,
+            ];
             $actions = [];
-            if ($item['a_verifier_count'] > 0) {
+            if ($item['a_verifier_count'] > 0 && ($validerUrl = $this->safeAuthorizedRoute($user, 'seanceFormations.validerConfirmes', ['id' => $item['id']], $authCtx))) {
                 $actions[] = [
                     'type' => 'action',
                     'label' => __('Valider confirmés'),
                     'icon' => 'fas fa-check',
                     'class' => 'aui-btn aui-btn-xs aui-btn-soft',
-                    'url' => route('seanceFormations.validerConfirmes', ['id' => $item['id']]),
+                    'url' => $validerUrl,
                 ];
             }
-            $actions[] = [
-                'type' => 'action',
-                'label' => __('Clôturer'),
-                'icon' => 'fas fa-lock',
-                'class' => 'aui-btn aui-btn-xs aui-btn-danger-soft',
-                'url' => route('seanceFormations.cloturer', ['id' => $item['id']]),
-            ];
+            if ($cloturerUrl = $this->safeAuthorizedRoute($user, 'seanceFormations.cloturer', ['id' => $item['id']], $authCtx)) {
+                $actions[] = [
+                    'type' => 'action',
+                    'label' => __('Clôturer'),
+                    'icon' => 'fas fa-lock',
+                    'class' => 'aui-btn aui-btn-xs aui-btn-danger-soft',
+                    'url' => $cloturerUrl,
+                ];
+            }
 
             $rows[] = [
                 $item['date_seance'] . ' · ' . $item['code_seance'],

@@ -95,10 +95,10 @@ class LiveCodingTutorielWidget extends AbstractWidget
             return WidgetDataResult::accesInterdit();
         }
 
-        $isAdmin = $user->hasAnyRole([Role::RESPONSABLE_FORMATION_ROLE, 'root']);
-        $isFormateur = $isAdmin || $user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE]);
+        $isAdmin = $this->hasActiveUiRole($user, [Role::RESPONSABLE_FORMATION_ROLE, 'root']);
+        $isFormateur = $isAdmin || $this->hasActiveUiRole($user, [Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE]);
         $formateurId = ($isFormateur && !$isAdmin) ? $user->formateur?->id : null;
-        $apprenantId = (!$isFormateur && $user->hasRole(Role::APPRENANT_ROLE)) ? $user->apprenant?->id : null;
+        $apprenantId = (!$isFormateur && $this->hasActiveUiRole($user, Role::APPRENANT_ROLE)) ? $user->apprenant?->id : null;
 
         if (!$isFormateur && !$apprenantId) {
             return WidgetDataResult::nonCalculable(__('Profil apprenant manquant pour afficher les Live Codings.'));
@@ -150,6 +150,14 @@ class LiveCodingTutorielWidget extends AbstractWidget
 
             $presenterApprenantId = $presenterRow['apprenant_id'] ?? null;
             $isSelfPresenter = $apprenantId !== null && $presenterApprenantId !== null && (int) $presenterApprenantId === (int) $apprenantId;
+            $isRunning = (bool) ($item['is_running'] ?? false);
+            $lcAuthCtx = ['owner_formateur_id' => $item['formateur_id'] ?? null];
+            $validerUrl = ($isRunning && !empty($selectedRtId))
+                ? $this->safeAuthorizedRoute($user, 'realisationTaches.validerLiveCodingTutoriel', ['id' => $selectedRtId], $lcAuthCtx)
+                : null;
+            $lancerUrl = (!$isRunning && !empty($item['tache_affectation_id']))
+                ? $this->safeAuthorizedRoute($user, 'tacheAffectations.liveCodingAction', ['id' => $item['tache_affectation_id']], $lcAuthCtx)
+                : null;
 
             $sessions[] = [
                 'tache_affectation_id' => $item['tache_affectation_id'],
@@ -161,12 +169,14 @@ class LiveCodingTutorielWidget extends AbstractWidget
                 'progression' => (int) round((float) ($item['progression'] ?? 0)),
                 'seuil' => (int) ($item['seuil'] ?? 50),
                 'seuil_atteint' => (bool) ($item['seuil_atteint'] ?? false),
-                'is_running' => (bool) ($item['is_running'] ?? false),
+                'is_running' => $isRunning,
                 'selected_realisation_tache_id' => $selectedRtId,
                 'selected_apprenant_nom' => $item['selected_apprenant_nom'] ?? ($presenterRow['apprenant_nom'] ?? null),
                 'selected_statut_code' => $item['selected_statut_code'] ?? ($presenterRow['etat_code'] ?? null),
                 'is_self_presenter' => $isSelfPresenter,
-                'can_formateur_act' => $isFormateur,
+                'valider_url' => $validerUrl,
+                'lancer_url' => $lancerUrl,
+                'can_formateur_act' => $validerUrl !== null || $lancerUrl !== null,
                 'followers' => $followers,
                 'followers_count' => count($followers),
             ];
@@ -176,7 +186,7 @@ class LiveCodingTutorielWidget extends AbstractWidget
             'count' => count($sessions),
             'sessions' => $sessions,
             'is_formateur' => $isFormateur,
-            'link' => $this->defaultCrudRoute(),
+            'link' => $this->safeAuthorizedRoute($user, 'tacheAffectations.index'),
         ]);
     }
 }

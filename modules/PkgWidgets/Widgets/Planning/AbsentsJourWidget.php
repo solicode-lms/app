@@ -119,9 +119,9 @@ class AbsentsJourWidget extends AbstractWidget
             return WidgetDataResult::accesInterdit();
         }
 
-        $isGlobal = $user->hasAnyRole([Role::SURVEILLANT_GENERAL_ROLE, Role::RESPONSABLE_FORMATION_ROLE, 'root']);
-        $isFormateur = !$isGlobal && $user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE]);
-        $isReadOnlyApprenant = !$isGlobal && !$isFormateur && $user->hasRole(Role::APPRENANT_ROLE);
+        $isGlobal = $this->hasActiveUiRole($user, [Role::SURVEILLANT_GENERAL_ROLE, Role::RESPONSABLE_FORMATION_ROLE, 'root']);
+        $isFormateur = !$isGlobal && $this->hasActiveUiRole($user, [Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE]);
+        $isReadOnlyApprenant = !$isGlobal && !$isFormateur && $this->hasActiveUiRole($user, Role::APPRENANT_ROLE);
 
         $formateurId = null;
         $groupeIds = null;
@@ -169,14 +169,14 @@ class AbsentsJourWidget extends AbstractWidget
             $absentsCount = (int) ($item['absents_count'] ?? 0);
             $seanceUrl = $isReadOnlyApprenant
                 ? null
-                : $this->safeRoute('seanceFormations.show', ['seanceFormation' => (int) $item['seance_formation_id']]);
+                : $this->safeAuthorizedRoute($user, 'seanceFormations.show', ['seanceFormation' => (int) $item['seance_formation_id']]);
 
             $row = [
                 $this->buildSeanceCell($item, $seanceUrl, $isReadOnlyApprenant),
                 $this->buildSuiviCell($item),
             ];
             if (!$isReadOnlyApprenant) {
-                $row[] = $this->buildActionsCell($item, $seanceUrl);
+                $row[] = $this->buildActionsCell($user, $item, $seanceUrl);
             }
 
             $rows[] = $row;
@@ -316,11 +316,14 @@ class AbsentsJourWidget extends AbstractWidget
         return ['type' => 'stack', 'sections' => $sections];
     }
 
-    private function buildActionsCell(array $item, ?string $seanceUrl): array
+    private function buildActionsCell(User $user, array $item, ?string $seanceUrl): array
     {
         $estCloturee = (bool) $item['est_cloturee'];
         $aVerifierCount = (int) ($item['a_verifier_count'] ?? 0);
         $seanceId = (int) $item['seance_formation_id'];
+        $authCtx = [
+            'owner_formateur_id' => $item['formateur_id'] ?? null,
+        ];
 
         $actions = [];
         if ($seanceUrl) {
@@ -334,7 +337,7 @@ class AbsentsJourWidget extends AbstractWidget
             ];
         }
         if (!$estCloturee) {
-            if ($aVerifierCount > 0 && ($validerUrl = $this->safeRoute('seanceFormations.validerConfirmes', ['id' => $seanceId]))) {
+            if ($aVerifierCount > 0 && ($validerUrl = $this->safeAuthorizedRoute($user, 'seanceFormations.validerConfirmes', ['id' => $seanceId], $authCtx))) {
                 $actions[] = [
                     'type' => 'action',
                     'label' => __('Valider confirmés'),
@@ -343,7 +346,7 @@ class AbsentsJourWidget extends AbstractWidget
                     'url' => $validerUrl,
                 ];
             }
-            if ($cloturerUrl = $this->safeRoute('seanceFormations.cloturer', ['id' => $seanceId])) {
+            if ($cloturerUrl = $this->safeAuthorizedRoute($user, 'seanceFormations.cloturer', ['id' => $seanceId], $authCtx)) {
                 $actions[] = [
                     'type' => 'action',
                     'label' => __('Clôturer'),

@@ -140,9 +140,9 @@
                             @endif
                         </div>
 
-                        @if(empty($isPreviewMode) && empty($lc['is_running']) && !empty($lc['tache_affectation_id']) && \Illuminate\Support\Facades\Route::has('tacheAffectations.updateSeuilLiveCoding'))
+                        @if(empty($isPreviewMode) && empty($lc['is_running']) && !empty($lc['seuil_update_url']))
                             @php
-                                $seuilUpdateUrl = route('tacheAffectations.updateSeuilLiveCoding', ['id' => $lc['tache_affectation_id']]);
+                                $seuilUpdateUrl = (string) $lc['seuil_update_url'];
                                 $progressionCible = (int) ($lc['progression_seuil_cible'] ?? $lc['progression']);
                             @endphp
                             <div class="flex flex-wrap items-center gap-1.5"
@@ -206,9 +206,9 @@
                         @endif
                     </div>
 
-                    @if(empty($isPreviewMode) && empty($lc['is_running']) && !empty($lc['tache_affectation_id']) && !empty($lc['is_live_coding_task']) && \Illuminate\Support\Facades\Route::has('tacheAffectations.liveCodingAction'))
+                    @if(empty($isPreviewMode) && empty($lc['is_running']) && !empty($lc['is_live_coding_task']) && !empty($lc['live_coding_action_url']))
                         @php
-                            $lcActionUrl = route('tacheAffectations.liveCodingAction', ['id' => $lc['tache_affectation_id']]);
+                            $lcActionUrl = (string) $lc['live_coding_action_url'];
                             $scheduledHhmm = (string) ($lc['date_live_coding_planifiee_hhmm'] ?? '');
                         @endphp
                         <div class="flex flex-wrap items-center justify-between gap-2 border-t pt-2"

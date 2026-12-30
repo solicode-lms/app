@@ -93,7 +93,7 @@ class SessionFormationController extends BaseSessionFormationController
      */
     public function tutorielsValidation(Request $request, int $sessionFormation)
     {
-        $user = $this->assertStaffCanValidate($request);
+        $user = $this->assertStaffCanViewValidation($request);
         $session = SessionFormation::findOrFail($sessionFormation);
         $payload = app(GroupeSessionSuiviService::class)->getSessionTutorielsValidationData($session, $user);
 
@@ -253,9 +253,11 @@ class SessionFormationController extends BaseSessionFormationController
     }
 
     /**
+     * Autorise la consultation en lecture seule de la page de validation des tutoriels.
+     *
      * @return \Modules\PkgAutorisation\Models\User
      */
-    protected function assertStaffCanValidate(Request $request)
+    protected function assertStaffCanViewValidation(Request $request)
     {
         $user = Auth::user();
         if (!$user || !$user->hasAnyRole([
@@ -265,6 +267,25 @@ class SessionFormationController extends BaseSessionFormationController
             'root',
         ])) {
             abort(403, __('Accès réservé aux formateurs et à l’équipe pédagogique.'));
+        }
+
+        return $user;
+    }
+
+    /**
+     * Autorise les mutations de validation (session, chapitres, seuil, proposition d'étape).
+     *
+     * @return \Modules\PkgAutorisation\Models\User
+     */
+    protected function assertStaffCanValidate(Request $request)
+    {
+        $user = Auth::user();
+        if (!$user || !$user->hasAnyRole([
+            Role::FORMATEUR_ROLE,
+            Role::ADMIN_FORMATEUR_ROLE,
+            'root',
+        ])) {
+            abort(403, __('Accès réservé aux formateurs autorisés et au super-administrateur.'));
         }
 
         return $user;

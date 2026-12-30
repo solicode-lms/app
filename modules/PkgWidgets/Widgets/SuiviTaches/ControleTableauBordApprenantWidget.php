@@ -90,7 +90,7 @@ class ControleTableauBordApprenantWidget extends AbstractWidget
         }
 
         $service = app(GroupeDashboardConfigService::class);
-        if (!$service->canManageDashboardConfig($user)) {
+        if (!$service->canManageDashboardConfig($user) && !$service->isAdminScope($user)) {
             return WidgetDataResult::accesInterdit();
         }
 
@@ -110,7 +110,6 @@ class ControleTableauBordApprenantWidget extends AbstractWidget
         $rows = [];
         $rowClasses = [];
         $rowFilters = [];
-        $projetActifUrl = $this->safeRoute('widgetUtilisateurs.groupeDashboard.projetActif') ?? '#';
 
         foreach ($summaries as $index => $summary) {
             $hasProjetActif = !empty($summary['projet_actif_id']);
@@ -180,50 +179,72 @@ class ControleTableauBordApprenantWidget extends AbstractWidget
                 $summary['projets'] ?? []
             );
 
-            $actionItems = [
-                [
+            $groupeId = (int) $summary['groupe_id'];
+            $groupeAuthCtx = ['groupe_id' => $groupeId];
+            $projetActifUrl = $this->safeAuthorizedRoute($user, 'widgetUtilisateurs.groupeDashboard.projetActif', [], $groupeAuthCtx);
+            $configUrl = $this->safeAuthorizedRoute($user, 'widgetUtilisateurs.groupeDashboard.index', ['groupe_id' => $groupeId], $groupeAuthCtx);
+
+            $actionItems = [];
+            if ($projetActifUrl !== null) {
+                $actionItems[] = [
                     'type' => 'select_action',
                     'field' => 'projet_id',
                     'value' => $summary['projet_actif_id'] ? (string) $summary['projet_actif_id'] : '',
                     'empty_label' => __('Aucun (vision globale)'),
                     'options' => $projetOptions,
                     'url' => $projetActifUrl,
-                    'payload' => ['groupe_id' => (int) $summary['groupe_id']],
+                    'payload' => ['groupe_id' => $groupeId],
                     'title' => __('Projet Actif par défaut chez les apprenants de ce groupe'),
-                ],
-                [
+                ];
+            } else {
+                $actionItems[] = [
+                    'type' => 'badge',
+                    'value' => $summary['projet_actif_titre'] ?: __('Aucun (vision globale)'),
+                    'bg' => $hasProjetActif ? '#17a2b8' : '#6c757d',
+                    'color' => '#ffffff',
+                ];
+            }
+
+            if ($configUrl !== null) {
+                $actionItems[] = [
                     'type' => 'link',
                     'label' => __('Paramétrer'),
                     'icon' => 'fas fa-cog',
                     'class' => 'aui-btn aui-btn-xs aui-btn-soft',
-                    'url' => $this->safeRoute('widgetUtilisateurs.groupeDashboard.index', ['groupe_id' => $summary['groupe_id']]) ?? '#',
-                ],
-            ];
-
-            if (!empty($summary['first_apprenant_id'])) {
-                $actionItems[] = [
-                    'type' => 'link',
-                    'label' => __('Aperçu'),
-                    'icon' => 'fas fa-eye',
-                    'class' => 'aui-btn aui-btn-xs aui-btn-secondary',
-                    'url' => $this->safeRoute('widgetUtilisateurs.index', [
-                        'apprenant_id' => $summary['first_apprenant_id'],
-                        'groupe_id' => $summary['groupe_id'],
-                    ]) ?? '#',
+                    'url' => $configUrl,
                 ];
             }
 
-            $filterParams = ['groupe_id' => $summary['groupe_id']];
+            if (!empty($summary['first_apprenant_id'])) {
+                $apercuUrl = $this->safeAuthorizedRoute($user, 'widgetUtilisateurs.index', [
+                    'apprenant_id' => $summary['first_apprenant_id'],
+                    'groupe_id' => $groupeId,
+                ]);
+                if ($apercuUrl !== null) {
+                    $actionItems[] = [
+                        'type' => 'link',
+                        'label' => __('Aperçu'),
+                        'icon' => 'fas fa-eye',
+                        'class' => 'aui-btn aui-btn-xs aui-btn-secondary',
+                        'url' => $apercuUrl,
+                    ];
+                }
+            }
+
+            $filterParams = ['groupe_id' => $groupeId];
             if ($hasProjetActif) {
                 $filterParams['projet_id'] = $summary['projet_actif_id'];
             }
-            $actionItems[] = [
-                'type' => 'link',
-                'label' => __('Filtrer'),
-                'icon' => 'fas fa-filter',
-                'class' => 'aui-btn aui-btn-xs aui-btn-soft',
-                'url' => $this->safeRoute('widgetUtilisateurs.index', $filterParams) ?? '#',
-            ];
+            $filterUrl = $this->safeAuthorizedRoute($user, 'widgetUtilisateurs.index', $filterParams);
+            if ($filterUrl !== null) {
+                $actionItems[] = [
+                    'type' => 'link',
+                    'label' => __('Filtrer'),
+                    'icon' => 'fas fa-filter',
+                    'class' => 'aui-btn aui-btn-xs aui-btn-soft',
+                    'url' => $filterUrl,
+                ];
+            }
 
             $rows[] = [
                 $stackCell,
@@ -255,7 +276,7 @@ class ControleTableauBordApprenantWidget extends AbstractWidget
             'rows' => $rows,
             'row_classes' => $rowClasses,
             'row_filters' => $rowFilters,
-            'link' => $this->defaultCrudRoute(),
+            'link' => $this->safeAuthorizedRoute($user, 'widgetUtilisateurs.groupeDashboard.index'),
         ]);
     }
 }

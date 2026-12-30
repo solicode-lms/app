@@ -89,7 +89,7 @@ class ProjetsActifsFormateurWidget extends AbstractWidget
             return WidgetDataResult::accesInterdit();
         }
 
-        $isAdmin = $user->hasAnyRole([Role::RESPONSABLE_FORMATION_ROLE, 'root']);
+        $isAdmin = $this->hasActiveUiRole($user, [Role::RESPONSABLE_FORMATION_ROLE, 'root']);
         $formateurId = $isAdmin ? null : $user->formateur?->id;
 
         if (!$isAdmin && !$formateurId) {
@@ -118,15 +118,36 @@ class ProjetsActifsFormateurWidget extends AbstractWidget
                 ? __('Tâche LC : :t', ['t' => $item['tache_en_cours_titre']])
                 : null;
 
-            $filterUrl = $this->safeRoute('widgetUtilisateurs.index', [
+            $filterUrl = $this->safeAuthorizedRoute($user, 'widgetUtilisateurs.index', [
                 'projet_id' => $item['projet_id'],
                 'groupe_id' => $item['groupe_id'],
-            ]) ?? '#';
+            ]);
 
-            $tachesUrl = $this->safeRoute('realisationTaches.index', [
+            $tachesUrl = $this->safeAuthorizedRoute($user, 'realisationTaches.index', [
                 'contextKey' => 'realisationTache.index',
                 'filter.realisationTache.RealisationProjet.Affectation_projet_id' => $item['id'],
-            ]) ?? '#';
+            ]);
+
+            $actionItems = [];
+            if ($filterUrl) {
+                $actionItems[] = [
+                    'type' => 'link',
+                    'label' => __('Filtrer'),
+                    'icon' => 'fas fa-filter',
+                    'class' => 'aui-btn aui-btn-xs aui-btn-soft',
+                    'url' => $filterUrl,
+                ];
+            }
+            if ($tachesUrl) {
+                $actionItems[] = [
+                    'type' => 'link',
+                    'label' => __('Voir tâches en cours'),
+                    'icon' => 'fas fa-tasks',
+                    'class' => 'aui-btn aui-btn-xs aui-btn-secondary',
+                    'external' => true,
+                    'url' => $tachesUrl,
+                ];
+            }
 
             $rows[] = [
                 [
@@ -137,23 +158,7 @@ class ProjetsActifsFormateurWidget extends AbstractWidget
                 ],
                 [
                     'type' => 'actions',
-                    'items' => [
-                        [
-                            'type' => 'link',
-                            'label' => __('Filtrer'),
-                            'icon' => 'fas fa-filter',
-                            'class' => 'aui-btn aui-btn-xs aui-btn-soft',
-                            'url' => $filterUrl,
-                        ],
-                        [
-                            'type' => 'link',
-                            'label' => __('Voir tâches en cours'),
-                            'icon' => 'fas fa-tasks',
-                            'class' => 'aui-btn aui-btn-xs aui-btn-secondary',
-                            'external' => true,
-                            'url' => $tachesUrl,
-                        ],
-                    ],
+                    'items' => $actionItems,
                 ],
             ];
         }

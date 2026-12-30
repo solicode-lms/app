@@ -556,9 +556,11 @@
                                         </div>
                                     </td>
                                     <td class="text-right">
-                                        <a href="{{ $groupe['url_ouvrir_groupe'] ?? '#' }}" class="aui-btn aui-btn-primary aui-btn-xs">
-                                            <i class="fas fa-folder-open"></i>{{ __('Ouvrir ce groupe') }}
-                                        </a>
+                                        @if(!empty($groupe['url_ouvrir_groupe']))
+                                            <a href="{{ $groupe['url_ouvrir_groupe'] }}" class="aui-btn aui-btn-primary aui-btn-xs">
+                                                <i class="fas fa-folder-open"></i>{{ __('Ouvrir ce groupe') }}
+                                            </a>
+                                        @endif
                                     </td>
                                 </tr>
                             @empty
@@ -661,7 +663,7 @@
                                                                             <span class="aui-badge aui-badge-neutral">{{ $task['projet_titre'] }}</span>
                                                                         @endif
                                                                     </div>
-                                                                    @if(($task['etat_code'] ?? '') === 'IN_PROGRESS' && empty($task['is_parallel_allowed']) && \Illuminate\Support\Facades\Route::has('realisationTaches.autoriserParallele'))
+                                                                    @if(empty($isPreviewMode) && !empty($task['autoriser_parallele_url']))
                                                                         <span data-w03-allow-parallel="1">
                                                                             @include('PkgWidgets::widget.types._cell', [
                                                                                 'cell' => [
@@ -670,7 +672,7 @@
                                                                                     'icon' => 'fas fa-code-branch',
                                                                                     'title' => __('Autoriser cette tâche à rester en cours en parallèle sans alerte Grand problème'),
                                                                                     'class' => 'aui-btn aui-btn-xs aui-btn-soft',
-                                                                                    'url' => route('realisationTaches.autoriserParallele', ['id' => $task['id']]),
+                                                                                    'url' => $task['autoriser_parallele_url'],
                                                                                 ],
                                                                             ])
                                                                         </span>
@@ -682,9 +684,11 @@
                                                 </td>
                                                 <td class="text-right">
                                                     <div class="flex flex-wrap items-center justify-end gap-1">
-                                                        <a href="{{ $item['url_taches_en_cours'] ?? '#' }}" target="_blank" rel="noopener" class="aui-btn aui-btn-secondary aui-btn-xs">
-                                                            <i class="fas fa-tasks"></i>{{ __('Tâches en cours') }}
-                                                        </a>
+                                                        @if(!empty($item['url_taches_en_cours']))
+                                                            <a href="{{ $item['url_taches_en_cours'] }}" target="_blank" rel="noopener" class="aui-btn aui-btn-secondary aui-btn-xs">
+                                                                <i class="fas fa-tasks"></i>{{ __('Tâches en cours') }}
+                                                            </a>
+                                                        @endif
                                                         @if((int) ($item['in_progress_count'] ?? 0) === 0 && !empty($item['url_toutes_taches']))
                                                             <a href="{{ $item['url_toutes_taches'] }}" target="_blank" rel="noopener" class="aui-btn aui-btn-soft aui-btn-icon-sm" title="{{ __('Toutes ses tâches') }}">
                                                                 <i class="fas fa-list"></i>
@@ -741,9 +745,11 @@
                                                 </td>
                                                 <td class="text-right">
                                                     <div class="flex items-center justify-end gap-1">
-                                                        <a href="{{ $item['url_taches_en_cours'] ?? '#' }}" target="_blank" rel="noopener" class="aui-btn aui-btn-secondary aui-btn-xs">
-                                                            <i class="fas fa-tasks"></i>{{ __('Tâches en cours') }}
-                                                        </a>
+                                                        @if(!empty($item['url_taches_en_cours']))
+                                                            <a href="{{ $item['url_taches_en_cours'] }}" target="_blank" rel="noopener" class="aui-btn aui-btn-secondary aui-btn-xs">
+                                                                <i class="fas fa-tasks"></i>{{ __('Tâches en cours') }}
+                                                            </a>
+                                                        @endif
                                                         @if(!empty($item['url_toutes_taches']))
                                                             <a href="{{ $item['url_toutes_taches'] }}" target="_blank" rel="noopener" class="aui-btn aui-btn-soft aui-btn-icon-sm" title="{{ __('Toutes ses tâches') }}">
                                                                 <i class="fas fa-list"></i>
@@ -830,14 +836,16 @@
                                                         <i class="fas fa-book-open"></i>{{ __('Tuto') }}
                                                     </a>
                                                 @endif
-                                                <a href="{{ $tacheGroup['url_liste_groupe'] ?? '#' }}"
-                                                   target="_blank"
-                                                   rel="noopener"
-                                                   class="aui-btn aui-btn-soft aui-btn-xs"
-                                                   title="{{ __('Liste groupe pour cette tâche') }}"
-                                                   @click.stop>
-                                                    <i class="fas fa-list"></i>{{ __('Liste groupe') }}
-                                                </a>
+                                                @if(!empty($tacheGroup['url_liste_groupe']))
+                                                    <a href="{{ $tacheGroup['url_liste_groupe'] }}"
+                                                       target="_blank"
+                                                       rel="noopener"
+                                                       class="aui-btn aui-btn-soft aui-btn-xs"
+                                                       title="{{ __('Liste groupe pour cette tâche') }}"
+                                                       @click.stop>
+                                                        <i class="fas fa-list"></i>{{ __('Liste groupe') }}
+                                                    </a>
+                                                @endif
                                             </div>
                                         </div>
                                         <div x-show="isTaskOpen(@js($tKey), @js($tSearch))" x-cloak>
@@ -869,9 +877,11 @@
                                                                 </div>
                                                             </td>
                                                             <td class="text-right">
-                                                                <a href="{{ $item['url_taches_en_cours'] ?? '#' }}" target="_blank" rel="noopener" class="aui-btn aui-btn-secondary aui-btn-xs">
-                                                                    <i class="fas fa-tasks"></i>{{ __('Tâches en cours') }}
-                                                                </a>
+                                                                @if(!empty($item['url_taches_en_cours']))
+                                                                    <a href="{{ $item['url_taches_en_cours'] }}" target="_blank" rel="noopener" class="aui-btn aui-btn-secondary aui-btn-xs">
+                                                                        <i class="fas fa-tasks"></i>{{ __('Tâches en cours') }}
+                                                                    </a>
+                                                                @endif
                                                             </td>
                                                         </tr>
                                                     @endforeach
@@ -925,9 +935,11 @@
                                                 </td>
                                                 <td class="text-right">
                                                     <div class="flex items-center justify-end gap-1">
-                                                        <a href="{{ $item['url_taches_en_cours'] ?? '#' }}" target="_blank" rel="noopener" class="aui-btn aui-btn-secondary aui-btn-xs">
-                                                            <i class="fas fa-tasks"></i>{{ __('Tâches en cours') }}
-                                                        </a>
+                                                        @if(!empty($item['url_taches_en_cours']))
+                                                            <a href="{{ $item['url_taches_en_cours'] }}" target="_blank" rel="noopener" class="aui-btn aui-btn-secondary aui-btn-xs">
+                                                                <i class="fas fa-tasks"></i>{{ __('Tâches en cours') }}
+                                                            </a>
+                                                        @endif
                                                         @if(!empty($item['url_toutes_taches']))
                                                             <a href="{{ $item['url_toutes_taches'] }}" target="_blank" rel="noopener" class="aui-btn aui-btn-soft aui-btn-icon-sm" title="{{ __('Toutes ses tâches') }}">
                                                                 <i class="fas fa-list"></i>

@@ -13,6 +13,7 @@ use Modules\PkgWidgets\Enums\WidgetSectionEnum;
 use Modules\PkgWidgets\Enums\WidgetTypeEnum;
 use Modules\PkgWidgets\Models\Widget;
 use Modules\PkgWidgets\Models\WidgetUtilisateur;
+use Modules\PkgWidgets\Services\WidgetActionAuthorizer;
 use Throwable;
 
 /**
@@ -23,6 +24,10 @@ abstract class AbstractWidget
     public const MAX_WIDGET_ITEMS = 50;
 
     protected ?WidgetFilterContext $filterContext = null;
+
+    protected ?User $currentRenderUser = null;
+
+    protected bool $currentPreviewMode = false;
 
     public function setFilterContext(?WidgetFilterContext $context): static
     {
@@ -164,10 +169,15 @@ abstract class AbstractWidget
             return WidgetDataResult::accesInterdit();
         }
 
+        $previousUser = $this->currentRenderUser;
+        $this->currentRenderUser = $user;
+
         try {
             $payload = $this->resolve($user, $preference);
         } catch (Throwable $e) {
             return WidgetDataResult::sourceEnErreur($e->getMessage());
+        } finally {
+            $this->currentRenderUser = $previousUser;
         }
 
         $type = $this->defaultType();
@@ -243,6 +253,11 @@ abstract class AbstractWidget
         $formuleLabel = $widget->formule_label ?: $this->defaultFormuleLabel();
 
         $this->setFilterContext($context);
+        $previousUser = $this->currentRenderUser;
+        $previousPreview = $this->currentPreviewMode;
+        $this->currentRenderUser = $user;
+        $this->currentPreviewMode = $isPreviewMode;
+
         try {
             $result = $this->userCanAccess($user, $widget)
                 ? $this->getData($user, $preference)
@@ -251,9 +266,11 @@ abstract class AbstractWidget
             $result = WidgetDataResult::sourceEnErreur($e->getMessage());
         } finally {
             $this->setFilterContext(null);
+            $this->currentRenderUser = $previousUser;
+            $this->currentPreviewMode = $previousPreview;
         }
 
-        $displayPayload = $this->prepareDisplayPayload($result->payload, $user, $context);
+        $displayPayload = $this->prepareDisplayPayload($result->payload, $user, $context, $isPreviewMode);
 
         try {
             $html = view($this->view($resolvedType), [
@@ -417,15 +434,29 @@ abstract class AbstractWidget
     }
 
     /**
-     * Plafonne les listes/tableaux très longs à `MAX_WIDGET_ITEMS` pour préserver le DOM et l'auto-refresh.
+     * Plafonne les listes/tableaux très longs à `MAX_WIDGET_ITEMS` et filtre les actions/liens non autorisés.
      *
      * @param array<string, mixed> $payload
      * @return array<string, mixed>
      */
-    protected function prepareDisplayPayload(array $payload, ?User $user = null, ?WidgetFilterContext $context = null): array
-    {
+    protected function prepareDisplayPayload(
+        array $payload,
+        ?User $user = null,
+        ?WidgetFilterContext $context = null,
+        bool $isPreviewMode = false
+    ): array {
         $limit = self::MAX_WIDGET_ITEMS;
         $fallbackLink = ($user ? $this->defaultDetailRoute($user, $context) : null) ?? $this->defaultCrudRoute();
+
+        if ($user && $fallbackLink !== null && !$this->actionAuthorizer()->canAccessUrl($user, $fallbackLink, $isPreviewMode)) {
+            $fallbackLink = null;
+        }
+
+        if ($user && !empty($payload['link']) && is_string($payload['link'])) {
+            if (!$this->actionAuthorizer()->canAccessUrl($user, $payload['link'], $isPreviewMode)) {
+                $payload['link'] = null;
+            }
+        }
 
         foreach (['rows', 'items'] as $key) {
             if (!isset($payload[$key]) || !is_array($payload[$key])) {
@@ -459,7 +490,144 @@ abstract class AbstractWidget
             $payload['link'] = $fallbackLink;
         }
 
+        if ($user) {
+            $authorizer = $this->actionAuthorizer();
+
+            if (!empty($payload['rows']) && is_array($payload['rows'])) {
+                foreach ($payload['rows'] as $rowIndex => $row) {
+                    if (!is_array($row)) {
+                        continue;
+                    }
+                    foreach ($row as $colIndex => $cell) {
+                        $payload['rows'][$rowIndex][$colIndex] = $authorizer->sanitizeCell($cell, $user, $isPreviewMode);
+                    }
+                }
+
+                $payload = $this->pruneEmptyTrailingActionColumn($payload);
+            }
+
+            if (!empty($payload['state_groups']) && is_array($payload['state_groups'])) {
+                foreach ($payload['state_groups'] as $gIndex => $group) {
+                    if (!is_array($group) || empty($group['rows']) || !is_array($group['rows'])) {
+                        continue;
+                    }
+                    foreach ($group['rows'] as $rIndex => $row) {
+                        if (!is_array($row)) {
+                            continue;
+                        }
+                        foreach ($row as $cIndex => $cell) {
+                            $payload['state_groups'][$gIndex]['rows'][$rIndex][$cIndex] = $authorizer->sanitizeCell($cell, $user, $isPreviewMode);
+                        }
+                    }
+                }
+            }
+
+            if (!empty($payload['items']) && is_array($payload['items'])) {
+                foreach ($payload['items'] as $idx => $item) {
+                    if (is_array($item) && !empty($item['url']) && is_string($item['url'])) {
+                        if (!$authorizer->canAccessUrl($user, $item['url'], $isPreviewMode)) {
+                            $payload['items'][$idx]['url'] = null;
+                        }
+                    }
+                }
+            }
+        }
+
         return $payload;
+    }
+
+    /**
+     * Supprime la dernière colonne `Action` / `Actions` si toutes ses cellules sont vides après filtrage.
+     *
+     * @param array<string, mixed> $payload
+     * @return array<string, mixed>
+     */
+    protected function pruneEmptyTrailingActionColumn(array $payload): array
+    {
+        if (empty($payload['columns']) || !is_array($payload['columns']) || empty($payload['rows']) || !is_array($payload['rows'])) {
+            return $payload;
+        }
+
+        $colCount = count($payload['columns']);
+        $lastColIndex = $colCount - 1;
+        $lastColLabel = mb_strtolower(trim((string) ($payload['columns'][$lastColIndex] ?? '')));
+
+        if (!in_array($lastColLabel, ['action', 'actions'], true)) {
+            return $payload;
+        }
+
+        foreach ($payload['rows'] as $row) {
+            if (!is_array($row) || !array_key_exists($lastColIndex, $row)) {
+                continue;
+            }
+            $val = $row[$lastColIndex];
+            if ($val !== null && $val !== '' && $val !== '—' && $val !== '-') {
+                return $payload;
+            }
+        }
+
+        array_pop($payload['columns']);
+        foreach ($payload['rows'] as $rowIndex => $row) {
+            if (is_array($row) && array_key_exists($lastColIndex, $row)) {
+                unset($payload['rows'][$rowIndex][$lastColIndex]);
+                $payload['rows'][$rowIndex] = array_values($payload['rows'][$rowIndex]);
+            }
+        }
+
+        return $payload;
+    }
+
+    protected function actionAuthorizer(): WidgetActionAuthorizer
+    {
+        return app(WidgetActionAuthorizer::class);
+    }
+
+    protected function isPreviewMode(): bool
+    {
+        return $this->currentPreviewMode;
+    }
+
+    /**
+     * @param string|array<int, string> $roles
+     */
+    protected function hasActiveUiRole(User $user, string|array $roles): bool
+    {
+        return $this->actionAuthorizer()->hasActiveUiRole($user, $roles);
+    }
+
+    /**
+     * Vérifie si l'utilisateur est autorisé à ouvrir/exécuter une route nommée.
+     *
+     * @param array<string, mixed> $context
+     */
+    protected function canAccessRoute(User $user, string $routeName, array $context = []): bool
+    {
+        return $this->actionAuthorizer()->canAccessRoute($user, $routeName, $context, $this->currentPreviewMode);
+    }
+
+    /**
+     * Alias métier explicite pour vérifier l'autorisation d'une action de widget.
+     *
+     * @param array<string, mixed> $context
+     */
+    protected function canPerformAction(User $user, string $routeName, array $context = []): bool
+    {
+        return $this->canAccessRoute($user, $routeName, $context);
+    }
+
+    /**
+     * Génère une URL Laravel uniquement si la route existe ET que l'utilisateur est autorisé à l'utiliser.
+     *
+     * @param array<string, mixed> $params
+     * @param array<string, mixed> $context
+     */
+    protected function safeAuthorizedRoute(User $user, string $routeName, array $params = [], array $context = []): ?string
+    {
+        if (!$this->canAccessRoute($user, $routeName, $context)) {
+            return null;
+        }
+
+        return route($routeName, $params);
     }
 
     /**

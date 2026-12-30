@@ -300,7 +300,7 @@ class SeanceFormationController extends BaseSeanceFormationController
     private function autoriserFormateurOuAdmin(): ?int
     {
         $user = Auth::user();
-        $isAdmin = $user && $user->hasAnyRole([Role::RESPONSABLE_FORMATION_ROLE, 'root', Role::SURVEILLANT_GENERAL_ROLE]);
+        $isAdmin = $user && $user->hasAnyRole(['root', Role::SURVEILLANT_GENERAL_ROLE]);
         $isFormateur = $user && $user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE]);
 
         if (!$isAdmin && !$isFormateur) {

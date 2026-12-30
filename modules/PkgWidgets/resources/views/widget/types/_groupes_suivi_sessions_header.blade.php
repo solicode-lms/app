@@ -93,25 +93,32 @@
     </div>
 
     {{-- Ligne 2 : Seuil formateur (plancher V1) + Proposer une étape --}}
-    @if(!$isPreview && !empty($activeSteps))
+    @php
+        $canShowSeuilSelect = $setSeuilUrl !== '' && !empty($activeSteps);
+        $canShowWorkflowLink = $isGlobalViewer && $workflowCrudUrl !== '';
+        $hasHeaderActions = $canShowSeuilSelect || $proposeStepUrl !== '' || $canShowWorkflowLink;
+    @endphp
+    @if(!$isPreview && $hasHeaderActions)
         <div class="flex flex-wrap items-center justify-between gap-2 border-t px-3.5 py-1.5 text-xs"
              style="border-color: var(--aui-border);">
-            <div class="flex flex-wrap items-center gap-1.5">
-                <span style="color: var(--aui-text-muted);">{{ __('Mon seuil d’affectation :') }}</span>
-                <select class="aui-select aui-select-sm w-auto py-0.5 text-xs"
-                        x-model="seuil"
-                        :disabled="savingSeuil"
-                        @change="updateSeuil($event.target.value)">
-                    @foreach($activeSteps as $st)
-                        <option value="{{ $st['code'] }}">
-                            {{ $st['code'] }} — {{ \Illuminate\Support\Str::limit($st['titre'], 32) }}{{ !empty($st['is_obligatoire_affectation']) ? ' (' . __('min.') . ')' : '' }}
-                        </option>
-                    @endforeach
-                </select>
-            </div>
+            @if($canShowSeuilSelect)
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <span style="color: var(--aui-text-muted);">{{ __('Mon seuil d’affectation :') }}</span>
+                    <select class="aui-select aui-select-sm w-auto py-0.5 text-xs"
+                            x-model="seuil"
+                            :disabled="savingSeuil"
+                            @change="updateSeuil($event.target.value)">
+                        @foreach($activeSteps as $st)
+                            <option value="{{ $st['code'] }}">
+                                {{ $st['code'] }} — {{ \Illuminate\Support\Str::limit($st['titre'], 32) }}{{ !empty($st['is_obligatoire_affectation']) ? ' (' . __('min.') . ')' : '' }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+            @endif
 
             <div class="flex items-center gap-1.5">
-                @if($proposeStepUrl)
+                @if($proposeStepUrl !== '')
                     <button type="button"
                             class="aui-btn aui-btn-ghost aui-btn-xs"
                             @click.stop="showPropose = !showPropose">
@@ -119,7 +126,7 @@
                         <span>{{ __('Proposer étape') }}</span>
                     </button>
                 @endif
-                @if($isGlobalViewer && $workflowCrudUrl)
+                @if($canShowWorkflowLink)
                     <a href="{{ $workflowCrudUrl }}" class="aui-btn aui-btn-ghost aui-btn-xs" title="{{ __('Gérer le workflow de validation') }}">
                         <i class="fas fa-sliders-h"></i>
                         <span>{{ __('Workflow') }}</span>
@@ -129,31 +136,33 @@
         </div>
 
         {{-- Mini-formulaire inline de proposition d'étape par le formateur --}}
-        <div x-show="showPropose" x-cloak class="space-y-2 border-t px-3.5 py-2.5 text-xs"
-             style="border-color: var(--aui-border); background-color: var(--aui-surface);">
-            <div class="grid grid-cols-1 gap-2 sm:grid-cols-12">
-                <div class="sm:col-span-6">
-                    <input type="text"
-                           class="aui-input aui-input-sm w-full"
-                           x-model="propTitre"
-                           placeholder="{{ __('Titre de la nouvelle étape (ex. Vérification Docker)') }}">
-                </div>
-                <div class="sm:col-span-3">
-                    <select class="aui-select aui-select-sm w-full" x-model="propCible">
-                        <option value="chapitre">{{ __('Tuto par tuto') }}</option>
-                        <option value="session">{{ __('Session globale') }}</option>
-                    </select>
-                </div>
-                <div class="sm:col-span-3 flex justify-end gap-1">
-                    <button type="button"
-                            class="aui-btn aui-btn-primary aui-btn-xs w-full"
-                            :disabled="proposing || !propTitre.trim()"
-                            @click.stop="submitProposition()">
-                        <i class="fas fa-paper-plane"></i>
-                        <span>{{ __('Soumettre') }}</span>
-                    </button>
+        @if($proposeStepUrl !== '')
+            <div x-show="showPropose" x-cloak class="space-y-2 border-t px-3.5 py-2.5 text-xs"
+                 style="border-color: var(--aui-border); background-color: var(--aui-surface);">
+                <div class="grid grid-cols-1 gap-2 sm:grid-cols-12">
+                    <div class="sm:col-span-6">
+                        <input type="text"
+                               class="aui-input aui-input-sm w-full"
+                               x-model="propTitre"
+                               placeholder="{{ __('Titre de la nouvelle étape (ex. Vérification Docker)') }}">
+                    </div>
+                    <div class="sm:col-span-3">
+                        <select class="aui-select aui-select-sm w-full" x-model="propCible">
+                            <option value="chapitre">{{ __('Tuto par tuto') }}</option>
+                            <option value="session">{{ __('Session globale') }}</option>
+                        </select>
+                    </div>
+                    <div class="sm:col-span-3 flex justify-end gap-1">
+                        <button type="button"
+                                class="aui-btn aui-btn-primary aui-btn-xs w-full"
+                                :disabled="proposing || !propTitre.trim()"
+                                @click.stop="submitProposition()">
+                            <i class="fas fa-paper-plane"></i>
+                            <span>{{ __('Soumettre') }}</span>
+                        </button>
+                    </div>
                 </div>
             </div>
-        </div>
+        @endif
     @endif
 </div>

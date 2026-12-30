@@ -97,11 +97,11 @@ class ActiviteGroupeSeanceWidget extends AbstractWidget
 
     public function getData(User $user, ?WidgetUtilisateur $preference = null, ?WidgetFilterContext $context = null): WidgetDataResult
     {
-        if (!$user->hasAnyRole($this->defaultRoles()) || !$this->userCanAccess($user)) {
+        if (!$this->hasActiveUiRole($user, $this->defaultRoles()) || !$this->userCanAccess($user)) {
             return WidgetDataResult::accesInterdit();
         }
 
-        $isAdmin = $user->hasAnyRole([Role::RESPONSABLE_FORMATION_ROLE, 'root']);
+        $isAdmin = $this->hasActiveUiRole($user, [Role::RESPONSABLE_FORMATION_ROLE, 'root']);
         $formateurId = $isAdmin ? null : $user->formateur?->id;
 
         if (!$isAdmin && !$formateurId) {
@@ -124,13 +124,14 @@ class ActiviteGroupeSeanceWidget extends AbstractWidget
         $hasProjectFilter = !empty($scopeFilters['projet_ids']);
 
         $groups = $stats['groups'] ?? [];
+        $enrichApprenant = fn (array $item): array => $this->enrichApprenantItem($user, $item);
         $enrichedGroups = [
-            'grands_problemes' => array_map([$this, 'enrichApprenantItem'], $groups['grands_problemes'] ?? []),
-            'sans_tache_30min' => array_map([$this, 'enrichApprenantItem'], $groups['sans_tache_30min'] ?? []),
-            'en_cours_par_niveau' => array_map([$this, 'enrichNiveauGroup'], $groups['en_cours_par_niveau'] ?? []),
-            'transition_moins_30min' => array_map([$this, 'enrichApprenantItem'], $groups['transition_moins_30min'] ?? []),
-            'absents' => array_map([$this, 'enrichApprenantItem'], $groups['absents'] ?? []),
-            'par_groupe' => array_map([$this, 'enrichGroupeSummary'], $groups['par_groupe'] ?? []),
+            'grands_problemes' => array_map($enrichApprenant, $groups['grands_problemes'] ?? []),
+            'sans_tache_30min' => array_map($enrichApprenant, $groups['sans_tache_30min'] ?? []),
+            'en_cours_par_niveau' => array_map(fn (array $n): array => $this->enrichNiveauGroup($user, $n), $groups['en_cours_par_niveau'] ?? []),
+            'transition_moins_30min' => array_map($enrichApprenant, $groups['transition_moins_30min'] ?? []),
+            'absents' => array_map($enrichApprenant, $groups['absents'] ?? []),
+            'par_groupe' => array_map(fn (array $g): array => $this->enrichGroupeSummary($user, $g), $groups['par_groupe'] ?? []),
         ];
 
         return WidgetDataResult::disponible([
@@ -155,7 +156,7 @@ class ActiviteGroupeSeanceWidget extends AbstractWidget
      * @param array<string, mixed> $item
      * @return array<string, mixed>
      */
-    private function enrichApprenantItem(array $item): array
+    private function enrichApprenantItem(User $user, array $item): array
     {
         $apprenantId = $item['apprenant_id'] ?? null;
         $tachesEnCoursParams = array_filter([
@@ -167,7 +168,7 @@ class ActiviteGroupeSeanceWidget extends AbstractWidget
         if (empty($tachesEnCoursParams['filter.realisationTache.RealisationProjet.Affectation_projet_id']) && !empty($item['groupe_id'])) {
             $tachesEnCoursParams['filter.realisationTache.RealisationProjet.AffectationProjet.Groupe_id'] = $item['groupe_id'];
         }
-        $item['url_taches_en_cours'] = $this->safeRoute('realisationTaches.index', $tachesEnCoursParams) ?? '#';
+        $item['url_taches_en_cours'] = $this->safeAuthorizedRoute($user, 'realisationTaches.index', $tachesEnCoursParams);
 
         $item['url_toutes_taches'] = null;
         if ((int) ($item['in_progress_count'] ?? 0) === 0) {
@@ -179,7 +180,22 @@ class ActiviteGroupeSeanceWidget extends AbstractWidget
             if (empty($allParams['filter.realisationTache.RealisationProjet.Affectation_projet_id']) && !empty($item['groupe_id'])) {
                 $allParams['filter.realisationTache.RealisationProjet.AffectationProjet.Groupe_id'] = $item['groupe_id'];
             }
-            $item['url_toutes_taches'] = $this->safeRoute('realisationTaches.index', $allParams) ?? '#';
+            $item['url_toutes_taches'] = $this->safeAuthorizedRoute($user, 'realisationTaches.index', $allParams);
+        }
+
+        if (!empty($item['in_progress_taches']) && is_array($item['in_progress_taches'])) {
+            $item['in_progress_taches'] = array_map(function (array $task) use ($user): array {
+                $task['autoriser_parallele_url'] = (($task['etat_code'] ?? '') === 'IN_PROGRESS' && empty($task['is_parallel_allowed']) && !empty($task['id']))
+                    ? $this->safeAuthorizedRoute(
+                        $user,
+                        'realisationTaches.autoriserParallele',
+                        ['id' => $task['id']],
+                        ['owner_formateur_id' => $task['formateur_id'] ?? null]
+                    )
+                    : null;
+
+                return $task;
+            }, $item['in_progress_taches']);
         }
 
         return $item;
@@ -191,9 +207,9 @@ class ActiviteGroupeSeanceWidget extends AbstractWidget
      * @param array<string, mixed> $niveau
      * @return array<string, mixed>
      */
-    private function enrichNiveauGroup(array $niveau): array
+    private function enrichNiveauGroup(User $user, array $niveau): array
     {
-        $niveau['taches'] = array_map(function (array $tache): array {
+        $niveau['taches'] = array_map(function (array $tache) use ($user): array {
             $params = [
                 'contextKey' => 'realisationTache.index',
                 'filter.realisationTache.tache_id' => $tache['tache_id'],
@@ -204,8 +220,8 @@ class ActiviteGroupeSeanceWidget extends AbstractWidget
                 $params['filter.realisationTache.RealisationProjet.AffectationProjet.Groupe_id'] = $tache['groupe_id'];
             }
 
-            $tache['url_liste_groupe'] = $this->safeRoute('realisationTaches.index', $params) ?? '#';
-            $tache['apprenants'] = array_map([$this, 'enrichApprenantItem'], $tache['apprenants'] ?? []);
+            $tache['url_liste_groupe'] = $this->safeAuthorizedRoute($user, 'realisationTaches.index', $params);
+            $tache['apprenants'] = array_map(fn (array $a): array => $this->enrichApprenantItem($user, $a), $tache['apprenants'] ?? []);
 
             return $tache;
         }, $niveau['taches'] ?? []);
@@ -219,11 +235,11 @@ class ActiviteGroupeSeanceWidget extends AbstractWidget
      * @param array<string, mixed> $groupe
      * @return array<string, mixed>
      */
-    private function enrichGroupeSummary(array $groupe): array
+    private function enrichGroupeSummary(User $user, array $groupe): array
     {
         $groupe['url_ouvrir_groupe'] = !empty($groupe['groupe_id'])
-            ? ($this->safeRoute('widgetUtilisateurs.index', ['groupe_id' => $groupe['groupe_id']]) ?? '#')
-            : '#';
+            ? $this->safeAuthorizedRoute($user, 'widgetUtilisateurs.index', ['groupe_id' => $groupe['groupe_id']])
+            : null;
 
         return $groupe;
     }

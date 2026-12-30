@@ -96,7 +96,7 @@ class TachesAEvaluerWidget extends AbstractWidget
             return WidgetDataResult::accesInterdit();
         }
 
-        $isGlobal = $user->hasAnyRole([Role::RESPONSABLE_FORMATION_ROLE, 'root', Role::EVALUATEUR_ROLE]);
+        $isGlobal = $this->hasActiveUiRole($user, [Role::RESPONSABLE_FORMATION_ROLE, 'root', Role::EVALUATEUR_ROLE]);
         $formateurId = $isGlobal ? null : $user->formateur?->id;
 
         if (!$isGlobal && !$formateurId) {
@@ -169,7 +169,7 @@ class TachesAEvaluerWidget extends AbstractWidget
                 }
             }
 
-            $tutoUrl = $item['tuto_url'] ?? $this->safeRoute('taches.index', ['contextKey' => 'tache.index', 'action' => 'show', 'id' => $item['tache_id']]);
+            $tutoUrl = $item['tuto_url'] ?? $this->safeAuthorizedRoute($user, 'taches.index', ['contextKey' => 'tache.index', 'action' => 'show', 'id' => $item['tache_id']]);
             if (!empty($tutoUrl)) {
                 $badges[] = [
                     'type' => 'badge',
@@ -182,57 +182,12 @@ class TachesAEvaluerWidget extends AbstractWidget
                 ];
             }
 
-            if ($pairsCount > 0) {
-                $primaryAction = [
-                    'label' => __('Val. intermédiaire + Pairs (:c)', ['c' => $pairsCount]),
-                    'icon' => 'fas fa-layer-group',
-                    'class' => 'aui-btn aui-btn-xs aui-btn-success-soft',
-                    'url' => route('realisationTaches.validerDepuisWidget', ['id' => $item['id']]),
-                    'payload' => ['target_code' => 'VALIDE_INTERMEDIAIRE', 'avec_pairs' => true, 'pairs_target_code' => 'VALIDE_INTERMEDIAIRE'],
-                ];
-                $dropdownItems = [
-                    [
-                        'label' => __('Valider'),
-                        'icon' => 'fas fa-check-circle',
-                        'url' => route('realisationTaches.validerDepuisWidget', ['id' => $item['id']]),
-                        'payload' => ['target_code' => 'APPROVED', 'avec_pairs' => false],
-                    ],
-                    [
-                        'label' => __('Validation intermédiaire'),
-                        'icon' => 'fas fa-check',
-                        'url' => route('realisationTaches.validerDepuisWidget', ['id' => $item['id']]),
-                        'payload' => ['target_code' => 'VALIDE_INTERMEDIAIRE', 'avec_pairs' => false],
-                    ],
-                    [
-                        'label' => __('Valider + Pairs en Validé (:c)', ['c' => $pairsCount]),
-                        'icon' => 'fas fa-check-double',
-                        'url' => route('realisationTaches.validerDepuisWidget', ['id' => $item['id']]),
-                        'payload' => ['target_code' => 'APPROVED', 'avec_pairs' => true, 'pairs_target_code' => 'APPROVED'],
-                    ],
-                    [
-                        'label' => __('Valider + Pairs en Validation intermédiaire (:c)', ['c' => $pairsCount]),
-                        'icon' => 'fas fa-forward',
-                        'url' => route('realisationTaches.validerDepuisWidget', ['id' => $item['id']]),
-                        'payload' => ['target_code' => 'APPROVED', 'avec_pairs' => true, 'pairs_target_code' => 'VALIDE_INTERMEDIAIRE'],
-                    ],
-                ];
-            } else {
-                $primaryAction = [
-                    'label' => __('Validation intermédiaire'),
-                    'icon' => 'fas fa-check',
-                    'class' => 'aui-btn aui-btn-xs aui-btn-success-soft',
-                    'url' => route('realisationTaches.validerDepuisWidget', ['id' => $item['id']]),
-                    'payload' => ['target_code' => 'VALIDE_INTERMEDIAIRE', 'avec_pairs' => false],
-                ];
-                $dropdownItems = [
-                    [
-                        'label' => __('Valider'),
-                        'icon' => 'fas fa-check-circle',
-                        'url' => route('realisationTaches.validerDepuisWidget', ['id' => $item['id']]),
-                        'payload' => ['target_code' => 'APPROVED', 'avec_pairs' => false],
-                    ],
-                ];
-            }
+            $validerUrl = $this->safeAuthorizedRoute(
+                $user,
+                'realisationTaches.validerDepuisWidget',
+                ['id' => $item['id']],
+                ['owner_formateur_id' => $item['formateur_id'] ?? null]
+            );
 
             $baseFilterParams = array_filter([
                 'contextKey' => 'realisationTache.index',
@@ -244,46 +199,113 @@ class TachesAEvaluerWidget extends AbstractWidget
                 $groupListParams['filter.realisationTache.RealisationProjet.AffectationProjet.Groupe_id'] = $item['groupe_id'];
             }
 
-            $actions = [
-                [
+            $actions = [];
+            if ($validerUrl !== null) {
+                if ($pairsCount > 0) {
+                    $primaryAction = [
+                        'label' => __('Val. intermédiaire + Pairs (:c)', ['c' => $pairsCount]),
+                        'icon' => 'fas fa-layer-group',
+                        'class' => 'aui-btn aui-btn-xs aui-btn-success-soft',
+                        'url' => $validerUrl,
+                        'payload' => ['target_code' => 'VALIDE_INTERMEDIAIRE', 'avec_pairs' => true, 'pairs_target_code' => 'VALIDE_INTERMEDIAIRE'],
+                    ];
+                    $dropdownItems = [
+                        [
+                            'label' => __('Valider'),
+                            'icon' => 'fas fa-check-circle',
+                            'url' => $validerUrl,
+                            'payload' => ['target_code' => 'APPROVED', 'avec_pairs' => false],
+                        ],
+                        [
+                            'label' => __('Validation intermédiaire'),
+                            'icon' => 'fas fa-check',
+                            'url' => $validerUrl,
+                            'payload' => ['target_code' => 'VALIDE_INTERMEDIAIRE', 'avec_pairs' => false],
+                        ],
+                        [
+                            'label' => __('Valider + Pairs en Validé (:c)', ['c' => $pairsCount]),
+                            'icon' => 'fas fa-check-double',
+                            'url' => $validerUrl,
+                            'payload' => ['target_code' => 'APPROVED', 'avec_pairs' => true, 'pairs_target_code' => 'APPROVED'],
+                        ],
+                        [
+                            'label' => __('Valider + Pairs en Validation intermédiaire (:c)', ['c' => $pairsCount]),
+                            'icon' => 'fas fa-forward',
+                            'url' => $validerUrl,
+                            'payload' => ['target_code' => 'APPROVED', 'avec_pairs' => true, 'pairs_target_code' => 'VALIDE_INTERMEDIAIRE'],
+                        ],
+                    ];
+                } else {
+                    $primaryAction = [
+                        'label' => __('Validation intermédiaire'),
+                        'icon' => 'fas fa-check',
+                        'class' => 'aui-btn aui-btn-xs aui-btn-success-soft',
+                        'url' => $validerUrl,
+                        'payload' => ['target_code' => 'VALIDE_INTERMEDIAIRE', 'avec_pairs' => false],
+                    ];
+                    $dropdownItems = [
+                        [
+                            'label' => __('Valider'),
+                            'icon' => 'fas fa-check-circle',
+                            'url' => $validerUrl,
+                            'payload' => ['target_code' => 'APPROVED', 'avec_pairs' => false],
+                        ],
+                    ];
+                }
+
+                $actions[] = [
                     'type' => 'action_dropdown',
                     'primary' => $primaryAction,
                     'items' => $dropdownItems,
-                ],
-                [
-                    'type' => 'link',
-                    'label' => '',
-                    'icon' => 'fas fa-edit',
-                    'title' => __('Éditer / Donner un avis'),
-                    'class' => 'aui-btn aui-btn-xs aui-btn-soft',
-                    'external' => true,
-                    'url' => route('realisationTaches.index', array_merge($baseFilterParams, [
-                        'action' => 'edit',
-                        'id' => $item['id'],
-                    ])),
-                ],
-                [
+                ];
+            }
+
+            if ($this->canAccessRoute($user, 'realisationTaches.edit')) {
+                $editRtUrl = $this->safeAuthorizedRoute($user, 'realisationTaches.index', array_merge($baseFilterParams, [
+                    'action' => 'edit',
+                    'id' => $item['id'],
+                ]));
+                if ($editRtUrl !== null) {
+                    $actions[] = [
+                        'type' => 'link',
+                        'label' => '',
+                        'icon' => 'fas fa-edit',
+                        'title' => __('Éditer / Donner un avis'),
+                        'class' => 'aui-btn aui-btn-xs aui-btn-soft',
+                        'external' => true,
+                        'url' => $editRtUrl,
+                    ];
+                }
+            }
+
+            $showRtUrl = $this->safeAuthorizedRoute($user, 'realisationTaches.index', array_merge($baseFilterParams, [
+                'action' => 'show',
+                'id' => $item['id'],
+            ]));
+            if ($showRtUrl !== null) {
+                $actions[] = [
                     'type' => 'link',
                     'label' => '',
                     'icon' => 'fas fa-eye',
                     'title' => __('Afficher la réalisation de tâche'),
                     'class' => 'aui-btn aui-btn-xs aui-btn-secondary',
                     'external' => true,
-                    'url' => route('realisationTaches.index', array_merge($baseFilterParams, [
-                        'action' => 'show',
-                        'id' => $item['id'],
-                    ])),
-                ],
-                [
+                    'url' => $showRtUrl,
+                ];
+            }
+
+            $groupRtUrl = $this->safeAuthorizedRoute($user, 'realisationTaches.index', $groupListParams);
+            if ($groupRtUrl !== null) {
+                $actions[] = [
                     'type' => 'link',
                     'label' => '',
                     'icon' => 'fas fa-list',
                     'title' => __('Liste des tâches de tout le groupe'),
                     'class' => 'aui-btn aui-btn-xs aui-btn-soft',
                     'external' => true,
-                    'url' => route('realisationTaches.index', $groupListParams),
-                ],
-            ];
+                    'url' => $groupRtUrl,
+                ];
+            }
 
             $tacheOrdre = $item['tache_ordre'] ?? null;
             $metaItems = [

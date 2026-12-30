@@ -69,13 +69,13 @@ class TachesEnCoursWidget extends AbstractRealisationTacheWidget
         $totalCount = (clone $query)->count();
         $items = $query->limit(3)->get();
         $colorService = app(SysColorService::class);
-        $isApprenant = $user->hasRole(Role::APPRENANT_ROLE);
+        $isApprenant = $this->hasActiveUiRole($user, Role::APPRENANT_ROLE);
 
         $columns = $isApprenant
             ? [__('Tâche & Projet'), __('Action')]
             : ['Apprenant', 'Groupe', 'Projet', 'Tâche'];
 
-        $rows = $items->map(function (RealisationTache $rt) use ($colorService, $isApprenant) {
+        $rows = $items->map(function (RealisationTache $rt) use ($user, $colorService, $isApprenant) {
             if ($isApprenant) {
                 $bgHex = $rt->etatRealisationTache?->sysColor?->hex ?? '#6c757d';
                 $projetTitre = $rt->tache?->projet?->titre ?? $rt->realisationProjet?->affectationProjet?->projet?->titre;
@@ -98,19 +98,29 @@ class TachesEnCoursWidget extends AbstractRealisationTacheWidget
                     ]];
                 }
 
+                $aideUrl = $this->safeAuthorizedRoute(
+                    $user,
+                    'realisationTaches.demanderAideRemediation',
+                    ['id' => $rt->id],
+                    ['owner_apprenant_user_id' => $rt->realisationProjet?->apprenant?->user_id]
+                );
+
+                $actionItems = [];
+                if ($aideUrl !== null) {
+                    $actionItems[] = [
+                        'type' => 'action',
+                        'label' => __('Demander aide'),
+                        'icon' => 'fas fa-life-ring',
+                        'class' => 'aui-btn aui-btn-xs aui-btn-danger-soft',
+                        'url' => $aideUrl,
+                    ];
+                }
+
                 return [
                     $stackCell,
                     [
                         'type' => 'actions',
-                        'items' => [
-                            [
-                                'type' => 'action',
-                                'label' => __('Demander aide'),
-                                'icon' => 'fas fa-life-ring',
-                                'class' => 'aui-btn aui-btn-xs aui-btn-danger-soft',
-                                'url' => route('realisationTaches.demanderAideRemediation', ['id' => $rt->id]),
-                            ],
-                        ],
+                        'items' => $actionItems,
                     ],
                 ];
             }
@@ -127,7 +137,7 @@ class TachesEnCoursWidget extends AbstractRealisationTacheWidget
             'count' => $totalCount,
             'columns' => $columns,
             'rows' => $rows,
-            'link' => $this->safeRoute('realisationTaches.index'),
+            'link' => $this->safeAuthorizedRoute($user, 'realisationTaches.index'),
         ];
     }
 }

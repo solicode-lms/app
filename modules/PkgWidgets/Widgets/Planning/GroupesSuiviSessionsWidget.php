@@ -123,6 +123,11 @@ class GroupesSuiviSessionsWidget extends AbstractWidget
 
         $indicators = $this->buildIndicators($suiviRows, $pilotage, $isGlobalViewer);
 
+        $setSeuilUrl = $this->safeAuthorizedRoute($user, 'sessionFormations.setSeuilValidation');
+        $proposeStepUrl = $this->safeAuthorizedRoute($user, 'workflowValidationSessions.proposer');
+        $workflowCrudUrl = $this->safeAuthorizedRoute($user, 'workflowValidationSessions.index');
+        $defaultLink = $this->safeAuthorizedRoute($user, 'sessionFormations.index');
+
         if (empty($suiviRows)) {
             return WidgetDataResult::aucunEnregistrement(__('Aucun groupe actif trouvé sur ce périmètre.'), [
                 'indicators' => $indicators,
@@ -133,18 +138,18 @@ class GroupesSuiviSessionsWidget extends AbstractWidget
                     'is_global_viewer' => $isGlobalViewer,
                     'propositions_en_attente_count' => (int) ($pilotage['propositions_en_attente_count'] ?? 0),
                     'discussions_ouvertes_total' => (int) ($pilotage['discussions_ouvertes_total'] ?? 0),
-                    'set_seuil_url' => $this->safeRoute('sessionFormations.setSeuilValidation'),
-                    'propose_step_url' => $this->safeRoute('workflowValidationSessions.proposer'),
-                    'workflow_crud_url' => $this->safeRoute('workflowValidationSessions.index'),
+                    'set_seuil_url' => $setSeuilUrl,
+                    'propose_step_url' => $proposeStepUrl,
+                    'workflow_crud_url' => $workflowCrudUrl,
                 ],
-                'link' => $this->defaultCrudRoute(),
+                'link' => $defaultLink,
             ]);
         }
 
         $rows = [];
         $rowFilters = [];
         foreach ($suiviRows as $entry) {
-            [$row, $filters] = $this->formatGroupeRow($entry, $activeSteps, $requiredStepCode);
+            [$row, $filters] = $this->formatGroupeRow($user, $entry, $activeSteps, $requiredStepCode);
             $rows[] = $row;
             $rowFilters[] = $filters;
         }
@@ -162,11 +167,11 @@ class GroupesSuiviSessionsWidget extends AbstractWidget
                 'is_global_viewer' => $isGlobalViewer,
                 'propositions_en_attente_count' => (int) ($pilotage['propositions_en_attente_count'] ?? 0),
                 'discussions_ouvertes_total' => (int) ($pilotage['discussions_ouvertes_total'] ?? 0),
-                'set_seuil_url' => $this->safeRoute('sessionFormations.setSeuilValidation'),
-                'propose_step_url' => $this->safeRoute('workflowValidationSessions.proposer'),
-                'workflow_crud_url' => $this->safeRoute('workflowValidationSessions.index'),
+                'set_seuil_url' => $setSeuilUrl,
+                'propose_step_url' => $proposeStepUrl,
+                'workflow_crud_url' => $workflowCrudUrl,
             ],
-            'link' => $this->defaultCrudRoute(),
+            'link' => $defaultLink,
         ]);
     }
 
@@ -259,7 +264,7 @@ class GroupesSuiviSessionsWidget extends AbstractWidget
      * @param  array<int, array<string, mixed>>  $activeSteps
      * @return array{0: array<int, array<string, mixed>>, 1: array<int, string>}
      */
-    protected function formatGroupeRow(array $entry, array $activeSteps, string $requiredStepCode): array
+    protected function formatGroupeRow(User $user, array $entry, array $activeSteps, string $requiredStepCode): array
     {
         $groupe = $entry['groupe'];
         $projetEnCours = $entry['projet_en_cours'];
@@ -349,9 +354,12 @@ class GroupesSuiviSessionsWidget extends AbstractWidget
                 }
                 $st = $summary['steps'][$step['code']] ?? null;
                 if ($st && !$st['is_validated'] && !empty($st['can_execute'])) {
-                    $toggleUrl = $this->safeRoute('sessionFormations.toggleSessionValidation', [
-                        'sessionFormation' => $sessionSuivante['id'],
-                    ]);
+                    $toggleUrl = $this->safeAuthorizedRoute(
+                        $user,
+                        'sessionFormations.toggleSessionValidation',
+                        ['sessionFormation' => $sessionSuivante['id']],
+                        ['step_can_execute' => true]
+                    );
                     if ($toggleUrl) {
                         $actionItems[] = [
                             'type' => 'action',
@@ -370,7 +378,7 @@ class GroupesSuiviSessionsWidget extends AbstractWidget
             }
 
             // Bouton Validation tuto par tuto (V2 / V3)
-            $tutosUrl = $this->safeRoute('sessionFormations.tutorielsValidation', [
+            $tutosUrl = $this->safeAuthorizedRoute($user, 'sessionFormations.tutorielsValidation', [
                 'sessionFormation' => $sessionSuivante['id'],
             ]);
             if ($tutosUrl) {
@@ -389,7 +397,7 @@ class GroupesSuiviSessionsWidget extends AbstractWidget
             if ($openDiscussions > 0) {
                 $filters[] = 'has_discussions';
             }
-            if ($this->safeRoute('discussions.workspace')) {
+            if ($this->canAccessRoute($user, 'discussions.workspace')) {
                 $actionItems[] = [
                     'type' => 'event',
                     'event' => 'gapp:open-discussions',
@@ -408,11 +416,15 @@ class GroupesSuiviSessionsWidget extends AbstractWidget
                 ];
             }
 
-            // Bouton Affecter Session si prête
+            // Bouton Affecter Session si prête et si l'utilisateur peut créer une affectation/projet
             if ($canAssign) {
                 $affecterUrl = $projetSuivant
-                    ? $this->safeRoute('affectationProjets.index', ['projet_id' => $projetSuivant['id'], 'groupe_id' => $groupe['id']])
-                    : $this->safeRoute('projets.index', ['session_formation_id' => $sessionSuivante['id'], 'groupe_id' => $groupe['id']]);
+                    ? ($this->canAccessRoute($user, 'affectationProjets.create')
+                        ? $this->safeAuthorizedRoute($user, 'affectationProjets.index', ['projet_id' => $projetSuivant['id'], 'groupe_id' => $groupe['id']])
+                        : null)
+                    : ($this->canAccessRoute($user, 'projets.create')
+                        ? $this->safeAuthorizedRoute($user, 'projets.index', ['session_formation_id' => $sessionSuivante['id'], 'groupe_id' => $groupe['id']])
+                        : null);
                 if ($affecterUrl) {
                     $actionItems[] = [
                         'type' => 'link',

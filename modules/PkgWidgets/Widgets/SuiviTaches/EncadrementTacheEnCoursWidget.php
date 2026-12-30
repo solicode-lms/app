@@ -101,7 +101,7 @@ class EncadrementTacheEnCoursWidget extends AbstractWidget
             return WidgetDataResult::accesInterdit();
         }
 
-        $isAdmin = $user->hasAnyRole([Role::RESPONSABLE_FORMATION_ROLE, 'root']);
+        $isAdmin = $this->hasActiveUiRole($user, [Role::RESPONSABLE_FORMATION_ROLE, 'root']);
         $formateurId = $isAdmin ? null : $user->formateur?->id;
 
         if (!$isAdmin && !$formateurId) {
@@ -178,6 +178,16 @@ class EncadrementTacheEnCoursWidget extends AbstractWidget
 
         foreach (($lcStats['items'] ?? []) as $lcItem) {
             $realisations = $lcItem['realisations_tache'] ?? ($lcItem['apprenants_en_cours'] ?? []);
+            $ownerFormateurId = $lcItem['formateur_id'] ?? null;
+            $lcAuthCtx = ['owner_formateur_id' => $ownerFormateurId];
+            $taId = $lcItem['tache_affectation_id'] ?? null;
+            $seuilUpdateUrl = (!empty($taId) && empty($lcItem['is_running']))
+                ? $this->safeAuthorizedRoute($user, 'tacheAffectations.updateSeuilLiveCoding', ['id' => $taId], $lcAuthCtx)
+                : null;
+            $liveCodingActionUrl = (!empty($taId) && !empty($lcItem['is_live_coding_task']))
+                ? $this->safeAuthorizedRoute($user, 'tacheAffectations.liveCodingAction', ['id' => $taId], $lcAuthCtx)
+                : null;
+
             $consultClassParams = [
                 'filters' => array_filter([
                     'RealisationProjet.Affectation_projet_id' => $lcItem['affectation_projet_id'] ?? null,
@@ -187,12 +197,14 @@ class EncadrementTacheEnCoursWidget extends AbstractWidget
             $liveCodingSummaries[] = [
                 'mode' => $lcItem['mode'] ?? 'live_coding_n1',
                 'parcours_code' => $lcItem['parcours_code'] ?? 'N1',
-                'tache_affectation_id' => $lcItem['tache_affectation_id'] ?? null,
+                'tache_affectation_id' => $taId,
                 'affectation_projet_id' => $lcItem['affectation_projet_id'] ?? null,
                 'tache_id' => $lcItem['tache_id'],
                 'tache_titre' => $lcItem['tache_titre'],
-                'tuto_url' => $lcItem['tuto_url'] ?: $this->safeRoute('taches.index', ['contextKey' => 'tache.index', 'action' => 'show', 'id' => $lcItem['tache_id']]),
-                'consult_class_url' => $this->safeRoute('realisationTaches.index', $consultClassParams),
+                'tuto_url' => $lcItem['tuto_url'] ?: $this->safeAuthorizedRoute($user, 'taches.index', ['contextKey' => 'tache.index', 'action' => 'show', 'id' => $lcItem['tache_id']]),
+                'consult_class_url' => $this->safeAuthorizedRoute($user, 'realisationTaches.index', $consultClassParams),
+                'seuil_update_url' => $seuilUpdateUrl,
+                'live_coding_action_url' => $liveCodingActionUrl,
                 'projet_id' => $lcItem['projet_id'] ?? null,
                 'projet_titre' => $lcItem['projet_titre'],
                 'groupe_nom' => $lcItem['groupe_nom'],
@@ -271,23 +283,23 @@ class EncadrementTacheEnCoursWidget extends AbstractWidget
                     ], static fn ($v) => $v !== null),
                 ];
 
-                $actions = [
-                    [
+                $actions = [];
+                $consultUrl = $this->safeAuthorizedRoute($user, 'realisationTaches.index', $encFilterParams);
+                if ($consultUrl !== null) {
+                    $actions[] = [
                         'type' => 'link',
                         'label' => __('Consulter'),
                         'icon' => 'fas fa-eye',
                         'title' => __('Ouvrir la réalisation de cet apprenant dans l’index'),
                         'class' => 'aui-btn aui-btn-xs aui-btn-soft',
                         'external' => true,
-                        'url' => $this->safeRoute('realisationTaches.index', $encFilterParams) ?? '#',
-                    ],
-                ];
+                        'url' => $consultUrl,
+                    ];
+                }
 
                 if (
-                    !empty($lcItem['is_live_coding_task'])
+                    $liveCodingActionUrl !== null
                     && empty($lcItem['is_running'])
-                    && !empty($lcItem['tache_affectation_id'])
-                    && \Illuminate\Support\Facades\Route::has('tacheAffectations.liveCodingAction')
                     && in_array($etatCode, ['TO_APPROVE', 'EN_EVALUATION', 'APPROVED', 'VALIDE_INTERMEDIAIRE', 'IN_PROGRESS', 'PAUSED', 'BESOIN_AIDE'], true)
                 ) {
                     $actions[] = [
@@ -296,7 +308,7 @@ class EncadrementTacheEnCoursWidget extends AbstractWidget
                         'icon' => 'fas fa-video',
                         'title' => __('Désigner cet apprenant pour présenter le Live Coding'),
                         'class' => 'aui-btn aui-btn-xs aui-btn-primary-soft',
-                        'url' => route('tacheAffectations.liveCodingAction', ['id' => $lcItem['tache_affectation_id']]),
+                        'url' => $liveCodingActionUrl,
                         'payload' => [
                             'lancer_maintenant' => true,
                             'realisation_tache_id' => $appRow['realisation_tache_id'],
@@ -305,14 +317,22 @@ class EncadrementTacheEnCoursWidget extends AbstractWidget
                 }
 
                 if ($etatCode === 'IN_PROGRESS') {
-                    $actions[] = [
-                        'type' => 'action',
-                        'label' => __('Mettre en pause'),
-                        'icon' => 'fas fa-pause',
-                        'title' => __('Met en pause et exclut cet apprenant des apprenants attendus pour le seuil Live Coding'),
-                        'class' => 'aui-btn aui-btn-xs aui-btn-warning-soft',
-                        'url' => route('realisationTaches.mettreEnPauseDepuisWidget', ['id' => $appRow['realisation_tache_id']]),
-                    ];
+                    $pauseUrl = $this->safeAuthorizedRoute(
+                        $user,
+                        'realisationTaches.mettreEnPauseDepuisWidget',
+                        ['id' => $appRow['realisation_tache_id']],
+                        $lcAuthCtx
+                    );
+                    if ($pauseUrl !== null) {
+                        $actions[] = [
+                            'type' => 'action',
+                            'label' => __('Mettre en pause'),
+                            'icon' => 'fas fa-pause',
+                            'title' => __('Met en pause et exclut cet apprenant des apprenants attendus pour le seuil Live Coding'),
+                            'class' => 'aui-btn aui-btn-xs aui-btn-warning-soft',
+                            'url' => $pauseUrl,
+                        ];
+                    }
                 }
 
                 $canValidateLiveCoding = !empty($lcItem['is_running'])
@@ -320,13 +340,21 @@ class EncadrementTacheEnCoursWidget extends AbstractWidget
                     && (int) $lcItem['selected_realisation_tache_id'] === (int) $appRow['realisation_tache_id'];
 
                 if ($canValidateLiveCoding) {
-                    $actions[] = [
-                        'type' => 'action',
-                        'label' => __('Valider Live Coding'),
-                        'icon' => 'fas fa-check-double',
-                        'class' => 'aui-btn aui-btn-xs aui-btn-success-soft',
-                        'url' => route('realisationTaches.validerLiveCodingTutoriel', ['id' => $appRow['realisation_tache_id']]),
-                    ];
+                    $validerLcUrl = $this->safeAuthorizedRoute(
+                        $user,
+                        'realisationTaches.validerLiveCodingTutoriel',
+                        ['id' => $appRow['realisation_tache_id']],
+                        $lcAuthCtx
+                    );
+                    if ($validerLcUrl !== null) {
+                        $actions[] = [
+                            'type' => 'action',
+                            'label' => __('Valider Live Coding'),
+                            'icon' => 'fas fa-check-double',
+                            'class' => 'aui-btn aui-btn-xs aui-btn-success-soft',
+                            'url' => $validerLcUrl,
+                        ];
+                    }
                 }
 
                 $stackCell = [

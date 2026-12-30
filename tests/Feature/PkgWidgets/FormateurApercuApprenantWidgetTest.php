@@ -545,9 +545,8 @@ class FormateurApercuApprenantWidgetTest extends TestCase
         $tachesItem = $items->firstWhere('widget_key', 'TachesEnCoursWidget');
         $this->assertStringContainsString($ctx['tache1']->titre, $tachesItem['widget_html']);
         $this->assertStringNotContainsString($ctx['tache2']->titre, $tachesItem['widget_html']);
-        $this->assertStringContainsString('Demander aide', $tachesItem['widget_html']);
-        $this->assertStringContainsString('disabled', $tachesItem['widget_html']);
-        $this->assertStringContainsString('Lecture seule (Aperçu Apprenant)', $tachesItem['widget_html']);
+        $this->assertStringNotContainsString('Demander aide', $tachesItem['widget_html']);
+        $this->assertStringNotContainsString('data-widget-action-url', $tachesItem['widget_html']);
 
         $compItem = $items->firstWhere('widget_key', 'SuiviCompetencesWidget');
         $this->assertStringContainsString($ctx['competence']->nom, $compItem['widget_html']);

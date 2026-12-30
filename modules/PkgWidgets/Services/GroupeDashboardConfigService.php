@@ -67,7 +67,6 @@ class GroupeDashboardConfigService
         return app(ActiveRoleService::class)->hasActiveUiRole($user, [
             Role::FORMATEUR_ROLE,
             Role::ADMIN_FORMATEUR_ROLE,
-            Role::RESPONSABLE_FORMATION_ROLE,
             'root',
         ]);
     }
@@ -137,6 +136,20 @@ class GroupeDashboardConfigService
     }
 
     /**
+     * Retourne les groupes visibles en consultation (y compris pour le responsable de formation en lecture seule).
+     *
+     * @return Collection<int, Groupe>
+     */
+    public function getVisibleGroupes(User $user): Collection
+    {
+        if ($this->isAdminScope($user)) {
+            return Groupe::query()->orderBy('code')->get(['id', 'code', 'nom', 'filiere_id']);
+        }
+
+        return $this->getAllowedFormateurGroupes($user);
+    }
+
+    /**
      * @return Collection<int, Groupe>
      */
     public function getAllowedFormateurGroupes(User $user): Collection
@@ -145,7 +158,7 @@ class GroupeDashboardConfigService
             return collect();
         }
 
-        if ($this->isAdminScope($user)) {
+        if (app(ActiveRoleService::class)->hasActiveUiRole($user, 'root')) {
             return Groupe::query()->orderBy('code')->get(['id', 'code', 'nom', 'filiere_id']);
         }
 
@@ -507,7 +520,7 @@ class GroupeDashboardConfigService
      */
     public function getSyntheticSummariesForUser(User $user, array $scopeFilters = []): array
     {
-        $groupes = $this->getAllowedFormateurGroupes($user);
+        $groupes = $this->getVisibleGroupes($user);
         if (!empty($scopeFilters['groupe_ids'])) {
             $allowedIds = array_map('intval', $scopeFilters['groupe_ids']);
             $groupes = $groupes->filter(static fn (Groupe $g): bool => in_array((int) $g->id, $allowedIds, true))->values();
