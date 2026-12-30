@@ -321,9 +321,13 @@ class DiscussionService extends BaseDiscussionService
             ->values()
             ->all();
 
-        $allAspects = collect($targetCfg['aspects'] ?? self::ALLOWED_TARGETS['session_formation']['aspects'])
-            ->merge(self::ALLOWED_TARGETS['unite_apprentissage']['aspects'])
-            ->merge(self::ALLOWED_TARGETS['chapitre']['aspects'])
+        $aspectsCollection = collect($targetCfg['aspects'] ?? [['id' => 'general', 'label' => __('Général')]]);
+        if (in_array($resolvedContextClass ?? $resolvedTargetClass, [SessionFormation::class, UniteApprentissage::class, Chapitre::class], true)) {
+            $aspectsCollection = $aspectsCollection
+                ->merge(self::ALLOWED_TARGETS['unite_apprentissage']['aspects'])
+                ->merge(self::ALLOWED_TARGETS['chapitre']['aspects']);
+        }
+        $allAspects = $aspectsCollection
             ->unique('id')
             ->values()
             ->all();

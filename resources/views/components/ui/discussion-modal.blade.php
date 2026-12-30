@@ -53,7 +53,7 @@ window.activeUiDiscussionModal = function (cfg = {}) {
             store?.openModal?.(this.modalName);
 
             this.$nextTick(() => {
-                const panelRoot = this.$refs.panelContainer?.firstElementChild;
+                const panelRoot = this.$refs.panelContainer?.querySelector('[data-aui-discussion-panel]');
                 if (panelRoot) {
                     panelRoot.dispatchEvent(new CustomEvent('discussion-panel-load', {
                         bubbles: false,
@@ -83,9 +83,10 @@ window.activeUiDiscussionModal = function (cfg = {}) {
 >
     <div x-data="activeUiDiscussionModal(@js($modalConfig))"
          @gapp:open-discussions.window="handleOpen($event)"
-         class="flex min-h-0 flex-1 flex-col p-4">
-        <div x-ref="panelContainer" class="flex-1 min-h-0">
-            <x-ui.discussion-panel height-class="min-h-[520px] max-h-[76vh]" />
+         class="flex min-h-0 flex-1 flex-col overflow-hidden p-4"
+         :style="fullscreen ? '' : 'height: 72vh; max-height: 72vh;'">
+        <div x-ref="panelContainer" class="flex min-h-0 flex-1 flex-col overflow-hidden">
+            <x-ui.discussion-panel height-class="h-full min-h-0 flex-1" />
         </div>
     </div>
 </x-ui.modal>

@@ -192,12 +192,13 @@ class MenuItemByRoleTest extends TestCase
         $this->assertGreaterThanOrEqual(1, $firstSummary['updated']);
         $this->assertGreaterThanOrEqual(2, $firstSummary['deactivated']);
 
-        // Vérifier que les permissions menuItem ont été créées et données à admin
-        $adminRole = Role::where('name', 'root')->first();
-        if ($adminRole) {
-            foreach (MenuItemService::ADMIN_PERMISSIONS as $perm) {
-                $this->assertTrue($adminRole->hasPermissionTo($perm));
-            }
+        // Vérifier que les permissions menuItem ont été créées (gérées par root) et non attribuées à responsable-formation
+        foreach (MenuItemService::ADMIN_PERMISSIONS as $perm) {
+            $this->assertDatabaseHas('permissions', ['name' => $perm]);
+        }
+        $respRole = Role::where('name', Role::RESPONSABLE_FORMATION_ROLE)->first();
+        if ($respRole) {
+            $this->assertFalse($respRole->hasPermissionTo('index-menuItem'));
         }
 
         // Vérifier l'attribution automatique de index-realisationModule au rôle apprenant

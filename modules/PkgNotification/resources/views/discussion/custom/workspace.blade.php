@@ -19,6 +19,7 @@
     <x-ui.discussion-panel
         :initial-payload="$workspacePayload"
         :default-aspect="$defaultAspect"
+        style="height: 76vh;"
     />
 </div>
 @endsection

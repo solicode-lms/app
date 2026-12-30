@@ -511,7 +511,7 @@ window.activeUiChatThread = function (urls, options = {}) {
      x-effect="syncTarget({{ $targetExpr }})">
 
     @if($showHeader)
-        <div class="flex items-center justify-between gap-2 border-b px-3.5 py-2.5"
+        <div class="flex shrink-0 items-center justify-between gap-2 border-b px-3.5 py-2.5"
              style="border-color: var(--aui-border); background-color: var(--aui-surface);">
             <span class="flex min-w-0 items-center gap-1.5 text-xs font-semibold" style="color: var(--aui-text);">
                 <i class="fas fa-comments shrink-0" style="color: var(--aui-status-success-text);"></i>
@@ -541,9 +541,9 @@ window.activeUiChatThread = function (urls, options = {}) {
         {{ $beforeMessages }}
     @endisset
 
-    <div class="flex-1 space-y-2 overflow-y-auto p-3"
+    <div class="min-h-0 flex-1 space-y-2 overflow-y-auto p-3"
          x-ref="messagesContainer"
-         style="background-color: var(--aui-surface-subtle); min-height: 240px;">
+         style="background-color: var(--aui-surface-subtle); min-height: 120px;">
         <template x-if="loading">
             <div class="py-6 text-center text-xs" style="color: var(--aui-text-muted);">
                 <i class="fas fa-spinner fa-spin mr-1"></i>{{ __('Chargement des messages...') }}
@@ -659,7 +659,7 @@ window.activeUiChatThread = function (urls, options = {}) {
         </template>
     </div>
 
-    <div class="border-t p-2.5" style="border-color: var(--aui-border); background-color: var(--aui-surface);">
+    <div class="shrink-0 border-t p-2.5" style="border-color: var(--aui-border); background-color: var(--aui-surface);">
         @isset($composerTop)
             {{ $composerTop }}
         @endisset

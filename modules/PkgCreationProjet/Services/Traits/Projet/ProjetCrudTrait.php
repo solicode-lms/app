@@ -70,6 +70,15 @@ trait ProjetCrudTrait
                 : 1;
         }
 
+        // Garde workflow de validation de la SessionFormation (V1 obligatoire + seuil formateur)
+        if (!empty($data['session_formation_id'])) {
+            $sessionFormation = SessionFormation::find((int) $data['session_formation_id']);
+            if ($sessionFormation) {
+                app(\Modules\PkgSessions\Services\GroupeSessionSuiviService::class)
+                    ->assertSessionCanBeAssigned($sessionFormation, \Illuminate\Support\Facades\Auth::user());
+            }
+        }
+
         // Si formateur_id n'est pas spécifié, résolution stateless depuis l'utilisateur connecté
         if (empty($data['formateur_id'])) {
             $formateurId = session('formateur_id')

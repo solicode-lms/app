@@ -141,7 +141,7 @@ class DefaultResponsableFormationPermission extends Seeder
 
         $permissionsToSync = Permission::query()
             ->where('guard_name', 'web')
-            ->get(['id', 'name'])
+            ->get(['id', 'name', 'guard_name'])
             ->filter(static fn (Permission $p): bool => isset($wantedSet[strtolower((string) $p->name)]))
             ->values();
 

@@ -122,6 +122,15 @@ trait AffectationProjetCrudTrait
             throw new \InvalidArgumentException("Le groupe et le projet sont obligatoires.");
         }
 
+        // Garde workflow de validation de la SessionFormation liée au projet (V1 obligatoire + seuil formateur)
+        if ($projet && !empty($projet->session_formation_id)) {
+            $sessionFormation = \Modules\PkgSessions\Models\SessionFormation::find((int) $projet->session_formation_id);
+            if ($sessionFormation) {
+                app(\Modules\PkgSessions\Services\GroupeSessionSuiviService::class)
+                    ->assertSessionCanBeAssigned($sessionFormation, \Illuminate\Support\Facades\Auth::user());
+            }
+        }
+
         // Vérification de la correspondance des filières
         $groupe = \Modules\PkgApprenants\Models\Groupe::find($data['groupe_id']);
         

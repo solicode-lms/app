@@ -5,7 +5,7 @@
     'storeUrl' => null,
     'statutUrl' => null,
     'chatUrls' => null,
-    'heightClass' => 'min-h-[540px] max-h-[75vh]',
+    'heightClass' => 'h-full min-h-0',
 ])
 
 @php
@@ -78,9 +78,16 @@ window.activeUiDiscussionPanel = function (cfg = {}) {
 
             const defaultOpt = this.targetOptions.find((o) => o.type === this.defaultTarget.type && Number(o.id) === Number(this.defaultTarget.id))
                 || this.targetOptions[0];
-            this.form.targetKey = defaultOpt ? `${defaultOpt.type}::${defaultOpt.id}` : '';
-            this.form.aspect = preferredAspect || (this.aspectOptions[0]?.id || 'general');
+            const resolvedTargetKey = defaultOpt ? `${defaultOpt.type}::${defaultOpt.id}` : '';
+            const resolvedAspect = preferredAspect || (this.aspectOptions[0]?.id || 'general');
+            this.form.targetKey = resolvedTargetKey;
+            this.form.aspect = resolvedAspect;
             this.filterAspect = 'all';
+
+            this.$nextTick(() => {
+                this.form.targetKey = resolvedTargetKey;
+                this.form.aspect = resolvedAspect;
+            });
 
             if (this.discussions.length > 0) {
                 const matchingPreferred = preferredAspect
@@ -227,14 +234,15 @@ window.activeUiDiscussionPanel = function (cfg = {}) {
 </script>
 @endonce
 
-<div {{ $attributes->merge(['class' => "grid grid-cols-1 gap-4 lg:grid-cols-12 {$heightClass}"]) }}
+<div {{ $attributes->merge(['class' => "grid min-h-0 grid-cols-1 gap-4 overflow-hidden lg:grid-cols-12 {$heightClass}"]) }}
+     data-aui-discussion-panel="true"
      x-data="activeUiDiscussionPanel(@js($panelConfig))"
      @discussion-panel-load.stop="loadContext($event.detail)"
      @chat-message-sent.stop="onChatCountChanged($event.detail)"
      @chat-message-deleted.stop="onChatCountChanged($event.detail)">
 
     {{-- Colonne gauche : Liste des discussions + Nouveau sujet --}}
-    <div class="flex flex-col overflow-hidden rounded-xl border lg:col-span-5"
+    <div class="flex min-h-0 flex-col overflow-hidden rounded-xl border lg:col-span-5"
          style="border-color: var(--aui-border); background-color: var(--aui-surface);">
         <div class="flex items-center justify-between gap-2 border-b px-3.5 py-2.5"
              style="border-color: var(--aui-border);">
@@ -367,8 +375,8 @@ window.activeUiDiscussionPanel = function (cfg = {}) {
     </div>
 
     {{-- Colonne droite : Fil de discussion WhatsApp temps réel --}}
-    <div class="flex flex-col lg:col-span-7">
-        <div class="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-2"
+    <div class="flex min-h-0 flex-col overflow-hidden lg:col-span-7">
+        <div class="mb-2 flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-2"
              style="border-color: var(--aui-border); background-color: var(--aui-surface);"
              x-show="activeDiscussion"
              x-cloak>
@@ -403,7 +411,7 @@ window.activeUiDiscussionPanel = function (cfg = {}) {
             :urls="$resolvedChatUrls"
             :options="['payloadField' => 'contenu', 'showRoleBadge' => true]"
             target-expr="activeDiscussionId"
-            height-class="flex-1 min-h-[420px] max-h-[65vh]"
+            height-class="min-h-0 flex-1"
             :empty-text="__('Aucun message dans cette discussion. Démarrez l’échange ci-dessous.')"
         />
     </div>
