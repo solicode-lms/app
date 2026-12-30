@@ -3,9 +3,8 @@
 namespace Modules\PkgRealisationTache\Services;
 
 use Illuminate\Auth\Access\AuthorizationException;
-use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
+use Modules\Core\Services\Concerns\HasChatTypingTrait;
 use Modules\Core\Services\UserPackageParametreService;
 use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgAutorisation\Models\User;
@@ -19,6 +18,9 @@ use Modules\PkgRealisationTache\Services\Base\BaseCommentaireRealisationTacheSer
  */
 class CommentaireRealisationTacheService extends BaseCommentaireRealisationTacheService
 {
+    use HasChatTypingTrait;
+
+    public const TYPING_CHANNEL = 'realisation_tache_chat';
     public const PARAM_PACKAGE = 'PkgRealisationTache';
     public const CHAT_AUTO_REVISION_KEY = 'chat_auto_revision';
 
@@ -260,38 +262,7 @@ class CommentaireRealisationTacheService extends BaseCommentaireRealisationTache
     public function markTypingStatus(RealisationTache $realisationTache, User $user, bool $typing): void
     {
         $this->assertCanAccessChat($realisationTache, $user);
-
-        $rtId = (int) $realisationTache->id;
-        $userId = (int) $user->id;
-        $indexKey = $this->typingIndexCacheKey($rtId);
-        $userKey = $this->typingUserCacheKey($rtId, $userId);
-
-        $indexedIds = Cache::get($indexKey, []);
-        $indexedIds = is_array($indexedIds)
-            ? array_values(array_unique(array_map('intval', $indexedIds)))
-            : [];
-
-        if ($typing) {
-            Cache::put($userKey, [
-                'id' => $userId,
-                'name' => $this->resolveTypingDisplayName($user),
-            ], now()->addSeconds(4));
-
-            if (!in_array($userId, $indexedIds, true)) {
-                $indexedIds[] = $userId;
-            }
-            Cache::put($indexKey, $indexedIds, now()->addMinutes(5));
-
-            return;
-        }
-
-        Cache::forget($userKey);
-        $remaining = array_values(array_filter($indexedIds, static fn (int $id) => $id !== $userId));
-        if (empty($remaining)) {
-            Cache::forget($indexKey);
-        } else {
-            Cache::put($indexKey, $remaining, now()->addMinutes(5));
-        }
+        $this->markChatTypingStatus(self::TYPING_CHANNEL, (int) $realisationTache->id, $user, $typing);
     }
 
     /**
@@ -304,71 +275,7 @@ class CommentaireRealisationTacheService extends BaseCommentaireRealisationTache
     {
         $this->assertCanAccessChat($realisationTache, $currentUser);
 
-        $rtId = (int) $realisationTache->id;
-        $indexKey = $this->typingIndexCacheKey($rtId);
-        $indexedIds = Cache::get($indexKey, []);
-        if (!is_array($indexedIds) || empty($indexedIds)) {
-            return [];
-        }
-
-        $stillActiveIds = [];
-        $activeUsers = [];
-
-        foreach (array_unique(array_map('intval', $indexedIds)) as $uid) {
-            $entry = Cache::get($this->typingUserCacheKey($rtId, $uid));
-            if (!is_array($entry) || empty($entry['name'])) {
-                continue;
-            }
-
-            $stillActiveIds[] = $uid;
-            if ($uid !== (int) $currentUser->id) {
-                $activeUsers[] = [
-                    'id' => (int) ($entry['id'] ?? $uid),
-                    'name' => (string) $entry['name'],
-                ];
-            }
-        }
-
-        if (count($stillActiveIds) !== count($indexedIds)) {
-            if (empty($stillActiveIds)) {
-                Cache::forget($indexKey);
-            } else {
-                Cache::put($indexKey, $stillActiveIds, now()->addMinutes(5));
-            }
-        }
-
-        return $activeUsers;
-    }
-
-    protected function typingIndexCacheKey(int $realisationTacheId): string
-    {
-        return "realisation_tache_chat_typing_index_{$realisationTacheId}";
-    }
-
-    protected function typingUserCacheKey(int $realisationTacheId, int $userId): string
-    {
-        return "realisation_tache_chat_typing_{$realisationTacheId}_{$userId}";
-    }
-
-    protected function resolveTypingDisplayName(User $user): string
-    {
-        if ($user->apprenant) {
-            $fullName = trim(($user->apprenant->nom ?? '') . ' ' . ($user->apprenant->prenom ?? ''));
-            if ($fullName !== '') {
-                return $fullName;
-            }
-        }
-
-        if ($user->formateur) {
-            $fullName = trim(($user->formateur->nom ?? '') . ' ' . ($user->formateur->prenom ?? ''));
-            if ($fullName !== '') {
-                return $fullName;
-            }
-        }
-
-        $userName = trim((string) ($user->name ?? ''));
-
-        return $userName !== '' ? $userName : __('Utilisateur');
+        return $this->getChatActiveTypingUsers(self::TYPING_CHANNEL, (int) $realisationTache->id, $currentUser);
     }
 
     /**
@@ -439,14 +346,12 @@ class CommentaireRealisationTacheService extends BaseCommentaireRealisationTache
         }
 
         $message->commentaire = trim($commentaire);
-        $now = now()->startOfSecond();
-        $message->updated_at = ($message->created_at && $now->lte($message->created_at->copy()->startOfSecond()))
-            ? $message->created_at->copy()->startOfSecond()->addSecond()
-            : $now;
+        $message->updated_at = $this->nextEditedTimestamp($message->created_at);
         $message->save();
 
         $message->load(['formateur', 'apprenant']);
 
+        $isFormateurSide = $user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE, Role::ADMIN_ROLE, 'root']);
         if ($isFormateurSide) {
             $realisationTache->loadMissing(['tache:id,titre', 'realisationProjet.apprenant:id,user_id']);
             $apprenantUserId = $realisationTache->realisationProjet?->apprenant?->user_id;
@@ -533,20 +438,10 @@ class CommentaireRealisationTacheService extends BaseCommentaireRealisationTache
             $senderName = $fullName !== '' ? $fullName : __('Formateur');
         }
 
-        $refDate = $message->dateCommentaire
-            ? Carbon::parse($message->dateCommentaire)
-            : ($message->created_at ?? now());
-
-        $dateLabel = match (true) {
-            $refDate->isToday() => __('Aujourd’hui'),
-            $refDate->isYesterday() => __('Hier'),
-            default => $refDate->format('d/m/Y'),
-        };
+        $dateParts = $this->formatChatDateParts($message->dateCommentaire ?? $message->created_at);
 
         $isMine = $this->isMessageAuthor($message, $user);
-        $isEdited = $message->created_at && $message->updated_at
-            ? $message->updated_at->gt($message->created_at)
-            : false;
+        $isEdited = $this->isChatMessageEdited($message->created_at, $message->updated_at);
         $isFormateurActor = $user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE, Role::ADMIN_ROLE, 'root']);
         $isPinnedFeedback = $pinnedFeedbackText !== null
             && $pinnedFeedbackText !== ''
@@ -555,10 +450,11 @@ class CommentaireRealisationTacheService extends BaseCommentaireRealisationTache
         return [
             'id' => (int) $message->id,
             'commentaire' => (string) $message->commentaire,
+            'contenu' => (string) $message->commentaire,
             'sender_role' => $senderRole,
             'sender_name' => $senderName,
-            'date_label' => $dateLabel,
-            'time_label' => $refDate->format('H:i'),
+            'date_label' => $dateParts['date_label'],
+            'time_label' => $dateParts['time_label'],
             'is_mine' => $isMine,
             'is_edited' => $isEdited,
             'can_edit' => $isMine,
