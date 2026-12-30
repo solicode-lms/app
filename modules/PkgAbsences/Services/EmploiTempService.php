@@ -246,7 +246,7 @@ class EmploiTempService extends BaseEmploiTempService
         $user = Auth::user();
         if (
             $user
-            && !$user->hasAnyRole(['root', Role::ADMIN_ROLE])
+            && !$user->hasAnyRole(['root', Role::RESPONSABLE_FORMATION_ROLE])
             && $user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE])
         ) {
             $id = (int) ($user->formateur?->id ?? session('formateur_id') ?? 0);

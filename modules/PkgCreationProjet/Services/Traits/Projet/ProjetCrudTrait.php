@@ -30,7 +30,7 @@ trait ProjetCrudTrait
                 $projet->is_auto_calcule_note_realisation = (bool) $params['is_auto_calcule_note_realisation'];
             }
 
-            if ($user->hasRole('formateur') && (!method_exists($user, 'hasAnyRole') || !$user->hasAnyRole(['admin', 'root']))) {
+            if ($user->hasRole('formateur') && (!method_exists($user, 'hasRole') || !$user->hasRole('root'))) {
                 $activeAnneeId = \Modules\Core\Services\ActiveAnneeFormationService::resolveActiveId();
                 $formateur = \Modules\PkgFormation\Models\Formateur::with(['groupes' => function ($q) use ($activeAnneeId): void {
                         if ($activeAnneeId !== null) {

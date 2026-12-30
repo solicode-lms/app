@@ -248,7 +248,7 @@ class EtatRealisationTacheV3Test extends TestCase
             ->assertStatus(403);
 
         // 5. Admin voit tous les états sans verrouillage OwnedByUser
-        $admin = $this->createUserWithRole(User::ADMIN);
+        $admin = $this->createUserWithRole('root');
         $jsonAdmin = $this->actingAs($admin)
             ->getJson('/admin/PkgRealisationTache/etatRealisationTaches?per_page=100')
             ->assertOk()
@@ -263,7 +263,7 @@ class EtatRealisationTacheV3Test extends TestCase
     public function test_syscolor_badges_select2_color_options_and_filters(): void
     {
         $fx = $this->seedEtatFixture();
-        $admin = $this->createUserWithRole(User::ADMIN);
+        $admin = $this->createUserWithRole('root');
         $etatA = $fx['etatA'];
         $etatB = $fx['etatB'];
 

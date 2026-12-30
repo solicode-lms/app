@@ -509,7 +509,7 @@ class RealisationTacheService extends BaseRealisationTacheService
         }
 
         $user = Auth::user();
-        if (!$user || (method_exists($user, 'hasAnyRole') && $user->hasAnyRole([User::ADMIN, 'root']))) {
+        if (!$user || (method_exists($user, 'hasAnyRole') && $user->hasAnyRole([User::RESPONSABLE_FORMATION, 'root']))) {
             return $query;
         }
 
@@ -643,7 +643,7 @@ class RealisationTacheService extends BaseRealisationTacheService
         }
 
         $user = Auth::user();
-        $isPrivileged = !$user || $user->hasAnyRole([Role::ADMIN_ROLE, 'root', Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE]);
+        $isPrivileged = !$user || $user->hasAnyRole([Role::RESPONSABLE_FORMATION_ROLE, 'root', Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE]);
         if (!$isPrivileged && $user->hasRole(Role::APPRENANT_ROLE)) {
             $allowedCodes = ['TODO', 'IN_PROGRESS', 'PAUSED', 'IN_LIVE_CODING', 'TO_APPROVE', 'BESOIN_AIDE'];
             if ($currentCode = $entity->etatRealisationTache?->workflowTache?->code) {
@@ -846,7 +846,7 @@ class RealisationTacheService extends BaseRealisationTacheService
         }
 
         $user = Auth::user();
-        $isFormateurOrAdmin = !$user || $user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_ROLE, Role::ADMIN_FORMATEUR_ROLE, 'root']);
+        $isFormateurOrAdmin = !$user || $user->hasAnyRole([Role::FORMATEUR_ROLE, Role::RESPONSABLE_FORMATION_ROLE, Role::ADMIN_FORMATEUR_ROLE, 'root']);
 
         $livrablesAttendus = collect($tache?->livrables ?? []);
         $realises = ($item->livrablesRealisations ?? collect())
@@ -1045,7 +1045,7 @@ class RealisationTacheService extends BaseRealisationTacheService
             && !$activeRoleService->hasActiveUiRole($user, [
                 Role::FORMATEUR_ROLE,
                 Role::ADMIN_FORMATEUR_ROLE,
-                Role::ADMIN_ROLE,
+                Role::RESPONSABLE_FORMATION_ROLE,
                 'root',
                 Role::EVALUATEUR_ROLE,
             ]);

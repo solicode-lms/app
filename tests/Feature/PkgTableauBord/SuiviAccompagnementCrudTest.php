@@ -178,7 +178,7 @@ class SuiviAccompagnementCrudTest extends TestCase
         $f1Ctx = $this->createFormateurWithUser(['index-suiviAccompagnement', 'edit-suiviAccompagnement', 'create-suiviAccompagnement', 'destroy-suiviAccompagnement'], $groupe);
         $f2Ctx = $this->createFormateurWithUser(['index-suiviAccompagnement', 'edit-suiviAccompagnement'], $groupe);
 
-        $adminUser = $this->createUserWithRole(Role::ADMIN_ROLE);
+        $adminUser = $this->createUserWithRole(Role::RESPONSABLE_FORMATION_ROLE);
         $rootUser = $this->createUserWithRole('root');
         $adminFormateurUser = $this->createUserWithRole(Role::ADMIN_FORMATEUR_ROLE);
 

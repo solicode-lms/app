@@ -1,7 +1,7 @@
 "name","guard_name","reference"
 "root","web","root"
 "gapp","web","gapp"
-"admin","web","admin"
+"responsable-formation","web","responsable-formation"
 "formateur","web","formateur"
 "apprenant","web","apprenant"
 "admin-formateur","web","admin-formateur"

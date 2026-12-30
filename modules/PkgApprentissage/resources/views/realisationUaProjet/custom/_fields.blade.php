@@ -1,6 +1,6 @@
 @php
     $channel = $channel ?? 'realisationUaProjet';
-    $canEditNote = (bool) (auth()->user()?->hasAnyRole(['formateur', 'evaluateur', 'admin', 'root']));
+    $canEditNote = (bool) (auth()->user()?->hasAnyRole(['formateur', 'evaluateur', 'root']));
     $channelSlug = \Illuminate\Support\Str::slug($channel, '-');
     $modalIdPrefix = $modalIdPrefix ?? $channelSlug;
     $lockedFields = $lockedFields ?? [];

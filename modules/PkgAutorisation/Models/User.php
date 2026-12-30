@@ -28,7 +28,7 @@ class User extends BaseUser implements
     use CanResetPassword;
     use HasRoles;
 
-    public const ADMIN = 'admin';
+    public const RESPONSABLE_FORMATION = 'responsable-formation';
     public const MEMBRE = 'membre';
     public const FORMATEUR = 'formateur';
 

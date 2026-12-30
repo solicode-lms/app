@@ -21,7 +21,7 @@ class SessionFormation extends BaseSessionFormation
 
         if (self::$prefixFiliere === null && \Illuminate\Support\Facades\Auth::check()) {
             $user = \Illuminate\Support\Facades\Auth::user();
-            if ($user->hasRole('admin')) {
+            if ($user->hasAnyRole([\Modules\PkgAutorisation\Models\Role::RESPONSABLE_FORMATION_ROLE, 'root'])) {
                 self::$prefixFiliere = true;
             } elseif ($user->hasRole('formateur')) {
                 $formateur = \Modules\PkgFormation\Models\Formateur::where('user_id', $user->id)->first();

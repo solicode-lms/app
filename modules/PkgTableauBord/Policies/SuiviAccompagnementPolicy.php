@@ -17,12 +17,12 @@ class SuiviAccompagnementPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_ROLE, 'root']);
+        return $user->hasAnyRole([Role::FORMATEUR_ROLE, Role::RESPONSABLE_FORMATION_ROLE, 'root']);
     }
 
     public function view(User $user, SuiviAccompagnement $suivi): bool
     {
-        if ($user->hasAnyRole([Role::ADMIN_ROLE, 'root'])) {
+        if ($user->hasAnyRole([Role::RESPONSABLE_FORMATION_ROLE, 'root'])) {
             return true;
         }
 

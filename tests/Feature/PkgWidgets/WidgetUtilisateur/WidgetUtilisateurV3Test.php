@@ -138,7 +138,7 @@ class WidgetUtilisateurV3Test extends TestCase
 
     public function test_sync_from_code_loads_registry_idempotently(): void
     {
-        $admin = $this->createWidgetUser(User::ADMIN);
+        $admin = $this->createWidgetUser('root');
 
         $first = $this->actingAs($admin)
             ->postJson('/admin/PkgWidgets/widgets/sync-from-code')
@@ -299,7 +299,7 @@ class WidgetUtilisateurV3Test extends TestCase
 
     public function test_apprenants_en_blocage_widget_syncs_scopes_by_role_and_renders(): void
     {
-        $admin = $this->createWidgetUser(Role::ADMIN_ROLE);
+        $admin = $this->createWidgetUser(Role::RESPONSABLE_FORMATION_ROLE);
         $userFormateurA = $this->createWidgetUser(Role::FORMATEUR_ROLE);
         $userFormateurB = $this->createWidgetUser(Role::FORMATEUR_ROLE);
 
@@ -312,7 +312,7 @@ class WidgetUtilisateurV3Test extends TestCase
         $this->assertSame(WidgetTypeEnum::TABLE, $widget->type);
         $this->assertSame(WidgetSectionEnum::SUIVI_TACHES, $widget->section);
         $roleNames = $widget->roles->pluck('name')->all();
-        $this->assertContains(Role::ADMIN_ROLE, $roleNames);
+        $this->assertContains(Role::RESPONSABLE_FORMATION_ROLE, $roleNames);
         $this->assertContains(Role::FORMATEUR_ROLE, $roleNames);
 
         // 2. Jeux de données : Formateur A (1 apprenant bloqué avec 2 tâches dont 1 récente + 1 apprenant en cours), Formateur B (1 apprenant en retard)

@@ -71,7 +71,7 @@ class VsDirectivesTest extends TestCase
     {
         $gappUser = $this->createUserWithRole(Role::GAPP_ROLE);
         $rootUser = $this->createUserWithRole('root');
-        $adminUser = $this->createUserWithRole(Role::ADMIN_ROLE);
+        $adminUser = $this->createUserWithRole(Role::RESPONSABLE_FORMATION_ROLE);
         $formateurUser = $this->createUserWithRole(Role::FORMATEUR_ROLE);
 
         $this->actingAs($gappUser)->get(route('vsDirectives.index'))->assertOk()->assertSee('VS Directives');

@@ -30,7 +30,7 @@ class HistoriqueRealisationTacheService extends BaseHistoriqueRealisationTacheSe
         }
 
         $user = Auth::user();
-        if (!$user || (method_exists($user, 'hasAnyRole') && $user->hasAnyRole([User::ADMIN, 'root']))) {
+        if (!$user || (method_exists($user, 'hasAnyRole') && $user->hasAnyRole([User::RESPONSABLE_FORMATION, 'root']))) {
             return $query;
         }
 

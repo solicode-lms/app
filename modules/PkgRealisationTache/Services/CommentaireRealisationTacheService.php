@@ -32,7 +32,7 @@ class CommentaireRealisationTacheService extends BaseCommentaireRealisationTache
         return (bool) ($user && $user->hasAnyRole([
             Role::FORMATEUR_ROLE,
             Role::ADMIN_FORMATEUR_ROLE,
-            Role::ADMIN_ROLE,
+            Role::RESPONSABLE_FORMATION_ROLE,
             'root',
         ]));
     }
@@ -158,7 +158,7 @@ class CommentaireRealisationTacheService extends BaseCommentaireRealisationTache
             throw new AuthorizationException(__('Vous devez changer votre mot de passe avant d’accéder à l’application.'));
         }
 
-        if ($user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE, Role::ADMIN_ROLE, 'root'])) {
+        if ($user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE, Role::RESPONSABLE_FORMATION_ROLE, 'root'])) {
             return;
         }
 
@@ -229,7 +229,7 @@ class CommentaireRealisationTacheService extends BaseCommentaireRealisationTache
     ): array {
         $this->assertCanAccessChat($realisationTache, $user);
 
-        if (!$user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE, Role::ADMIN_ROLE, 'root'])) {
+        if (!$user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE, Role::RESPONSABLE_FORMATION_ROLE, 'root'])) {
             throw new AuthorizationException(__('Seul un formateur peut fixer un message comme feedback principal.'));
         }
 
@@ -287,7 +287,7 @@ class CommentaireRealisationTacheService extends BaseCommentaireRealisationTache
     {
         $this->assertCanAccessChat($realisationTache, $user);
 
-        $isFormateurSide = $user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE, Role::ADMIN_ROLE, 'root']);
+        $isFormateurSide = $user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE, Role::RESPONSABLE_FORMATION_ROLE, 'root']);
         $formateurId = $isFormateurSide ? $user->formateur?->id : null;
         $apprenantId = !$isFormateurSide ? ($realisationTache->realisationProjet?->apprenant_id ?? $user->apprenant?->id) : null;
 
@@ -351,7 +351,7 @@ class CommentaireRealisationTacheService extends BaseCommentaireRealisationTache
 
         $message->load(['formateur', 'apprenant']);
 
-        $isFormateurSide = $user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE, Role::ADMIN_ROLE, 'root']);
+        $isFormateurSide = $user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE, Role::RESPONSABLE_FORMATION_ROLE, 'root']);
         if ($isFormateurSide) {
             $realisationTache->loadMissing(['tache:id,titre', 'realisationProjet.apprenant:id,user_id']);
             $apprenantUserId = $realisationTache->realisationProjet?->apprenant?->user_id;
@@ -408,7 +408,7 @@ class CommentaireRealisationTacheService extends BaseCommentaireRealisationTache
                 && (int) $message->formateur_id === (int) $user->formateur->id;
         }
 
-        return $user->hasAnyRole([Role::ADMIN_ROLE, 'root'])
+        return $user->hasAnyRole([Role::RESPONSABLE_FORMATION_ROLE, 'root'])
             && $user->formateur === null
             && $user->apprenant === null;
     }
@@ -442,7 +442,7 @@ class CommentaireRealisationTacheService extends BaseCommentaireRealisationTache
 
         $isMine = $this->isMessageAuthor($message, $user);
         $isEdited = $this->isChatMessageEdited($message->created_at, $message->updated_at);
-        $isFormateurActor = $user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE, Role::ADMIN_ROLE, 'root']);
+        $isFormateurActor = $user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE, Role::RESPONSABLE_FORMATION_ROLE, 'root']);
         $isPinnedFeedback = $pinnedFeedbackText !== null
             && $pinnedFeedbackText !== ''
             && $pinnedFeedbackText === trim((string) $message->commentaire);

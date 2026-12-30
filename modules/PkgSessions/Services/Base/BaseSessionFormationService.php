@@ -5,6 +5,7 @@
 
 namespace Modules\PkgSessions\Services\Base;
 
+use Illuminate\Support\Carbon;
 use Modules\Core\Services\Base3Service;
 use Modules\PkgFormation\Models\Filiere;
 use Modules\PkgFormation\Services\FiliereService;
@@ -96,6 +97,22 @@ class BaseSessionFormationService extends Base3Service
      */
     public function getRelationsSummary(SessionFormation $sessionFormation, int $limit = 10): array
     {
+        $sessionValidationsCount = $sessionFormation->sessionValidations()->toBase()->count();
+        $sessionValidationsPreview = $sessionFormation->sessionValidations()
+            ->latest('id')
+            ->take($limit)
+            ->get(['id', 'session_formation_id', 'workflow_validation_session_id', 'user_id', 'validated_at', 'remarques', 'reference'])
+            ->map(static fn ($sessionValidation) => [
+                'id' => $sessionValidation->id,
+                'remarques' => $sessionValidation->remarques,
+                'reference' => $sessionValidation->reference,
+                'validated_at' => $sessionValidation->validated_at
+                    ? Carbon::parse($sessionValidation->validated_at)->format('Y-m-d H:i')
+                    : null,
+            ])
+            ->values()
+            ->all();
+
         $alignementUasCount = $sessionFormation->alignementUas()->toBase()->count();
         $alignementUasPreview = $sessionFormation->alignementUas()
             ->latest('id')
@@ -129,7 +146,7 @@ class BaseSessionFormationService extends Base3Service
         $projetsPreview = $sessionFormation->projets()
             ->latest('id')
             ->take($limit)
-            ->get(['id', 'filiere_id', 'ordre', 'groupe_id', 'session_formation_id', 'titre', 'travail_a_faire', 'critere_de_travail', 'formateur_id', 'description', 'reference', 'is_auto_insert_chapitres', 'is_auto_calcule_note_realisation', 'is_session_formation'])
+            ->get(['id', 'formateur_id', 'filiere_id', 'ordre', 'groupe_id', 'session_formation_id', 'titre', 'travail_a_faire', 'critere_de_travail', 'description', 'reference', 'is_auto_insert_chapitres', 'is_auto_calcule_note_realisation', 'is_session_formation'])
             ->map(static fn ($projet) => [
                 'id' => $projet->id,
                 'ordre' => $projet->ordre,
@@ -146,6 +163,8 @@ class BaseSessionFormationService extends Base3Service
             ->all();
 
         return [
+            'sessionValidations_count' => $sessionValidationsCount,
+            'sessionValidations_preview' => $sessionValidationsPreview,
             'alignementUas_count' => $alignementUasCount,
             'alignementUas_preview' => $alignementUasPreview,
             'livrableSessions_count' => $livrableSessionsCount,

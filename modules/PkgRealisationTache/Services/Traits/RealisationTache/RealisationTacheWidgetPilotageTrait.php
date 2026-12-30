@@ -327,7 +327,7 @@ trait RealisationTacheWidgetPilotageTrait
             throw new AuthorizationException(__("Authentification requise."));
         }
 
-        if ($user->hasAnyRole([Role::ADMIN_ROLE, 'root'])) {
+        if ($user->hasRole('root')) {
             return;
         }
 

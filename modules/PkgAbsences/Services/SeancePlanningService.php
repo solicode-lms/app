@@ -36,7 +36,7 @@ class SeancePlanningService extends BaseSeancePlanningService
         }
 
         $user = Auth::user();
-        if (!$user || $user->hasAnyRole(['root', Role::ADMIN_ROLE, Role::SURVEILLANT_GENERAL_ROLE])) {
+        if (!$user || $user->hasAnyRole(['root', Role::RESPONSABLE_FORMATION_ROLE, Role::SURVEILLANT_GENERAL_ROLE])) {
             return $query;
         }
 
@@ -96,7 +96,7 @@ class SeancePlanningService extends BaseSeancePlanningService
         if (
             !$groupeId
             || !$user
-            || $user->hasAnyRole(['root', Role::ADMIN_ROLE])
+            || $user->hasAnyRole(['root', Role::RESPONSABLE_FORMATION_ROLE])
             || !$user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE])
             || !$user->formateur
         ) {

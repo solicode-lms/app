@@ -53,7 +53,7 @@ class WidgetUtilisateurController extends BaseWidgetUtilisateurController
         if (
             $user instanceof User
             && $user->hasRole(Role::CHERCHEUR_ROLE)
-            && !$user->hasAnyRole([Role::ADMIN_ROLE, 'root'])
+            && !$user->hasAnyRole([Role::RESPONSABLE_FORMATION_ROLE, 'root'])
         ) {
             return 'dashboard_view_type';
         }
@@ -540,7 +540,7 @@ class WidgetUtilisateurController extends BaseWidgetUtilisateurController
             } elseif ($rawId < 0) {
                 $widget = Widget::where('is_active', true)->find(abs($rawId));
                 if ($widget) {
-                    $isAdmin = $user->hasAnyRole([\Modules\PkgAutorisation\Models\Role::ADMIN_ROLE, 'root']);
+                    $isAdmin = $user->hasAnyRole([\Modules\PkgAutorisation\Models\Role::RESPONSABLE_FORMATION_ROLE, 'root']);
                     $hasRoleAccess = $isAdmin || $widget->roles()->whereIn('roles.id', $user->roles()->pluck('roles.id'))->exists();
                     if (!$hasRoleAccess) {
                         continue;
@@ -663,7 +663,7 @@ class WidgetUtilisateurController extends BaseWidgetUtilisateurController
         }
 
         $requestedUserId = $filters['user_id'] ?? null;
-        if ($requestedUserId && $current->hasRole(User::ADMIN)) {
+        if ($requestedUserId && $current->hasAnyRole([Role::RESPONSABLE_FORMATION_ROLE, 'root'])) {
             $resolved = User::find((int) $requestedUserId);
             if ($resolved instanceof User) {
                 $isPreview = $resolved->id !== $current->id;

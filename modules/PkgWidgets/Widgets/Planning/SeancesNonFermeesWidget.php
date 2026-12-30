@@ -80,7 +80,7 @@ class SeancesNonFermeesWidget extends AbstractWidget
             Role::SURVEILLANT_GENERAL_ROLE,
             Role::FORMATEUR_ROLE,
             Role::ADMIN_FORMATEUR_ROLE,
-            Role::ADMIN_ROLE,
+            Role::RESPONSABLE_FORMATION_ROLE,
             'root',
         ];
     }
@@ -91,7 +91,7 @@ class SeancesNonFermeesWidget extends AbstractWidget
             return WidgetDataResult::accesInterdit();
         }
 
-        $isGlobal = $user->hasAnyRole([Role::SURVEILLANT_GENERAL_ROLE, Role::ADMIN_ROLE, 'root']);
+        $isGlobal = $user->hasAnyRole([Role::SURVEILLANT_GENERAL_ROLE, Role::RESPONSABLE_FORMATION_ROLE, 'root']);
         $formateurId = $isGlobal ? null : $user->formateur?->id;
 
         if (!$isGlobal && !$formateurId) {

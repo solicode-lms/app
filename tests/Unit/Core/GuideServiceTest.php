@@ -120,7 +120,7 @@ class GuideServiceTest extends TestCase
     public function test_load_guide_steps_and_render_guide_across_all_seven_guides_and_33_files(): void
     {
         $uid = Str::upper(Str::random(6));
-        $admin = $this->makeUser('ALL-' . $uid, [Role::ADMIN_ROLE]);
+        $admin = $this->makeUser('ALL-' . $uid, [Role::RESPONSABLE_FORMATION_ROLE]);
 
         $expectedFilesBySlug = [
             'formateur' => [
@@ -316,7 +316,7 @@ class GuideServiceTest extends TestCase
         $packageMap = $reflection->getConstant('PACKAGE_ANCHOR_MAP');
 
         $uid = Str::upper(Str::random(6));
-        $admin = $this->makeUser('ANC-' . $uid, [Role::ADMIN_ROLE]);
+        $admin = $this->makeUser('ANC-' . $uid, [Role::RESPONSABLE_FORMATION_ROLE]);
 
         foreach ([$routeMap, $packageMap] as $map) {
             foreach ($map as $slug => $entries) {
@@ -376,7 +376,7 @@ class GuideServiceTest extends TestCase
         $this->assertSame('evaluateur', $ctxEvaluateur['guide']);
         $this->assertSame('evaluation-consultation-projets', $ctxEvaluateur['anchor']);
 
-        $admin = $this->makeUser('ADM-' . $uid, [Role::ADMIN_ROLE]);
+        $admin = $this->makeUser('ADM-' . $uid, [Role::RESPONSABLE_FORMATION_ROLE]);
         $ctxAdminDash = $this->guideService->resolveContextForRoute($admin, 'widgetUtilisateurs.index');
         $this->assertSame('admin', $ctxAdminDash['guide']);
         $this->assertSame('pilotage-audit-pv', $ctxAdminDash['anchor']);

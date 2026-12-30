@@ -70,7 +70,7 @@ class WidgetIteration3FormateurTest extends TestCase
         $sysColor = SysColor::first() ?? SysColor::create(['name' => 'info', 'hex' => '#17a2b8', 'reference' => 'info-' . $uid]);
 
         $roles = [];
-        foreach ([Role::FORMATEUR_ROLE, Role::APPRENANT_ROLE, Role::ADMIN_ROLE] as $roleName) {
+        foreach ([Role::FORMATEUR_ROLE, Role::APPRENANT_ROLE, Role::RESPONSABLE_FORMATION_ROLE] as $roleName) {
             $roles[$roleName] = Role::firstOrCreate(
                 ['name' => $roleName, 'guard_name' => 'web'],
                 ['reference' => $roleName]

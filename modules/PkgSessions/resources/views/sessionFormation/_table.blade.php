@@ -110,6 +110,9 @@
                                 </div>
                             </template>
                             <template x-if="!isInlineEditing(item.id, 'ordre')">
+                                @if(view()->exists('PkgSessions::sessionFormation.custom.columns.ordre'))
+                                    @include('PkgSessions::sessionFormation.custom.columns.ordre')
+                                @else
                                 <div class="sortable-button inline-flex items-center gap-1.5"
                                      :class="{ 'is-draggable': canDragOrdre(item) }"
                                      :draggable="canDragOrdre(item)"
@@ -120,6 +123,7 @@
                                     </span>
                                     <span class="aui-tabular text-xs font-medium" x-text="item.ordre ?? '—'"></span>
                                 </div>
+                                @endif
                             </template>
                         </td>
 
@@ -154,7 +158,11 @@
                                 </div>
                             </template>
                             <template x-if="!isInlineEditing(item.id, 'titre')">
+                                @if(view()->exists('PkgSessions::sessionFormation.custom.columns.titre'))
+                                    @include('PkgSessions::sessionFormation.custom.columns.titre')
+                                @else
                                 <span class="font-medium" style="color: var(--aui-text);" x-text="item.titre || '—'"></span>
+                                @endif
                             </template>
                         </td>
 
@@ -189,19 +197,36 @@
                                 </div>
                             </template>
                             <template x-if="!isInlineEditing(item.id, 'objectifs_pedagogique')">
+                                @if(view()->exists('PkgSessions::sessionFormation.custom.columns.objectifs_pedagogique'))
+                                    @include('PkgSessions::sessionFormation.custom.columns.objectifs_pedagogique')
+                                @else
                                 <span class="font-medium" style="color: var(--aui-text);" x-text="item.objectifs_pedagogique || '—'"></span>
+                                @endif
                             </template>
                         </td>
 
                         <td>
+                                @if(view()->exists('PkgSessions::sessionFormation.custom.columns.AlignementUa'))
+                                    @include('PkgSessions::sessionFormation.custom.columns.AlignementUa')
+                                @else
                                 <span class="font-medium" style="color: var(--aui-text);" x-text="item.AlignementUa || '—'"></span>
+                                @endif
                         </td>
 
                         <td class="text-right crud-actions-cell">
                             <div class="flex items-center justify-end gap-1.5">
                                 <div class="flex items-center gap-1">
                                     @section('sessionFormation-actions-secondary')
+                                    @if(\Illuminate\Support\Facades\Route::has('discussions.workspace'))
+                                        <button type="button"
+                                                title="{{ __('Discussions') }}"
+                                                class="aui-btn aui-btn-ghost aui-btn-icon-sm"
+                                                @click.prevent="window.dispatchEvent(new CustomEvent('gapp:open-discussions', { detail: { channel: channel, context_type: 'Modules\\PkgSessions\\Models\\SessionFormation', context_id: item.id, discussable_type: 'Modules\\PkgSessions\\Models\\SessionFormation', discussable_id: item.id, title: (item.code || ('#' + item.id)) } }))">
+                                            <i class="fas fa-comments"></i>
+                                        </button>
+                                    @endif
                                     @show
+                                    @includeIf('PkgSessions::sessionFormation.custom.slots.row_actions')
                                     @php
                                         if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
                                             (\Closure::bind(function () {

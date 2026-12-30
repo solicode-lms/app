@@ -27,7 +27,7 @@ class LivrableService extends BaseLivrableService
         }
 
         $user = Auth::user();
-        $isAdmin = $user && method_exists($user, 'hasAnyRole') && $user->hasAnyRole([User::ADMIN, 'root']);
+        $isAdmin = $user && method_exists($user, 'hasAnyRole') && $user->hasAnyRole([User::RESPONSABLE_FORMATION, 'root']);
         if (!$user || $isAdmin) {
             return $query;
         }

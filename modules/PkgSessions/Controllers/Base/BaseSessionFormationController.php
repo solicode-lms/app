@@ -9,6 +9,7 @@ use Modules\Core\Controllers\Base\CrudController;
 use Modules\Core\Services\SysColorService;
 use Modules\PkgApprenants\Services\ApprenantService;
 use Modules\PkgApprenants\Services\GroupeService;
+use Modules\PkgAutorisation\Services\UserService;
 use Modules\PkgCompetences\Services\ChapitreService;
 use Modules\PkgCompetences\Services\PhaseEvaluationService;
 use Modules\PkgCompetences\Services\UniteApprentissageService;
@@ -27,6 +28,7 @@ use Modules\PkgSessions\App\Exports\SessionFormationExport;
 use Modules\PkgSessions\App\Imports\SessionFormationImport;
 use Modules\PkgSessions\App\Requests\SessionFormationRequest;
 use Modules\PkgSessions\Services\SessionFormationService;
+use Modules\PkgSessions\Services\WorkflowValidationSessionService;
 
 /**
  * Contrôleur de base généré par Gapp pour l'entité SessionFormation.
@@ -72,10 +74,12 @@ class BaseSessionFormationController extends CrudController
     protected SessionFormationService $sessionFormationService;
     protected FiliereService $filiereService;
     protected AnneeFormationService $anneeFormationService;
+    protected WorkflowValidationSessionService $workflowValidationSessionService;
+    protected UserService $userService;
     protected UniteApprentissageService $uniteApprentissageService;
     protected NatureLivrableService $natureLivrableService;
-    protected GroupeService $groupeService;
     protected FormateurService $formateurService;
+    protected GroupeService $groupeService;
     protected EvaluateurService $evaluateurService;
     protected SysColorService $sysColorService;
     protected ApprenantService $apprenantService;
@@ -94,10 +98,12 @@ class BaseSessionFormationController extends CrudController
         SessionFormationService $sessionFormationService,
         FiliereService $filiereService,
         AnneeFormationService $anneeFormationService,
+        WorkflowValidationSessionService $workflowValidationSessionService,
+        UserService $userService,
         UniteApprentissageService $uniteApprentissageService,
         NatureLivrableService $natureLivrableService,
-        GroupeService $groupeService,
         FormateurService $formateurService,
+        GroupeService $groupeService,
         EvaluateurService $evaluateurService,
         SysColorService $sysColorService,
         ApprenantService $apprenantService,
@@ -114,10 +120,12 @@ class BaseSessionFormationController extends CrudController
         $this->sessionFormationService = $sessionFormationService;
         $this->filiereService = $filiereService;
         $this->anneeFormationService = $anneeFormationService;
+        $this->workflowValidationSessionService = $workflowValidationSessionService;
+        $this->userService = $userService;
         $this->uniteApprentissageService = $uniteApprentissageService;
         $this->natureLivrableService = $natureLivrableService;
-        $this->groupeService = $groupeService;
         $this->formateurService = $formateurService;
+        $this->groupeService = $groupeService;
         $this->evaluateurService = $evaluateurService;
         $this->sysColorService = $sysColorService;
         $this->apprenantService = $apprenantService;
@@ -156,12 +164,15 @@ class BaseSessionFormationController extends CrudController
         return [
             'filieres' => $this->filiereService->allForSelect(),
             'anneeFormations' => $this->anneeFormationService->allForSelect(),
+            'workflowValidationSessions' => $this->workflowValidationSessionService->allForSelect(),
+            'users' => $this->userService->allForSelect(),
+            'sessionValidationPermissions' => $this->buildEntityPermissions('sessionValidation'),
             'uniteApprentissages' => $this->uniteApprentissageService->allForSelect(),
             'alignementUaPermissions' => $this->buildEntityPermissions('alignementUa'),
             'natureLivrables' => $this->natureLivrableService->allForSelect(),
             'livrableSessionPermissions' => $this->buildEntityPermissions('livrableSession'),
-            'groupes' => $this->groupeService->allForSelect(),
             'formateurs' => $this->formateurService->allForSelect(),
+            'groupes' => $this->groupeService->allForSelect(),
             'projetPermissions' => $this->buildEntityPermissions('projet'),
             'evaluateurs' => $this->evaluateurService->allForSelect(),
             'affectationProjetPermissions' => $this->buildEntityPermissions('affectationProjet'),

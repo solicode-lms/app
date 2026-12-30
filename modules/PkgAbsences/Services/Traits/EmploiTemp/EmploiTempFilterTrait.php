@@ -21,7 +21,7 @@ trait EmploiTempFilterTrait
         $this->fieldsFilterable = [];
 
         $user = Auth::user();
-        $isRootOrAdmin = $user && $user->hasAnyRole(['root', Role::ADMIN_ROLE, Role::SURVEILLANT_GENERAL_ROLE]);
+        $isRootOrAdmin = $user && $user->hasAnyRole(['root', Role::RESPONSABLE_FORMATION_ROLE, Role::SURVEILLANT_GENERAL_ROLE]);
         $isFormateur = $user && $user->hasRole(Role::FORMATEUR_ROLE) && !$isRootOrAdmin;
 
         if (!$isFormateur) {
@@ -83,7 +83,7 @@ trait EmploiTempFilterTrait
         }
 
         $user = Auth::user();
-        if (!$user || $user->hasAnyRole(['root', Role::ADMIN_ROLE, Role::SURVEILLANT_GENERAL_ROLE])) {
+        if (!$user || $user->hasAnyRole(['root', Role::RESPONSABLE_FORMATION_ROLE, Role::SURVEILLANT_GENERAL_ROLE])) {
             return $query;
         }
 

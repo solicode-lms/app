@@ -64,7 +64,7 @@ trait RealisationTacheFilterTrait
         $isFormateur = (bool) ($user && $user->hasRole(Role::FORMATEUR_ROLE));
         $isApprenant = (bool) ($user && $user->hasRole(Role::APPRENANT_ROLE));
         $isAdmin = !$user
-            || $user->hasRole(Role::ADMIN_ROLE)
+            || $user->hasRole(Role::RESPONSABLE_FORMATION_ROLE)
             || $user->hasRole('root')
             || !$user->hasAnyRole([Role::FORMATEUR_ROLE, Role::APPRENANT_ROLE]);
 

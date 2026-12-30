@@ -42,7 +42,7 @@ class MultiYearApprenantTest extends TestCase
         ActiveAnneeFormationService::clearCache();
     }
 
-    private function createUser(string $suffix, string $roleName = Role::ADMIN_ROLE, bool $withPermissions = true): User
+    private function createUser(string $suffix, string $roleName = Role::RESPONSABLE_FORMATION_ROLE, bool $withPermissions = true): User
     {
         $user = User::create([
             'name' => 'Admin Multi ' . $suffix,
@@ -228,7 +228,7 @@ class MultiYearApprenantTest extends TestCase
     {
         $uid = Str::upper(Str::random(5));
         $noPermUser = $this->createUser('NP' . $uid, Role::APPRENANT_ROLE, false);
-        $admin = $this->createUser($uid, Role::ADMIN_ROLE, true);
+        $admin = $this->createUser($uid, Role::RESPONSABLE_FORMATION_ROLE, true);
 
         $anneeOld = AnneeFormation::create([
             'titre' => '2093-' . $uid,

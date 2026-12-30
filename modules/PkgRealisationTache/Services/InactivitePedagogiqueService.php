@@ -107,7 +107,7 @@ class InactivitePedagogiqueService
         // 2. Périmètre des apprenants supervisés selon le formateur / rôle (sans sous-requêtes N+1)
         $user = Auth::user();
         $resolvedFormateurId = $explicitFormateurId;
-        if ($resolvedFormateurId === null && $user && ($user->hasRole(Role::FORMATEUR_ROLE) || $user->hasRole(Role::ADMIN_FORMATEUR_ROLE)) && !$user->hasAnyRole([Role::ADMIN_ROLE, 'root'])) {
+        if ($resolvedFormateurId === null && $user && ($user->hasRole(Role::FORMATEUR_ROLE) || $user->hasRole(Role::ADMIN_FORMATEUR_ROLE)) && !$user->hasAnyRole([Role::RESPONSABLE_FORMATION_ROLE, 'root'])) {
             $resolvedFormateurId = session('formateur_id') ?: $user->formateur?->id;
         }
 
@@ -116,7 +116,7 @@ class InactivitePedagogiqueService
             $supervisedApprenantIds = !empty($formateurGroupeIds)
                 ? DB::table('apprenant_groupe')->whereIn('groupe_id', $formateurGroupeIds)->distinct()->pluck('apprenant_id')->all()
                 : [];
-        } elseif ($user && $user->hasRole(Role::APPRENANT_ROLE) && !$user->hasAnyRole([Role::ADMIN_ROLE, 'root'])) {
+        } elseif ($user && $user->hasRole(Role::APPRENANT_ROLE) && !$user->hasAnyRole([Role::RESPONSABLE_FORMATION_ROLE, 'root'])) {
             $apprenantIdSession = session('apprenant_id') ?: $user->apprenant?->id;
             $supervisedApprenantIds = $apprenantIdSession
                 ? (new ApprenantService())->getApprenantsDeGroupe($apprenantIdSession)->pluck('id')->all()

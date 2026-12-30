@@ -13,6 +13,15 @@ entity:
       wrapText: true
       inlineField: titre
   record_title_field: titre
+  discussions:
+    enabled: true
+    aspects:
+      - general
+      - contenu
+    trigger_in:
+      - row_actions
+      - show
+      - form
   custom_blocks:
     -
       key: editorial_preview
@@ -37,6 +46,7 @@ attributes:
     widget: richtext
     filterable: true
     tooltip: 'Code unique du module'
+    discussable: true
   contenu:
     display_order: 3
     help: 'Rédigez le contenu complet de l’article (mise en forme riche).'

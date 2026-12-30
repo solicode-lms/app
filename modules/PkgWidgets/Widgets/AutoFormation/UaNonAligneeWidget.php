@@ -66,7 +66,7 @@ class UaNonAligneeWidget extends AbstractWidget
                     ->whereColumn('alignement_uas.unite_apprentissage_id', 'unite_apprentissages.id');
             });
 
-        if ($user->hasRole(Role::FORMATEUR_ROLE) && !$user->hasRole(Role::ADMIN_ROLE)) {
+        if ($user->hasRole(Role::FORMATEUR_ROLE) && !$user->hasRole(Role::RESPONSABLE_FORMATION_ROLE)) {
             $formateurId = $user->formateur?->id ?? -1;
             $query->whereExists(function ($sub) use ($formateurId) {
                 $sub->selectRaw(1)

@@ -149,7 +149,7 @@ class NotificationController extends BaseNotificationController
         }
 
         if ($request->wantsJson() || $request->ajax() || $request->boolean('json')) {
-            if ($user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE, Role::ADMIN_ROLE, 'root'])) {
+            if ($user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE, Role::RESPONSABLE_FORMATION_ROLE, 'root'])) {
                 try {
                     app(TacheAffectationService::class)->traiterPlanificationEtAlertesLiveCodingFormateur($user);
                 } catch (\Throwable) {

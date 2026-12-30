@@ -26,7 +26,7 @@ class ApprenantKonosySeeder extends BaseApprenantKonosySeeder
 
     public function run(): void
     {
-        $AdminRole = User::ADMIN;
+        $AdminRole = User::RESPONSABLE_FORMATION;
         $MembreRole = User::MEMBRE;
 
         // Ajouter les données à partir d'un fichier CSV

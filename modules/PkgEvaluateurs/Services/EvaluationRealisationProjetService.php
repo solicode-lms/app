@@ -41,7 +41,7 @@ class EvaluationRealisationProjetService extends BaseEvaluationRealisationProjet
     {
         $this->fieldsFilterable = [];
         $user = Auth::user();
-        $isAdmin = (bool) ($user && method_exists($user, 'hasAnyRole') && $user->hasAnyRole([Role::ADMIN_ROLE, 'root']));
+        $isAdmin = (bool) ($user && method_exists($user, 'hasAnyRole') && $user->hasAnyRole([Role::RESPONSABLE_FORMATION_ROLE, 'root']));
         $isEvaluateur = (bool) ($user && method_exists($user, 'hasRole') && $user->hasRole(Role::EVALUATEUR_ROLE));
         $evaluateurId = ($user && $isEvaluateur)
             ? Evaluateur::where('user_id', $user->id)->value('id')

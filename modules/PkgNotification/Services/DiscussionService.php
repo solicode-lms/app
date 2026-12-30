@@ -38,7 +38,7 @@ class DiscussionService extends BaseDiscussionService
             'class' => SessionFormation::class,
             'alias' => 'session_formation',
             'label' => 'Session de formation',
-            'roles' => [Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE, Role::ADMIN_ROLE, 'root'],
+            'roles' => [Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE, Role::RESPONSABLE_FORMATION_ROLE, 'root'],
             'aspects' => [
                 ['id' => 'session', 'label' => 'Aspect global de la session'],
                 ['id' => 'programme', 'label' => 'Objectifs & Programme'],
@@ -53,7 +53,7 @@ class DiscussionService extends BaseDiscussionService
             'class' => UniteApprentissage::class,
             'alias' => 'unite_apprentissage',
             'label' => 'Unité d’apprentissage (UA)',
-            'roles' => [Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE, Role::ADMIN_ROLE, 'root'],
+            'roles' => [Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE, Role::RESPONSABLE_FORMATION_ROLE, 'root'],
             'aspects' => [
                 ['id' => 'ua', 'label' => 'Unité d’apprentissage (UA)'],
                 ['id' => 'programme', 'label' => 'Alignement & Compétences'],
@@ -64,7 +64,7 @@ class DiscussionService extends BaseDiscussionService
             'class' => Chapitre::class,
             'alias' => 'chapitre',
             'label' => 'Tutoriel (Chapitre)',
-            'roles' => [Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE, Role::ADMIN_ROLE, 'root'],
+            'roles' => [Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE, Role::RESPONSABLE_FORMATION_ROLE, 'root'],
             'aspects' => [
                 ['id' => 'tutoriel', 'label' => 'Tutoriel'],
                 ['id' => 'lecture', 'label' => 'Relecture (V2)'],
@@ -76,7 +76,7 @@ class DiscussionService extends BaseDiscussionService
             'class' => Article::class,
             'alias' => 'article',
             'label' => 'Article',
-            'roles' => [Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE, Role::ADMIN_ROLE, 'root'],
+            'roles' => [Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE, Role::RESPONSABLE_FORMATION_ROLE, 'root'],
             'aspects' => [
                 ['id' => 'general', 'label' => 'Général'],
                 ['id' => 'contenu', 'label' => 'Contenu'],
@@ -112,12 +112,12 @@ class DiscussionService extends BaseDiscussionService
         }
 
         if (isset(self::ALLOWED_TARGETS[$clean])) {
-            return self::ALLOWED_TARGETS[$clean];
+            return $this->mergeDiscussableAttributesFromYaml(self::ALLOWED_TARGETS[$clean]);
         }
 
         foreach (self::ALLOWED_TARGETS as $cfg) {
             if ($cfg['class'] === $clean || class_basename($cfg['class']) === $clean) {
-                return $cfg;
+                return $this->mergeDiscussableAttributesFromYaml($cfg);
             }
         }
 
@@ -125,7 +125,46 @@ class DiscussionService extends BaseDiscussionService
     }
 
     /**
-     * Permet d'autoriser dynamiquement toute entité activant `entity.discussions` dans `gapp/entities/`.
+     * Enrichit la liste des aspects d'une cible avec les attributs marqués `discussable: true` dans `gapp/entities/`.
+     *
+     * @param  array{class: class-string<Model>, alias: string, label: string, roles: array<int, string>, aspects: array<int, array{id: string, label: string}>}  $cfg
+     * @return array{class: class-string<Model>, alias: string, label: string, roles: array<int, string>, aspects: array<int, array{id: string, label: string}>}
+     */
+    protected function mergeDiscussableAttributesFromYaml(array $cfg): array
+    {
+        if (!preg_match('/^Modules\\\\([^\\\\]+)\\\\Models\\\\([^\\\\]+)$/', $cfg['class'], $m)) {
+            return $cfg;
+        }
+
+        $yamlPath = base_path("gapp/entities/{$m[1]}/{$m[2]}.yaml");
+        if (!is_file($yamlPath)) {
+            return $cfg;
+        }
+
+        try {
+            $parsed = Yaml::parseFile($yamlPath);
+        } catch (\Throwable) {
+            return $cfg;
+        }
+
+        $attributes = is_array($parsed['attributes'] ?? null) ? $parsed['attributes'] : [];
+        $existingIds = array_column($cfg['aspects'], 'id');
+
+        foreach ($attributes as $attrName => $attrDirs) {
+            if (is_array($attrDirs) && !empty($attrDirs['discussable']) && !in_array((string) $attrName, $existingIds, true)) {
+                $cfg['aspects'][] = [
+                    'id' => (string) $attrName,
+                    'label' => ucfirst(str_replace('_', ' ', (string) $attrName)),
+                ];
+                $existingIds[] = (string) $attrName;
+            }
+        }
+
+        return $cfg;
+    }
+
+    /**
+     * Permet d'autoriser dynamiquement toute entité activant `entity.discussions` ou `attribute.discussable` dans `gapp/entities/`.
      *
      * @return array{class: class-string<Model>, alias: string, label: string, roles: array<int, string>, aspects: array<int, array{id: string, label: string}>}|null
      */
@@ -151,9 +190,20 @@ class DiscussionService extends BaseDiscussionService
         }
 
         $discussionsCfg = $parsed['entity']['discussions'] ?? null;
+        $attributes = is_array($parsed['attributes'] ?? null) ? $parsed['attributes'] : [];
+        $hasDiscussableAttr = false;
+        foreach ($attributes as $attrDirs) {
+            if (is_array($attrDirs) && !empty($attrDirs['discussable'])) {
+                $hasDiscussableAttr = true;
+                break;
+            }
+        }
+
         $enabled = is_bool($discussionsCfg)
             ? $discussionsCfg
-            : (is_array($discussionsCfg) && (bool) ($discussionsCfg['enabled'] ?? true));
+            : (is_array($discussionsCfg)
+                ? (bool) ($discussionsCfg['enabled'] ?? true)
+                : $hasDiscussableAttr);
 
         if (!$enabled) {
             return null;
@@ -170,13 +220,13 @@ class DiscussionService extends BaseDiscussionService
             $rawAspects
         );
 
-        return [
+        return $this->mergeDiscussableAttributesFromYaml([
             'class' => $type,
             'alias' => Str::snake($m[2]),
             'label' => $m[2],
-            'roles' => [Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE, Role::ADMIN_ROLE, 'root'],
+            'roles' => [Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE, Role::RESPONSABLE_FORMATION_ROLE, 'root'],
             'aspects' => $aspects,
-        ];
+        ]);
     }
 
     /**
@@ -189,7 +239,7 @@ class DiscussionService extends BaseDiscussionService
         $this->assertUserAuthenticated($user);
 
         $cfg = $this->resolveTargetConfig($discussion->discussable_type);
-        $allowedRoles = $cfg['roles'] ?? [Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE, Role::ADMIN_ROLE, 'root'];
+        $allowedRoles = $cfg['roles'] ?? [Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE, Role::RESPONSABLE_FORMATION_ROLE, 'root'];
 
         if (!$user->hasAnyRole($allowedRoles)) {
             throw new AuthorizationException(__('Vous n’êtes pas autorisé à accéder à cette discussion.'));
@@ -249,7 +299,7 @@ class DiscussionService extends BaseDiscussionService
 
         if (!$targetCfg) {
             $this->assertUserAuthenticated($user);
-            if (!$user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE, Role::ADMIN_ROLE, 'root'])) {
+            if (!$user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE, Role::RESPONSABLE_FORMATION_ROLE, 'root'])) {
                 throw new AuthorizationException(__('Accès non autorisé aux discussions.'));
             }
         }
@@ -361,7 +411,7 @@ class DiscussionService extends BaseDiscussionService
     {
         $this->assertCanAccessDiscussion($discussion, $user);
 
-        $isManager = $user->hasAnyRole([Role::ADMIN_FORMATEUR_ROLE, Role::ADMIN_ROLE, 'root']);
+        $isManager = $user->hasAnyRole([Role::ADMIN_FORMATEUR_ROLE, Role::RESPONSABLE_FORMATION_ROLE, 'root']);
         if (!$isManager && (int) $discussion->user_id !== (int) $user->id) {
             throw new AuthorizationException(__('Seul l’auteur ou un Admin-Formateur peut modifier le statut de cette discussion.'));
         }
@@ -571,7 +621,7 @@ class DiscussionService extends BaseDiscussionService
             ? $discussion->discussionMessages->first()
             : null;
         $dateParts = $this->formatChatDateParts($lastMessage?->created_at ?? $discussion->updated_at ?? $discussion->created_at);
-        $isManager = $currentUser->hasAnyRole([Role::ADMIN_FORMATEUR_ROLE, Role::ADMIN_ROLE, 'root']);
+        $isManager = $currentUser->hasAnyRole([Role::ADMIN_FORMATEUR_ROLE, Role::RESPONSABLE_FORMATION_ROLE, 'root']);
 
         return [
             'id' => (int) $discussion->id,

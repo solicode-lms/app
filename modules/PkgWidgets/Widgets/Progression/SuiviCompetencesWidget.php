@@ -65,7 +65,7 @@ class SuiviCompetencesWidget extends AbstractWidget
 
         if ($user->hasRole(Role::APPRENANT_ROLE)) {
             $query->where('realisation_competences.apprenant_id', $user->apprenant?->id ?? -1);
-        } elseif ($user->hasRole(Role::FORMATEUR_ROLE) && !$user->hasRole(Role::ADMIN_ROLE)) {
+        } elseif ($user->hasRole(Role::FORMATEUR_ROLE) && !$user->hasRole(Role::RESPONSABLE_FORMATION_ROLE)) {
             $formateurId = $user->formateur?->id ?? -1;
             $query->whereHas('apprenant.groupes.formateurs', fn (Builder $q) => $q->where('id', $formateurId));
         }

@@ -54,7 +54,7 @@ class TachesEnValidationEnCoursWidget extends AbstractRealisationTacheWidget
 
     public function defaultRoles(): array
     {
-        return [Role::APPRENANT_ROLE, Role::FORMATEUR_ROLE, Role::ADMIN_ROLE];
+        return [Role::APPRENANT_ROLE, Role::FORMATEUR_ROLE, Role::RESPONSABLE_FORMATION_ROLE];
     }
 
     protected function resolve(User $user, ?WidgetUtilisateur $preference = null): array

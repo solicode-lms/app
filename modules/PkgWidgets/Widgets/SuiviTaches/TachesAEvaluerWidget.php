@@ -85,7 +85,7 @@ class TachesAEvaluerWidget extends AbstractWidget
             Role::FORMATEUR_ROLE,
             Role::ADMIN_FORMATEUR_ROLE,
             Role::EVALUATEUR_ROLE,
-            Role::ADMIN_ROLE,
+            Role::RESPONSABLE_FORMATION_ROLE,
             'root',
         ];
     }
@@ -96,7 +96,7 @@ class TachesAEvaluerWidget extends AbstractWidget
             return WidgetDataResult::accesInterdit();
         }
 
-        $isGlobal = $user->hasAnyRole([Role::ADMIN_ROLE, 'root', Role::EVALUATEUR_ROLE]);
+        $isGlobal = $user->hasAnyRole([Role::RESPONSABLE_FORMATION_ROLE, 'root', Role::EVALUATEUR_ROLE]);
         $formateurId = $isGlobal ? null : $user->formateur?->id;
 
         if (!$isGlobal && !$formateurId) {

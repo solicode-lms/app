@@ -54,7 +54,7 @@ class TachesEnCoursApprenantsWidget extends AbstractApprenantWidget
 
     public function defaultRoles(): array
     {
-        return [Role::ADMIN_ROLE, Role::FORMATEUR_ROLE];
+        return [Role::RESPONSABLE_FORMATION_ROLE, Role::FORMATEUR_ROLE];
     }
 
     protected function resolve(User $user, ?WidgetUtilisateur $preference = null): array

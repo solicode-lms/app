@@ -71,8 +71,8 @@ class ActiveUiToastLayoutTest extends TestCase
         ]);
 
         $adminRole = Role::firstOrCreate(
-            ['name' => Role::ADMIN_ROLE, 'guard_name' => 'web'],
-            ['reference' => Role::ADMIN_ROLE]
+            ['name' => Role::RESPONSABLE_FORMATION_ROLE, 'guard_name' => 'web'],
+            ['reference' => Role::RESPONSABLE_FORMATION_ROLE]
         );
         $user->assignRole($adminRole);
         Auth::login($user);

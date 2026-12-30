@@ -109,7 +109,7 @@
     @if(!$isMany)
         <x-ui.crud-header
             id="{{ $channelSlug }}-crud-header"
-            icon="fas fa-map"
+            icon="fa-table"
             title="{{ $sessionFormation_title ?? __('PkgSessions::sessionFormation.plural') }}"
             :breadcrumbs="[
                 ['label' => $package, 'url' => '#'],
@@ -207,6 +207,7 @@
                             </div>
                         </template>
                     @endif
+                    @includeIf('PkgSessions::sessionFormation.custom.slots.header_actions')
                 </div>
             </div>
 
@@ -286,6 +287,8 @@
                 </div>
             </div>
 
+            @includeIf('PkgSessions::sessionFormation.custom.slots.before_table')
+
             <div x-show="viewType === 'table'">
                 @include('PkgSessions::sessionFormation._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug, 'lockedFields' => $lockedFields])
             </div>
@@ -293,6 +296,8 @@
             <div x-show="viewType === 'widgets'" x-cloak>
                 @include('PkgSessions::sessionFormation._widgets', ['isMany' => $isMany, 'channelSlug' => $channelSlug])
             </div>
+
+            @includeIf('PkgSessions::sessionFormation.custom.slots.after_table')
 
             {{-- Barre d'actions groupées (sticky au scroll) --}}
             <div class="crud-bulk-action aui-bulk-bar"
@@ -341,8 +346,32 @@
         'channel' => $channel,
         'modalIdPrefix' => $modalIdPrefix,
     ])
+    @includeIf('PkgSessions::sessionFormation.custom.slots.modals')
+    @if(\Illuminate\Support\Facades\Route::has('discussions.workspace'))
+        <x-ui.discussion-modal
+            id="{{ $modalIdPrefix }}-discussions-modal"
+            name="{{ $modalIdPrefix }}-discussions"
+            :channel="$channel"
+            :title="__('Discussions') . ' — ' . __('PkgSessions::sessionFormation.singular')"
+            default-type="Modules\PkgSessions\Models\SessionFormation"
+        />
+    @endif
 
     {{-- Modales empilées des sous-CRUD (edit_has_many), déclarées comme modales ActiveUI sœurs de niveau racine --}}
+    @can('index-sessionValidation')
+    @include('PkgSessions::sessionValidation._fields', [
+        'channel' => 'sessionFormation.sessionValidations',
+        'modalIdPrefix' => 'sessionFormation-sessionValidations',
+        'lockedFields' => ['session_formation_id'],
+        'editableFields' => [],
+        'workflowValidationSessions' => $workflowValidationSessions ?? collect(),
+        'users' => $users ?? collect(),
+    ])
+    @include('PkgSessions::sessionValidation._show', [
+        'channel' => 'sessionFormation.sessionValidations',
+        'modalIdPrefix' => 'sessionFormation-sessionValidations',
+    ])
+    @endcan
     @can('index-alignementUa')
     @include('PkgSessions::alignementUa._fields', [
         'channel' => 'sessionFormation.alignementUas',
@@ -375,13 +404,39 @@
         'modalIdPrefix' => 'sessionFormation-projets',
         'lockedFields' => ['session_formation_id'],
         'editableFields' => [],
+        'formateurs' => $formateurs ?? collect(),
         'filieres' => $filieres ?? collect(),
         'groupes' => $groupes ?? collect(),
-        'formateurs' => $formateurs ?? collect(),
     ])
     @include('PkgCreationProjet::projet._show', [
         'channel' => 'sessionFormation.projets',
         'modalIdPrefix' => 'sessionFormation-projets',
+    ])
+    @endcan
+    @can('index-livrable')
+    @include('PkgCreationProjet::livrable._fields', [
+        'channel' => 'sessionFormation.projets.livrables',
+        'modalIdPrefix' => 'sessionFormation-projets-livrables',
+        'lockedFields' => ['projet_id'],
+        'editableFields' => [],
+        'natureLivrables' => $natureLivrables ?? collect(),
+        'taches' => $taches ?? collect(),
+    ])
+    @include('PkgCreationProjet::livrable._show', [
+        'channel' => 'sessionFormation.projets.livrables',
+        'modalIdPrefix' => 'sessionFormation-projets-livrables',
+    ])
+    @endcan
+    @can('index-resource')
+    @include('PkgCreationProjet::resource._fields', [
+        'channel' => 'sessionFormation.projets.resources',
+        'modalIdPrefix' => 'sessionFormation-projets-resources',
+        'lockedFields' => ['projet_id'],
+        'editableFields' => [],
+    ])
+    @include('PkgCreationProjet::resource._show', [
+        'channel' => 'sessionFormation.projets.resources',
+        'modalIdPrefix' => 'sessionFormation-projets-resources',
     ])
     @endcan
     @can('index-affectationProjet')
@@ -443,32 +498,6 @@
     @include('PkgCreationTache::tache._show', [
         'channel' => 'sessionFormation.projets.taches',
         'modalIdPrefix' => 'sessionFormation-projets-taches',
-    ])
-    @endcan
-    @can('index-livrable')
-    @include('PkgCreationProjet::livrable._fields', [
-        'channel' => 'sessionFormation.projets.livrables',
-        'modalIdPrefix' => 'sessionFormation-projets-livrables',
-        'lockedFields' => ['projet_id'],
-        'editableFields' => [],
-        'natureLivrables' => $natureLivrables ?? collect(),
-        'taches' => $taches ?? collect(),
-    ])
-    @include('PkgCreationProjet::livrable._show', [
-        'channel' => 'sessionFormation.projets.livrables',
-        'modalIdPrefix' => 'sessionFormation-projets-livrables',
-    ])
-    @endcan
-    @can('index-resource')
-    @include('PkgCreationProjet::resource._fields', [
-        'channel' => 'sessionFormation.projets.resources',
-        'modalIdPrefix' => 'sessionFormation-projets-resources',
-        'lockedFields' => ['projet_id'],
-        'editableFields' => [],
-    ])
-    @include('PkgCreationProjet::resource._show', [
-        'channel' => 'sessionFormation.projets.resources',
-        'modalIdPrefix' => 'sessionFormation-projets-resources',
     ])
     @endcan
 @endif

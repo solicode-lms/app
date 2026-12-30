@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Modules\PkgApprenants\Models\Groupe;
 use Modules\PkgAutorisation\Database\Seeders\DefaultAdminFormateurPermission;
-use Modules\PkgAutorisation\Database\Seeders\DefaultAdminPermission;
+use Modules\PkgAutorisation\Database\Seeders\DefaultResponsableFormationPermission;
 use Modules\PkgAutorisation\Database\Seeders\DefaultFormateurPermission;
 use Modules\PkgAutorisation\Models\Permission;
 use Modules\PkgAutorisation\Models\Role;
@@ -130,7 +130,7 @@ class TacheCreationAndHasManyPermissionsTest extends TestCase
     public function test_formateur_can_create_tache_and_access_tache_affectations_after_permission_seeders(): void
     {
         $this->artisan('db:seed', ['--class' => DefaultFormateurPermission::class])->assertExitCode(0);
-        $this->artisan('db:seed', ['--class' => DefaultAdminPermission::class])->assertExitCode(0);
+        $this->artisan('db:seed', ['--class' => DefaultResponsableFormationPermission::class])->assertExitCode(0);
         $this->artisan('db:seed', ['--class' => DefaultAdminFormateurPermission::class])->assertExitCode(0);
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
@@ -176,7 +176,7 @@ class TacheCreationAndHasManyPermissionsTest extends TestCase
             ->getJson(route('tacheAffectations.index', ['tache_id' => $tacheId]));
         $indexTaRes->assertStatus(200);
 
-        $adminUser = $this->createUserWithRole(Role::ADMIN_ROLE);
+        $adminUser = $this->createUserWithRole(Role::RESPONSABLE_FORMATION_ROLE);
         $this->actingAs($adminUser)
             ->getJson(route('tacheAffectations.index', ['tache_id' => $tacheId]))
             ->assertStatus(200);

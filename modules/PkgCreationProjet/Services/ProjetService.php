@@ -89,7 +89,7 @@ class ProjetService extends BaseProjetService
         $activeRoleService = app(ActiveRoleService::class);
 
         $isAdminOrRoot = $user instanceof User
-            && $activeRoleService->hasActiveUiRole($user, [User::ADMIN, 'root']);
+            && $activeRoleService->hasActiveUiRole($user, [User::RESPONSABLE_FORMATION, 'root']);
 
         $formateurFiliereIds = (!$isAdminOrRoot && $user instanceof User)
             ? $this->resolveFormateurFiliereIds($user)
@@ -211,7 +211,7 @@ class ProjetService extends BaseProjetService
         $user = Auth::user();
         $isFormateurScoped = $user
             && $user->hasRole('formateur')
-            && (!method_exists($user, 'hasAnyRole') || !$user->hasAnyRole(['admin', 'root']));
+            && (!method_exists($user, 'hasAnyRole') || !$user->hasAnyRole([User::RESPONSABLE_FORMATION, 'root']));
 
         if ($isFormateurScoped) {
             $activeAnneeId = ActiveAnneeFormationService::resolveActiveId();
@@ -265,7 +265,7 @@ class ProjetService extends BaseProjetService
         $config['defaults']['ordre'] = 1;
 
         $user = Auth::user();
-        if (!$user || !$user->hasRole('formateur') || (method_exists($user, 'hasAnyRole') && $user->hasAnyRole(['admin', 'root']))) {
+        if (!$user || !$user->hasRole('formateur') || (method_exists($user, 'hasAnyRole') && $user->hasAnyRole([User::RESPONSABLE_FORMATION, 'root']))) {
             return $config;
         }
 

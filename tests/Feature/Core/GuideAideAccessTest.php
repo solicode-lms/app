@@ -197,7 +197,7 @@ class GuideAideAccessTest extends TestCase
     public function test_admin_and_root_can_access_all_seven_guides_widget_anchors_and_404(): void
     {
         $uid = Str::upper(Str::random(6));
-        $admin = $this->createUserWithRoles('ADM-' . $uid, [Role::ADMIN_ROLE]);
+        $admin = $this->createUserWithRoles('ADM-' . $uid, [Role::RESPONSABLE_FORMATION_ROLE]);
         $root = $this->createUserWithRoles('ROOT-' . $uid, ['root']);
 
         foreach (array_keys(GuideService::AVAILABLE_GUIDES) as $slug) {

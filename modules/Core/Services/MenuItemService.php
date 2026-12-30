@@ -323,7 +323,7 @@ class MenuItemService extends BaseMenuItemService
      */
     public function syncRoleFromCode(Role $role, bool $resetCustom = false, ?array $sysModulesBySlug = null): array
     {
-        if ($role->name === Role::ADMIN_ROLE) {
+        if ($role->name === 'root') {
             $this->ensureAdminMenuPermissions();
         } elseif ($role->name === Role::APPRENANT_ROLE) {
             $this->ensureApprenantModulePermission();
@@ -342,11 +342,11 @@ class MenuItemService extends BaseMenuItemService
             Role::APPRENANT_ROLE,
             Role::FORMATEUR_ROLE,
             Role::ADMIN_FORMATEUR_ROLE,
+            Role::RESPONSABLE_FORMATION_ROLE,
             Role::EVALUATEUR_ROLE,
             Role::SURVEILLANT_GENERAL_ROLE,
             Role::CHERCHEUR_ROLE,
             Role::GAPP_ROLE,
-            Role::ADMIN_ROLE,
             'root',
         ];
 
@@ -436,7 +436,7 @@ class MenuItemService extends BaseMenuItemService
 
             $autoChildPrefix = "menu:{$role->name}:";
             $autoGroupPrefix = "menu:{$role->name}:group:";
-            $isFullAdminRole = in_array($role->name, [Role::ADMIN_ROLE, 'root'], true);
+            $isFullAdminRole = $role->name === 'root';
 
             $staleItems = $existingItemsByRef->filter(
                 static function (MenuItem $item) use ($resetCustom, $registryRefs, $activeRegistryRoutes, $autoChildPrefix, $autoGroupPrefix, $isFullAdminRole, $role): bool {
@@ -931,17 +931,11 @@ class MenuItemService extends BaseMenuItemService
             return;
         }
 
-        $adminRole = Role::where('name', Role::ADMIN_ROLE)->first();
-
         foreach (self::ADMIN_PERMISSIONS as $permissionName) {
-            $permission = Permission::firstOrCreate(
+            Permission::firstOrCreate(
                 ['name' => $permissionName, 'guard_name' => 'web'],
                 ['reference' => $permissionName]
             );
-
-            if ($adminRole && !$adminRole->hasPermissionTo($permission)) {
-                $adminRole->givePermissionTo($permission);
-            }
         }
     }
 

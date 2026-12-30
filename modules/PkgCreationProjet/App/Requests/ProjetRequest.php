@@ -33,7 +33,7 @@ class ProjetRequest extends BaseProjetRequest
         $id = $this->route('projet');
         if (!$id && empty($this->input('formateur_id'))) {
             $user = $this->user() ?: Auth::user();
-            $isPrivileged = $user && method_exists($user, 'hasAnyRole') && $user->hasAnyRole(['admin', 'root']);
+            $isPrivileged = $user && method_exists($user, 'hasRole') && $user->hasRole('root');
             if ($user && !$isPrivileged) {
                 $formateurId = session('formateur_id')
                     ?: Formateur::where('user_id', $user->id)->value('id');

@@ -8,8 +8,8 @@ Route::get('/dev/design-system', function () {
 
     if (!$isDevEnv) {
         $user = Auth::user();
-        if (!$user || !method_exists($user, 'hasAnyRole') || !$user->hasAnyRole(['root', 'admin'])) {
-            abort(403, 'Accès réservé aux environnements de développement ou aux administrateurs.');
+        if (!$user || !method_exists($user, 'hasRole') || !$user->hasRole('root')) {
+            abort(403, 'Accès réservé aux environnements de développement ou au super-administrateur root.');
         }
     }
 

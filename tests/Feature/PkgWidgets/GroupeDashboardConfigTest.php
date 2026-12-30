@@ -79,7 +79,7 @@ class GroupeDashboardConfigTest extends TestCase
         ]);
 
         $roles = [];
-        foreach ([Role::FORMATEUR_ROLE, Role::APPRENANT_ROLE, Role::ADMIN_ROLE] as $roleName) {
+        foreach ([Role::FORMATEUR_ROLE, Role::APPRENANT_ROLE, Role::RESPONSABLE_FORMATION_ROLE] as $roleName) {
             $roles[$roleName] = Role::firstOrCreate(
                 ['name' => $roleName, 'guard_name' => 'web'],
                 ['reference' => $roleName]

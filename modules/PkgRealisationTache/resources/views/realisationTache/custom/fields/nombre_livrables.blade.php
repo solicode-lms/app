@@ -1,6 +1,6 @@
 <ul class="livrables-list">
     @php
-        $isFormateur = auth()->user()?->hasAnyRole(['formateur', 'admin']);
+        $isFormateur = auth()->user()?->hasAnyRole(['formateur', 'responsable-formation', 'root']);
     @endphp
 
     @once

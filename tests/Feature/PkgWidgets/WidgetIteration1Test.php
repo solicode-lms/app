@@ -80,7 +80,7 @@ class WidgetIteration1Test extends TestCase
         $sysColor = SysColor::first() ?? SysColor::create(['name' => 'info', 'hex' => '#17a2b8', 'reference' => 'info-' . $uid]);
 
         $roles = [];
-        foreach ([Role::FORMATEUR_ROLE, Role::APPRENANT_ROLE, Role::SURVEILLANT_GENERAL_ROLE, Role::ADMIN_ROLE] as $roleName) {
+        foreach ([Role::FORMATEUR_ROLE, Role::APPRENANT_ROLE, Role::SURVEILLANT_GENERAL_ROLE, Role::RESPONSABLE_FORMATION_ROLE] as $roleName) {
             $roles[$roleName] = Role::firstOrCreate(
                 ['name' => $roleName, 'guard_name' => 'web'],
                 ['reference' => $roleName]
@@ -541,7 +541,7 @@ class WidgetIteration1Test extends TestCase
         // Titre refondu, route globale filtrée sur IN_PROGRESS, rôles stricts Admin/Formateur/Admin-Formateur/root
         $this->assertSame('Activité du groupe en séance', $w03->defaultName());
         $this->assertStringContainsString('WorkflowTache.Code=IN_PROGRESS', (string) $w03->defaultCrudRoute());
-        $this->assertSame([Role::ADMIN_ROLE, Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE, 'root'], $w03->defaultRoles());
+        $this->assertSame([Role::RESPONSABLE_FORMATION_ROLE, Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE, 'root'], $w03->defaultRoles());
         $this->assertSame(WidgetEtatEnum::ACCES_INTERDIT, $w03->getData($ctx['apprenants'][1]['user'])->etat);
         $this->assertSame(WidgetEtatEnum::ACCES_INTERDIT, $w03->getData($ctx['userSurveillant'])->etat);
 
@@ -603,7 +603,7 @@ class WidgetIteration1Test extends TestCase
             ->assertViewHas('realisationTaches_data', fn ($items) => $items->count() === 0);
 
         // Vue Admin sans filtre Groupe/Projet : mode synthèse par groupe avec lien Ouvrir ce groupe
-        $adminRole = Role::firstOrCreate(['name' => Role::ADMIN_ROLE, 'guard_name' => 'web'], ['reference' => Role::ADMIN_ROLE]);
+        $adminRole = Role::firstOrCreate(['name' => Role::RESPONSABLE_FORMATION_ROLE, 'guard_name' => 'web'], ['reference' => Role::RESPONSABLE_FORMATION_ROLE]);
         $userAdmin = User::create([
             'name' => 'Admin W03 ' . $ctx['uid'],
             'email' => 'admin.w03.' . strtolower($ctx['uid']) . '@example.test',

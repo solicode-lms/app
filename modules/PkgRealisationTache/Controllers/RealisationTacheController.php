@@ -155,7 +155,7 @@ class RealisationTacheController extends BaseRealisationTacheController
         $hasPrivilegedOrEvaluateur = $activeRoleService->hasActiveUiRole($user, [
             Role::FORMATEUR_ROLE,
             Role::ADMIN_FORMATEUR_ROLE,
-            Role::ADMIN_ROLE,
+            Role::RESPONSABLE_FORMATION_ROLE,
             'root',
             Role::EVALUATEUR_ROLE,
         ]);
@@ -178,7 +178,7 @@ class RealisationTacheController extends BaseRealisationTacheController
             && !$activeRoleService->hasActiveUiRole($user, [
                 Role::FORMATEUR_ROLE,
                 Role::ADMIN_FORMATEUR_ROLE,
-                Role::ADMIN_ROLE,
+                Role::RESPONSABLE_FORMATION_ROLE,
                 'root',
             ]);
     }

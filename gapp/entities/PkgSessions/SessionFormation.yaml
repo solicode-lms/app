@@ -16,6 +16,19 @@ entity:
       autoAssignOnCreate: true
   sections: true
   record_title_field: code
+  discussions:
+    enabled: true
+    aspects:
+      - session
+      - programme
+      - prototype
+      - projet
+      - calendrier
+      - reunion
+    trigger_in:
+      - row_actions
+      - show
+      - form
 attributes:
   id:
     col_span: 6
@@ -81,6 +94,7 @@ attributes:
     table_visible: true
     display_order: 5
     required: true
+    discussable: true
   remarques:
     widget: richtext
     col_span: 12
@@ -92,6 +106,7 @@ attributes:
     sortable: true
     display_order: 6
     required: true
+    discussable: true
   description_prototype:
     widget: richtext
     col_span: 12
@@ -109,6 +124,7 @@ attributes:
     sortable: true
     display_order: 9
     required: true
+    discussable: true
   description_projet:
     widget: richtext
     col_span: 12

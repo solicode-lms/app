@@ -79,7 +79,7 @@ class RealisationProjetService extends BaseRealisationProjetService
         }
 
         $user = Auth::user();
-        $isAdmin = $user && method_exists($user, 'hasAnyRole') && $user->hasAnyRole([User::ADMIN, 'root']);
+        $isAdmin = $user && method_exists($user, 'hasAnyRole') && $user->hasAnyRole([User::RESPONSABLE_FORMATION, 'root']);
         if (!$user || $isAdmin) {
             return $query;
         }
@@ -120,7 +120,7 @@ class RealisationProjetService extends BaseRealisationProjetService
     public function getScopedSelectCollections(): array
     {
         $user = Auth::user();
-        $isAdmin = $user && method_exists($user, 'hasAnyRole') && $user->hasAnyRole([User::ADMIN, 'root']);
+        $isAdmin = $user && method_exists($user, 'hasAnyRole') && $user->hasAnyRole([User::RESPONSABLE_FORMATION, 'root']);
 
         if ($user && !$isAdmin && $user->hasRole(Role::FORMATEUR_ROLE)) {
             $formateurId = Formateur::where('user_id', $user->id)->value('id');
@@ -273,7 +273,7 @@ class RealisationProjetService extends BaseRealisationProjetService
             && $activeRoleService->hasActiveUiRole($user, [
                 Role::FORMATEUR_ROLE,
                 Role::ADMIN_FORMATEUR_ROLE,
-                Role::ADMIN_ROLE,
+                Role::RESPONSABLE_FORMATION_ROLE,
                 'root',
             ]);
         $isOwnerApprenant = $user instanceof User

@@ -439,7 +439,7 @@ trait TacheAffectationEncadrementWidgetTrait
             throw new BlException(__('Affectation de tâche introuvable.'));
         }
 
-        $isAdmin = $user->hasAnyRole([Role::ADMIN_ROLE, 'root']);
+        $isAdmin = $user->hasRole('root');
         if (!$isAdmin) {
             $isFormateur = $user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE, Role::EVALUATEUR_ROLE]);
             $ownerFormateurId = $ta->affectationProjet?->projet?->formateur_id;
@@ -501,7 +501,7 @@ trait TacheAffectationEncadrementWidgetTrait
             throw new BlException(__('Affectation de tâche introuvable.'));
         }
 
-        $isAdmin = $user->hasAnyRole([Role::ADMIN_ROLE, 'root']);
+        $isAdmin = $user->hasRole('root');
         if (!$isAdmin) {
             $isFormateur = $user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE, Role::EVALUATEUR_ROLE]);
             $ownerFormateurId = $ta->affectationProjet?->projet?->formateur_id;

@@ -101,10 +101,10 @@ class MenuItemByRoleTest extends TestCase
         $registry = MenuRegistry::all();
         $this->assertArrayHasKey(Role::APPRENANT_ROLE, $registry);
         $this->assertArrayHasKey(Role::FORMATEUR_ROLE, $registry);
-        $this->assertArrayHasKey(Role::ADMIN_ROLE, $registry);
+        $this->assertArrayHasKey(Role::RESPONSABLE_FORMATION_ROLE, $registry);
         $this->assertArrayHasKey('root', $registry);
-        $this->assertTrue(collect($registry[Role::ADMIN_ROLE])->contains('route_name', 'menuItems.index'));
-        $this->assertTrue(collect($registry[Role::ADMIN_ROLE])->contains('route_name', 'widgets.index'));
+        $this->assertTrue(collect($registry['root'])->contains('route_name', 'menuItems.index'));
+        $this->assertTrue(collect($registry['root'])->contains('route_name', 'widgets.index'));
 
         $uid = Str::upper(Str::random(6));
         $customRoleName = 'role-vide-' . strtolower($uid);
@@ -193,7 +193,7 @@ class MenuItemByRoleTest extends TestCase
         $this->assertGreaterThanOrEqual(2, $firstSummary['deactivated']);
 
         // Vérifier que les permissions menuItem ont été créées et données à admin
-        $adminRole = Role::where('name', Role::ADMIN_ROLE)->first();
+        $adminRole = Role::where('name', 'root')->first();
         if ($adminRole) {
             foreach (MenuItemService::ADMIN_PERMISSIONS as $perm) {
                 $this->assertTrue($adminRole->hasPermissionTo($perm));
@@ -229,7 +229,7 @@ class MenuItemByRoleTest extends TestCase
         $this->assertTrue((bool) $dashboardApprenant->is_custom);
 
         // Édition inline sans préciser is_custom : bascule aussi is_custom = true
-        $adminUser = $this->createUserWithRoles('INLINE-' . Str::upper(Str::random(5)), [Role::ADMIN_ROLE]);
+        $adminUser = $this->createUserWithRoles('INLINE-' . Str::upper(Str::random(5)), ['root']);
         Auth::login($adminUser);
         $mesProjets = MenuItem::where('reference', 'menu:apprenant:mes-projets')->firstOrFail();
         $this->menuItemService->applyInlinePatch($mesProjets, ['label' => 'Projets Custom']);
@@ -441,8 +441,8 @@ class MenuItemByRoleTest extends TestCase
 
         $uid = Str::upper(Str::random(6));
         $apprenantUser = $this->createUserWithRoles('UNAUTH-' . $uid, [Role::APPRENANT_ROLE]);
-        $adminUser = $this->createUserWithRoles('ADM-' . $uid, [Role::ADMIN_ROLE]);
-        $adminRole = Role::where('name', Role::ADMIN_ROLE)->firstOrFail();
+        $adminUser = $this->createUserWithRoles('ADM-' . $uid, ['root']);
+        $adminRole = Role::where('name', 'root')->firstOrFail();
         $this->grantPermissions($adminRole, MenuItemService::ADMIN_PERMISSIONS);
 
         // Apprenant interdit
@@ -555,8 +555,8 @@ class MenuItemByRoleTest extends TestCase
         $this->menuItemService->syncFromCode();
 
         $uid = Str::upper(Str::random(6));
-        $adminUser = $this->createUserWithRoles('UPD-' . $uid, [Role::ADMIN_ROLE]);
-        $adminRole = Role::where('name', Role::ADMIN_ROLE)->firstOrFail();
+        $adminUser = $this->createUserWithRoles('UPD-' . $uid, ['root']);
+        $adminRole = Role::where('name', 'root')->firstOrFail();
         $this->grantPermissions($adminRole, MenuItemService::ADMIN_PERMISSIONS);
 
         $evaluateurRole = Role::where('name', Role::EVALUATEUR_ROLE)->firstOrFail();
@@ -631,8 +631,8 @@ class MenuItemByRoleTest extends TestCase
         $this->menuItemService->syncFromCode();
 
         $uid = Str::upper(Str::random(6));
-        $adminUser = $this->createUserWithRoles('SYNC1-' . $uid, [Role::ADMIN_ROLE]);
-        $adminRole = Role::where('name', Role::ADMIN_ROLE)->firstOrFail();
+        $adminUser = $this->createUserWithRoles('SYNC1-' . $uid, ['root']);
+        $adminRole = Role::where('name', 'root')->firstOrFail();
         $this->grantPermissions($adminRole, MenuItemService::ADMIN_PERMISSIONS);
 
         $apprenantRole = Role::where('name', Role::APPRENANT_ROLE)->firstOrFail();
@@ -726,8 +726,8 @@ class MenuItemByRoleTest extends TestCase
         $this->menuItemService->syncFromCode();
 
         $uid = Str::upper(Str::random(6));
-        $adminUser = $this->createUserWithRoles('RST-' . $uid, [Role::ADMIN_ROLE]);
-        $adminRole = Role::where('name', Role::ADMIN_ROLE)->firstOrFail();
+        $adminUser = $this->createUserWithRoles('RST-' . $uid, ['root']);
+        $adminRole = Role::where('name', 'root')->firstOrFail();
         $this->grantPermissions($adminRole, MenuItemService::ADMIN_PERMISSIONS);
 
         $apprenantRole = Role::where('name', Role::APPRENANT_ROLE)->firstOrFail();
@@ -800,8 +800,8 @@ class MenuItemByRoleTest extends TestCase
         $this->menuItemService->syncFromCode();
 
         $uid = Str::upper(Str::random(6));
-        $adminUser = $this->createUserWithRoles('V3-' . $uid, [Role::ADMIN_ROLE]);
-        $adminRole = Role::where('name', Role::ADMIN_ROLE)->firstOrFail();
+        $adminUser = $this->createUserWithRoles('V3-' . $uid, ['root']);
+        $adminRole = Role::where('name', 'root')->firstOrFail();
         $this->grantPermissions($adminRole, MenuItemService::ADMIN_PERMISSIONS);
 
         $evaluateurRole = Role::where('name', Role::EVALUATEUR_ROLE)->firstOrFail();
@@ -1013,7 +1013,7 @@ class MenuItemByRoleTest extends TestCase
 
         // 1. MenuRegistry ne contient aucun doublon StudioWorkspace, aucune route Studio V1 ni ancienne route SQL e_*
         $registry = MenuRegistry::all();
-        foreach (['root', Role::ADMIN_ROLE, Role::GAPP_ROLE] as $roleKey) {
+        foreach (['root', Role::GAPP_ROLE] as $roleKey) {
             $entries = collect($registry[$roleKey] ?? []);
             $this->assertFalse($entries->contains('label', 'StudioWorkspace'), "Doublon StudioWorkspace trouvé pour {$roleKey}");
             $this->assertFalse($entries->contains('route_name', 'eModels.index'), "Route legacy eModels.index trouvée pour {$roleKey}");

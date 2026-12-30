@@ -46,7 +46,7 @@ abstract class AbstractApprenantWidget extends AbstractWidget
         if ($user->hasRole(Role::APPRENANT_ROLE)) {
             $apprenantId = $user->apprenant?->id ?? -1;
             $query->whereHas('groupes.apprenants', fn (Builder $q) => $q->where('id', $apprenantId));
-        } elseif ($user->hasRole(Role::FORMATEUR_ROLE) && !$user->hasRole(Role::ADMIN_ROLE)) {
+        } elseif ($user->hasRole(Role::FORMATEUR_ROLE) && !$user->hasRole(Role::RESPONSABLE_FORMATION_ROLE)) {
             $formateurId = $user->formateur?->id ?? -1;
             $query->whereHas('groupes.formateurs', fn (Builder $q) => $q->where('id', $formateurId));
         }
@@ -75,7 +75,7 @@ abstract class AbstractApprenantWidget extends AbstractWidget
         $scope = $this->activeFilterContext()?->toScopeFilters() ?? [];
         /** @var array<int, array<string, mixed>> $all */
         $all = $this->withUserContext($user, static fn (ApprenantService $service) => $service->{$serviceMethod}($scope));
-        $isAdmin = $user->hasRole(Role::ADMIN_ROLE);
+        $isAdmin = $user->hasRole(Role::RESPONSABLE_FORMATION_ROLE);
 
         $columns = $isAdmin
             ? ['Apprenant', 'Groupe', $thirdLabel]

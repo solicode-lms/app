@@ -25,7 +25,7 @@ trait RealisationProjetGetterTrait
     {
         $this->fieldsFilterable = [];
         $user = Auth::user();
-        $isAdmin = $user && method_exists($user, 'hasAnyRole') && $user->hasAnyRole([User::ADMIN, 'root']);
+        $isAdmin = $user && method_exists($user, 'hasAnyRole') && $user->hasAnyRole([User::RESPONSABLE_FORMATION, 'root']);
         $isFormateur = $user && !$isAdmin && $user->hasRole(Role::FORMATEUR_ROLE);
         $isApprenant = $user && !$isAdmin && !$isFormateur && $user->hasRole(Role::APPRENANT_ROLE);
 

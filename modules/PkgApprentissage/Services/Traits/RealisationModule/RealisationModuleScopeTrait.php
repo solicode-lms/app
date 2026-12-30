@@ -39,7 +39,7 @@ trait RealisationModuleScopeTrait
                 $activeRole === null
                 && $user->hasRole(Role::APPRENANT_ROLE)
                 && !$user->hasAnyRole([
-                    Role::ADMIN_ROLE,
+                    Role::RESPONSABLE_FORMATION_ROLE,
                     'root',
                     Role::FORMATEUR_ROLE,
                     Role::ADMIN_FORMATEUR_ROLE,

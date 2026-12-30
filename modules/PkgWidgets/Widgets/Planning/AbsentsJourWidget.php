@@ -108,7 +108,7 @@ class AbsentsJourWidget extends AbstractWidget
             Role::FORMATEUR_ROLE,
             Role::ADMIN_FORMATEUR_ROLE,
             Role::APPRENANT_ROLE,
-            Role::ADMIN_ROLE,
+            Role::RESPONSABLE_FORMATION_ROLE,
             'root',
         ];
     }
@@ -119,7 +119,7 @@ class AbsentsJourWidget extends AbstractWidget
             return WidgetDataResult::accesInterdit();
         }
 
-        $isGlobal = $user->hasAnyRole([Role::SURVEILLANT_GENERAL_ROLE, Role::ADMIN_ROLE, 'root']);
+        $isGlobal = $user->hasAnyRole([Role::SURVEILLANT_GENERAL_ROLE, Role::RESPONSABLE_FORMATION_ROLE, 'root']);
         $isFormateur = !$isGlobal && $user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE]);
         $isReadOnlyApprenant = !$isGlobal && !$isFormateur && $user->hasRole(Role::APPRENANT_ROLE);
 
@@ -363,7 +363,7 @@ class AbsentsJourWidget extends AbstractWidget
             Role::SURVEILLANT_GENERAL_ROLE,
             Role::FORMATEUR_ROLE,
             Role::ADMIN_FORMATEUR_ROLE,
-            Role::ADMIN_ROLE,
+            Role::RESPONSABLE_FORMATION_ROLE,
             'root',
         ]);
     }

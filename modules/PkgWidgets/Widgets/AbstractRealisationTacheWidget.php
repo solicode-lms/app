@@ -24,7 +24,7 @@ abstract class AbstractRealisationTacheWidget extends AbstractWidget
         if ($user->hasRole(Role::APPRENANT_ROLE)) {
             $apprenantId = $user->apprenant?->id;
             $query->whereHas('realisationProjet', fn (Builder $q) => $q->where('apprenant_id', $apprenantId ?? -1));
-        } elseif ($user->hasRole(Role::FORMATEUR_ROLE) && !$user->hasRole(Role::ADMIN_ROLE)) {
+        } elseif ($user->hasRole(Role::FORMATEUR_ROLE) && !$user->hasRole(Role::RESPONSABLE_FORMATION_ROLE)) {
             $formateurId = $user->formateur?->id;
             $query->whereHas('realisationProjet.affectationProjet.projet', fn (Builder $q) => $q->where('formateur_id', $formateurId ?? -1));
         }

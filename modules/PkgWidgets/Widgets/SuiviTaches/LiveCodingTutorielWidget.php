@@ -84,7 +84,7 @@ class LiveCodingTutorielWidget extends AbstractWidget
             Role::FORMATEUR_ROLE,
             Role::ADMIN_FORMATEUR_ROLE,
             Role::APPRENANT_ROLE,
-            Role::ADMIN_ROLE,
+            Role::RESPONSABLE_FORMATION_ROLE,
             'root',
         ];
     }
@@ -95,7 +95,7 @@ class LiveCodingTutorielWidget extends AbstractWidget
             return WidgetDataResult::accesInterdit();
         }
 
-        $isAdmin = $user->hasAnyRole([Role::ADMIN_ROLE, 'root']);
+        $isAdmin = $user->hasAnyRole([Role::RESPONSABLE_FORMATION_ROLE, 'root']);
         $isFormateur = $isAdmin || $user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE]);
         $formateurId = ($isFormateur && !$isAdmin) ? $user->formateur?->id : null;
         $apprenantId = (!$isFormateur && $user->hasRole(Role::APPRENANT_ROLE)) ? $user->apprenant?->id : null;

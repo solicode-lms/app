@@ -170,7 +170,7 @@ class LivrablesRealisationService extends BaseLivrablesRealisationService
             && !$activeRoleService->hasActiveUiRole($user, [
                 Role::FORMATEUR_ROLE,
                 Role::ADMIN_FORMATEUR_ROLE,
-                Role::ADMIN_ROLE,
+                Role::RESPONSABLE_FORMATION_ROLE,
                 'root',
             ]);
     }

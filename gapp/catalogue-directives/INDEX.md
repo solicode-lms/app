@@ -1,6 +1,6 @@
 # Index Compact des Directives Gapp (SSOT IA)
 
-> Total : `152` directives (`58` Implémenté, `94` Non impl.) — Généré automatiquement depuis `gapp/catalogue-directives/*.yaml`.
+> Total : `154` directives (`60` Implémenté, `94` Non impl.) — Généré automatiquement depuis `gapp/catalogue-directives/*.yaml`.
 > Détail d'une directive : `gapp directive:show <scope.slug> .` | Appliquer : `gapp directive:set <slug> <valeur> [--project | --entity <E> [--attribute <A> | --relation <R>]] .`
 
 ## Projet (`project` — 7 directives, 0 implémentées)
@@ -12,7 +12,7 @@
 - `default_per_page` [Non impl.] (Integer) — Nombre d'éléments affichés par page sur toutes les listes.
 - `generation_strategy` [Non impl.] (String) — Politique par défaut (generation_gap, overwrite, skip_existing).
 
-## Entité (`entity` — 50 directives, 23 implémentées)
+## Entité (`entity` — 51 directives, 24 implémentées)
 - `label` [Non impl.] (String) — Nom affiché dans les boutons et titres d'édition.
 - `plural_label` [Non impl.] (String) — Nom affiché dans les menus, listes et fils d'Ariane.
 - `description` [Non impl.] (String) — Sous-titre ou texte d'aide affiché en en-tête de page.
@@ -51,6 +51,7 @@
 - `custom_actions` [Implémenté] (Json) — Boutons d'en-tête (header), de ligne (row) ou de masse (bulk).
 - `workflow` [Non impl.] (Json) — Définit les transitions autorisées, permissions et motifs obligatoires.
 - `notifications` [Non impl.] (Json) — Déclenche des alertes (email/application) sur événements CRUD.
+- `discussions` [Implémenté] (Json) — Active un espace de discussion temps réel sur chaque enregistrement (bouton 💬 en tableau, détail et édition).
 - `permissions` [Non impl.] (Json) — Préfixe, capacités (abilities) et matrice d'accès par rôle.
 - `data_scope` [Implémenté] (Json) — Restreint les requêtes au propriétaire (owner) ou au rôle connecté.
 - `system_context_scope` [Implémenté] (Json) — Déclare les scopes contextuels globaux (ex. annee_formation_id) filtrés et pré-remplis automatiquement.
@@ -64,7 +65,7 @@
 - `storage_driver` [Implémenté] (String) — Stockage de l'entité : sql (Eloquent MySQL par défaut) ou yaml (YamlBase3Service sans table SQL).
 - `storage_file` [Implémenté] (String) — Chemin relatif du fichier ou dossier YAML utilisé lorsque storage_driver vaut yaml.
 
-## Attribut (`attribute` — 71 directives, 30 implémentées)
+## Attribut (`attribute` — 72 directives, 31 implémentées)
 - `label` [Non impl.] (String) — Intitulé principal du champ dans le formulaire et la fiche détail.
 - `short_label` [Non impl.] (String) — Intitulé compact utilisé dans les en-têtes de colonnes.
 - `placeholder` [Implémenté] (String) — Exemple ou consigne affiché dans le champ vide.
@@ -136,6 +137,7 @@
 - `pii` [Non impl.] (Boolean) — Marque le champ pour anonymisation ou règles de confidentialité.
 - `override_view` [Implémenté] (String) — Remplace le rendu du champ dans le tableau (custom/columns/<nom>) ou le formulaire (custom/fields/<nom>) en gardant le conteneur généré.
 - `css_class` [Non impl.] (String) — Ajoute des classes utilitaires sur le conteneur ou le champ.
+- `discussable` [Implémenté] (Boolean) — Ajoute un bouton 💬 à côté du champ en détail et édition pour ouvrir une discussion ciblée sur cet aspect.
 
 ## Relation (`relation` — 24 directives, 5 implémentées)
 - `label` [Non impl.] (String) — Intitulé affiché sur le champ, l'onglet ou le bloc Maître-Détail.

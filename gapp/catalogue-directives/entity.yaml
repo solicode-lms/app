@@ -592,6 +592,24 @@ directives:
       - event: created
         channels:
           - database
+  - id: entity.discussions
+    slug: discussions
+    scope: entity
+    category: entity.workflow
+    title_fr: Discussions collaboratives
+    type: Json
+    is_implemented: true
+    description: Active un espace de discussion temps réel sur chaque enregistrement (bouton 💬 en tableau, détail et édition).
+    default_value: null
+    example_value:
+      enabled: true
+      aspects:
+        - general
+      trigger_in:
+        - row_actions
+        - show
+        - form
+    value_ui: json_assisted
   - id: entity.permissions
     slug: permissions
     scope: entity

@@ -207,7 +207,7 @@ class SuiviAccompagnementService extends BaseSuiviAccompagnementService
         $formateurNom = trim(($formateur?->nom ?? '') . ' ' . ($formateur?->prenom ?? ''));
         $user = Auth::user();
         $isAdminViewer = $user && method_exists($user, 'hasAnyRole')
-            ? $user->hasAnyRole([Role::ADMIN_ROLE, 'root'])
+            ? $user->hasAnyRole([Role::RESPONSABLE_FORMATION_ROLE, 'root'])
             : false;
 
         $typeLabels = SuiviAccompagnement::getTypeLabels();

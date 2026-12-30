@@ -44,7 +44,7 @@ class EvaluationRealisationTacheService extends BaseEvaluationRealisationTacheSe
 
         $data = parent::serializeItem($item);
         $user = Auth::user();
-        $isFormateur = (bool) ($user && method_exists($user, 'hasAnyRole') && $user->hasAnyRole(['formateur', 'admin', 'root']));
+        $isFormateur = (bool) ($user && method_exists($user, 'hasAnyRole') && $user->hasAnyRole(['formateur', 'responsable-formation', 'root']));
 
         $rt = $item->realisationTache;
         $tache = $rt?->tache;

@@ -91,7 +91,6 @@ trait RealisationTacheCrudTrait
 
         $isFormateur = $currentUser ? (
             $currentUser->hasRole(\Modules\PkgAutorisation\Models\Role::FORMATEUR_ROLE) ||
-            $currentUser->hasRole(\Modules\PkgAutorisation\Models\Role::ADMIN_ROLE) ||
             $currentUser->hasRole(\Modules\PkgAutorisation\Models\Role::ADMIN_FORMATEUR_ROLE) ||
             $currentUser->hasRole('root')
         ) : true;
@@ -186,7 +185,6 @@ trait RealisationTacheCrudTrait
                 && $user->formateur !== null
                 && (int) $projetFormateurId === (int) $user->formateur->id;
             $isAdminOrRoot = $user->hasAnyRole([
-                \Modules\PkgAutorisation\Models\Role::ADMIN_ROLE,
                 \Modules\PkgAutorisation\Models\Role::ADMIN_FORMATEUR_ROLE,
                 'root',
             ]);

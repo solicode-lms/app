@@ -104,7 +104,7 @@ class EmploiTempController extends BaseEmploiTempController
         $user = Auth::user();
         if (
             $user
-            && !$user->hasAnyRole(['root', Role::ADMIN_ROLE])
+            && !$user->hasAnyRole(['root', Role::RESPONSABLE_FORMATION_ROLE])
             && $user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE])
         ) {
             return $user->formateur;
@@ -128,7 +128,7 @@ class EmploiTempController extends BaseEmploiTempController
         }
 
         $user = Auth::user();
-        $isAdmin = $user && $user->hasAnyRole([Role::ADMIN_ROLE, 'root']);
+        $isAdmin = $user && $user->hasAnyRole([Role::RESPONSABLE_FORMATION_ROLE, 'root']);
         if (!$isAdmin) {
             $formateurId = (int) ($user?->formateur?->id ?? session('formateur_id') ?? 0);
             if ($formateurId === 0 || (int) $emploiTemp->formateur_id !== $formateurId) {
@@ -166,7 +166,7 @@ class EmploiTempController extends BaseEmploiTempController
         }
 
         $user = Auth::user();
-        $isAdmin = $user && $user->hasAnyRole([Role::ADMIN_ROLE, 'root']);
+        $isAdmin = $user && $user->hasAnyRole([Role::RESPONSABLE_FORMATION_ROLE, 'root']);
         if (!$isAdmin) {
             $formateurId = (int) ($user?->formateur?->id ?? session('formateur_id') ?? 0);
             if ($formateurId === 0 || (int) $source->formateur_id !== $formateurId) {

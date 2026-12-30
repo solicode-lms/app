@@ -180,7 +180,7 @@ class ActiveAnneeFormationTest extends TestCase
     public function test_get_active_annee_does_not_create_phantom_row_and_without_scope_is_reentrant(): void
     {
         $uid = Str::upper(Str::random(6));
-        $user = $this->createUserWithRole($uid, Role::ADMIN_ROLE);
+        $user = $this->createUserWithRole($uid, Role::RESPONSABLE_FORMATION_ROLE);
         $countBefore = AnneeFormation::count();
 
         $service = app(ActiveAnneeFormationService::class);
@@ -207,7 +207,7 @@ class ActiveAnneeFormationTest extends TestCase
     public function test_base3_service_filters_forces_create_and_protects_immutable_update_by_active_annee(): void
     {
         $uid = Str::upper(Str::random(6));
-        $admin = $this->createUserWithRole($uid, Role::ADMIN_ROLE);
+        $admin = $this->createUserWithRole($uid, Role::RESPONSABLE_FORMATION_ROLE);
         $anneeA = $this->createAnnee('2083-' . $uid, '2083-09-01', '2084-07-01');
         $anneeB = $this->createAnnee('2084-' . $uid, '2084-09-01', '2085-07-01');
 
@@ -286,7 +286,7 @@ class ActiveAnneeFormationTest extends TestCase
     public function test_base3_service_supports_explicit_relation_path_system_context_scope(): void
     {
         $uid = Str::upper(Str::random(6));
-        $admin = $this->createUserWithRole($uid, Role::ADMIN_ROLE);
+        $admin = $this->createUserWithRole($uid, Role::RESPONSABLE_FORMATION_ROLE);
         $anneeA = $this->createAnnee('2085-' . $uid, '2085-09-01', '2086-07-01');
         $anneeB = $this->createAnnee('2086-' . $uid, '2086-09-01', '2087-07-01');
 
@@ -366,7 +366,7 @@ class ActiveAnneeFormationTest extends TestCase
     public function test_topbar_renders_annee_formation_selector_with_active_year(): void
     {
         $uid = Str::upper(Str::random(6));
-        $user = $this->createUserWithRole($uid, Role::ADMIN_ROLE);
+        $user = $this->createUserWithRole($uid, Role::RESPONSABLE_FORMATION_ROLE);
         $perm = Permission::firstOrCreate(
             ['name' => 'index-groupe', 'guard_name' => 'web'],
             ['reference' => 'index-groupe']
@@ -387,7 +387,7 @@ class ActiveAnneeFormationTest extends TestCase
     public function test_switching_active_annee_filters_projets_index_html_json_and_stats(): void
     {
         $uid = Str::upper(Str::random(6));
-        $admin = $this->createUserWithRole($uid, Role::ADMIN_ROLE);
+        $admin = $this->createUserWithRole($uid, Role::RESPONSABLE_FORMATION_ROLE);
         foreach (['index-projet', 'show-projet', 'create-projet'] as $permName) {
             $perm = Permission::firstOrCreate(
                 ['name' => $permName, 'guard_name' => 'web'],

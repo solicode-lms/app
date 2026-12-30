@@ -66,7 +66,13 @@ window.activeUiDiscussionPanel = function (cfg = {}) {
             this.context = payload?.context || { type: null, alias: null, id: null, label: '' };
             this.defaultTarget = payload?.default_target || { type: null, alias: null, id: null, label: '' };
             this.targetOptions = Array.isArray(payload?.target_options) ? payload.target_options : [];
-            this.aspectOptions = Array.isArray(payload?.aspect_options) ? payload.aspect_options : [];
+            this.aspectOptions = Array.isArray(payload?.aspect_options) ? [...payload.aspect_options] : [];
+            if (preferredAspect && !this.aspectOptions.some((a) => String(a.id) === String(preferredAspect))) {
+                this.aspectOptions.push({
+                    id: String(preferredAspect),
+                    label: String(preferredAspect).replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase()),
+                });
+            }
             this.statutOptions = Array.isArray(payload?.statut_options) ? payload.statut_options : [];
             this.discussions = Array.isArray(payload?.discussions) ? payload.discussions : [];
 
@@ -74,11 +80,20 @@ window.activeUiDiscussionPanel = function (cfg = {}) {
                 || this.targetOptions[0];
             this.form.targetKey = defaultOpt ? `${defaultOpt.type}::${defaultOpt.id}` : '';
             this.form.aspect = preferredAspect || (this.aspectOptions[0]?.id || 'general');
+            this.filterAspect = 'all';
 
             if (this.discussions.length > 0) {
-                const exists = this.discussions.some((d) => Number(d.id) === Number(this.activeDiscussionId));
-                if (!exists) {
-                    this.activeDiscussionId = Number(this.discussions[0].id);
+                const matchingPreferred = preferredAspect
+                    ? this.discussions.find((d) => String(d.aspect) === String(preferredAspect))
+                    : null;
+                if (matchingPreferred) {
+                    this.activeDiscussionId = Number(matchingPreferred.id);
+                    this.showCreateForm = false;
+                } else {
+                    const exists = this.discussions.some((d) => Number(d.id) === Number(this.activeDiscussionId));
+                    if (!exists) {
+                        this.activeDiscussionId = Number(this.discussions[0].id);
+                    }
                 }
             } else {
                 this.activeDiscussionId = null;
@@ -214,6 +229,7 @@ window.activeUiDiscussionPanel = function (cfg = {}) {
 
 <div {{ $attributes->merge(['class' => "grid grid-cols-1 gap-4 lg:grid-cols-12 {$heightClass}"]) }}
      x-data="activeUiDiscussionPanel(@js($panelConfig))"
+     @discussion-panel-load.stop="loadContext($event.detail)"
      @chat-message-sent.stop="onChatCountChanged($event.detail)"
      @chat-message-deleted.stop="onChatCountChanged($event.detail)">
 

@@ -41,7 +41,7 @@ class WidgetFilterContext
     public static function isAnonymizedForUser(User $user): bool
     {
         $activeRoleService = app(ActiveRoleService::class);
-        $isAdmin = $activeRoleService->hasActiveUiRole($user, [Role::ADMIN_ROLE, 'root', 'responsable', Role::SURVEILLANT_GENERAL_ROLE]);
+        $isAdmin = $activeRoleService->hasActiveUiRole($user, [Role::RESPONSABLE_FORMATION_ROLE, 'root', Role::SURVEILLANT_GENERAL_ROLE]);
         $isChercheur = $activeRoleService->hasActiveUiRole($user, Role::CHERCHEUR_ROLE);
 
         if (!$isChercheur || $isAdmin) {
@@ -63,7 +63,7 @@ class WidgetFilterContext
     public static function canToggleAnonymizationForUser(User $user): bool
     {
         $activeRoleService = app(ActiveRoleService::class);
-        $isAdmin = $activeRoleService->hasActiveUiRole($user, [Role::ADMIN_ROLE, 'root', 'responsable', Role::SURVEILLANT_GENERAL_ROLE]);
+        $isAdmin = $activeRoleService->hasActiveUiRole($user, [Role::RESPONSABLE_FORMATION_ROLE, 'root', Role::SURVEILLANT_GENERAL_ROLE]);
 
         return $activeRoleService->hasActiveUiRole($user, Role::CHERCHEUR_ROLE) && !$isAdmin;
     }
@@ -81,7 +81,7 @@ class WidgetFilterContext
         $hasActiveFilter = $rawFiliere !== null || $rawGroupe !== null || $rawProjet !== null;
 
         $activeRoleService = app(ActiveRoleService::class);
-        $isAdmin = $activeRoleService->hasActiveUiRole($user, [Role::ADMIN_ROLE, 'root', 'responsable', Role::SURVEILLANT_GENERAL_ROLE]);
+        $isAdmin = $activeRoleService->hasActiveUiRole($user, [Role::RESPONSABLE_FORMATION_ROLE, 'root', Role::SURVEILLANT_GENERAL_ROLE]);
         $isChercheur = $activeRoleService->hasActiveUiRole($user, Role::CHERCHEUR_ROLE);
         $isGlobal = $isAdmin || $isChercheur;
         $isFormateur = !$isGlobal && $activeRoleService->hasActiveUiRole($user, [Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE]);
@@ -108,7 +108,7 @@ class WidgetFilterContext
         }
 
         $activeRoleService = app(ActiveRoleService::class);
-        $isAdmin = $activeRoleService->hasActiveUiRole($viewer, [Role::ADMIN_ROLE, 'root', 'responsable', Role::SURVEILLANT_GENERAL_ROLE]);
+        $isAdmin = $activeRoleService->hasActiveUiRole($viewer, [Role::RESPONSABLE_FORMATION_ROLE, 'root', Role::SURVEILLANT_GENERAL_ROLE]);
         $isChercheur = $activeRoleService->hasActiveUiRole($viewer, Role::CHERCHEUR_ROLE);
         if ($isChercheur && !$isAdmin) {
             return null;
@@ -302,7 +302,7 @@ class WidgetFilterContext
     public static function optionsForUser(User $user, ?int $filiereId = null, ?int $groupeId = null, ?int $apprenantId = null): array
     {
         $activeRoleService = app(ActiveRoleService::class);
-        $isAdmin = $activeRoleService->hasActiveUiRole($user, [Role::ADMIN_ROLE, 'root', 'responsable', Role::SURVEILLANT_GENERAL_ROLE]);
+        $isAdmin = $activeRoleService->hasActiveUiRole($user, [Role::RESPONSABLE_FORMATION_ROLE, 'root', Role::SURVEILLANT_GENERAL_ROLE]);
         $isChercheur = $activeRoleService->hasActiveUiRole($user, Role::CHERCHEUR_ROLE);
         $isGlobal = $isAdmin || $isChercheur;
         $isFormateur = !$isGlobal && $activeRoleService->hasActiveUiRole($user, [Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE]);

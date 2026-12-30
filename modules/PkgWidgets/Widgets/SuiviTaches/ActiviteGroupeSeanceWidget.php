@@ -88,7 +88,7 @@ class ActiviteGroupeSeanceWidget extends AbstractWidget
     public function defaultRoles(): array
     {
         return [
-            Role::ADMIN_ROLE,
+            Role::RESPONSABLE_FORMATION_ROLE,
             Role::FORMATEUR_ROLE,
             Role::ADMIN_FORMATEUR_ROLE,
             'root',
@@ -101,7 +101,7 @@ class ActiviteGroupeSeanceWidget extends AbstractWidget
             return WidgetDataResult::accesInterdit();
         }
 
-        $isAdmin = $user->hasAnyRole([Role::ADMIN_ROLE, 'root']);
+        $isAdmin = $user->hasAnyRole([Role::RESPONSABLE_FORMATION_ROLE, 'root']);
         $formateurId = $isAdmin ? null : $user->formateur?->id;
 
         if (!$isAdmin && !$formateurId) {

@@ -8,7 +8,7 @@ return [
     'reference' => 'Référence',
     'root' => 'Super Administrateur',
     'gapp' => 'Gapp',
-    'admin' => 'Administrateur',
+    'responsable-formation' => 'Responsable de formation',
     'formateur' => 'Formateur',
     'apprenant' => 'Apprenant',
     'admin-formateur' => 'Admin Formateur',

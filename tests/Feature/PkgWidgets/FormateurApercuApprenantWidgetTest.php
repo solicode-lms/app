@@ -97,7 +97,7 @@ class FormateurApercuApprenantWidgetTest extends TestCase
             Role::FORMATEUR_ROLE,
             Role::APPRENANT_ROLE,
             Role::CHERCHEUR_ROLE,
-            Role::ADMIN_ROLE,
+            Role::RESPONSABLE_FORMATION_ROLE,
         ] as $roleName) {
             $roles[$roleName] = Role::firstOrCreate(
                 ['name' => $roleName, 'guard_name' => 'web'],
@@ -114,7 +114,7 @@ class FormateurApercuApprenantWidgetTest extends TestCase
         ]);
         $this->grantWidgetPermissions($roles[Role::APPRENANT_ROLE], ['index-widgetUtilisateur']);
         $this->grantWidgetPermissions($roles[Role::CHERCHEUR_ROLE], ['index-widgetUtilisateur']);
-        $this->grantWidgetPermissions($roles[Role::ADMIN_ROLE], ['index-widgetUtilisateur']);
+        $this->grantWidgetPermissions($roles[Role::RESPONSABLE_FORMATION_ROLE], ['index-widgetUtilisateur']);
 
         $userFormateur1 = User::create([
             'name' => 'Formateur1 ' . $uid,

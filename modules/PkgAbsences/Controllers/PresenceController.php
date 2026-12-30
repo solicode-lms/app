@@ -130,7 +130,7 @@ class PresenceController extends BasePresenceController
     public function changerStatut(Request $request, int $id): JsonResponse
     {
         $user = Auth::user();
-        $isAdmin = $user && $user->hasAnyRole([Role::ADMIN_ROLE, 'root']);
+        $isAdmin = $user && $user->hasAnyRole([Role::RESPONSABLE_FORMATION_ROLE, 'root']);
         $isFormateur = $user && $user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE]);
 
         if (!$isAdmin && !$isFormateur) {

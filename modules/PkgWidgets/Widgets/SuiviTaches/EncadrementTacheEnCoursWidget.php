@@ -90,7 +90,7 @@ class EncadrementTacheEnCoursWidget extends AbstractWidget
         return [
             Role::FORMATEUR_ROLE,
             Role::ADMIN_FORMATEUR_ROLE,
-            Role::ADMIN_ROLE,
+            Role::RESPONSABLE_FORMATION_ROLE,
             'root',
         ];
     }
@@ -101,7 +101,7 @@ class EncadrementTacheEnCoursWidget extends AbstractWidget
             return WidgetDataResult::accesInterdit();
         }
 
-        $isAdmin = $user->hasAnyRole([Role::ADMIN_ROLE, 'root']);
+        $isAdmin = $user->hasAnyRole([Role::RESPONSABLE_FORMATION_ROLE, 'root']);
         $formateurId = $isAdmin ? null : $user->formateur?->id;
 
         if (!$isAdmin && !$formateurId) {

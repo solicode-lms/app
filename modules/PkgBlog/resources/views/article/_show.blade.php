@@ -28,7 +28,18 @@
         <div data-aui-modal-body class="flex-1 space-y-4 overflow-y-auto p-5">
             <div class="grid grid-cols-1 gap-3 md:grid-cols-12">
                 <div class="md:col-span-12 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
-                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgBlog::article.titre')) }}</span>
+                    <div class="mb-1 flex items-center justify-between gap-2">
+                        <span class="block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgBlog::article.titre')) }}</span>
+                        @if(\Illuminate\Support\Facades\Route::has('discussions.workspace'))
+                            <button type="button"
+                                    x-show="item.id"
+                                    class="aui-btn aui-btn-ghost aui-btn-icon-sm"
+                                    title="{{ __('Discuter de cet élément') }}"
+                                    @click.prevent="window.dispatchEvent(new CustomEvent('gapp:open-discussions', { detail: { channel: channel, context_type: 'Modules\\PkgBlog\\Models\\Article', context_id: item.id, discussable_type: 'Modules\\PkgBlog\\Models\\Article', discussable_id: item.id, aspect: 'titre', title: (item.titre || ('#' + item.id)), open_create: true } }))">
+                                <i class="fas fa-comments text-xs"></i>
+                            </button>
+                        @endif
+                    </div>
                     <strong class="text-sm" style="color: var(--aui-text);" x-text="item.titre || '—'"></strong>
                 </div>
 
@@ -85,7 +96,7 @@
         </div>
 
         <div class="aui-modal-footer justify-between">
-            <div>
+            <div class="flex items-center gap-2">
                 <button type="button"
                         class="aui-btn aui-btn-danger-soft"
                         x-show="permissionsByItem.delete"
@@ -93,6 +104,15 @@
                     <i class="fas fa-trash-alt"></i>
                     <span>{{ __('Core::msg.delete') }}</span>
                 </button>
+                @if(\Illuminate\Support\Facades\Route::has('discussions.workspace'))
+                    <button type="button"
+                            class="aui-btn aui-btn-soft"
+                            x-show="item.id"
+                            @click="window.dispatchEvent(new CustomEvent('gapp:open-discussions', { detail: { channel: channel, context_type: 'Modules\\PkgBlog\\Models\\Article', context_id: item.id, discussable_type: 'Modules\\PkgBlog\\Models\\Article', discussable_id: item.id, title: (item.titre || ('#' + item.id)) } }))">
+                        <i class="fas fa-comments"></i>
+                        <span>{{ __('Discussions') }}</span>
+                    </button>
+                @endif
             </div>
             <div class="flex items-center gap-2">
                 <button type="button" class="aui-btn aui-btn-secondary" @click="close()">

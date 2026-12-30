@@ -90,7 +90,7 @@ class RemediationBlocageWidget extends AbstractWidget
             Role::FORMATEUR_ROLE,
             Role::ADMIN_FORMATEUR_ROLE,
             Role::APPRENANT_ROLE,
-            Role::ADMIN_ROLE,
+            Role::RESPONSABLE_FORMATION_ROLE,
             'root',
         ];
     }
@@ -101,7 +101,7 @@ class RemediationBlocageWidget extends AbstractWidget
             return WidgetDataResult::accesInterdit();
         }
 
-        $isAdmin = $user->hasAnyRole([Role::ADMIN_ROLE, 'root']);
+        $isAdmin = $user->hasAnyRole([Role::RESPONSABLE_FORMATION_ROLE, 'root']);
         $isFormateur = $isAdmin || $user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE]);
 
         if (!$isFormateur && $user->hasRole(Role::APPRENANT_ROLE)) {

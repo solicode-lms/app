@@ -75,7 +75,7 @@ class IndicateurDetailController extends Admin3Controller
             }
         }
 
-        $isAdminOrRoot = $user->hasAnyRole([Role::ADMIN_ROLE, 'root', 'responsable']);
+        $isAdminOrRoot = $user->hasAnyRole([Role::RESPONSABLE_FORMATION_ROLE, 'root']);
         $isChercheur = $user->hasRole(Role::CHERCHEUR_ROLE);
         $isFormateur = $user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE]);
 
@@ -243,7 +243,7 @@ class IndicateurDetailController extends Admin3Controller
         if (
             $user
             && $user->hasRole(Role::CHERCHEUR_ROLE)
-            && !$user->hasAnyRole([Role::ADMIN_ROLE, 'root', Role::FORMATEUR_ROLE])
+            && !$user->hasAnyRole([Role::RESPONSABLE_FORMATION_ROLE, 'root', Role::FORMATEUR_ROLE])
         ) {
             abort(403, 'Accès refusé. Le profil chercheur est strictement en lecture seule.');
         }

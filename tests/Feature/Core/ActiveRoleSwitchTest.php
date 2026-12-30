@@ -127,7 +127,7 @@ class ActiveRoleSwitchTest extends TestCase
             'reference' => 'info-' . $uid,
         ]);
 
-        $roleAdmin = Role::firstOrCreate(['name' => Role::ADMIN_ROLE, 'guard_name' => 'web'], ['reference' => Role::ADMIN_ROLE]);
+        $roleAdmin = Role::firstOrCreate(['name' => Role::RESPONSABLE_FORMATION_ROLE, 'guard_name' => 'web'], ['reference' => Role::RESPONSABLE_FORMATION_ROLE]);
         $roleFormateur = Role::firstOrCreate(['name' => Role::FORMATEUR_ROLE, 'guard_name' => 'web'], ['reference' => Role::FORMATEUR_ROLE]);
         $roleChercheur = Role::firstOrCreate(['name' => Role::CHERCHEUR_ROLE, 'guard_name' => 'web'], ['reference' => Role::CHERCHEUR_ROLE]);
 
@@ -157,7 +157,7 @@ class ActiveRoleSwitchTest extends TestCase
         ]);
         $widgetFormateurOnly->roles()->sync([$roleFormateur->id]);
 
-        $user = $this->createUserWithRoles($uid, [Role::ADMIN_ROLE, Role::FORMATEUR_ROLE, Role::CHERCHEUR_ROLE]);
+        $user = $this->createUserWithRoles($uid, [Role::RESPONSABLE_FORMATION_ROLE, Role::FORMATEUR_ROLE, Role::CHERCHEUR_ROLE]);
         Formateur::create([
             'matricule' => 'MAT-SW-' . $uid,
             'nom' => 'Formateur',
@@ -202,7 +202,7 @@ class ActiveRoleSwitchTest extends TestCase
             $widgetRow->roles()->sync([$roleAdmin->id]);
             $activeRoleService->setActiveRole($user, Role::FORMATEUR_ROLE);
             $this->assertFalse($kpiWidget->canAccessDetail($user));
-            $activeRoleService->setActiveRole($user, Role::ADMIN_ROLE);
+            $activeRoleService->setActiveRole($user, Role::RESPONSABLE_FORMATION_ROLE);
             $this->assertTrue($kpiWidget->canAccessDetail($user));
             $widgetRow->roles()->sync($originalRoles);
         }
@@ -214,10 +214,10 @@ class ActiveRoleSwitchTest extends TestCase
         $permAdmin = Permission::firstOrCreate(['name' => 'index-projet', 'guard_name' => 'web'], ['reference' => 'index-projet']);
         $permApprenant = Permission::firstOrCreate(['name' => 'index-realisationTache', 'guard_name' => 'web'], ['reference' => 'index-realisationTache']);
 
-        $roleAdmin = Role::firstOrCreate(['name' => Role::ADMIN_ROLE, 'guard_name' => 'web'], ['reference' => Role::ADMIN_ROLE]);
+        $roleAdmin = Role::firstOrCreate(['name' => Role::RESPONSABLE_FORMATION_ROLE, 'guard_name' => 'web'], ['reference' => Role::RESPONSABLE_FORMATION_ROLE]);
         $roleFormateur = Role::firstOrCreate(['name' => Role::FORMATEUR_ROLE, 'guard_name' => 'web'], ['reference' => Role::FORMATEUR_ROLE]);
 
-        $multiUser = $this->createUserWithRoles('M-' . $uid, [Role::ADMIN_ROLE, Role::FORMATEUR_ROLE]);
+        $multiUser = $this->createUserWithRoles('M-' . $uid, [Role::RESPONSABLE_FORMATION_ROLE, Role::FORMATEUR_ROLE]);
         $monoUser = $this->createUserWithRoles('S-' . $uid, [Role::FORMATEUR_ROLE]);
 
         Auth::login($monoUser);
@@ -241,7 +241,7 @@ class ActiveRoleSwitchTest extends TestCase
         $this->assertStringContainsString('Formateur', $topBadgeHtml);
 
         // La barre supérieure n'affiche les liens formateur que si le rôle actif correspond
-        $activeRoleService->setActiveRole($multiUser, Role::ADMIN_ROLE);
+        $activeRoleService->setActiveRole($multiUser, Role::RESPONSABLE_FORMATION_ROLE);
         $topbarAdmin = $activeRoleService->withUiScope(static fn () => view('layouts.tw._topbar')->render());
         $this->assertStringNotContainsString('realisationUaPrototypes', $topbarAdmin);
         $this->assertTrue($permAdmin->exists && $permApprenant->exists);

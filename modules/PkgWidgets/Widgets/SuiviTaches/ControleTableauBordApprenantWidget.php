@@ -78,7 +78,7 @@ class ControleTableauBordApprenantWidget extends AbstractWidget
         return [
             Role::FORMATEUR_ROLE,
             Role::ADMIN_FORMATEUR_ROLE,
-            Role::ADMIN_ROLE,
+            Role::RESPONSABLE_FORMATION_ROLE,
             'root',
         ];
     }

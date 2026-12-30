@@ -67,7 +67,7 @@ class GroupeDashboardConfigService
         return app(ActiveRoleService::class)->hasActiveUiRole($user, [
             Role::FORMATEUR_ROLE,
             Role::ADMIN_FORMATEUR_ROLE,
-            Role::ADMIN_ROLE,
+            Role::RESPONSABLE_FORMATION_ROLE,
             'root',
         ]);
     }
@@ -75,7 +75,7 @@ class GroupeDashboardConfigService
     public function isAdminScope(User $user): bool
     {
         return app(ActiveRoleService::class)->hasActiveUiRole($user, [
-            Role::ADMIN_ROLE,
+            Role::RESPONSABLE_FORMATION_ROLE,
             'root',
         ]);
     }
@@ -93,7 +93,7 @@ class GroupeDashboardConfigService
         }
 
         return $user->hasRole(Role::APPRENANT_ROLE) && !$user->hasAnyRole([
-            Role::ADMIN_ROLE,
+            Role::RESPONSABLE_FORMATION_ROLE,
             'root',
             Role::FORMATEUR_ROLE,
             Role::ADMIN_FORMATEUR_ROLE,

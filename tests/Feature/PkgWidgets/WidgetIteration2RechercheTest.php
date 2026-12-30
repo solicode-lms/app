@@ -121,7 +121,7 @@ class WidgetIteration2RechercheTest extends TestCase
         $roleChercheur = $this->ensureRoleWithWidgetPermissions(Role::CHERCHEUR_ROLE);
         $roleFormateur = $this->ensureRoleWithWidgetPermissions(Role::FORMATEUR_ROLE);
         $roleApprenant = $this->ensureRoleWithWidgetPermissions(Role::APPRENANT_ROLE);
-        $roleAdmin = $this->ensureRoleWithWidgetPermissions(Role::ADMIN_ROLE);
+        $roleAdmin = $this->ensureRoleWithWidgetPermissions(Role::RESPONSABLE_FORMATION_ROLE);
 
         $userChercheur = User::create([
             'name' => 'Chercheur ' . $uid,

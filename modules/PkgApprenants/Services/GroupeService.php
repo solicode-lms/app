@@ -26,7 +26,7 @@ class GroupeService extends BaseGroupeService
             $user = Auth::user();
             $isFormateurScoped = $user
                 && $user->hasRole('formateur')
-                && (!method_exists($user, 'hasAnyRole') || !$user->hasAnyRole(['admin', 'root']));
+                && (!method_exists($user, 'hasAnyRole') || !$user->hasAnyRole([\Modules\PkgAutorisation\Models\Role::RESPONSABLE_FORMATION_ROLE, 'root']));
 
             if ($isFormateurScoped) {
                 $query->whereHas('formateurs', static function ($q) use ($user) {

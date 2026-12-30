@@ -53,8 +53,8 @@ class GuideService
         'admin' => [
             'directory' => 'admin',
             'file' => 'guide-admin.md',
-            'title' => 'Guide Pilotage & Administration',
-            'roles' => [Role::ADMIN_ROLE],
+            'title' => 'Guide Pilotage & Responsable de formation',
+            'roles' => [Role::RESPONSABLE_FORMATION_ROLE],
         ],
         'evaluateur' => [
             'directory' => 'evaluateur',
@@ -127,7 +127,7 @@ class GuideService
      * @var array<string, string>
      */
     protected const ROLE_TO_GUIDE = [
-        Role::ADMIN_ROLE => 'admin',
+        Role::RESPONSABLE_FORMATION_ROLE => 'admin',
         'root' => 'admin',
         Role::ADMIN_FORMATEUR_ROLE => 'admin-formateur',
         Role::SURVEILLANT_GENERAL_ROLE => 'surveillant-general',
@@ -369,11 +369,11 @@ class GuideService
         $activeRole = $this->activeRoleService()->getActiveRole($user);
 
         if ($activeRole !== null) {
-            $hasFullAccess = in_array($activeRole, [Role::ADMIN_ROLE, 'root'], true);
+            $hasFullAccess = in_array($activeRole, [Role::RESPONSABLE_FORMATION_ROLE, 'root'], true);
             $effectiveRoles = [$activeRole];
         } else {
             $userRoles = $user->roles->pluck('name')->all();
-            $hasFullAccess = in_array(Role::ADMIN_ROLE, $userRoles, true)
+            $hasFullAccess = in_array(Role::RESPONSABLE_FORMATION_ROLE, $userRoles, true)
                 || in_array('root', $userRoles, true);
             $effectiveRoles = $userRoles;
         }

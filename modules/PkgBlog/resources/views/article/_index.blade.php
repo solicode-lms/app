@@ -352,6 +352,15 @@
         'modalIdPrefix' => $modalIdPrefix,
     ])
     @includeIf('PkgBlog::article.custom.slots.modals')
+    @if(\Illuminate\Support\Facades\Route::has('discussions.workspace'))
+        <x-ui.discussion-modal
+            id="{{ $modalIdPrefix }}-discussions-modal"
+            name="{{ $modalIdPrefix }}-discussions"
+            :channel="$channel"
+            :title="__('Discussions') . ' — ' . __('PkgBlog::article.singular')"
+            default-type="Modules\PkgBlog\Models\Article"
+        />
+    @endif
 @endif
 @show
 @php

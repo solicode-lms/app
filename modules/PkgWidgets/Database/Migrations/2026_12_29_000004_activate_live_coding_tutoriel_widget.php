@@ -33,7 +33,7 @@ return new class extends Migration
                 Role::FORMATEUR_ROLE,
                 Role::ADMIN_FORMATEUR_ROLE,
                 Role::APPRENANT_ROLE,
-                Role::ADMIN_ROLE,
+                Role::RESPONSABLE_FORMATION_ROLE,
                 'root',
             ])->pluck('id')->all();
 

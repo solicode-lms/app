@@ -192,7 +192,7 @@ class GatingRechercheWidgetTest extends TestCase
         $widget->forceFill(['is_active' => true])->save();
         $widget->roles()->sync([$roleChercheur->id]);
 
-        $roleAdmin = Role::firstOrCreate(['name' => Role::ADMIN_ROLE, 'guard_name' => 'web'], ['reference' => Role::ADMIN_ROLE]);
+        $roleAdmin = Role::firstOrCreate(['name' => Role::RESPONSABLE_FORMATION_ROLE, 'guard_name' => 'web'], ['reference' => Role::RESPONSABLE_FORMATION_ROLE]);
         $userAdmin = User::create([
             'name' => 'Admin ' . $uid,
             'email' => 'adm.gt.' . strtolower($uid) . '@example.test',

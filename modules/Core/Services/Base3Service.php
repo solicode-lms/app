@@ -324,7 +324,16 @@ abstract class Base3Service implements ServiceInterface
             return false;
         }
 
-        if (method_exists($user, 'hasAnyRole') && $user->hasAnyRole([User::ADMIN, 'root'])) {
+        if (method_exists($user, 'hasRole') && $user->hasRole('root')) {
+            return false;
+        }
+
+        $table = method_exists($this->model, 'getTable') ? (string) $this->model->getTable() : '';
+        if (
+            !in_array($table, ['profiles', 'widget_utilisateurs'], true)
+            && method_exists($user, 'hasRole')
+            && $user->hasRole(\Modules\PkgAutorisation\Models\Role::RESPONSABLE_FORMATION_ROLE)
+        ) {
             return false;
         }
 

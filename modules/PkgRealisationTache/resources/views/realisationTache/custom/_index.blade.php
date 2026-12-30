@@ -34,7 +34,7 @@
             && !$activeRoleService->hasActiveUiRole($authUser, [
                 \Modules\PkgAutorisation\Models\Role::FORMATEUR_ROLE,
                 \Modules\PkgAutorisation\Models\Role::ADMIN_FORMATEUR_ROLE,
-                \Modules\PkgAutorisation\Models\Role::ADMIN_ROLE,
+                \Modules\PkgAutorisation\Models\Role::RESPONSABLE_FORMATION_ROLE,
                 'root',
                 \Modules\PkgAutorisation\Models\Role::EVALUATEUR_ROLE,
             ]));
@@ -44,7 +44,7 @@
             && !$activeRoleService->hasActiveUiRole($authUser, [
                 \Modules\PkgAutorisation\Models\Role::FORMATEUR_ROLE,
                 \Modules\PkgAutorisation\Models\Role::ADMIN_FORMATEUR_ROLE,
-                \Modules\PkgAutorisation\Models\Role::ADMIN_ROLE,
+                \Modules\PkgAutorisation\Models\Role::RESPONSABLE_FORMATION_ROLE,
                 'root',
             ])) ? 'table-evaluation' : 'table');
     $kanbanGuardConfig = [

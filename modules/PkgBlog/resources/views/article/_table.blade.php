@@ -212,6 +212,14 @@
                             <div class="flex items-center justify-end gap-1.5">
                                 <div class="flex items-center gap-1">
                                     @section('article-actions-secondary')
+                                    @if(\Illuminate\Support\Facades\Route::has('discussions.workspace'))
+                                        <button type="button"
+                                                title="{{ __('Discussions') }}"
+                                                class="aui-btn aui-btn-ghost aui-btn-icon-sm"
+                                                @click.prevent="window.dispatchEvent(new CustomEvent('gapp:open-discussions', { detail: { channel: channel, context_type: 'Modules\\PkgBlog\\Models\\Article', context_id: item.id, discussable_type: 'Modules\\PkgBlog\\Models\\Article', discussable_id: item.id, title: (item.titre || ('#' + item.id)) } }))">
+                                            <i class="fas fa-comments"></i>
+                                        </button>
+                                    @endif
                                     @show
                                     @includeIf('PkgBlog::article.custom.slots.row_actions')
                                     @php

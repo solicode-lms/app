@@ -1029,3 +1029,13 @@ directives:
     description: Ajoute des classes utilitaires sur le conteneur ou le champ.
     default_value: null
     example_value: font-mono text-sm
+  - id: attribute.discussable
+    slug: discussable
+    scope: attribute
+    category: attribute.governance
+    title_fr: Information discutable (💬)
+    type: Boolean
+    is_implemented: true
+    description: Ajoute un bouton 💬 à côté du champ en détail et édition pour ouvrir une discussion ciblée sur cet aspect.
+    default_value: false
+    example_value: true

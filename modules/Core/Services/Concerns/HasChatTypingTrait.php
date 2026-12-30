@@ -150,8 +150,11 @@ trait HasChatTypingTrait
         if ($user->hasAnyRole([Role::FORMATEUR_ROLE])) {
             return ['role' => Role::FORMATEUR_ROLE, 'label' => __('Formateur')];
         }
-        if ($user->hasAnyRole([Role::ADMIN_ROLE, 'root'])) {
-            return ['role' => Role::ADMIN_ROLE, 'label' => __('Administrateur')];
+        if ($user->hasRole('root')) {
+            return ['role' => 'root', 'label' => __('Super Administrateur')];
+        }
+        if ($user->hasRole(Role::RESPONSABLE_FORMATION_ROLE)) {
+            return ['role' => Role::RESPONSABLE_FORMATION_ROLE, 'label' => __('Responsable de formation')];
         }
         if ($user->hasRole(Role::APPRENANT_ROLE)) {
             return ['role' => Role::APPRENANT_ROLE, 'label' => __('Apprenant')];

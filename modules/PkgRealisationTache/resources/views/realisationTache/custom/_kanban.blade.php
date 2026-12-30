@@ -16,7 +16,7 @@
 
     $user = auth()->user();
     $isPrivilegedKanban = !$user || $user->hasAnyRole([
-        \Modules\PkgAutorisation\Models\Role::ADMIN_ROLE,
+        \Modules\PkgAutorisation\Models\Role::RESPONSABLE_FORMATION_ROLE,
         'root',
         \Modules\PkgAutorisation\Models\Role::FORMATEUR_ROLE,
         \Modules\PkgAutorisation\Models\Role::ADMIN_FORMATEUR_ROLE,

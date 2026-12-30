@@ -18,7 +18,7 @@ class Role extends SpatieRole
 {
     use HasFactory, HasReference, HasDynamicContext, BaseModelTrait, HasDynamicAttributes;
 
-    public const ADMIN_ROLE = 'admin';
+    public const RESPONSABLE_FORMATION_ROLE = 'responsable-formation';
     public const ADMIN_FORMATEUR_ROLE = 'admin-formateur';
     public const FORMATEUR_ROLE = 'formateur';
     public const EVALUATEUR_ROLE = 'evaluateur';

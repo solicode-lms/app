@@ -282,4 +282,27 @@ class GenericDiscussionChatTest extends TestCase
         $this->assertDatabaseHas('discussions', ['id' => $discussionId, 'statut' => 'integree']);
         $this->assertDatabaseHas('discussion_messages', ['id' => $msgId, 'contenu' => 'Oui, prévoyons une API REST JSON.']);
     }
+
+    public function test_gapp_native_discussions_and_discussable_attributes_are_resolved_and_rendered(): void
+    {
+        $service = app(\Modules\PkgNotification\Services\DiscussionService::class);
+
+        $sessionCfg = $service->resolveTargetConfig(SessionFormation::class);
+        $this->assertNotNull($sessionCfg);
+        $sessionAspectIds = array_column($sessionCfg['aspects'], 'id');
+        $this->assertContains('objectifs_pedagogique', $sessionAspectIds);
+        $this->assertContains('titre_prototype', $sessionAspectIds);
+        $this->assertContains('titre_projet', $sessionAspectIds);
+
+        $articleCfg = $service->resolveTargetConfig(\Modules\PkgBlog\Models\Article::class);
+        $this->assertNotNull($articleCfg);
+        $this->assertContains('titre', array_column($articleCfg['aspects'], 'id'));
+
+        $modalHtml = \Illuminate\Support\Facades\Blade::render(
+            '<x-ui.discussion-modal id="test-disc-modal" name="test-disc" channel="article" default-type="Modules\\PkgBlog\\Models\\Article" />'
+        );
+        $this->assertStringContainsString('activeUiDiscussionModal', $modalHtml);
+        $this->assertStringContainsString('gapp:open-discussions', $modalHtml);
+        $this->assertStringContainsString('activeUiDiscussionPanel', $modalHtml);
+    }
 }

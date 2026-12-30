@@ -196,7 +196,7 @@ abstract class AbstractWidget
             return !empty($dbRoles) && $activeRoleService->hasActiveUiRole($user, $dbRoles);
         }
 
-        if ($activeRoleService->hasActiveUiRole($user, Role::ADMIN_ROLE)) {
+        if ($activeRoleService->hasActiveUiRole($user, Role::RESPONSABLE_FORMATION_ROLE)) {
             return true;
         }
 

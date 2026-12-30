@@ -15,7 +15,7 @@ class GenericPolicy
      */
     public function create(User $user, $model): bool
     {
-        if ($user->hasRole(User::ADMIN)) {
+        if ($user->hasRole('root')) {
             return true;
         }
 
@@ -71,7 +71,7 @@ class GenericPolicy
      */
     protected function hasOwnership(User $user, $model): bool
     {
-        if ($user->hasRole(User::ADMIN)) {
+        if ($user->hasRole('root')) {
             return true;
         }
 

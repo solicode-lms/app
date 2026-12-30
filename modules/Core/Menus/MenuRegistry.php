@@ -51,13 +51,13 @@ class MenuRegistry
             Role::APPRENANT_ROLE => self::apprenantMenu(),
             Role::FORMATEUR_ROLE => self::formateurMenu(),
             Role::ADMIN_FORMATEUR_ROLE => self::adminFormateurMenu(),
+            Role::RESPONSABLE_FORMATION_ROLE => self::responsableFormationMenu(),
             Role::EVALUATEUR_ROLE => self::evaluateurMenu(),
             Role::SURVEILLANT_GENERAL_ROLE => self::surveillantGeneralMenu(),
             Role::CHERCHEUR_ROLE => self::chercheurMenu(),
             Role::GAPP_ROLE => self::gappMenu(),
         ];
 
-        $definitions[Role::ADMIN_ROLE] = self::buildFullAdminMenu(Role::ADMIN_ROLE);
         $definitions['root'] = self::buildFullAdminMenu('root');
 
         return $definitions;
@@ -72,11 +72,11 @@ class MenuRegistry
             Role::APPRENANT_ROLE,
             Role::FORMATEUR_ROLE,
             Role::ADMIN_FORMATEUR_ROLE,
+            Role::RESPONSABLE_FORMATION_ROLE,
             Role::EVALUATEUR_ROLE,
             Role::SURVEILLANT_GENERAL_ROLE,
             Role::CHERCHEUR_ROLE,
             Role::GAPP_ROLE,
-            Role::ADMIN_ROLE,
             'root',
         ], true);
     }
@@ -92,11 +92,11 @@ class MenuRegistry
             Role::APPRENANT_ROLE => self::apprenantMenu(),
             Role::FORMATEUR_ROLE => self::formateurMenu(),
             Role::ADMIN_FORMATEUR_ROLE => self::adminFormateurMenu(),
+            Role::RESPONSABLE_FORMATION_ROLE => self::responsableFormationMenu(),
             Role::EVALUATEUR_ROLE => self::evaluateurMenu(),
             Role::SURVEILLANT_GENERAL_ROLE => self::surveillantGeneralMenu(),
             Role::CHERCHEUR_ROLE => self::chercheurMenu(),
             Role::GAPP_ROLE => self::gappMenu(),
-            Role::ADMIN_ROLE => self::buildFullAdminMenu(Role::ADMIN_ROLE),
             'root' => self::buildFullAdminMenu('root'),
             default => null,
         };
@@ -180,6 +180,51 @@ class MenuRegistry
             self::item('menu:admin-formateur:realisations-modules', 'Réalisations Modules', 'fas fa-medal', 'realisationModules.index', 'index-realisationModule', 'admin/PkgApprentissage/realisationModules*', 35, 'PkgApprentissage', 'menu:admin-formateur:suivi-pedagogique'),
 
             self::item('menu:admin-formateur:widgets', 'Catalogue Widgets', 'fas fa-chart-bar', 'widgets.index', 'index-widget', 'admin/PkgWidgets/widgets*', 40, 'PkgWidgets'),
+        ];
+    }
+
+    /**
+     * Menu du Responsable de formation (pilotage pédagogique, formateurs, suivi macro et PV d'EFM — zéro RBAC/Gapp).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public static function responsableFormationMenu(): array
+    {
+        return [
+            self::item('menu:responsable-formation:dashboard', 'Tableau de bord', 'fas fa-home', 'dashboard.index', 'index-widgetUtilisateur', 'admin/tableau-de-bord*', 10, 'PkgWidgets'),
+
+            self::group('menu:responsable-formation:equipes-referentiel', 'Formateurs & Référentiel', 'fas fa-chalkboard-teacher', 'admin/PkgFormation*,admin/PkgCompetences*', 20, 'PkgFormation'),
+            self::item('menu:responsable-formation:formateurs', 'Formateurs', 'fas fa-user-tie', 'formateurs.index', 'index-formateur', 'admin/PkgFormation/formateurs*', 21, 'PkgFormation', 'menu:responsable-formation:equipes-referentiel'),
+            self::item('menu:responsable-formation:filieres', 'Filières', 'fas fa-sitemap', 'filieres.index', 'index-filiere', 'admin/PkgFormation/filieres*', 22, 'PkgFormation', 'menu:responsable-formation:equipes-referentiel'),
+            self::item('menu:responsable-formation:modules', 'Modules', 'fas fa-book', 'modules.index', 'index-module', 'admin/PkgFormation/modules*', 23, 'PkgFormation', 'menu:responsable-formation:equipes-referentiel'),
+            self::item('menu:responsable-formation:specialites', 'Spécialités', 'fas fa-tags', 'specialites.index', 'index-specialite', 'admin/PkgFormation/specialites*', 24, 'PkgFormation', 'menu:responsable-formation:equipes-referentiel'),
+            self::item('menu:responsable-formation:annees-formation', 'Années de formation', 'fas fa-calendar', 'anneeFormations.index', 'index-anneeFormation', 'admin/PkgFormation/anneeFormations*', 25, 'PkgFormation', 'menu:responsable-formation:equipes-referentiel'),
+            self::item('menu:responsable-formation:competences', 'Compétences', 'fas fa-award', 'competences.index', 'index-competence', 'admin/PkgCompetences/competences*', 26, 'PkgCompetences', 'menu:responsable-formation:equipes-referentiel'),
+            self::item('menu:responsable-formation:uas', "Unités d'Apprentissage", 'fas fa-cubes', 'uniteApprentissages.index', 'index-uniteApprentissage', 'admin/PkgCompetences/uniteApprentissages*', 27, 'PkgCompetences', 'menu:responsable-formation:equipes-referentiel'),
+
+            self::group('menu:responsable-formation:sessions', 'Planification & Sessions', 'fas fa-map-signs', 'admin/PkgSessions*', 30, 'PkgSessions'),
+            self::item('menu:responsable-formation:sessions-formation', 'Sessions de formation', 'fas fa-map', 'sessionFormations.index', 'index-sessionFormation', 'admin/PkgSessions/sessionFormations*', 31, 'PkgSessions', 'menu:responsable-formation:sessions'),
+            self::item('menu:responsable-formation:alignement-uas', 'Alignements UA', 'fas fa-sliders-h', 'alignementUas.index', 'index-alignementUa', 'admin/PkgSessions/alignementUas*', 32, 'PkgSessions', 'menu:responsable-formation:sessions'),
+            self::item('menu:responsable-formation:livrable-sessions', 'Livrables Sessions', 'fas fa-file-alt', 'livrableSessions.index', 'index-livrableSession', 'admin/PkgSessions/livrableSessions*', 33, 'PkgSessions', 'menu:responsable-formation:sessions'),
+
+            self::group('menu:responsable-formation:groupes-assiduite', 'Groupes & Assiduité', 'fas fa-users', 'admin/PkgApprenants*,admin/PkgAbsences*', 40, 'PkgApprenants'),
+            self::item('menu:responsable-formation:groupes', 'Groupes', 'fas fa-users', 'groupes.index', 'index-groupe', 'admin/PkgApprenants/groupes*', 41, 'PkgApprenants', 'menu:responsable-formation:groupes-assiduite'),
+            self::item('menu:responsable-formation:apprenants', 'Apprenants', 'fas fa-id-card', 'apprenants.index', 'index-apprenant', 'admin/PkgApprenants/apprenants*', 42, 'PkgApprenants', 'menu:responsable-formation:groupes-assiduite'),
+            self::item('menu:responsable-formation:presences', 'Présences', 'fas fa-user-check', 'presences.index', 'index-presence', 'admin/PkgAbsences/presences*', 43, 'PkgAbsences', 'menu:responsable-formation:groupes-assiduite'),
+            self::item('menu:responsable-formation:seances', 'Séances de formation', 'fas fa-calendar-check', 'seanceFormations.index', 'index-seanceFormation', 'admin/PkgAbsences/seanceFormations*', 44, 'PkgAbsences', 'menu:responsable-formation:groupes-assiduite'),
+            self::item('menu:responsable-formation:emploi-temps', 'Emplois du temps', 'fas fa-calendar-alt', 'emploiTemps.index', 'index-emploiTemp', 'admin/PkgAbsences/emploiTemps*', 45, 'PkgAbsences', 'menu:responsable-formation:groupes-assiduite'),
+
+            self::group('menu:responsable-formation:suivi-audit', "Suivi & Audit PV d'EFM", 'fas fa-chart-line', 'admin/PkgCreationProjet*,admin/PkgRealisationProjets*,admin/PkgRealisationTache*,admin/PkgApprentissage*,admin/PkgTableauBord*', 50, 'PkgTableauBord'),
+            self::item('menu:responsable-formation:projets', 'Projets', 'fas fa-rocket', 'projets.index', 'index-projet', 'admin/PkgCreationProjet/projets*', 51, 'PkgCreationProjet', 'menu:responsable-formation:suivi-audit'),
+            self::item('menu:responsable-formation:affectations', 'Affectations Projets', 'fas fa-tasks', 'affectationProjets.index', 'index-affectationProjet', 'admin/PkgRealisationProjets/affectationProjets*', 52, 'PkgRealisationProjets', 'menu:responsable-formation:suivi-audit'),
+            self::item('menu:responsable-formation:realisations-projets', 'Réalisations Projets', 'fas fa-laptop', 'realisationProjets.index', 'index-realisationProjet', 'admin/PkgRealisationProjets/realisationProjets*', 53, 'PkgRealisationProjets', 'menu:responsable-formation:suivi-audit'),
+            self::item('menu:responsable-formation:realisations-taches', 'Réalisations Tâches', 'fas fa-laptop-code', 'realisationTaches.index', 'index-realisationTache', 'admin/PkgRealisationTache/realisationTaches*', 54, 'PkgRealisationTache', 'menu:responsable-formation:suivi-audit'),
+            self::item('menu:responsable-formation:realisations-modules', 'Réalisations Modules', 'fas fa-medal', 'realisationModules.index', 'index-realisationModule', 'admin/PkgApprentissage/realisationModules*', 55, 'PkgApprentissage', 'menu:responsable-formation:suivi-audit'),
+            self::item('menu:responsable-formation:realisations-competences', 'Réalisations Compétences', 'fas fa-award', 'realisationCompetences.index', 'index-realisationCompetence', 'admin/PkgApprentissage/realisationCompetences*', 56, 'PkgApprentissage', 'menu:responsable-formation:suivi-audit'),
+            self::item('menu:responsable-formation:suivi-accompagnements', "Suivis d'accompagnement", 'fas fa-hands-helping', 'suiviAccompagnements.index', 'index-suiviAccompagnement', 'admin/PkgTableauBord/suiviAccompagnements*', 57, 'PkgTableauBord', 'menu:responsable-formation:suivi-audit'),
+            self::item('menu:responsable-formation:bordereaux', 'Bordereaux Officiels', 'fas fa-file-signature', 'bordereauxOfficiels.index', 'index-bordereauxOfficiel', 'admin/PkgTableauBord/bordereauxOfficiels*', 58, 'PkgTableauBord', 'menu:responsable-formation:suivi-audit'),
+
+            self::item('menu:responsable-formation:mon-profil', 'Mon Profil', 'fas fa-user-circle', 'profiles.index', 'index-profile', 'admin/PkgAutorisation/profiles*', 60, 'PkgAutorisation', null, ['modal' => 'edit', 'id' => '{auth_profile_id}']),
         ];
     }
 

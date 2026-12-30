@@ -41,8 +41,8 @@ class WidgetHeaderSlugAndGuideButtonTest extends TestCase
     {
         $uid = Str::lower(Str::random(6));
         $role = Role::firstOrCreate(
-            ['name' => Role::ADMIN_ROLE, 'guard_name' => 'web'],
-            ['reference' => Role::ADMIN_ROLE]
+            ['name' => Role::RESPONSABLE_FORMATION_ROLE, 'guard_name' => 'web'],
+            ['reference' => Role::RESPONSABLE_FORMATION_ROLE]
         );
         $user = User::create([
             'name' => 'Widget Header User ' . $uid,

@@ -13,6 +13,7 @@ use App\Traits\HasDynamicContext;
 use Modules\Core\Models\BaseModel;
 use Modules\PkgFormation\Models\Filiere;
 use Modules\PkgFormation\Models\AnneeFormation;
+use Modules\PkgSessions\Models\SessionValidation;
 use Modules\PkgSessions\Models\AlignementUa;
 use Modules\PkgSessions\Models\LivrableSession;
 use Modules\PkgCreationProjet\Models\Projet;
@@ -103,6 +104,15 @@ class BaseSessionFormation extends BaseModel
     }
 
 
+    /**
+     * Relation HasMany pour SessionFormations.
+     *
+     * @return HasMany
+     */
+    public function sessionValidations(): HasMany
+    {
+        return $this->hasMany(SessionValidation::class, 'session_formation_id', 'id');
+    }
     /**
      * Relation HasMany pour SessionFormations.
      *

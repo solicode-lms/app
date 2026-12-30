@@ -138,7 +138,7 @@ class PresenceService extends BasePresenceService
         $user = Auth::user();
         $peutFaireAppelRole = (bool) ($user && $user->hasAnyRole([
             'root',
-            Role::ADMIN_ROLE,
+            Role::RESPONSABLE_FORMATION_ROLE,
             Role::FORMATEUR_ROLE,
         ]));
         $estCloturee = (bool) ($sf?->est_cloturee ?? false);

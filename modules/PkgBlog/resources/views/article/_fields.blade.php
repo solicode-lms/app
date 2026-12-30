@@ -87,6 +87,16 @@
                             <span>{{ ucfirst(__('PkgBlog::article.titre')) }}</span>
                             <span style="color: var(--aui-status-danger);" x-show="mode !== 'bulk'">*</span>
                         </label>
+                        @if(\Illuminate\Support\Facades\Route::has('discussions.workspace'))
+                            <button type="button"
+                                    x-show="mode === 'edit' && entityId"
+                                    x-cloak
+                                    class="aui-btn aui-btn-ghost aui-btn-icon-sm ml-auto"
+                                    title="{{ __('Discuter de cet élément') }}"
+                                    @click.prevent="window.dispatchEvent(new CustomEvent('gapp:open-discussions', { detail: { channel: channel, context_type: 'Modules\\PkgBlog\\Models\\Article', context_id: entityId, discussable_type: 'Modules\\PkgBlog\\Models\\Article', discussable_id: entityId, aspect: 'titre', open_create: true } }))">
+                                <i class="fas fa-comments text-xs"></i>
+                            </button>
+                        @endif
                     </div>
                     @if(view()->exists('PkgBlog::article.custom.fields.titre'))
                         @include('PkgBlog::article.custom.fields.titre')
@@ -291,10 +301,22 @@
         </div>
 
         <div class="aui-modal-footer justify-between">
-            <span class="hidden text-xs sm:inline-flex sm:items-center sm:gap-1" style="color: var(--aui-text-muted);">
-                <kbd class="aui-kbd">Ctrl</kbd>+<kbd class="aui-kbd">S</kbd>
-                <span>{{ __('pour enregistrer') }}</span>
-            </span>
+            <div class="flex items-center gap-2">
+                <span class="hidden text-xs sm:inline-flex sm:items-center sm:gap-1" style="color: var(--aui-text-muted);">
+                    <kbd class="aui-kbd">Ctrl</kbd>+<kbd class="aui-kbd">S</kbd>
+                    <span>{{ __('pour enregistrer') }}</span>
+                </span>
+                @if(\Illuminate\Support\Facades\Route::has('discussions.workspace'))
+                    <button type="button"
+                            class="aui-btn aui-btn-soft aui-btn-sm"
+                            x-show="mode === 'edit' && entityId"
+                            x-cloak
+                            @click.prevent="window.dispatchEvent(new CustomEvent('gapp:open-discussions', { detail: { channel: channel, context_type: 'Modules\\PkgBlog\\Models\\Article', context_id: entityId, discussable_type: 'Modules\\PkgBlog\\Models\\Article', discussable_id: entityId } }))">
+                        <i class="fas fa-comments"></i>
+                        <span>{{ __('Discussions') }}</span>
+                    </button>
+                @endif
+            </div>
             <div class="flex items-center gap-2">
                 <button type="button" class="aui-btn aui-btn-secondary" @click="close()">
                     <i class="fas fa-times"></i>

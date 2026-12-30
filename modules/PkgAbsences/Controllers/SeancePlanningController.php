@@ -69,7 +69,7 @@ class SeancePlanningController extends BaseSeancePlanningController
         $user = Auth::user();
         if (
             $user
-            && !$user->hasAnyRole(['root', Role::ADMIN_ROLE])
+            && !$user->hasAnyRole(['root', Role::RESPONSABLE_FORMATION_ROLE])
             && $user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE])
         ) {
             return $user->formateur;
@@ -184,7 +184,7 @@ class SeancePlanningController extends BaseSeancePlanningController
     public function confirmer(Request $request, int $id): JsonResponse
     {
         $user = Auth::user();
-        $isAdmin = $user && $user->hasAnyRole([Role::ADMIN_ROLE, 'root']);
+        $isAdmin = $user && $user->hasAnyRole([Role::RESPONSABLE_FORMATION_ROLE, 'root']);
         $isFormateur = $user && $user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE]);
 
         if (!$isAdmin && !$isFormateur) {

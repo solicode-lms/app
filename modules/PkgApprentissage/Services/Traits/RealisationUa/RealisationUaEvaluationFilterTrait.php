@@ -36,7 +36,7 @@ trait RealisationUaEvaluationFilterTrait
         $groupeFilter = $requestFilters['RealisationTache.RealisationProjet.AffectationProjet.Groupe_id'] ?? null;
         $affFilter = $requestFilters['RealisationTache.RealisationProjet.Affectation_projet_id'] ?? null;
 
-        if (($user && $user->hasRole(Role::ADMIN_ROLE)) || (!$isFormateur && !$isApprenant) || !empty($groupeFilter)) {
+        if (($user && $user->hasAnyRole([Role::RESPONSABLE_FORMATION_ROLE, 'root'])) || (!$isFormateur && !$isApprenant) || !empty($groupeFilter)) {
             $groupes = (new GroupeService())->allForSelect();
             $this->fieldsFilterable[] = $this->generateRelationFilter(
                 __('PkgApprenants::Groupe.plural'),
@@ -187,7 +187,7 @@ trait RealisationUaEvaluationFilterTrait
         })->values()->all();
 
         $user = Auth::user();
-        $isFormateur = (bool) ($user && method_exists($user, 'hasAnyRole') && $user->hasAnyRole(['formateur', 'admin', 'root']));
+        $isFormateur = (bool) ($user && method_exists($user, 'hasAnyRole') && $user->hasAnyRole(['formateur', 'responsable-formation', 'root']));
         $livrables = ($rt?->livrablesRealisations ?? collect())
             ->filter(fn ($lr) => $lr->livrable?->taches?->pluck('id')->contains($rt?->tache_id))
             ->map(function ($lr) use ($isFormateur) {

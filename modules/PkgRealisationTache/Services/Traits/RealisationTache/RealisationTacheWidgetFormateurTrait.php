@@ -167,7 +167,7 @@ trait RealisationTacheWidgetFormateurTrait
             return 0;
         }
 
-        $isAdmin = $user->hasAnyRole([Role::ADMIN_ROLE, 'root']);
+        $isAdmin = $user->hasRole('root');
         if (!$isAdmin) {
             $userFormateurId = $user->formateur?->id;
             foreach ($candidates as $rt) {
@@ -308,7 +308,7 @@ trait RealisationTacheWidgetFormateurTrait
         if (!$user) {
             throw new AuthorizationException(__("Authentification requise."));
         }
-        if ($user->hasAnyRole([Role::ADMIN_ROLE, 'root'])) {
+        if ($user->hasRole('root')) {
             return;
         }
         if ($user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE])) {

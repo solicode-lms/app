@@ -75,7 +75,7 @@ class ActiviteGroupeSeanceAndTachesAEvaluerTest extends TestCase
         );
 
         $roleFormateur = Role::firstOrCreate(['name' => Role::FORMATEUR_ROLE, 'guard_name' => 'web'], ['reference' => Role::FORMATEUR_ROLE]);
-        $roleAdmin = Role::firstOrCreate(['name' => Role::ADMIN_ROLE, 'guard_name' => 'web'], ['reference' => Role::ADMIN_ROLE]);
+        $roleAdmin = Role::firstOrCreate(['name' => Role::RESPONSABLE_FORMATION_ROLE, 'guard_name' => 'web'], ['reference' => Role::RESPONSABLE_FORMATION_ROLE]);
         $roleAdminFormateur = Role::firstOrCreate(['name' => Role::ADMIN_FORMATEUR_ROLE, 'guard_name' => 'web'], ['reference' => Role::ADMIN_FORMATEUR_ROLE]);
         $roleRoot = Role::firstOrCreate(['name' => 'root', 'guard_name' => 'web'], ['reference' => 'root']);
         $roleApprenant = Role::firstOrCreate(['name' => Role::APPRENANT_ROLE, 'guard_name' => 'web'], ['reference' => Role::APPRENANT_ROLE]);
@@ -614,7 +614,7 @@ class ActiviteGroupeSeanceAndTachesAEvaluerTest extends TestCase
         $widget = app(ActiviteGroupeSeanceWidget::class);
         $this->assertSame('Activité du groupe en séance', $widget->defaultName());
         $this->assertSame('Alertes actives et répartition par parcours (N1 / N2 / N3)', $widget->defaultLabel());
-        $this->assertSame([Role::ADMIN_ROLE, Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE, 'root'], $widget->defaultRoles());
+        $this->assertSame([Role::RESPONSABLE_FORMATION_ROLE, Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE, 'root'], $widget->defaultRoles());
 
         // Apprenant strictement interdit ; Admin-Formateur et Root autorisés
         $this->assertSame(WidgetEtatEnum::ACCES_INTERDIT, $widget->getData($ctx['apprenants'][1]['user'])->etat);
