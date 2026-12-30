@@ -1,3 +1,91 @@
 # Directives appliquées (humain / Gapp Studio / IA) — jamais écrasé par `gapp sync`
 entity:
-  generation: business_only
+  generation: full_crud
+  creation_order: 89
+  icon: fas fa-stream
+  hidden_in_menu: false
+  form_mode: fullscreen
+  record_title_field: titre
+attributes:
+  id:
+    col_span: 6
+    sortable: true
+    display_order: 14
+    required: true
+  ordre:
+    col_span: 4
+    table_visible: true
+    sortable: true
+    display_order: 1
+    nature:
+      nature: ordre
+    required: true
+  code:
+    col_span: 4
+    table_visible: true
+    sortable: true
+    display_order: 2
+    required: true
+  titre:
+    col_span: 12
+    table_visible: true
+    sortable: true
+    display_order: 3
+    required: true
+  cible:
+    col_span: 4
+    table_visible: true
+    sortable: true
+    filterable: true
+    display_order: 4
+    required: true
+  roles_autorises:
+    col_span: 6
+    table_visible: true
+    display_order: 5
+    required: true
+  is_obligatoire_affectation:
+    col_span: 4
+    table_visible: true
+    filterable: true
+    editable_for: true
+    display_order: 6
+  statut_proposition:
+    col_span: 4
+    table_visible: true
+    filterable: true
+    editable_for: true
+    display_order: 7
+  is_active:
+    col_span: 4
+    table_visible: true
+    filterable: true
+    editable_for: true
+    display_order: 8
+  propose_par_user_id:
+    hidden_on:
+      - create
+    readonly_on:
+      - edit
+    col_span: 6
+    filterable: true
+    display_order: 9
+  description:
+    widget: textarea
+    col_span: 12
+    display_order: 10
+  reference:
+    hidden_on:
+      - create
+      - edit
+    col_span: 6
+    sortable: true
+    display_order: 11
+  created_at:
+    col_span: 6
+    sortable: true
+    display_order: 12
+  updated_at:
+    col_span: 6
+    sortable: true
+    display_order: 13

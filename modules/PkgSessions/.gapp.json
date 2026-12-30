@@ -18,6 +18,24 @@
       "mode": "v3",
       "updated_at": "2026-12-26T14:32:22.977Z",
       "generation_mode": "full_crud"
+    },
+    "WorkflowValidationSession": {
+      "version": "0.5.0",
+      "mode": "v3",
+      "updated_at": "2026-12-30T11:42:56.464Z",
+      "generation_mode": "full_crud"
+    },
+    "SessionValidation": {
+      "version": "0.5.0",
+      "mode": "v3",
+      "updated_at": "2026-12-30T11:42:58.058Z",
+      "generation_mode": "full_crud"
+    },
+    "ChapitreValidation": {
+      "version": "0.5.0",
+      "mode": "v3",
+      "updated_at": "2026-12-30T11:43:01.881Z",
+      "generation_mode": "full_crud"
     }
   }
 }

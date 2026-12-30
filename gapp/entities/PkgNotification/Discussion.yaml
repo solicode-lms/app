@@ -1,3 +1,86 @@
 # Directives appliquées (humain / Gapp Studio / IA) — jamais écrasé par `gapp sync`
 entity:
-  generation: business_only
+  generation: full_crud
+  creation_order: 62
+  icon: fas fa-comments
+  hidden_in_menu: false
+  form_mode: fullscreen
+  record_title_field: titre
+attributes:
+  id:
+    col_span: 6
+    sortable: true
+    display_order: 13
+    required: true
+  titre:
+    col_span: 12
+    table_visible: true
+    sortable: true
+    display_order: 1
+    required: true
+  aspect:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    filterable: true
+    display_order: 2
+    required: true
+  statut:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    filterable: true
+    display_order: 3
+    required: true
+  user_id:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    filterable: true
+    display_order: 4
+    required: true
+  discussable_type:
+    col_span: 6
+    table_visible: true
+    filterable: true
+    display_order: 5
+    required: true
+  discussable_id:
+    col_span: 6
+    sortable: true
+    display_order: 6
+    required: true
+  context_type:
+    col_span: 6
+    display_order: 7
+  context_id:
+    col_span: 6
+    display_order: 8
+  reunion_demandee_at:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    display_order: 9
+  reference:
+    hidden_on:
+      - create
+      - edit
+    col_span: 6
+    sortable: true
+    display_order: 10
+  created_at:
+    col_span: 6
+    sortable: true
+    display_order: 11
+  updated_at:
+    col_span: 6
+    sortable: true
+    display_order: 12
+relations:
+  discussion_messages:
+    hidden_on:
+      - create
+      - edit
+    col_span: 12
+    display_order: 14
+    display: relation_manager_tab
