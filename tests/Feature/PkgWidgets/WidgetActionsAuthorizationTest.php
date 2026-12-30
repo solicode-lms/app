@@ -7,14 +7,20 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Modules\Core\Services\ActiveRoleService;
 use Modules\PkgApprenants\Models\Apprenant;
+use Modules\PkgAutorisation\Models\Permission;
 use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgAutorisation\Models\User;
 use Modules\PkgFormation\Models\Formateur;
+use Modules\PkgSessions\Database\Seeders\SessionValidationPermissionSeeder;
+use Modules\PkgWidgets\Enums\WidgetEtatEnum;
 use Modules\PkgWidgets\Enums\WidgetTypeEnum;
 use Modules\PkgWidgets\Models\Widget;
 use Modules\PkgWidgets\Services\WidgetActionAuthorizer;
 use Modules\PkgWidgets\Widgets\AbstractWidget;
+use Modules\PkgWidgets\Widgets\SuiviTaches\ActiviteGroupeSeanceWidget;
+use Modules\PkgWidgets\Widgets\SuiviTaches\LiveCodingTutorielWidget;
 use Modules\PkgWidgets\Widgets\WidgetDataResult;
+use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
 
 class WidgetActionsAuthorizationTest extends TestCase
@@ -25,6 +31,7 @@ class WidgetActionsAuthorizationTest extends TestCase
     {
         parent::setUp();
         WidgetActionAuthorizer::clearRouteMetaCache();
+        app(SessionValidationPermissionSeeder::class)->run();
     }
 
     private function createUserWithRoles(array $roles): User
@@ -306,5 +313,61 @@ class WidgetActionsAuthorizationTest extends TestCase
         $this->postJson(route('sessionFormations.setSeuilValidation'), ['etape_validation_requise' => 'V1'])->assertStatus(403);
         $this->get(route('widgetUtilisateurs.groupeDashboard.index'))->assertStatus(403);
         $this->postJson(route('widgetUtilisateurs.groupeDashboard.projetActif'), ['groupe_id' => 1, 'projet_id' => null])->assertStatus(403);
+    }
+
+    public function test_custom_role_is_100_percent_driven_by_crud_permissions_and_widget_role(): void
+    {
+        $customRole = Role::firstOrCreate(
+            ['name' => 'coordinateur-test', 'guard_name' => 'web'],
+            ['reference' => 'coordinateur-test']
+        );
+        $user = $this->createUserWithRoles(['coordinateur-test']);
+        $authorizer = app(WidgetActionAuthorizer::class);
+
+        // 1. Aucun droit CRUD => toutes les actions refusées (même en scope global)
+        $this->assertFalse($authorizer->canAccessRoute($user, 'seanceFormations.cloturer'));
+        $this->assertFalse($authorizer->canAccessRoute($user, 'tacheAffectations.liveCodingAction'));
+        $this->assertFalse($authorizer->canAccessRoute($user, 'realisationTaches.validerDepuisWidget'));
+        $this->assertFalse($authorizer->canAccessRoute($user, 'sessionFormations.setSeuilValidation'));
+
+        // 2. Attribution dynamique des droits CRUD => les actions s'ouvrent immédiatement côté widget et backend
+        foreach (['edit-seanceFormation', 'edit-tacheAffectation', 'edit-realisationTache', 'edit-etatRealisationTache', 'edit-sessionValidation', 'create-workflowValidationSession'] as $permName) {
+            $perm = Permission::firstOrCreate(['name' => $permName, 'guard_name' => 'web'], ['reference' => $permName]);
+            $customRole->givePermissionTo($perm);
+        }
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+        $user = $user->fresh('roles');
+
+        $this->assertTrue($authorizer->canAccessRoute($user, 'seanceFormations.cloturer'));
+        $this->assertTrue($authorizer->canAccessRoute($user, 'tacheAffectations.liveCodingAction'));
+        $this->assertTrue($authorizer->canAccessRoute($user, 'tacheAffectations.updateSeuilLiveCoding'));
+        $this->assertTrue($authorizer->canAccessRoute($user, 'realisationTaches.validerDepuisWidget'));
+        $this->assertTrue($authorizer->canAccessRoute($user, 'sessionFormations.setSeuilValidation'));
+        $this->assertTrue($authorizer->canAccessRoute($user, 'workflowValidationSessions.proposer'));
+
+        // Vérification côté contrôleur (404 / 422 attendus car ID inexistant, mais JAMAIS 403)
+        $this->actingAs($user);
+        $this->assertNotSame(403, $this->postJson(route('seanceFormations.cloturer', ['id' => 999999]))->status());
+
+        // 3. Retrait dynamique de edit-realisationTache => actions immédiatement masquées
+        $customRole->revokePermissionTo('edit-realisationTache');
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+        $user = $user->fresh('roles');
+        $this->assertFalse($authorizer->canAccessRoute($user, 'realisationTaches.validerDepuisWidget'));
+        $this->assertFalse($authorizer->canAccessRoute($user, 'realisationTaches.mettreEnPauseDepuisWidget'));
+
+        // 4. Convergence widget_role + CRUD : affecter des widgets au rôle custom dans widget_role
+        foreach (['LiveCodingTutorielWidget', 'ActiviteGroupeSeanceWidget'] as $ref) {
+            $widget = Widget::where('reference', $ref)->first();
+            if ($widget) {
+                $widget->roles()->syncWithoutDetaching([$customRole->id]);
+                $widgetClass = $ref === 'LiveCodingTutorielWidget'
+                    ? LiveCodingTutorielWidget::class
+                    : ActiviteGroupeSeanceWidget::class;
+                $res = app($widgetClass)->getData($user);
+                $this->assertNotSame(WidgetEtatEnum::ACCES_INTERDIT, $res->etat);
+                $this->assertNotSame(WidgetEtatEnum::NON_CALCULABLE, $res->etat);
+            }
+        }
     }
 }

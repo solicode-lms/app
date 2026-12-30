@@ -10,6 +10,7 @@ use Modules\PkgAbsences\App\Requests\SeanceFormationRequest;
 use Modules\PkgAbsences\Controllers\Base\BaseSeanceFormationController;
 use Modules\PkgAbsences\Services\PresenceService;
 use Modules\PkgAutorisation\Models\Role;
+use Modules\PkgWidgets\Services\WidgetActionAuthorizer;
 
 class SeanceFormationController extends BaseSeanceFormationController
 {
@@ -300,22 +301,23 @@ class SeanceFormationController extends BaseSeanceFormationController
     private function autoriserFormateurOuAdmin(): ?int
     {
         $user = Auth::user();
-        $isAdmin = $user && $user->hasAnyRole(['root', Role::SURVEILLANT_GENERAL_ROLE]);
-        $isFormateur = $user && $user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE]);
-
-        if (!$isAdmin && !$isFormateur) {
-            abort(403, 'Accès réservé aux formateurs et administrateurs.');
+        if (!$user || (!$user->hasRole('root') && !$user->can('edit-seanceFormation'))) {
+            abort(403, 'Accès refusé — permission edit-seanceFormation requise.');
         }
 
-        if ($isAdmin) {
-            return null;
+        $scope = app(WidgetActionAuthorizer::class)->resolveDataScope($user);
+        if ($scope['mode'] === 'apprenant') {
+            abort(403, 'Accès réservé à l’équipe pédagogique.');
         }
 
-        $formateurId = $user->formateur?->id;
-        if (!$formateurId) {
-            abort(403, 'Profil formateur introuvable.');
+        if ($scope['mode'] === 'formateur') {
+            if (!$scope['formateur_id']) {
+                abort(403, 'Profil formateur introuvable.');
+            }
+
+            return $scope['formateur_id'];
         }
 
-        return (int) $formateurId;
+        return null;
     }
 }

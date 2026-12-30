@@ -439,12 +439,21 @@ trait TacheAffectationEncadrementWidgetTrait
             throw new BlException(__('Affectation de tâche introuvable.'));
         }
 
-        $isAdmin = $user->hasRole('root');
-        if (!$isAdmin) {
-            $isFormateur = $user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE, Role::EVALUATEUR_ROLE]);
-            $ownerFormateurId = $ta->affectationProjet?->projet?->formateur_id;
-            if (!$isFormateur || ($ownerFormateurId && $user->formateur?->id !== $ownerFormateurId && !$user->hasRole(Role::EVALUATEUR_ROLE))) {
+        if (!$user->hasRole('root')) {
+            if (!$user->can('edit-tacheAffectation')) {
                 throw new AuthorizationException(__("Vous n'êtes pas autorisé à modifier le seuil Live Coding de cette tâche."));
+            }
+
+            $scope = app(\Modules\PkgWidgets\Services\WidgetActionAuthorizer::class)->resolveDataScope($user);
+            if ($scope['mode'] === 'apprenant') {
+                throw new AuthorizationException(__("Vous n'êtes pas autorisé à modifier le seuil Live Coding de cette tâche."));
+            }
+
+            if ($scope['mode'] === 'formateur') {
+                $ownerFormateurId = $ta->affectationProjet?->projet?->formateur_id;
+                if (!$scope['formateur_id'] || ($ownerFormateurId && (int) $scope['formateur_id'] !== (int) $ownerFormateurId)) {
+                    throw new AuthorizationException(__("Vous n'êtes pas autorisé à modifier le seuil Live Coding de cette tâche."));
+                }
             }
         }
 
@@ -501,12 +510,21 @@ trait TacheAffectationEncadrementWidgetTrait
             throw new BlException(__('Affectation de tâche introuvable.'));
         }
 
-        $isAdmin = $user->hasRole('root');
-        if (!$isAdmin) {
-            $isFormateur = $user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE, Role::EVALUATEUR_ROLE]);
-            $ownerFormateurId = $ta->affectationProjet?->projet?->formateur_id;
-            if (!$isFormateur || ($ownerFormateurId && $user->formateur?->id !== $ownerFormateurId && !$user->hasRole(Role::EVALUATEUR_ROLE))) {
+        if (!$user->hasRole('root')) {
+            if (!$user->can('edit-tacheAffectation')) {
                 throw new AuthorizationException(__("Vous n'êtes pas autorisé à piloter le Live Coding de cette tâche."));
+            }
+
+            $scope = app(\Modules\PkgWidgets\Services\WidgetActionAuthorizer::class)->resolveDataScope($user);
+            if ($scope['mode'] === 'apprenant') {
+                throw new AuthorizationException(__("Vous n'êtes pas autorisé à piloter le Live Coding de cette tâche."));
+            }
+
+            if ($scope['mode'] === 'formateur') {
+                $ownerFormateurId = $ta->affectationProjet?->projet?->formateur_id;
+                if (!$scope['formateur_id'] || ($ownerFormateurId && (int) $scope['formateur_id'] !== (int) $ownerFormateurId)) {
+                    throw new AuthorizationException(__("Vous n'êtes pas autorisé à piloter le Live Coding de cette tâche."));
+                }
             }
         }
 

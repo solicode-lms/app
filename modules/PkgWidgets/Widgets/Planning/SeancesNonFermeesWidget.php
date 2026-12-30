@@ -91,10 +91,13 @@ class SeancesNonFermeesWidget extends AbstractWidget
             return WidgetDataResult::accesInterdit();
         }
 
-        $isGlobal = $this->hasActiveUiRole($user, [Role::SURVEILLANT_GENERAL_ROLE, Role::RESPONSABLE_FORMATION_ROLE, 'root']);
-        $formateurId = $isGlobal ? null : $user->formateur?->id;
+        $scope = $this->resolveDataScope($user);
+        if ($scope['is_apprenant']) {
+            return WidgetDataResult::accesInterdit();
+        }
+        $formateurId = $scope['formateur_id'];
 
-        if (!$isGlobal && !$formateurId) {
+        if ($scope['is_formateur'] && !$formateurId) {
             return WidgetDataResult::nonCalculable(__('Profil formateur manquant pour afficher vos séances ouvertes.'));
         }
 

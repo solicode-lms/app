@@ -64,19 +64,12 @@ class GroupeDashboardConfigService
 
     public function canManageDashboardConfig(User $user): bool
     {
-        return app(ActiveRoleService::class)->hasActiveUiRole($user, [
-            Role::FORMATEUR_ROLE,
-            Role::ADMIN_FORMATEUR_ROLE,
-            'root',
-        ]);
+        return app(WidgetActionAuthorizer::class)->canCrud($user, 'edit', 'groupe');
     }
 
     public function isAdminScope(User $user): bool
     {
-        return app(ActiveRoleService::class)->hasActiveUiRole($user, [
-            Role::RESPONSABLE_FORMATION_ROLE,
-            'root',
-        ]);
+        return app(WidgetActionAuthorizer::class)->resolveDataScope($user)['is_global'];
     }
 
     /**
@@ -158,16 +151,16 @@ class GroupeDashboardConfigService
             return collect();
         }
 
-        if (app(ActiveRoleService::class)->hasActiveUiRole($user, 'root')) {
+        $scope = app(WidgetActionAuthorizer::class)->resolveDataScope($user);
+        if ($scope['is_global']) {
             return Groupe::query()->orderBy('code')->get(['id', 'code', 'nom', 'filiere_id']);
         }
 
-        $formateur = $user->formateur;
-        if (!$formateur) {
+        if (!$scope['formateur_id']) {
             return collect();
         }
 
-        return $formateur->groupes()->orderBy('code')->get(['groupes.id', 'groupes.code', 'groupes.nom', 'groupes.filiere_id']);
+        return $user->formateur?->groupes()->orderBy('code')->get(['groupes.id', 'groupes.code', 'groupes.nom', 'groupes.filiere_id']) ?? collect();
     }
 
     public function canManageGroupe(User $user, int $groupeId): bool

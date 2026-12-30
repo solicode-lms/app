@@ -595,6 +595,19 @@ abstract class AbstractWidget
         return $this->actionAuthorizer()->hasActiveUiRole($user, $roles);
     }
 
+    protected function canCrud(User $user, string $ability, string $entity): bool
+    {
+        return $this->actionAuthorizer()->canCrud($user, $ability, $entity);
+    }
+
+    /**
+     * @return array{mode: string, is_global: bool, is_formateur: bool, is_apprenant: bool, formateur_id: ?int, apprenant_id: ?int}
+     */
+    protected function resolveDataScope(User $user): array
+    {
+        return $this->actionAuthorizer()->resolveDataScope($user);
+    }
+
     /**
      * Vérifie si l'utilisateur est autorisé à ouvrir/exécuter une route nommée.
      *

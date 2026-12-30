@@ -119,9 +119,8 @@ class AbsentsJourWidget extends AbstractWidget
             return WidgetDataResult::accesInterdit();
         }
 
-        $isGlobal = $this->hasActiveUiRole($user, [Role::SURVEILLANT_GENERAL_ROLE, Role::RESPONSABLE_FORMATION_ROLE, 'root']);
-        $isFormateur = !$isGlobal && $this->hasActiveUiRole($user, [Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE]);
-        $isReadOnlyApprenant = !$isGlobal && !$isFormateur && $this->hasActiveUiRole($user, Role::APPRENANT_ROLE);
+        $scope = $this->resolveDataScope($user);
+        $isReadOnlyApprenant = $scope['is_apprenant'];
 
         $formateurId = null;
         $groupeIds = null;
@@ -135,8 +134,8 @@ class AbsentsJourWidget extends AbstractWidget
                 return WidgetDataResult::aucunEnregistrement(__('Aucun groupe rattaché à votre profil apprenant.'));
             }
         } else {
-            $formateurId = $isGlobal ? null : $user->formateur?->id;
-            if (!$isGlobal && !$formateurId) {
+            $formateurId = $scope['formateur_id'];
+            if ($scope['is_formateur'] && !$formateurId) {
                 return WidgetDataResult::nonCalculable(__('Profil formateur manquant pour calculer les absences du jour.'));
             }
 

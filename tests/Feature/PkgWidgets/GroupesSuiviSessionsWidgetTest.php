@@ -15,6 +15,7 @@ use Modules\PkgRealisationProjets\Models\AffectationProjet;
 use Modules\PkgSessions\Models\SessionFormation;
 use Modules\PkgSessions\Models\SessionValidation;
 use Modules\PkgSessions\Models\WorkflowValidationSession;
+use Modules\PkgSessions\Database\Seeders\SessionValidationPermissionSeeder;
 use Modules\PkgWidgets\Enums\WidgetEtatEnum;
 use Modules\PkgWidgets\Models\Widget;
 use Modules\PkgWidgets\Services\WidgetService;
@@ -34,6 +35,8 @@ class GroupesSuiviSessionsWidgetTest extends TestCase
         foreach ([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE, Role::APPRENANT_ROLE, Role::RESPONSABLE_FORMATION_ROLE, 'root'] as $roleName) {
             Role::firstOrCreate(['name' => $roleName, 'guard_name' => 'web'], ['reference' => 'ROLE-' . strtoupper($roleName)]);
         }
+
+        app(SessionValidationPermissionSeeder::class)->run();
 
         WidgetRegistry::flush();
         app(WidgetService::class)->syncFromRegistry();

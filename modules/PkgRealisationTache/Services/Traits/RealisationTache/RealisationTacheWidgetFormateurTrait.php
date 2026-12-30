@@ -311,12 +311,24 @@ trait RealisationTacheWidgetFormateurTrait
         if ($user->hasRole('root')) {
             return;
         }
-        if ($user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE])) {
-            if ($allowGlobalCheckOnly || !$ownerFormateurId || (int) $user->formateur?->id === (int) $ownerFormateurId) {
-                return;
-            }
+
+        if (!$user->can('edit-realisationTache') || !$user->can('edit-etatRealisationTache')) {
+            throw new AuthorizationException(__("Vous n'êtes pas autorisé à effectuer cette action."));
         }
 
-        throw new AuthorizationException(__("Vous n'êtes pas autorisé à effectuer cette action."));
+        $scope = app(\Modules\PkgWidgets\Services\WidgetActionAuthorizer::class)->resolveDataScope($user);
+        if ($scope['mode'] === 'apprenant') {
+            throw new AuthorizationException(__("Vous n'êtes pas autorisé à effectuer cette action."));
+        }
+
+        if ($scope['mode'] === 'formateur') {
+            if (!$scope['formateur_id']) {
+                throw new AuthorizationException(__("Vous n'êtes pas autorisé à effectuer cette action."));
+            }
+            if ($allowGlobalCheckOnly || !$ownerFormateurId || (int) $scope['formateur_id'] === (int) $ownerFormateurId) {
+                return;
+            }
+            throw new AuthorizationException(__("Vous n'êtes pas autorisé à effectuer cette action."));
+        }
     }
 }

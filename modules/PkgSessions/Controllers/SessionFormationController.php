@@ -224,7 +224,7 @@ class SessionFormationController extends BaseSessionFormationController
      */
     public function proposeWorkflowStep(Request $request): JsonResponse
     {
-        $user = $this->assertStaffCanValidate($request);
+        $user = $this->assertStaffCanProposeWorkflowStep();
         $validated = $request->validate([
             'code' => ['nullable', 'string', 'max:30'],
             'titre' => ['required', 'string', 'max:255'],
@@ -260,32 +260,38 @@ class SessionFormationController extends BaseSessionFormationController
     protected function assertStaffCanViewValidation(Request $request)
     {
         $user = Auth::user();
-        if (!$user || !$user->hasAnyRole([
-            Role::FORMATEUR_ROLE,
-            Role::ADMIN_FORMATEUR_ROLE,
-            Role::RESPONSABLE_FORMATION_ROLE,
-            'root',
-        ])) {
-            abort(403, __('Accès réservé aux formateurs et à l’équipe pédagogique.'));
+        if (!$user || (!$user->hasRole('root') && !$user->can('index-sessionFormation') && !$user->can('show-sessionFormation'))) {
+            abort(403, __('Permission CRUD requise : index-sessionFormation ou show-sessionFormation.'));
         }
 
         return $user;
     }
 
     /**
-     * Autorise les mutations de validation (session, chapitres, seuil, proposition d'étape).
+     * Autorise les mutations de validation (session, chapitres, seuil) selon la permission CRUD `edit-sessionValidation`.
      *
      * @return \Modules\PkgAutorisation\Models\User
      */
     protected function assertStaffCanValidate(Request $request)
     {
         $user = Auth::user();
-        if (!$user || !$user->hasAnyRole([
-            Role::FORMATEUR_ROLE,
-            Role::ADMIN_FORMATEUR_ROLE,
-            'root',
-        ])) {
-            abort(403, __('Accès réservé aux formateurs autorisés et au super-administrateur.'));
+        if (!$user || (!$user->hasRole('root') && !$user->can('edit-sessionValidation'))) {
+            abort(403, __('Permission CRUD requise : edit-sessionValidation.'));
+        }
+
+        return $user;
+    }
+
+    /**
+     * Autorise la proposition d'une étape workflow selon la permission CRUD `create-workflowValidationSession`.
+     *
+     * @return \Modules\PkgAutorisation\Models\User
+     */
+    protected function assertStaffCanProposeWorkflowStep()
+    {
+        $user = Auth::user();
+        if (!$user || (!$user->hasRole('root') && !$user->can('create-workflowValidationSession'))) {
+            abort(403, __('Permission CRUD requise : create-workflowValidationSession.'));
         }
 
         return $user;

@@ -89,10 +89,11 @@ class ControleTableauBordApprenantWidget extends AbstractWidget
             return WidgetDataResult::accesInterdit();
         }
 
-        $service = app(GroupeDashboardConfigService::class);
-        if (!$service->canManageDashboardConfig($user) && !$service->isAdminScope($user)) {
+        $scope = $this->resolveDataScope($user);
+        if ($scope['is_apprenant']) {
             return WidgetDataResult::accesInterdit();
         }
+        $service = app(GroupeDashboardConfigService::class);
 
         try {
             $scopeFilters = $this->activeFilterContext($context)?->toScopeFilters() ?? [];

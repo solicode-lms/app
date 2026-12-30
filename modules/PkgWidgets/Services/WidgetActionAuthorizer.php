@@ -44,6 +44,133 @@ class WidgetActionAuthorizer
     }
 
     /**
+     * Vérifie si l'utilisateur (dans son rôle actif UI) possède une permission CRUD (`ability-entity`).
+     */
+    public function canCrud(User $user, string $ability, string $entity): bool
+    {
+        try {
+            return $this->activeRoleService->uiCan($user, "{$ability}-{$entity}");
+        } catch (Throwable) {
+            return false;
+        }
+    }
+
+    /**
+     * Résout le périmètre des données visible par l'utilisateur indépendamment de ses droits d'édition.
+     *
+     * @return array{mode: string, is_global: bool, is_formateur: bool, is_apprenant: bool, formateur_id: ?int, apprenant_id: ?int}
+     */
+    public function resolveDataScope(User $user): array
+    {
+        $activeRole = $this->activeRoleService->getActiveRole($user);
+
+        if ($activeRole === Role::APPRENANT_ROLE) {
+            return [
+                'mode' => 'apprenant',
+                'is_global' => false,
+                'is_formateur' => false,
+                'is_apprenant' => true,
+                'formateur_id' => null,
+                'apprenant_id' => $user->apprenant?->id ? (int) $user->apprenant->id : null,
+            ];
+        }
+
+        if ($activeRole === Role::FORMATEUR_ROLE) {
+            return [
+                'mode' => 'formateur',
+                'is_global' => false,
+                'is_formateur' => true,
+                'is_apprenant' => false,
+                'formateur_id' => $user->formateur?->id ? (int) $user->formateur->id : null,
+                'apprenant_id' => null,
+            ];
+        }
+
+        if ($activeRole !== null) {
+            return [
+                'mode' => 'global',
+                'is_global' => true,
+                'is_formateur' => false,
+                'is_apprenant' => false,
+                'formateur_id' => null,
+                'apprenant_id' => null,
+            ];
+        }
+
+        $globalRoles = [
+            'root',
+            Role::RESPONSABLE_FORMATION_ROLE,
+            Role::SURVEILLANT_GENERAL_ROLE,
+            Role::EVALUATEUR_ROLE,
+            Role::CHERCHEUR_ROLE,
+        ];
+
+        if ($user->hasAnyRole($globalRoles)) {
+            return [
+                'mode' => 'global',
+                'is_global' => true,
+                'is_formateur' => false,
+                'is_apprenant' => false,
+                'formateur_id' => null,
+                'apprenant_id' => null,
+            ];
+        }
+
+        if ($user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE])) {
+            if ($user->formateur?->id) {
+                return [
+                    'mode' => 'formateur',
+                    'is_global' => false,
+                    'is_formateur' => true,
+                    'is_apprenant' => false,
+                    'formateur_id' => (int) $user->formateur->id,
+                    'apprenant_id' => null,
+                ];
+            }
+
+            if ($user->hasRole(Role::ADMIN_FORMATEUR_ROLE)) {
+                return [
+                    'mode' => 'global',
+                    'is_global' => true,
+                    'is_formateur' => false,
+                    'is_apprenant' => false,
+                    'formateur_id' => null,
+                    'apprenant_id' => null,
+                ];
+            }
+
+            return [
+                'mode' => 'formateur',
+                'is_global' => false,
+                'is_formateur' => true,
+                'is_apprenant' => false,
+                'formateur_id' => null,
+                'apprenant_id' => null,
+            ];
+        }
+
+        if ($user->hasRole(Role::APPRENANT_ROLE)) {
+            return [
+                'mode' => 'apprenant',
+                'is_global' => false,
+                'is_formateur' => false,
+                'is_apprenant' => true,
+                'formateur_id' => null,
+                'apprenant_id' => $user->apprenant?->id ? (int) $user->apprenant->id : null,
+            ];
+        }
+
+        return [
+            'mode' => 'global',
+            'is_global' => true,
+            'is_formateur' => false,
+            'is_apprenant' => false,
+            'formateur_id' => null,
+            'apprenant_id' => null,
+        ];
+    }
+
+    /**
      * Vérifie si l'utilisateur (dans son rôle actif UI) est autorisé à exécuter ou ouvrir une route nommée.
      *
      * @param array<string, mixed> $context Contexte métier optionnel (`owner_formateur_id`, `owner_apprenant_user_id`, `groupe_id`, `step_can_execute`)
@@ -67,7 +194,11 @@ class WidgetActionAuthorizer
             return !$isPreviewMode || !$meta['is_mutation'];
         }
 
-        return $this->activeRoleService->uiCan($user, $meta['permission']);
+        try {
+            return $this->activeRoleService->uiCan($user, $meta['permission']);
+        } catch (Throwable) {
+            return false;
+        }
     }
 
     /**
@@ -319,25 +450,35 @@ class WidgetActionAuthorizer
             'seanceFormations.marquerTousPresents',
             'seanceFormations.reouvrir' => $this->canManageSeanceFormation($user, $ownerFormateurId),
 
-            // --- PkgRealisationTache : Actions Formateur / Évaluateur ---
+            // --- PkgRealisationTache : Actions d'encadrement & évaluation ---
             'realisationTaches.validerDepuisWidget',
-            'realisationTaches.marquerAccompagne',
-            'realisationTaches.reouvrirAccompagne',
-            'realisationTaches.mettreEnCoursDepuisWidget',
-            'realisationTaches.mettreEnPauseDepuisWidget',
-            'realisationTaches.validerLiveCodingTutoriel',
-            'realisationTaches.autoriserParallele',
-            'realisationTaches.validerPairsPostLiveCoding' => $this->canActOnRealisationTacheAsStaff($user, $ownerFormateurId),
+            'realisationTaches.validerPairsPostLiveCoding',
+            'realisationTaches.autoriserParallele' => $this->canCrud($user, 'edit', 'realisationTache')
+                && $this->canCrud($user, 'edit', 'etatRealisationTache')
+                && $this->passesStaffScopeOwnership($user, $ownerFormateurId),
 
-            // --- PkgRealisationTache : Actions Apprenant (ou Formateur propriétaire / root) ---
+            'realisationTaches.marquerAccompagne',
+            'realisationTaches.reouvrirAccompagne' => $this->canCrud($user, 'edit', 'suiviAccompagnement')
+                && $this->passesStaffScopeOwnership($user, $ownerFormateurId),
+
+            'realisationTaches.mettreEnCoursDepuisWidget' => $this->canCrud($user, 'edit', 'realisationTache')
+                && $this->canCrud($user, 'edit', 'suiviAccompagnement')
+                && $this->passesStaffScopeOwnership($user, $ownerFormateurId),
+
+            'realisationTaches.mettreEnPauseDepuisWidget' => $this->canCrud($user, 'edit', 'realisationTache')
+                && ($this->canCrud($user, 'edit', 'etatRealisationTache') || $this->canCrud($user, 'edit', 'tacheAffectation'))
+                && $this->passesStaffScopeOwnership($user, $ownerFormateurId),
+
+            'realisationTaches.validerLiveCodingTutoriel' => $this->canCrud($user, 'edit', 'realisationTache')
+                && $this->canCrud($user, 'edit', 'tacheAffectation')
+                && $this->passesStaffScopeOwnership($user, $ownerFormateurId),
+
+            // --- PkgRealisationTache : Actions Apprenant (ou encadrant autorisé) ---
             'realisationTaches.demanderAideRemediation',
             'realisationTaches.reprendreDepuisBesoinAide',
             'realisationTaches.reprendreDepuisAbsent',
-            'realisationTaches.changerEtatDepuisWidget' => $this->canActOnRealisationTacheAsLearnerOrStaff(
-                $user,
-                $ownerApprenantUserId,
-                $ownerFormateurId
-            ),
+            'realisationTaches.changerEtatDepuisWidget' => $this->canCrud($user, 'edit', 'realisationTache')
+                && $this->passesTaskLearnerOrStaffScope($user, $ownerApprenantUserId, $ownerFormateurId),
 
             // --- PkgRealisationTache : Pilotage Live Coding sur TacheAffectation ---
             'tacheAffectations.updateSeuilLiveCoding',
@@ -345,23 +486,15 @@ class WidgetActionAuthorizer
 
             // --- PkgSessions : Validation & Workflow SessionFormation ---
             'sessionFormations.toggleSessionValidation' => $this->canMutateSessionValidation($user, $context),
-            'sessionFormations.setSeuilValidation',
-            'workflowValidationSessions.proposer' => $this->canMutateSessionValidation($user, []),
-            'sessionFormations.tutorielsValidation' => $this->hasActiveUiRole($user, [
-                'root',
-                Role::FORMATEUR_ROLE,
-                Role::ADMIN_FORMATEUR_ROLE,
-                Role::RESPONSABLE_FORMATION_ROLE,
-            ]),
+            'sessionFormations.setSeuilValidation' => $this->canMutateSessionValidation($user, []),
+            'workflowValidationSessions.proposer' => $this->canCrud($user, 'create', 'workflowValidationSession'),
+            'sessionFormations.tutorielsValidation' => $this->canCrud($user, 'index', 'sessionFormation')
+                || $this->canCrud($user, 'show', 'sessionFormation'),
 
             // --- PkgNotification : Discussions temps réel ---
-            'discussions.workspace' => $this->hasActiveUiRole($user, [
-                'root',
-                Role::FORMATEUR_ROLE,
-                Role::ADMIN_FORMATEUR_ROLE,
-                Role::RESPONSABLE_FORMATION_ROLE,
-                Role::APPRENANT_ROLE,
-            ]),
+            'discussions.workspace' => $this->canCrud($user, 'index', 'sessionFormation')
+                || $this->canCrud($user, 'index', 'realisationTache')
+                || $this->canCrud($user, 'index', 'notification'),
 
             // --- PkgWidgets : Configuration Tableau de bord Apprenant par groupe ---
             'widgetUtilisateurs.groupeDashboard.index',
@@ -375,62 +508,67 @@ class WidgetActionAuthorizer
             'widgetUtilisateurs.reorder',
             'widgetUtilisateurs.resetPreferences',
             'widgetUtilisateurs.saveDashboardSettings' => !$isPreviewMode
-                && $this->activeRoleService->uiCan($user, 'index-widgetUtilisateur'),
+                && ($this->canCrud($user, 'edit', 'widgetUtilisateur') || $this->canCrud($user, 'index', 'widgetUtilisateur')),
 
             // --- PkgTableauBord : Interventions & Détails indicateurs ---
             'admin.PkgTableauBord.indicateurs.file-attente.appeler',
-            'intervention.cloturer-live-coding' => $this->hasActiveUiRole($user, [
-                'root',
-                Role::FORMATEUR_ROLE,
-                Role::ADMIN_FORMATEUR_ROLE,
-            ]),
+            'intervention.cloturer-live-coding' => $this->canCrud($user, 'edit', 'realisationTache')
+                && $this->canCrud($user, 'edit', 'tacheAffectation')
+                && $this->passesStaffScopeOwnership($user, $ownerFormateurId),
 
             default => $this->authorizeFallbackIgnoredRoute($user, $routeName, $isMutation),
         };
     }
 
+    protected function passesStaffScopeOwnership(User $user, ?int $ownerFormateurId): bool
+    {
+        $scope = $this->resolveDataScope($user);
+        if ($scope['mode'] === 'apprenant') {
+            return false;
+        }
+
+        if ($scope['mode'] === 'formateur') {
+            $formateurId = $scope['formateur_id'];
+            if (!$formateurId) {
+                return false;
+            }
+
+            return $ownerFormateurId === null || $formateurId === $ownerFormateurId;
+        }
+
+        return true;
+    }
+
+    protected function passesTaskLearnerOrStaffScope(User $user, ?int $ownerApprenantUserId, ?int $ownerFormateurId): bool
+    {
+        $scope = $this->resolveDataScope($user);
+        if ($scope['mode'] === 'apprenant') {
+            return $ownerApprenantUserId === null || $ownerApprenantUserId === (int) $user->id;
+        }
+
+        if ($scope['mode'] === 'formateur') {
+            $formateurId = $scope['formateur_id'];
+            if (!$formateurId) {
+                return false;
+            }
+
+            return $ownerFormateurId === null || $formateurId === $ownerFormateurId;
+        }
+
+        return true;
+    }
+
     protected function canManageSeanceFormation(User $user, ?int $ownerFormateurId): bool
     {
-        if ($this->hasActiveUiRole($user, ['root', Role::SURVEILLANT_GENERAL_ROLE])) {
-            return true;
-        }
-
-        if (!$this->hasActiveUiRole($user, [Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE])) {
-            return false;
-        }
-
-        if (!$this->activeRoleService->uiCan($user, 'update-seanceFormation')) {
-            return false;
-        }
-
-        $formateurId = $user->formateur?->id;
-        if (!$formateurId) {
-            return false;
-        }
-
-        return $ownerFormateurId === null || (int) $formateurId === $ownerFormateurId;
+        return $this->canCrud($user, 'edit', 'seanceFormation')
+            && $this->passesStaffScopeOwnership($user, $ownerFormateurId);
     }
 
     protected function canActOnRealisationTacheAsStaff(User $user, ?int $ownerFormateurId): bool
     {
-        if ($this->hasActiveUiRole($user, ['root', Role::EVALUATEUR_ROLE])) {
-            return true;
-        }
-
-        if (!$this->hasActiveUiRole($user, [Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE])) {
-            return false;
-        }
-
-        if (!$this->activeRoleService->uiCan($user, 'update-realisationTache')) {
-            return false;
-        }
-
-        $formateurId = $user->formateur?->id;
-        if (!$formateurId) {
-            return false;
-        }
-
-        return $ownerFormateurId === null || (int) $formateurId === $ownerFormateurId;
+        return $this->canCrud($user, 'edit', 'realisationTache')
+            && ($this->canCrud($user, 'edit', 'etatRealisationTache') || $this->canCrud($user, 'edit', 'tacheAffectation'))
+            && $this->passesStaffScopeOwnership($user, $ownerFormateurId);
     }
 
     protected function canActOnRealisationTacheAsLearnerOrStaff(
@@ -438,35 +576,14 @@ class WidgetActionAuthorizer
         ?int $ownerApprenantUserId,
         ?int $ownerFormateurId
     ): bool {
-        if ($this->hasActiveUiRole($user, Role::APPRENANT_ROLE)) {
-            if ($ownerApprenantUserId === null || $ownerApprenantUserId === (int) $user->id) {
-                return true;
-            }
-        }
-
-        return $this->canActOnRealisationTacheAsStaff($user, $ownerFormateurId);
+        return $this->canCrud($user, 'edit', 'realisationTache')
+            && $this->passesTaskLearnerOrStaffScope($user, $ownerApprenantUserId, $ownerFormateurId);
     }
 
     protected function canActOnTacheAffectation(User $user, ?int $ownerFormateurId): bool
     {
-        if ($this->hasActiveUiRole($user, ['root', Role::EVALUATEUR_ROLE])) {
-            return true;
-        }
-
-        if (!$this->hasActiveUiRole($user, [Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE])) {
-            return false;
-        }
-
-        if (!$this->activeRoleService->uiCan($user, 'update-tacheAffectation')) {
-            return false;
-        }
-
-        $formateurId = $user->formateur?->id;
-        if (!$formateurId) {
-            return false;
-        }
-
-        return $ownerFormateurId === null || (int) $formateurId === $ownerFormateurId;
+        return $this->canCrud($user, 'edit', 'tacheAffectation')
+            && $this->passesStaffScopeOwnership($user, $ownerFormateurId);
     }
 
     /**
@@ -478,11 +595,7 @@ class WidgetActionAuthorizer
             return false;
         }
 
-        return $this->hasActiveUiRole($user, [
-            'root',
-            Role::FORMATEUR_ROLE,
-            Role::ADMIN_FORMATEUR_ROLE,
-        ]);
+        return $this->canCrud($user, 'edit', 'sessionValidation');
     }
 
     protected function canManageGroupeDashboard(User $user, ?int $groupeId): bool

@@ -101,10 +101,13 @@ class EncadrementTacheEnCoursWidget extends AbstractWidget
             return WidgetDataResult::accesInterdit();
         }
 
-        $isAdmin = $this->hasActiveUiRole($user, [Role::RESPONSABLE_FORMATION_ROLE, 'root']);
-        $formateurId = $isAdmin ? null : $user->formateur?->id;
+        $scope = $this->resolveDataScope($user);
+        if ($scope['is_apprenant']) {
+            return WidgetDataResult::accesInterdit();
+        }
+        $formateurId = $scope['formateur_id'];
 
-        if (!$isAdmin && !$formateurId) {
+        if ($scope['is_formateur'] && !$formateurId) {
             return WidgetDataResult::nonCalculable(__('Profil formateur manquant pour charger l’encadrement.'));
         }
 

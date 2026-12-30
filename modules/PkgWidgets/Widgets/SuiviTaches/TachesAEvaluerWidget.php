@@ -96,10 +96,13 @@ class TachesAEvaluerWidget extends AbstractWidget
             return WidgetDataResult::accesInterdit();
         }
 
-        $isGlobal = $this->hasActiveUiRole($user, [Role::RESPONSABLE_FORMATION_ROLE, 'root', Role::EVALUATEUR_ROLE]);
-        $formateurId = $isGlobal ? null : $user->formateur?->id;
+        $scope = $this->resolveDataScope($user);
+        if ($scope['is_apprenant']) {
+            return WidgetDataResult::accesInterdit();
+        }
+        $formateurId = $scope['formateur_id'];
 
-        if (!$isGlobal && !$formateurId) {
+        if ($scope['is_formateur'] && !$formateurId) {
             return WidgetDataResult::nonCalculable(__('Profil formateur manquant pour charger la file d’évaluation.'));
         }
 

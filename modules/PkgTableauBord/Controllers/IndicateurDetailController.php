@@ -82,7 +82,7 @@ class IndicateurDetailController extends Admin3Controller
 
         $canToggleAnonymization = $isChercheur && !$isAdminOrRoot && !$isFormateur;
         $isAnonymized = $canToggleAnonymization ? WidgetFilterContext::isAnonymizedForUser($user) : false;
-        $canPerformActions = ($isRoot || $isFormateur) && !$isAnonymized;
+        $canPerformActions = ($isRoot || ($user->can('edit-realisationTache') && $user->can('edit-tacheAffectation'))) && !$isAnonymized;
 
         $selectedFormateurId = $request->filled('formateur_id') ? (int) $request->get('formateur_id') : null;
         $selectedFiliereId = $request->filled('filiere_id') ? (int) $request->get('filiere_id') : null;
@@ -243,7 +243,7 @@ class IndicateurDetailController extends Admin3Controller
         $user = Auth::user();
         if (
             !$user
-            || !$user->hasAnyRole(['root', Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE])
+            || (!$user->hasRole('root') && (!$user->can('edit-realisationTache') || !$user->can('edit-tacheAffectation')))
         ) {
             abort(403, 'Accès refusé. Votre profil est en lecture seule sur cette action.');
         }

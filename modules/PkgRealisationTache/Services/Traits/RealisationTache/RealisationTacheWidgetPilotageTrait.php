@@ -321,7 +321,7 @@ trait RealisationTacheWidgetPilotageTrait
         return $etat;
     }
 
-    protected function assertUserCanActOnTask(RealisationTache $rt, $user, bool $formateurOnly): void
+    protected function assertUserCanActOnTask(RealisationTache $rt, $user, bool $formateurOnly, array $requiredPermissions = []): void
     {
         if (!$user) {
             throw new AuthorizationException(__("Authentification requise."));
@@ -331,21 +331,52 @@ trait RealisationTacheWidgetPilotageTrait
             return;
         }
 
-        $isFormateur = $user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE, Role::EVALUATEUR_ROLE]);
-        if ($isFormateur) {
-            $ownerFormateurId = $rt->realisationProjet?->affectationProjet?->projet?->formateur_id;
-            if (!$ownerFormateurId || $user->formateur?->id === $ownerFormateurId || $user->hasRole(Role::EVALUATEUR_ROLE)) {
-                return;
+        $scope = app(\Modules\PkgWidgets\Services\WidgetActionAuthorizer::class)->resolveDataScope($user);
+
+        if ($formateurOnly) {
+            if ($scope['mode'] === 'apprenant') {
+                throw new AuthorizationException(__("Vous n'êtes pas autorisé à effectuer cette action sur cette tâche."));
             }
+
+            $permsToCheck = !empty($requiredPermissions) ? $requiredPermissions : ['edit-realisationTache'];
+            foreach ($permsToCheck as $perm) {
+                if (!$user->can($perm)) {
+                    throw new AuthorizationException(__("Permission CRUD requise : :perm.", ['perm' => $perm]));
+                }
+            }
+
+            if (empty($requiredPermissions) && !$user->can('edit-etatRealisationTache') && !$user->can('edit-tacheAffectation') && !$user->can('edit-suiviAccompagnement')) {
+                throw new AuthorizationException(__("Permission CRUD d'encadrement requise pour cette action."));
+            }
+
+            if ($scope['mode'] === 'formateur') {
+                $ownerFormateurId = $rt->realisationProjet?->affectationProjet?->projet?->formateur_id;
+                if (!$scope['formateur_id'] || ($ownerFormateurId && (int) $scope['formateur_id'] !== (int) $ownerFormateurId)) {
+                    throw new AuthorizationException(__("Vous n'êtes pas autorisé à effectuer cette action sur cette tâche."));
+                }
+            }
+
+            return;
         }
 
-        if (!$formateurOnly && $user->hasRole(Role::APPRENANT_ROLE)) {
+        if (!$user->can('edit-realisationTache')) {
+            throw new AuthorizationException(__("Permission CRUD requise : edit-realisationTache."));
+        }
+
+        if ($scope['mode'] === 'apprenant') {
             $ownerUserId = $rt->realisationProjet?->apprenant?->user_id;
             if ($ownerUserId && (int) $ownerUserId === (int) $user->id) {
                 return;
             }
+
+            throw new AuthorizationException(__("Vous n'êtes pas autorisé à effectuer cette action sur cette tâche."));
         }
 
-        throw new AuthorizationException(__("Vous n'êtes pas autorisé à effectuer cette action sur cette tâche."));
+        if ($scope['mode'] === 'formateur') {
+            $ownerFormateurId = $rt->realisationProjet?->affectationProjet?->projet?->formateur_id;
+            if (!$scope['formateur_id'] || ($ownerFormateurId && (int) $scope['formateur_id'] !== (int) $ownerFormateurId)) {
+                throw new AuthorizationException(__("Vous n'êtes pas autorisé à effectuer cette action sur cette tâche."));
+            }
+        }
     }
 }

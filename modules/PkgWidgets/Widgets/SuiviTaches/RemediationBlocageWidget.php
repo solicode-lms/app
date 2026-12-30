@@ -101,15 +101,14 @@ class RemediationBlocageWidget extends AbstractWidget
             return WidgetDataResult::accesInterdit();
         }
 
-        $isAdmin = $this->hasActiveUiRole($user, [Role::RESPONSABLE_FORMATION_ROLE, 'root']);
-        $isFormateur = $isAdmin || $this->hasActiveUiRole($user, [Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE]);
-
-        if (!$isFormateur && $this->hasActiveUiRole($user, Role::APPRENANT_ROLE)) {
+        $scope = $this->resolveDataScope($user);
+        if ($scope['is_apprenant']) {
             return $this->buildApprenantResult($user, $context);
         }
 
-        $formateurId = $isAdmin ? null : $user->formateur?->id;
-        if (!$isAdmin && !$formateurId) {
+        $isAdmin = $scope['is_global'];
+        $formateurId = $scope['formateur_id'];
+        if ($scope['is_formateur'] && !$formateurId) {
             return WidgetDataResult::nonCalculable(__("Profil formateur manquant pour charger les demandes d'accompagnement."));
         }
 

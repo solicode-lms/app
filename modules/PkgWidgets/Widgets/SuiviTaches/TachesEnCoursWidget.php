@@ -69,7 +69,7 @@ class TachesEnCoursWidget extends AbstractRealisationTacheWidget
         $totalCount = (clone $query)->count();
         $items = $query->limit(3)->get();
         $colorService = app(SysColorService::class);
-        $isApprenant = $this->hasActiveUiRole($user, Role::APPRENANT_ROLE);
+        $isApprenant = $this->resolveDataScope($user)['is_apprenant'];
 
         $columns = $isApprenant
             ? [__('Tâche & Projet'), __('Action')]

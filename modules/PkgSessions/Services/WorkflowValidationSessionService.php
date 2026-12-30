@@ -126,7 +126,7 @@ class WorkflowValidationSessionService extends BaseWorkflowValidationSessionServ
      */
     public function proposeStep(array $data, User $user): WorkflowValidationSession
     {
-        if (!$user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE, 'root'])) {
+        if (!$user->hasRole('root') && !$user->can('create-workflowValidationSession')) {
             throw new BlException(__('Vous n’êtes pas autorisé à proposer une étape de validation.'));
         }
 

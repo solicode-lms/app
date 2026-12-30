@@ -97,14 +97,18 @@ class ActiviteGroupeSeanceWidget extends AbstractWidget
 
     public function getData(User $user, ?WidgetUtilisateur $preference = null, ?WidgetFilterContext $context = null): WidgetDataResult
     {
-        if (!$this->hasActiveUiRole($user, $this->defaultRoles()) || !$this->userCanAccess($user)) {
+        if (!$this->userCanAccess($user)) {
             return WidgetDataResult::accesInterdit();
         }
 
-        $isAdmin = $this->hasActiveUiRole($user, [Role::RESPONSABLE_FORMATION_ROLE, 'root']);
-        $formateurId = $isAdmin ? null : $user->formateur?->id;
+        $scope = $this->resolveDataScope($user);
+        if ($scope['is_apprenant']) {
+            return WidgetDataResult::accesInterdit();
+        }
+        $isAdmin = $scope['is_global'];
+        $formateurId = $scope['formateur_id'];
 
-        if (!$isAdmin && !$formateurId) {
+        if ($scope['is_formateur'] && !$formateurId) {
             return WidgetDataResult::nonCalculable(__('Profil formateur manquant pour contrôler l’activité du groupe en séance.'));
         }
 

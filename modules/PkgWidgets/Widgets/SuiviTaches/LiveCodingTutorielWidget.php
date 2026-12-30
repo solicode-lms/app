@@ -95,12 +95,15 @@ class LiveCodingTutorielWidget extends AbstractWidget
             return WidgetDataResult::accesInterdit();
         }
 
-        $isAdmin = $this->hasActiveUiRole($user, [Role::RESPONSABLE_FORMATION_ROLE, 'root']);
-        $isFormateur = $isAdmin || $this->hasActiveUiRole($user, [Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE]);
-        $formateurId = ($isFormateur && !$isAdmin) ? $user->formateur?->id : null;
-        $apprenantId = (!$isFormateur && $this->hasActiveUiRole($user, Role::APPRENANT_ROLE)) ? $user->apprenant?->id : null;
+        $scope = $this->resolveDataScope($user);
+        $isStaffView = !$scope['is_apprenant'];
+        $formateurId = $scope['formateur_id'];
+        $apprenantId = $scope['apprenant_id'];
 
-        if (!$isFormateur && !$apprenantId) {
+        if ($scope['is_formateur'] && !$formateurId) {
+            return WidgetDataResult::nonCalculable(__('Profil formateur manquant pour afficher les Live Codings.'));
+        }
+        if ($scope['is_apprenant'] && !$apprenantId) {
             return WidgetDataResult::nonCalculable(__('Profil apprenant manquant pour afficher les Live Codings.'));
         }
 
@@ -185,7 +188,7 @@ class LiveCodingTutorielWidget extends AbstractWidget
         return WidgetDataResult::disponible([
             'count' => count($sessions),
             'sessions' => $sessions,
-            'is_formateur' => $isFormateur,
+            'is_formateur' => $isStaffView,
             'link' => $this->safeAuthorizedRoute($user, 'tacheAffectations.index'),
         ]);
     }

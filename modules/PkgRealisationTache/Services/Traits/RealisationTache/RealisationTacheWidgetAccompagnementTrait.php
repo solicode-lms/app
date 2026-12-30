@@ -32,7 +32,7 @@ trait RealisationTacheWidgetAccompagnementTrait
     public function marquerAccompagnementTraite(int $realisationTacheId, $user): array
     {
         $rt = $this->loadRealisationTacheForAction($realisationTacheId);
-        $this->assertUserCanActOnTask($rt, $user, true);
+        $this->assertUserCanActOnTask($rt, $user, true, ['edit-suiviAccompagnement']);
 
         $now = now();
         $table = $this->getSuiviAccompagnementTable();
@@ -102,7 +102,7 @@ trait RealisationTacheWidgetAccompagnementTrait
     public function reouvrirAccompagnement(int $realisationTacheId, $user): array
     {
         $rt = $this->loadRealisationTacheForAction($realisationTacheId);
-        $this->assertUserCanActOnTask($rt, $user, true);
+        $this->assertUserCanActOnTask($rt, $user, true, ['edit-suiviAccompagnement']);
 
         $now = now();
         $table = $this->getSuiviAccompagnementTable();
@@ -144,7 +144,7 @@ trait RealisationTacheWidgetAccompagnementTrait
     public function mettreEnCoursDepuisWidget(int $realisationTacheId, $user): RealisationTache
     {
         $rt = $this->loadRealisationTacheForAction($realisationTacheId);
-        $this->assertUserCanActOnTask($rt, $user, true);
+        $this->assertUserCanActOnTask($rt, $user, true, ['edit-realisationTache', 'edit-suiviAccompagnement']);
 
         $currentCode = optional($rt->etatRealisationTache?->workflowTache)->code;
         if (in_array($currentCode, ['APPROVED', 'VALIDE_INTERMEDIAIRE'], true)) {
