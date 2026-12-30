@@ -225,7 +225,7 @@
             <span class="aui-widget-icon h-7 w-7 text-xs">
                 <i class="{{ $resolvedIcon }}"></i>
             </span>
-            <h3 class="truncate text-sm font-semibold" style="color: var(--aui-text);">{{ $title }}</h3>
+            <h3 class="whitespace-normal break-words text-sm font-semibold leading-snug" style="color: var(--aui-text);">{{ $title }}</h3>
         </div>
         <div class="flex shrink-0 items-center gap-1">
             @if($canExpand)

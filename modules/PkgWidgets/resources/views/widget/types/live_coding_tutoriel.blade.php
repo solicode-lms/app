@@ -68,12 +68,12 @@
                 <i class="{{ $resolvedIcon }}"></i>
             </span>
             <div class="min-w-0 flex-1">
-                <h3 class="truncate text-sm font-semibold" style="color: var(--aui-text);">
+                <h3 class="whitespace-normal break-words text-sm font-semibold leading-snug" style="color: var(--aui-text);">
                     {{ $title }}
                     @include('PkgWidgets::widget.types._header_slug_badge')
                 </h3>
                 @if(!empty($subtitle))
-                    <p class="truncate text-[11px]" style="color: var(--aui-text-muted);">{{ $subtitle }}</p>
+                    <p class="whitespace-normal break-words text-[11px] leading-snug" style="color: var(--aui-text-muted);">{{ $subtitle }}</p>
                 @endif
             </div>
         </div>

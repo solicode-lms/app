@@ -20,9 +20,9 @@
                             </span>
                         @endif
                         <div class="min-w-0">
-                            <h3 class="truncate text-sm font-semibold" style="color: var(--aui-text);">{{ $title }}</h3>
+                            <h3 class="whitespace-normal break-words text-sm font-semibold leading-snug" style="color: var(--aui-text);">{{ $title }}</h3>
                             @if ($subtitle)
-                                <p class="truncate text-xs" style="color: var(--aui-text-muted);">{{ $subtitle }}</p>
+                                <p class="whitespace-normal break-words text-xs leading-snug" style="color: var(--aui-text-muted);">{{ $subtitle }}</p>
                             @endif
                         </div>
                     </div>

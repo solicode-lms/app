@@ -4,7 +4,7 @@
             <span class="aui-widget-icon h-7 w-7 text-xs">
                 <i class="fas fa-exclamation-triangle"></i>
             </span>
-            <h3 class="truncate text-sm font-semibold" style="color: var(--aui-status-warning-text);">
+            <h3 class="whitespace-normal break-words text-sm font-semibold leading-snug" style="color: var(--aui-status-warning-text);">
                 {{ $title ?? ($widget->name ?? 'Widget') }}
             </h3>
         </div>

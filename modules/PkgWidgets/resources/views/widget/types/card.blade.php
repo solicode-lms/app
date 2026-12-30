@@ -17,7 +17,7 @@
     <div class="p-3.5">
         {{-- Ligne haute : Titre KPI à gauche + icône info juste à côté du bouton × (fermer) --}}
         <div class="flex items-start justify-between gap-1.5 pr-8">
-            <p class="min-w-0 flex-1 line-clamp-2 pt-0.5 text-xs font-semibold leading-snug" style="color: var(--aui-text);" title="{{ $title }}">
+            <p class="min-w-0 flex-1 whitespace-normal break-words pt-0.5 text-xs font-semibold leading-snug" style="color: var(--aui-text);" title="{{ $title }}">
                 {{ $title }}
             </p>
             <div class="flex shrink-0 items-center">
@@ -68,11 +68,11 @@
                     </div>
 
                     @if(!empty($payload['note']))
-                        <p class="mt-1 truncate text-xs" style="color: var(--aui-text-secondary);" title="{{ $payload['note'] }}">
+                        <p class="mt-1 whitespace-normal break-words text-xs leading-snug" style="color: var(--aui-text-secondary);" title="{{ $payload['note'] }}">
                             {{ $payload['note'] }}
                         </p>
                     @elseif(!empty($subtitle))
-                        <p class="mt-1 truncate text-xs" style="color: var(--aui-text-muted);" title="{{ $subtitle }}">
+                        <p class="mt-1 whitespace-normal break-words text-xs leading-snug" style="color: var(--aui-text-muted);" title="{{ $subtitle }}">
                             {{ $subtitle }}
                         </p>
                     @endif
