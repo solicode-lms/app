@@ -1421,6 +1421,7 @@ Alpine.data('auiTopbarNotifications', (config = {}) => ({
 
 function bootActiveUi() {
     Alpine.start();
+    window.GappUI?.RichTextAdapter?.initStandalone?.(document);
 
     const store = Alpine.store('activeUi');
     if (Array.isArray(window.notifications)) {

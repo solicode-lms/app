@@ -25,6 +25,22 @@ class SeancePlanningService extends BaseSeancePlanningService
     protected ?int $tableRefreshInterval = 3000;
     protected array $booleanFields = ['est_confirmee'];
     protected array $index_with_relations = ['emploiTemps.formateur', 'groupe'];
+    protected static bool $suspendAutoSync = false;
+
+    /**
+     * Exécute un traitement sans déclencher l'auto-synchronisation de séance à la sauvegarde du planning.
+     */
+    public function withoutAutoSync(callable $callback): mixed
+    {
+        $prev = self::$suspendAutoSync;
+        self::$suspendAutoSync = true;
+
+        try {
+            return $callback();
+        } finally {
+            self::$suspendAutoSync = $prev;
+        }
+    }
 
     /**
      * Cloisonne les séances planifiées pour le rôle formateur de façon stateless (`Base3Service`).
@@ -83,10 +99,37 @@ class SeancePlanningService extends BaseSeancePlanningService
         $this->verifierGroupePourFormateurConnecte($data['groupe_id'] ?? null);
     }
 
+    public function afterCreateRules(SeancePlanning $seancePlanning): void
+    {
+        $this->synchroniserSiPlanningConfirmeActif($seancePlanning);
+    }
+
     public function beforeUpdateRules(array &$data, $id): void
     {
         if (array_key_exists('groupe_id', $data)) {
             $this->verifierGroupePourFormateurConnecte($data['groupe_id']);
+        }
+    }
+
+    public function afterUpdateRules(SeancePlanning $seancePlanning, $id): void
+    {
+        $this->synchroniserSiPlanningConfirmeActif($seancePlanning);
+    }
+
+    private function synchroniserSiPlanningConfirmeActif(SeancePlanning $seancePlanning): void
+    {
+        if (self::$suspendAutoSync || !$seancePlanning->est_confirmee) {
+            return;
+        }
+
+        $seancePlanning->loadMissing('emploiTemps');
+        $emploiTemp = $seancePlanning->emploiTemps;
+        if (!$emploiTemp || !$emploiTemp->est_actif) {
+            return;
+        }
+
+        if (app(EmploiTempService::class)->estGestionAutomatiqueActive($emploiTemp)) {
+            app(SeanceFormationService::class)->synchroniserSeancesAutomatiques(null, null, (int) $emploiTemp->formateur_id);
         }
     }
 

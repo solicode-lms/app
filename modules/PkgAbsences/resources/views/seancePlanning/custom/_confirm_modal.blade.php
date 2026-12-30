@@ -217,7 +217,7 @@ window.auiSeancePlanningConfirmModal = window.auiSeancePlanningConfirmModal || f
         <div class="p-4 space-y-3">
             <div id="planning-confirm-section" x-show="payload?.mode === 'confirm'" x-cloak class="space-y-2.5">
                 <p class="text-sm" style="color: var(--aui-text);">
-                    {{ __('Confirmez la séance planifiée correspondant au créneau actuel pour ouvrir la feuille de présence :') }}
+                    {{ __('Première confirmation de ce créneau dans votre emploi du temps : les séances et feuilles d’absence suivantes se lanceront automatiquement.') }}
                 </p>
                 <div class="divide-y rounded-lg border overflow-hidden" style="border-color: var(--aui-border);" id="planning-confirm-list">
                     <template x-for="planning in (payload?.plannings || [])" :key="planning.id">
@@ -256,8 +256,9 @@ window.auiSeancePlanningConfirmModal = window.auiSeancePlanningConfirmModal || f
                     <i class="fas fa-info-circle mt-0.5 shrink-0"></i>
                     <div>
                         <div>
-                            {{ __("Aucune séance planning n'est enregistrée pour") }}
+                            {{ __("Aucune séance planning n'est encore enregistrée pour") }}
                             <strong id="planning-create-slot-label" x-text="slotLabel"></strong>.
+                            {{ __('Cette confirmation n’est demandée qu’une seule fois : les semaines suivantes se lanceront automatiquement.') }}
                         </div>
                         <div id="planning-create-emploi-notice" x-show="!payload?.has_emploi_temp" class="mt-1 opacity-90">
                             {{ __('Aucun emploi du temps actif ne couvre cette date : un nouvel emploi du temps (fin au 31/07) sera créé automatiquement avec cette séance uniquement.') }}

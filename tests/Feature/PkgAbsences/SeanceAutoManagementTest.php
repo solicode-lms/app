@@ -263,4 +263,69 @@ class SeanceAutoManagementTest extends TestCase
         // S2 créée en cours a dépassé 14:00 et doit être fermée immédiatement à l'activation
         $this->assertTrue($seanceS2->fresh()->est_cloturee);
     }
+
+    public function test_confirmation_demandee_une_seule_fois_puis_lancement_automatique_sans_modale(): void
+    {
+        $ctx = $this->creerActeurs();
+        $emploiTempService = app(EmploiTempService::class);
+        $planningService = app(SeancePlanningService::class);
+
+        // Jeudi 2026-12-03 à 09:30 (S1)
+        Carbon::setTestNow(Carbon::parse('2026-12-03 09:30:00'));
+
+        $emploi = $emploiTempService->create([
+            'titre' => 'Emploi Première Confirmation',
+            'date_debut' => '2026-12-01',
+            'formateur_id' => $ctx['formateur']->id,
+            'annee_formation_id' => $ctx['annee']->id,
+            'est_actif' => true,
+            'gestion_automatique_absence' => true,
+        ]);
+
+        // 1. Créneau ajouté dans l'emploi du temps non encore confirmé (`est_confirmee = false`)
+        $planning = $planningService->findOrCreatePlanning($emploi->id, $ctx['groupe']->id, 4, 'S1', false);
+
+        // Aucune séance ne doit être auto-créée avant la première confirmation du formateur
+        $this->actingAs($ctx['userFormateur'])
+            ->getJson(route('seancePlannings.aConfirmer'))
+            ->assertOk()
+            ->assertJsonPath('mode', 'confirm')
+            ->assertJsonPath('has_pending', true);
+
+        $this->assertSame(0, SeanceFormation::where('seance_planning_id', $planning->id)->count());
+
+        // 2. Le formateur confirme UNE seule fois -> `est_confirmee = true` et séance du 03/12 lancée
+        $this->actingAs($ctx['userFormateur'])
+            ->postJson(route('seancePlannings.confirmer', ['id' => $planning->id]))
+            ->assertOk()
+            ->assertJsonPath('success', true);
+
+        $this->assertTrue((bool) $planning->fresh()->est_confirmee);
+        $this->assertSame(1, SeanceFormation::where('seance_planning_id', $planning->id)->whereDate('date_seance', '2026-12-03')->count());
+
+        // 3. Semaine suivante : Jeudi 2026-12-10 à 09:30 (S1)
+        // Le formateur ouvre l'application -> aucune modale de confirmation (`mode = null`),
+        // la séance et la présence de l'apprenant actif sont créées automatiquement !
+        Carbon::setTestNow(Carbon::parse('2026-12-10 09:30:00'));
+
+        $this->actingAs($ctx['userFormateur'])
+            ->getJson(route('seancePlannings.aConfirmer'))
+            ->assertOk()
+            ->assertJsonPath('mode', null)
+            ->assertJsonPath('has_pending', false)
+            ->assertJsonPath('needs_creation', false);
+
+        $seanceSemaineSuivante = SeanceFormation::where('seance_planning_id', $planning->id)
+            ->whereDate('date_seance', '2026-12-10')
+            ->first();
+
+        $this->assertNotNull($seanceSemaineSuivante, 'La séance de la semaine suivante doit être créée automatiquement.');
+        $this->assertTrue((bool) $seanceSemaineSuivante->est_creee_automatiquement);
+        $this->assertSame(
+            1,
+            Presence::where('seance_formation_id', $seanceSemaineSuivante->id)
+                ->where('apprenant_id', $ctx['apprenant']->id)
+                ->count()
+        );
+    }
 }

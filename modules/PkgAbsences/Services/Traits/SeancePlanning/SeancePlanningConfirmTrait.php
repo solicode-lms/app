@@ -52,6 +52,12 @@ trait SeancePlanningConfirmTrait
             })
             ->where('jour_semaine', $now->dayOfWeekIso)
             ->where('code_seance', $codeSeance)
+            ->where(function (Builder $query) {
+                // Confirmation manuelle uniquement la 1ère fois (`est_confirmee = false`)
+                // ou si le formateur a explicitement désactivé la gestion automatique sur son emploi du temps.
+                $query->where('est_confirmee', false)
+                    ->orWhereHas('emploiTemps', fn (Builder $et) => $et->where('gestion_automatique_absence', false));
+            })
             ->whereDoesntHave('seanceFormations', function ($query) use ($dateStr) {
                 $query->whereDate('date_seance', $dateStr);
             })
@@ -68,7 +74,8 @@ trait SeancePlanningConfirmTrait
     public function getEtatConfirmationCourante(
         int $formateurId,
         ?Carbon $now = null,
-        ?string $forceCodeSeance = null
+        ?string $forceCodeSeance = null,
+        bool $syncAuto = true
     ): array {
         $now = $now ? $now->copy() : Carbon::now();
         $seances = collect(app(SeanceService::class)->getSeances())->keyBy('id');
@@ -89,6 +96,10 @@ trait SeancePlanningConfirmTrait
 
         if ($seanceCourante === null) {
             return $base;
+        }
+
+        if ($syncAuto && $forceCodeSeance === null) {
+            app(SeanceFormationService::class)->synchroniserSeancesAutomatiques($now, null, $formateurId);
         }
 
         $codeSeance = $seanceCourante['id'];
@@ -175,14 +186,14 @@ trait SeancePlanningConfirmTrait
         return DB::transaction(function () use ($formateurId, $groupeId, $now, $codeSeance, $remarque) {
             $emploiTemp = app(EmploiTempService::class)->ensureEmploiTempPourFormateurEtDate($formateurId, $now);
 
-            $planning = $this->findOrCreatePlanning(
+            $planning = $this->withoutAutoSync(fn () => $this->findOrCreatePlanning(
                 $emploiTemp->id,
                 $groupeId,
                 $now->dayOfWeekIso,
                 $codeSeance,
                 true,
                 $remarque
-            );
+            ));
 
             $seanceFormation = app(SeanceFormationService::class)->create([
                 'seance_planning_id' => $planning->id,
@@ -215,7 +226,7 @@ trait SeancePlanningConfirmTrait
         }
 
         if (!$planning->est_confirmee) {
-            $this->update($planning, ['est_confirmee' => true]);
+            $this->withoutAutoSync(fn () => $this->update($planning, ['est_confirmee' => true]));
         }
 
         return app(SeanceFormationService::class)->create([

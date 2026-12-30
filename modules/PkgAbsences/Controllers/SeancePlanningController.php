@@ -99,8 +99,8 @@ class SeancePlanningController extends BaseSeancePlanningController
         }
 
         $now = Carbon::now();
-        app(SeanceFormationService::class)->cloturerSeancesAutomatiquesDepassees($now, (int) $user->formateur->id);
-        $etat = $this->seancePlanningService->getEtatConfirmationCourante((int) $user->formateur->id, $now);
+        app(SeanceFormationService::class)->synchroniserSeancesAutomatiques($now, null, (int) $user->formateur->id);
+        $etat = $this->seancePlanningService->getEtatConfirmationCourante((int) $user->formateur->id, $now, null, false);
 
         $seances = collect(app(SeanceService::class)->getSeances())->keyBy('id');
         $plannings = $etat['plannings']->map(function ($planning) use ($seances, $now) {

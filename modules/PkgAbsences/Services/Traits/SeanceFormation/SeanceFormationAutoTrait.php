@@ -192,6 +192,7 @@ trait SeanceFormationAutoTrait
             ->with(['emploiTemps', 'groupe'])
             ->where('jour_semaine', $jourSemaine)
             ->where('code_seance', $codeSeance)
+            ->where('est_confirmee', true)
             ->whereHas('emploiTemps', function (Builder $q) use ($dateStr, $formateurId) {
                 $q->where('est_actif', true)
                     ->whereDate('date_debut', '<=', $dateStr)

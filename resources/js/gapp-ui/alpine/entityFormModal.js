@@ -65,6 +65,7 @@ export function entityFormModal(config = {}) {
                 });
 
                 this.modalEl.addEventListener('gapp:modal-closed', () => {
+                    RichTextAdapter.exitAllFullscreen();
                     this.isOpen = false;
                     this._bulkReady = false;
                     this._calculGeneration += 1;
@@ -872,6 +873,7 @@ export function entityFormModal(config = {}) {
         },
 
         close() {
+            RichTextAdapter.exitAllFullscreen();
             IziModalAdapter.close(this.modalEl);
         },
 

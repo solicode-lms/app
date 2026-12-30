@@ -5,6 +5,8 @@ import { MarkdownConverter } from './MarkdownConverter';
  * Utilise Summernote sur admin-v3 (jQuery) et un éditeur natif ActiveUI léger sans jQuery sur admin-tw.
  */
 export class RichTextAdapter {
+    static _fullscreenStates = new Set();
+
     static isActiveUiMode() {
         return typeof window !== 'undefined'
             && !(window.jQuery && window.jQuery.fn && typeof window.jQuery.fn.summernote === 'function')
@@ -90,6 +92,7 @@ export class RichTextAdapter {
             { sep: true },
             { cmd: 'convertMarkdown', icon: 'fa-wand-magic-sparkles', title: 'Convertir le Markdown en texte riche' },
             { cmd: 'toggleSource', icon: 'fa-code', title: 'Afficher le code HTML' },
+            { cmd: 'toggleFullscreen', icon: 'fa-expand', title: 'Éditer en plein écran', className: 'aui-richtext-btn-fullscreen' },
         ];
 
         rootEl.querySelectorAll('textarea.richText').forEach((textarea) => {
@@ -107,6 +110,43 @@ export class RichTextAdapter {
             const wrapper = document.createElement('div');
             wrapper.className = 'aui-richtext';
 
+            const fsHeader = document.createElement('div');
+            fsHeader.className = 'aui-richtext-fs-header';
+
+            const fsTitleWrap = document.createElement('div');
+            fsTitleWrap.className = 'flex min-w-0 items-center gap-2';
+            const fsTitleIcon = document.createElement('i');
+            fsTitleIcon.className = 'fas fa-pen-to-square text-xs opacity-70';
+            const fsTitle = document.createElement('span');
+            fsTitle.className = 'aui-richtext-fs-title truncate text-sm font-semibold';
+            const fsHint = document.createElement('span');
+            fsHint.className = 'hidden text-[11px] sm:inline';
+            fsHint.style.color = 'var(--aui-text-muted)';
+            fsHint.textContent = 'Échap pour réduire';
+            fsTitleWrap.appendChild(fsTitleIcon);
+            fsTitleWrap.appendChild(fsTitle);
+            fsTitleWrap.appendChild(fsHint);
+
+            const fsActions = document.createElement('div');
+            fsActions.className = 'flex shrink-0 items-center gap-1.5';
+
+            const fsSaveBtn = document.createElement('button');
+            fsSaveBtn.type = 'button';
+            fsSaveBtn.className = 'aui-btn aui-btn-primary aui-btn-xs';
+            fsSaveBtn.title = 'Enregistrer le formulaire (Ctrl+S)';
+            fsSaveBtn.innerHTML = '<i class="fas fa-save"></i><span>Enregistrer</span>';
+
+            const fsCloseBtn = document.createElement('button');
+            fsCloseBtn.type = 'button';
+            fsCloseBtn.className = 'aui-btn aui-btn-soft aui-btn-xs';
+            fsCloseBtn.title = 'Quitter le plein écran (Échap)';
+            fsCloseBtn.innerHTML = '<i class="fas fa-compress"></i><span>Réduire</span>';
+
+            fsActions.appendChild(fsSaveBtn);
+            fsActions.appendChild(fsCloseBtn);
+            fsHeader.appendChild(fsTitleWrap);
+            fsHeader.appendChild(fsActions);
+
             const toolbar = document.createElement('div');
             toolbar.className = 'aui-richtext-toolbar';
 
@@ -122,11 +162,20 @@ export class RichTextAdapter {
             sourceArea.style.display = 'none';
 
             const state = {
+                textarea,
+                parentForm: textarea.closest('form'),
                 wrapper,
+                fsHeader,
+                fsTitle,
+                fsSaveBtn,
+                fullscreenBtn: null,
                 toolbar,
                 editor,
                 sourceArea,
                 sourceMode: false,
+                fullscreen: false,
+                placeholder: null,
+                keydownHandler: null,
                 onChange,
             };
 
@@ -139,6 +188,30 @@ export class RichTextAdapter {
                 }
             };
 
+            const syncCurrentValue = () => {
+                if (state.sourceMode) {
+                    editor.innerHTML = sourceArea.value;
+                    pushValue(sourceArea.value);
+                } else {
+                    pushValue(editor.innerHTML);
+                }
+            };
+
+            const submitParentForm = () => {
+                if (textarea.disabled || textarea.readOnly) return;
+                syncCurrentValue();
+                const parentForm = state.parentForm || textarea.closest('form');
+                RichTextAdapter.exitFullscreen(state, textarea);
+                if (parentForm && typeof parentForm.requestSubmit === 'function') {
+                    parentForm.requestSubmit();
+                } else if (parentForm) {
+                    parentForm.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+                }
+            };
+
+            fsSaveBtn.addEventListener('click', () => submitParentForm());
+            fsCloseBtn.addEventListener('click', () => RichTextAdapter.exitFullscreen(state, textarea));
+
             actions.forEach((item) => {
                 if (item.sep) {
                     const sep = document.createElement('span');
@@ -149,13 +222,25 @@ export class RichTextAdapter {
 
                 const btn = document.createElement('button');
                 btn.type = 'button';
-                btn.className = 'aui-richtext-btn';
+                btn.className = item.className ? `aui-richtext-btn ${item.className}` : 'aui-richtext-btn';
                 btn.title = item.title;
                 btn.innerHTML = `<i class="fas ${item.icon}"></i>`;
+                if (item.cmd === 'toggleFullscreen') {
+                    state.fullscreenBtn = btn;
+                }
                 btn.addEventListener('mousedown', (e) => {
                     e.preventDefault();
                 });
                 btn.addEventListener('click', () => {
+                    if (item.cmd === 'toggleFullscreen') {
+                        if (state.fullscreen) {
+                            RichTextAdapter.exitFullscreen(state, textarea);
+                        } else {
+                            RichTextAdapter.enterFullscreen(state, textarea, submitParentForm);
+                        }
+                        return;
+                    }
+
                     if (textarea.disabled || textarea.readOnly) return;
 
                     if (item.cmd === 'toggleSource') {
@@ -231,11 +316,154 @@ export class RichTextAdapter {
                 pushValue(sourceArea.value);
             });
 
+            wrapper.appendChild(fsHeader);
             wrapper.appendChild(toolbar);
             wrapper.appendChild(editor);
             wrapper.appendChild(sourceArea);
             textarea.insertAdjacentElement('afterend', wrapper);
             textarea._auiRichText = state;
+        });
+    }
+
+    static resolveFieldLabel(textarea) {
+        if (!textarea) return 'Éditeur texte riche';
+        const id = textarea.getAttribute('id');
+        const scope = textarea.closest('form') || document;
+        if (id) {
+            const labelEl = scope.querySelector(`label[for="${CSS.escape(id)}"]`);
+            const text = labelEl?.textContent?.replace(/\*/g, '').replace(/\s+/g, ' ').trim();
+            if (text) return text;
+        }
+        return (
+            textarea.getAttribute('aria-label')
+            || textarea.getAttribute('placeholder')
+            || textarea.getAttribute('name')
+            || 'Éditeur texte riche'
+        );
+    }
+
+    static enterFullscreen(state, textarea, onCtrlSave) {
+        if (!state || state.fullscreen) return;
+
+        RichTextAdapter.exitAllFullscreen();
+
+        state.parentForm = state.parentForm || textarea?.closest('form') || null;
+        if (state.fsTitle) {
+            state.fsTitle.textContent = RichTextAdapter.resolveFieldLabel(textarea);
+        }
+        if (state.fsSaveBtn) {
+            const canSave = Boolean(state.parentForm) && !textarea?.disabled && !textarea?.readOnly;
+            state.fsSaveBtn.style.display = canSave ? '' : 'none';
+        }
+
+        const parent = state.wrapper.parentNode;
+        if (parent) {
+            const anchor = document.createComment('aui-richtext-fullscreen-anchor');
+            parent.insertBefore(anchor, state.wrapper);
+            state.placeholder = anchor;
+            document.body.appendChild(state.wrapper);
+        }
+
+        state.fullscreen = true;
+        state.wrapper.classList.add('is-fullscreen');
+        if (state.fullscreenBtn) {
+            state.fullscreenBtn.classList.add('is-active');
+            state.fullscreenBtn.title = 'Quitter le plein écran (Échap)';
+            state.fullscreenBtn.innerHTML = '<i class="fas fa-compress"></i>';
+        }
+
+        if (RichTextAdapter._fullscreenStates.size === 0) {
+            document.body.dataset.auiRichtextFsPrevOverflow = document.body.style.overflow || '';
+            document.body.style.overflow = 'hidden';
+        }
+        RichTextAdapter._fullscreenStates.add(state);
+
+        state.keydownHandler = (e) => {
+            if (!state.fullscreen) return;
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                RichTextAdapter.exitFullscreen(state, textarea);
+                return;
+            }
+            if ((e.ctrlKey || e.metaKey) && String(e.key || '').toLowerCase() === 's') {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                if (typeof onCtrlSave === 'function') {
+                    onCtrlSave();
+                }
+            }
+        };
+        window.addEventListener('keydown', state.keydownHandler, true);
+
+        const targetFocus = state.sourceMode ? state.sourceArea : state.editor;
+        if (targetFocus && typeof targetFocus.focus === 'function') {
+            targetFocus.focus();
+        }
+    }
+
+    static exitFullscreen(state, textarea) {
+        if (!state || !state.fullscreen) return;
+
+        if (state.keydownHandler) {
+            window.removeEventListener('keydown', state.keydownHandler, true);
+            state.keydownHandler = null;
+        }
+
+        state.fullscreen = false;
+        state.wrapper.classList.remove('is-fullscreen');
+        if (state.fullscreenBtn) {
+            state.fullscreenBtn.classList.remove('is-active');
+            state.fullscreenBtn.title = 'Éditer en plein écran';
+            state.fullscreenBtn.innerHTML = '<i class="fas fa-expand"></i>';
+        }
+
+        if (state.placeholder && state.placeholder.parentNode) {
+            state.placeholder.parentNode.insertBefore(state.wrapper, state.placeholder);
+            state.placeholder.remove();
+        }
+        state.placeholder = null;
+
+        RichTextAdapter._fullscreenStates.delete(state);
+        if (RichTextAdapter._fullscreenStates.size === 0) {
+            document.body.style.overflow = document.body.dataset.auiRichtextFsPrevOverflow || '';
+            delete document.body.dataset.auiRichtextFsPrevOverflow;
+        }
+
+        if (textarea && state.wrapper.isConnected) {
+            const targetFocus = state.sourceMode ? state.sourceArea : state.editor;
+            if (targetFocus && typeof targetFocus.focus === 'function') {
+                targetFocus.focus();
+            }
+        }
+    }
+
+    static exitAllFullscreen() {
+        Array.from(RichTextAdapter._fullscreenStates).forEach((state) => {
+            RichTextAdapter.exitFullscreen(state, state.textarea);
+        });
+    }
+
+    /**
+     * Initialise automatiquement les champs `textarea.richText` présents dans des formulaires
+     * autonomes (hors `entityFormModal`).
+     */
+    static initStandalone(rootEl = document) {
+        if (!rootEl || typeof rootEl.querySelectorAll !== 'function' || !RichTextAdapter.isActiveUiMode()) {
+            return;
+        }
+
+        rootEl.querySelectorAll('textarea.richText').forEach((textarea) => {
+            if (textarea._auiRichText || textarea.closest('[x-data*="entityFormModal"]')) {
+                return;
+            }
+            const container = textarea.parentElement;
+            if (!container) return;
+            RichTextAdapter.initActiveUiIn(container, () => {});
+            if (textarea._auiRichText && textarea.value) {
+                textarea._auiRichText.editor.innerHTML = textarea.value;
+                textarea._auiRichText.sourceArea.value = textarea.value;
+            }
         });
     }
 
