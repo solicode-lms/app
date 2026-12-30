@@ -79,6 +79,36 @@ relations:
     referenced_table: users
     referenced_column: id
     field_order: 12
+  chapitre_validations:
+    reference: chapitre_validations_users_user_id_m2o
+    field_reference: users_hasMany_chapitre_validations_user_id
+    field_name: ChapitreValidation
+    type: HasMany
+    target: ChapitreValidation
+    column_name: user_id
+    referenced_table: users
+    referenced_column: id
+    field_order: 13
+  discussion_messages:
+    reference: discussion_messages_users_user_id_m2o
+    field_reference: users_hasMany_discussion_messages_user_id
+    field_name: DiscussionMessage
+    type: HasMany
+    target: DiscussionMessage
+    column_name: user_id
+    referenced_table: users
+    referenced_column: id
+    field_order: 14
+  discussions:
+    reference: discussions_users_user_id_m2o
+    field_reference: users_hasMany_discussions_user_id
+    field_name: Discussion
+    type: HasMany
+    target: Discussion
+    column_name: user_id
+    referenced_table: users
+    referenced_column: id
+    field_order: 15
   evaluateurs:
     reference: evaluateurs_users_user_id_m2o
     field_reference: users_hasMany_evaluateurs_user_id
@@ -88,7 +118,7 @@ relations:
     column_name: user_id
     referenced_table: users
     referenced_column: id
-    field_order: 13
+    field_order: 16
   formateurs:
     reference: formateurs_users_user_id_m2o
     field_reference: users_hasMany_formateurs_user_id
@@ -98,8 +128,18 @@ relations:
     column_name: user_id
     referenced_table: users
     referenced_column: id
-    field_order: 14
+    field_order: 17
   groupe_dashboard_configs:
+    reference: groupe_dashboard_configs_users_sound_muted_by_user_id_m2o
+    field_reference: users_hasMany_groupe_dashboard_configs_sound_muted_by_user_id
+    field_name: GroupeDashboardConfig
+    type: HasMany
+    target: GroupeDashboardConfig
+    column_name: sound_muted_by_user_id
+    referenced_table: users
+    referenced_column: id
+    field_order: 18
+  groupe_dashboard_configs_by_updated_by_user:
     reference: groupe_dashboard_configs_users_updated_by_user_id_m2o
     field_reference: users_hasMany_groupe_dashboard_configs_updated_by_user_id
     field_name: GroupeDashboardConfig
@@ -108,7 +148,7 @@ relations:
     column_name: updated_by_user_id
     referenced_table: users
     referenced_column: id
-    field_order: 15
+    field_order: 19
   groupe_dashboard_widgets:
     reference: groupe_dashboard_widgets_users_updated_by_user_id_m2o
     field_reference: users_hasMany_groupe_dashboard_widgets_updated_by_user_id
@@ -118,7 +158,7 @@ relations:
     column_name: updated_by_user_id
     referenced_table: users
     referenced_column: id
-    field_order: 16
+    field_order: 20
   historique_realisation_taches:
     reference: historique_realisation_taches_users_user_id_m2o
     field_reference: users_hasMany_historique_realisation_taches_user_id
@@ -128,7 +168,7 @@ relations:
     column_name: user_id
     referenced_table: users
     referenced_column: id
-    field_order: 17
+    field_order: 21
   notifications:
     reference: notifications_users_user_id_m2o
     field_reference: users_hasMany_notifications_user_id
@@ -138,7 +178,7 @@ relations:
     column_name: user_id
     referenced_table: users
     referenced_column: id
-    field_order: 18
+    field_order: 22
   profiles:
     reference: profiles_users_user_id_m2o
     field_reference: users_hasMany_profiles_user_id
@@ -148,7 +188,17 @@ relations:
     column_name: user_id
     referenced_table: users
     referenced_column: id
-    field_order: 19
+    field_order: 23
+  session_validations:
+    reference: session_validations_users_user_id_m2o
+    field_reference: users_hasMany_session_validations_user_id
+    field_name: SessionValidation
+    type: HasMany
+    target: SessionValidation
+    column_name: user_id
+    referenced_table: users
+    referenced_column: id
+    field_order: 24
   user_model_filters:
     reference: user_model_filters_users_user_id_m2o
     field_reference: users_hasMany_user_model_filters_user_id
@@ -158,7 +208,7 @@ relations:
     column_name: user_id
     referenced_table: users
     referenced_column: id
-    field_order: 20
+    field_order: 25
   user_package_parametres:
     reference: user_package_parametres_users_user_id_m2o
     field_reference: users_hasMany_user_package_parametres_user_id
@@ -168,7 +218,7 @@ relations:
     column_name: user_id
     referenced_table: users
     referenced_column: id
-    field_order: 21
+    field_order: 26
   widget_utilisateurs:
     reference: widget_utilisateurs_users_user_id_m2o
     field_reference: users_hasMany_widget_utilisateurs_user_id
@@ -178,7 +228,17 @@ relations:
     column_name: user_id
     referenced_table: users
     referenced_column: id
-    field_order: 22
+    field_order: 27
+  workflow_validation_sessions:
+    reference: workflow_validation_sessions_users_propose_par_user_id_m2o
+    field_reference: users_hasMany_workflow_validation_sessions_propose_par_user_id
+    field_name: WorkflowValidationSession
+    type: HasMany
+    target: WorkflowValidationSession
+    column_name: propose_par_user_id
+    referenced_table: users
+    referenced_column: id
+    field_order: 28
   roles:
     reference: users_PolymorphicManyToMany_roles_model_has_roles
     field_reference: users_PolymorphicManyToMany_roles_model_has_roles_m2m
@@ -189,4 +249,4 @@ relations:
     through: model_has_roles
     with_column: role_id
     morph_name: model
-    field_order: 23
+    field_order: 29

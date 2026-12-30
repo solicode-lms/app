@@ -37,26 +37,38 @@ columns:
     type: String
     nullable: true
     field_order: 6
+  priority:
+    reference: Notification_priority
+    type: String
+    nullable: false
+    default: normal
+    field_order: 7
+  is_sound_alert:
+    reference: Notification_is_sound_alert
+    type: Boolean
+    nullable: false
+    default: '0'
+    field_order: 8
   data:
     reference: Notification_data
     type: JSON
     nullable: true
-    field_order: 7
+    field_order: 9
   sent_at:
     reference: Notification_sent_at
     type: Date
     nullable: true
-    field_order: 8
+    field_order: 10
   created_at:
     reference: Notification_created_at
     type: Date
     nullable: true
-    field_order: 9
+    field_order: 11
   updated_at:
     reference: Notification_updated_at
     type: Date
     nullable: true
-    field_order: 10
+    field_order: 12
 relations:
   user:
     reference: notifications_users_user_id_m2o

@@ -115,6 +115,16 @@ relations:
     referenced_table: formateurs
     referenced_column: id
     field_order: 13
+  chapitre_validations:
+    reference: chapitre_validations_chapitres_chapitre_id_m2o
+    field_reference: chapitres_hasMany_chapitre_validations_chapitre_id
+    field_name: ChapitreValidation
+    type: HasMany
+    target: ChapitreValidation
+    column_name: chapitre_id
+    referenced_table: chapitres
+    referenced_column: id
+    field_order: 17
   realisation_chapitres:
     reference: realisation_chapitres_chapitres_chapitre_id_m2o
     field_reference: chapitres_hasMany_realisation_chapitres_chapitre_id
@@ -124,7 +134,7 @@ relations:
     column_name: chapitre_id
     referenced_table: chapitres
     referenced_column: id
-    field_order: 17
+    field_order: 18
   taches:
     reference: taches_chapitres_chapitre_id_m2o
     field_reference: chapitres_hasMany_taches_chapitre_id
@@ -134,4 +144,4 @@ relations:
     column_name: chapitre_id
     referenced_table: chapitres
     referenced_column: id
-    field_order: 18
+    field_order: 19

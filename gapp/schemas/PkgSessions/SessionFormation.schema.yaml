@@ -165,3 +165,13 @@ relations:
     referenced_table: session_formations
     referenced_column: id
     field_order: 24
+  session_validations:
+    reference: session_validations_session_formations_session_formation_id_m2o
+    field_reference: session_formations_hasMany_session_validations_session_formation_id
+    field_name: SessionValidation
+    type: HasMany
+    target: SessionValidation
+    column_name: session_formation_id
+    referenced_table: session_formations
+    referenced_column: id
+    field_order: 25

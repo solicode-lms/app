@@ -53,12 +53,17 @@ columns:
     type: Date
     nullable: true
     field_order: 9
+  date_live_coding_planifiee:
+    reference: TacheAffectation_date_live_coding_planifiee
+    type: Date
+    nullable: true
+    field_order: 10
   reference:
     reference: TacheAffectation_reference
     type: String
     nullable: false
     unique: true
-    field_order: 10
+    field_order: 11
 relations:
   tache:
     reference: tache_affectations_taches_tache_id_m2o
@@ -89,4 +94,4 @@ relations:
     column_name: tache_affectation_id
     referenced_table: tache_affectations
     referenced_column: id
-    field_order: 11
+    field_order: 12

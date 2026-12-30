@@ -1,0 +1,117 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: WorkflowValidationSession
+module: PkgSessions
+table: workflow_validation_sessions
+is_pivot: false
+columns:
+  id:
+    reference: WorkflowValidationSession_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  reference:
+    reference: WorkflowValidationSession_reference
+    type: String
+    nullable: false
+    unique: true
+    field_order: 2
+  code:
+    reference: WorkflowValidationSession_code
+    type: String
+    nullable: false
+    unique: true
+    field_order: 3
+  titre:
+    reference: WorkflowValidationSession_titre
+    type: String
+    nullable: false
+    field_order: 4
+  ordre:
+    reference: WorkflowValidationSession_ordre
+    type: Integer
+    nullable: false
+    default: '1'
+    field_order: 5
+  cible:
+    reference: WorkflowValidationSession_cible
+    type: String
+    nullable: false
+    default: chapitre
+    field_order: 6
+  roles_autorises:
+    reference: WorkflowValidationSession_roles_autorises
+    type: String
+    nullable: false
+    default: admin-formateur
+    field_order: 7
+  is_obligatoire_affectation:
+    reference: WorkflowValidationSession_is_obligatoire_affectation
+    type: Boolean
+    nullable: false
+    default: '0'
+    field_order: 8
+  statut_proposition:
+    reference: WorkflowValidationSession_statut_proposition
+    type: String
+    nullable: false
+    default: active
+    field_order: 9
+  is_active:
+    reference: WorkflowValidationSession_is_active
+    type: Boolean
+    nullable: false
+    default: '1'
+    field_order: 10
+  propose_par_user_id:
+    reference: WorkflowValidationSession_propose_par_user_id
+    type: ManyToOne
+    nullable: true
+    field_order: 11
+    relation: propose_par_user
+  description:
+    reference: WorkflowValidationSession_description
+    type: Text
+    nullable: true
+    field_order: 12
+  created_at:
+    reference: WorkflowValidationSession_created_at
+    type: Date
+    nullable: true
+    field_order: 13
+  updated_at:
+    reference: WorkflowValidationSession_updated_at
+    type: Date
+    nullable: true
+    field_order: 14
+relations:
+  propose_par_user:
+    reference: workflow_validation_sessions_users_propose_par_user_id_m2o
+    field_reference: WorkflowValidationSession_propose_par_user_id
+    field_name: propose_par_user_id
+    type: ManyToOne
+    target: User
+    column_name: propose_par_user_id
+    referenced_table: users
+    referenced_column: id
+    field_order: 11
+  chapitre_validations:
+    reference: chapitre_validations_workflow_validation_sessions_workflow_validation_session_id_m2o
+    field_reference: workflow_validation_sessions_hasMany_chapitre_validations_workflow_validation_session_id
+    field_name: ChapitreValidation
+    type: HasMany
+    target: ChapitreValidation
+    column_name: workflow_validation_session_id
+    referenced_table: workflow_validation_sessions
+    referenced_column: id
+    field_order: 15
+  session_validations:
+    reference: session_validations_workflow_validation_sessions_workflow_validation_session_id_m2o
+    field_reference: workflow_validation_sessions_hasMany_session_validations_workflow_validation_session_id
+    field_name: SessionValidation
+    type: HasMany
+    target: SessionValidation
+    column_name: workflow_validation_session_id
+    referenced_table: workflow_validation_sessions
+    referenced_column: id
+    field_order: 16

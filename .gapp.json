@@ -1,10 +1,10 @@
 {
   "generator_version": "0.5.0",
-  "updated_at": "2026-12-29T14:05:55.956Z",
+  "updated_at": "2026-12-30T11:37:24.362Z",
   "db_state": {
-    "migrations_count": 268,
-    "last_migration": "2026_12_28_000002_rename_taches_a_evaluer_to_valider_widget",
-    "schemas_hash": "a6d0f6c1f6b4146094cd22c539c1e26eb6efda43b08e843d04da4166647b1332",
-    "updated_at": "2026-12-29T08:40:39.260Z"
+    "migrations_count": 281,
+    "last_migration": "2026_12_30_000003_create_chapitre_validations_table",
+    "schemas_hash": "04b839532f1d665567159d56c29fd071db6d3afeae446c64c45863ca765c8944",
+    "updated_at": "2026-12-30T11:37:24.362Z"
   }
 }

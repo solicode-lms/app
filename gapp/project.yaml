@@ -117,6 +117,8 @@ modules:
     name: PkgNotification
     tables:
       - notifications
+      - discussions
+      - discussion_messages
   PkgApprentissage:
     name: PkgApprentissage
     tables:
@@ -138,6 +140,9 @@ modules:
       - session_formations
       - alignement_uas
       - livrable_sessions
+      - workflow_validation_sessions
+      - session_validations
+      - chapitre_validations
   PkgStatistiques:
     name: PkgStatistiques
     tables: []
