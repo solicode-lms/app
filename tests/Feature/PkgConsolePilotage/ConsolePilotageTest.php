@@ -6,8 +6,11 @@ use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Route;
 use Modules\Core\Menus\MenuRegistry;
 use Modules\Core\Services\MenuItemService;
+use Modules\Core\Services\UserModelFilterService;
+use Modules\Core\Services\UserPackageParametreService;
 use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgAutorisation\Models\User;
+use Modules\PkgConsolePilotage\Controllers\ConsolePilotageController;
 use Tests\TestCase;
 
 class ConsolePilotageTest extends TestCase
@@ -18,6 +21,7 @@ class ConsolePilotageTest extends TestCase
         $this->assertTrue(Route::has('consolePilotage.data'));
         $this->assertTrue(Route::has('consolePilotage.checkUpdates'));
         $this->assertTrue(Route::has('consolePilotage.refreshStats'));
+        $this->assertTrue(Route::has('consolePilotage.savePreferences'));
         $this->assertTrue(Route::has('consolePilotage.drawer.task'));
     }
 
@@ -113,6 +117,123 @@ class ConsolePilotageTest extends TestCase
             $apprenantTree = $menuService->getSidebarTreeForUser($apprenantUser);
             $apprenantUrls = collect($apprenantTree)->flatMap(fn (array $section) => collect($section['items'])->pluck('url'))->all();
             $this->assertNotContains(route('consolePilotage.index'), $apprenantUrls);
+        }
+    }
+
+    public function test_urgences_and_right_panel_preferences_are_persisted_in_database(): void
+    {
+        $formateurUser = User::whereHas('roles', fn ($q) => $q->where('name', Role::FORMATEUR_ROLE))->first();
+        if (!$formateurUser) {
+            $this->markTestSkipped('Aucun utilisateur formateur disponible dans la base de test.');
+        }
+
+        $prefService = app(UserPackageParametreService::class);
+        $previous = $prefService->getParametres($formateurUser->id, ConsolePilotageController::PREF_PACKAGE);
+
+        try {
+            $this->actingAs($formateurUser)
+                ->postJson(route('consolePilotage.savePreferences'), [
+                    'urgences_only' => true,
+                    'right_panel_hidden' => true,
+                ])
+                ->assertOk()
+                ->assertJsonPath('success', true)
+                ->assertJsonPath('preferences.urgences_only', true)
+                ->assertJsonPath('preferences.right_panel_hidden', true);
+
+            $this->assertTrue((bool) $prefService->getParametre($formateurUser->id, ConsolePilotageController::PREF_PACKAGE, 'urgences_only'));
+            $this->assertTrue((bool) $prefService->getParametre($formateurUser->id, ConsolePilotageController::PREF_PACKAGE, 'right_panel_hidden'));
+
+            $res = $this->actingAs($formateurUser)
+                ->get(route('consolePilotage.index'))
+                ->assertOk();
+            $html = $res->getContent();
+            $this->assertStringContainsString('"urgences_only":true', $html);
+            $this->assertStringContainsString('"right_panel_hidden":true', $html);
+        } finally {
+            if (empty($previous)) {
+                $prefService->clearParametres($formateurUser->id, ConsolePilotageController::PREF_PACKAGE);
+            } else {
+                $prefService->setParametres($formateurUser->id, ConsolePilotageController::PREF_PACKAGE, $previous);
+            }
+        }
+    }
+
+    public function test_project_context_filter_pin_unpin_and_native_modals_without_iframe(): void
+    {
+        $formateurUser = User::whereHas('roles', fn ($q) => $q->where('name', Role::FORMATEUR_ROLE))->first();
+        if (!$formateurUser) {
+            $this->markTestSkipped('Aucun utilisateur formateur disponible dans la base de test.');
+        }
+
+        $filterService = app(UserModelFilterService::class);
+        $this->actingAs($formateurUser);
+        $previousFilter = $filterService->getLastSavedFilter(
+            ConsolePilotageController::FILTER_MODEL_KEY,
+            ConsolePilotageController::FILTER_MODEL_KEY
+        );
+
+        try {
+            $this->actingAs($formateurUser)
+                ->postJson(route('userModelFilters.pin'), [
+                    'model_name' => ConsolePilotageController::FILTER_MODEL_KEY,
+                    'context_key' => ConsolePilotageController::FILTER_MODEL_KEY,
+                    'filters' => ['projet_id' => '42'],
+                ])
+                ->assertOk()
+                ->assertJsonPath('pinned', true);
+
+            $html = $this->actingAs($formateurUser)
+                ->get(route('consolePilotage.index'))
+                ->assertOk()
+                ->getContent();
+
+            $this->assertStringContainsString('"projet_id":"42"', $html);
+            $this->assertStringContainsString('"isFilterPinned":true', $html);
+            $this->assertStringContainsString('Supprimer filtre', $html);
+            $this->assertStringContainsString('Fixer le filtre', $html);
+
+            // Zéro iframe dans la Console + 3 modales CRUD V3 natives + leurs modales Edit empilables
+            $this->assertStringNotContainsString('console-app-modal', $html);
+            $this->assertStringNotContainsString('appModal.embedUrl', $html);
+            $this->assertStringNotContainsString(
+                '<iframe',
+                (string) file_get_contents(base_path('modules/PkgConsolePilotage/resources/views/consolePilotage/index.blade.php'))
+                    . (string) file_get_contents(base_path('modules/PkgConsolePilotage/resources/views/consolePilotage/_drawer.blade.php'))
+                    . (string) preg_replace('/\{\{--.*?--\}\}/s', '', (string) file_get_contents(base_path('modules/PkgConsolePilotage/resources/views/consolePilotage/_app_modal.blade.php')))
+            );
+            $this->assertStringContainsString('console-crud-realisation-tache', $html);
+            $this->assertStringContainsString('console-crud-suivi-accompagnement', $html);
+            $this->assertStringContainsString('console-crud-presence', $html);
+            $this->assertStringContainsString('console-realisationTache-form-modal', $html);
+            $this->assertStringContainsString('console-suiviAccompagnement-form-modal', $html);
+            $this->assertStringContainsString('console-presence-form-modal', $html);
+
+            // Zone droite auto-masquée si vide et masquable manuellement
+            $this->assertStringContainsString('isRightPanelVisible()', $html);
+            $this->assertStringContainsString('toggleRightPanel()', $html);
+            $this->assertStringContainsString('lg:col-span-12', $html);
+
+            $this->actingAs($formateurUser)
+                ->deleteJson(route('userModelFilters.unpin'), [
+                    'model_name' => ConsolePilotageController::FILTER_MODEL_KEY,
+                    'context_key' => ConsolePilotageController::FILTER_MODEL_KEY,
+                ])
+                ->assertOk()
+                ->assertJsonPath('pinned', false);
+        } finally {
+            if (empty($previousFilter)) {
+                $filterService->clearLastFilter(
+                    ConsolePilotageController::FILTER_MODEL_KEY,
+                    ConsolePilotageController::FILTER_MODEL_KEY
+                );
+            } else {
+                $filterService->storeLastFilter(
+                    ConsolePilotageController::FILTER_MODEL_KEY,
+                    ConsolePilotageController::FILTER_MODEL_KEY,
+                    $previousFilter
+                );
+            }
         }
     }
 }

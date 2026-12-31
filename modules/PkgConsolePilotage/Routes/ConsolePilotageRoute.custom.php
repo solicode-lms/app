@@ -14,6 +14,8 @@ Route::middleware('auth')
             ->name('consolePilotage.checkUpdates');
         Route::post('console-pilotage/refresh-stats', [ConsolePilotageController::class, 'refreshStats'])
             ->name('consolePilotage.refreshStats');
+        Route::post('console-pilotage/preferences', [ConsolePilotageController::class, 'savePreferences'])
+            ->name('consolePilotage.savePreferences');
         Route::get('console-pilotage/drawer/task/{id}', [ConsolePilotageController::class, 'drawerTask'])
             ->whereNumber('id')
             ->name('consolePilotage.drawer.task');

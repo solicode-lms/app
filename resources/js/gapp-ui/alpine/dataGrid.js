@@ -283,6 +283,7 @@ export function dataGrid(config = {}) {
                 if (event.detail?.channel !== this.channel) return;
 
                 const nextScope = event.detail.scope || {};
+                const forceFetch = Boolean(event.detail.forceFetch);
                 const scopeChanged = JSON.stringify(this.scope || {}) !== JSON.stringify(nextScope);
                 this.scope = nextScope;
                 this.scopeLabels = event.detail.scopeLabels || {};
@@ -297,8 +298,8 @@ export function dataGrid(config = {}) {
                     (v) => v !== null && v !== undefined && v !== ''
                 );
 
-                if (hasValidScope) {
-                    if (scopeChanged) {
+                if (hasValidScope || forceFetch) {
+                    if (scopeChanged || forceFetch) {
                         this.items = [];
                         this.meta = { ...this.meta, total: 0, from: 0, to: 0, current_page: 1, last_page: 1 };
                         this.fetchItems(false);

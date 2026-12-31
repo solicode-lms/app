@@ -1,6 +1,15 @@
-{{-- Overlay 1 : Tiroir latéral droit d'édition de tâche (<x-ui.drawer>, Zéro Sortie) --}}
+{{-- Overlay 1 : Tiroir latéral droit d'édition rapide de tâche (<x-ui.drawer>, Zéro Sortie) --}}
 <x-ui.drawer name="console-task-drawer" id="console-task-drawer" size="lg" :title="__('Édition de tâche')">
     <x-slot:headerActions>
+        <template x-if="drawerTask?.can_edit">
+            <button type="button"
+                    class="aui-btn aui-btn-soft aui-btn-xs"
+                    @click="openEditRealisationTache(drawerTask.id)"
+                    title="{{ __('Ouvrir le formulaire complet en modale') }}">
+                <i class="fas fa-pen"></i>
+                <span>{{ __('Éditer') }}</span>
+            </button>
+        </template>
         <template x-if="drawerTask?.full_edit_url">
             <a :href="drawerTask.full_edit_url"
                target="_blank"
@@ -24,7 +33,7 @@
 
             <div class="space-y-2 rounded-lg border p-3"
                  style="background-color: var(--aui-surface-subtle); border-color: var(--aui-border);">
-                <p class="font-semibold uppercase tracking-wide text-[11px]" style="color: var(--aui-text-muted);">
+                <p class="text-[11px] font-semibold uppercase tracking-wide" style="color: var(--aui-text-muted);">
                     {{ __('Actions rapides & Validation') }}
                 </p>
                 <div class="flex flex-wrap items-center gap-2">
@@ -49,6 +58,13 @@
                             <i class="fas fa-hands-helping"></i>{{ __('Marquer Traité') }}
                         </button>
                     </template>
+                    <template x-if="drawerTask.can_edit">
+                        <button type="button"
+                                class="aui-btn aui-btn-soft aui-btn-sm"
+                                @click="openEditRealisationTache(drawerTask.id)">
+                            <i class="fas fa-pen"></i>{{ __('Édition détaillée (modale)') }}
+                        </button>
+                    </template>
                 </div>
             </div>
 
@@ -70,10 +86,10 @@
             </template>
 
             <div class="flex flex-wrap items-center justify-between gap-2 border-t pt-3" style="border-color: var(--aui-border);">
-                <template x-if="drawerTask.taches_modal_url">
+                <template x-if="drawerTask.apprenant_id">
                     <button type="button"
                             class="aui-btn aui-btn-secondary aui-btn-sm"
-                            @click="$store.activeUi.closeModal('console-task-drawer'); openAppModal(drawerTask.apprenant_nom + ' — Tâches', drawerTask.taches_modal_url, drawerTask.full_edit_url)">
+                            @click="$store.activeUi.closeModal('console-task-drawer'); openRealisationTachesModal(drawerTask.apprenant_nom + ' — Tâches', drawerTask.taches_scope || { 'RealisationProjet.Apprenant_id': drawerTask.apprenant_id }, drawerTask.full_edit_url)">
                         <i class="fas fa-list"></i>{{ __('Voir toutes ses tâches') }}
                     </button>
                 </template>

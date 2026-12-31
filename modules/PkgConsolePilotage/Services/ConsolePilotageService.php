@@ -139,6 +139,8 @@ class ConsolePilotageService
 
         return [
             'id' => (int) $rt->id,
+            'apprenant_id' => $apprenantId ? (int) $apprenantId : null,
+            'affectation_projet_id' => $rt->realisationProjet?->affectation_projet_id ? (int) $rt->realisationProjet->affectation_projet_id : null,
             'tache_titre' => (string) ($rt->tache?->titre ?? ('Tâche #' . $rt->tache_id)),
             'apprenant_nom' => (string) ($rt->realisationProjet?->apprenant?->__toString() ?? 'Apprenant'),
             'projet_titre' => (string) ($rt->realisationProjet?->affectationProjet?->projet?->titre ?? ''),
@@ -152,6 +154,9 @@ class ConsolePilotageService
             'marquer_accompagne_url' => $marquerAccompagneUrl,
             'full_edit_url' => $fullEditUrl,
             'taches_modal_url' => $tachesModalUrl,
+            'taches_scope' => array_filter([
+                'RealisationProjet.Apprenant_id' => $apprenantId ? (int) $apprenantId : null,
+            ], static fn ($v) => $v !== null),
             'discussion_context' => [
                 'discussable_type' => RealisationTache::class,
                 'discussable_id' => (int) $rt->id,
@@ -178,16 +183,21 @@ class ConsolePilotageService
                 }
             }
 
+            $tachesScope = array_filter([
+                'RealisationProjet.Affectation_projet_id' => $row['affectation_projet_id'] ?? null,
+                'RealisationProjet.Apprenant_id' => $row['apprenant_id'] ?? null,
+            ], static fn ($v) => $v !== null);
+
             $tachesParams = array_filter([
-                'embedded' => 1,
                 'filter.realisationTache.RealisationProjet.Affectation_projet_id' => $row['affectation_projet_id'] ?? null,
                 'filter.realisationTache.RealisationProjet.Apprenant_id' => $row['apprenant_id'] ?? null,
             ], static fn ($v) => $v !== null);
 
             $row['actions'] = [
                 'autoriser_parallele_url' => $row['statut_code'] === 'MULTIPLE' ? $autoriserUrl : null,
+                'taches_scope' => $tachesScope,
                 'taches_modal_url' => $this->safeRoute($user, 'realisationTaches.index', $tachesParams),
-                'taches_full_url' => $this->safeRoute($user, 'realisationTaches.index', array_diff_key($tachesParams, ['embedded' => 1])),
+                'taches_full_url' => $this->safeRoute($user, 'realisationTaches.index', $tachesParams),
                 'drawer_url' => ($row['entity_type'] ?? '') === 'realisation_tache' && !empty($row['entity_id'])
                     ? route('consolePilotage.drawer.task', ['id' => (int) $row['entity_id']])
                     : null,
@@ -238,8 +248,11 @@ class ConsolePilotageService
                 'valider_lc_url' => (!empty($lc['is_running']) && !empty($selectedRtId))
                     ? $this->safeRoute($user, 'realisationTaches.validerLiveCodingTutoriel', ['id' => (int) $selectedRtId], $authCtx)
                     : null,
+                'consult_class_scope' => array_filter([
+                    'RealisationProjet.Affectation_projet_id' => $lc['affectation_projet_id'] ?? null,
+                    'tache_id' => $lc['tache_id'] ?? null,
+                ], static fn ($v) => $v !== null),
                 'consult_class_modal_url' => $this->safeRoute($user, 'realisationTaches.index', array_filter([
-                    'embedded' => 1,
                     'filter.realisationTache.RealisationProjet.Affectation_projet_id' => $lc['affectation_projet_id'] ?? null,
                     'filter.realisationTache.tache_id' => $lc['tache_id'] ?? null,
                 ], static fn ($v) => $v !== null)),
@@ -293,8 +306,11 @@ class ConsolePilotageService
             $row['actions'] = [
                 'valider_url' => $this->safeRoute($user, 'realisationTaches.validerDepuisWidget', ['id' => $rtId], $authCtx),
                 'drawer_url' => $rtId > 0 ? route('consolePilotage.drawer.task', ['id' => $rtId]) : null,
+                'group_scope' => array_filter([
+                    'RealisationProjet.Affectation_projet_id' => $row['affectation_projet_id'] ?? null,
+                    'tache_id' => $row['tache_id'] ?? null,
+                ], static fn ($v) => $v !== null),
                 'group_modal_url' => $this->safeRoute($user, 'realisationTaches.index', array_filter([
-                    'embedded' => 1,
                     'filter.realisationTache.RealisationProjet.Affectation_projet_id' => $row['affectation_projet_id'] ?? null,
                     'filter.realisationTache.tache_id' => $row['tache_id'] ?? null,
                 ], static fn ($v) => $v !== null)),

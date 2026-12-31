@@ -6,8 +6,12 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Modules\Core\Controllers\Base\Admin3Controller;
 use Modules\Core\Services\UserModelFilterService;
+use Modules\Core\Services\UserPackageParametreService;
 use Modules\PkgAutorisation\Models\User;
 use Modules\PkgConsolePilotage\Services\ConsolePilotageService;
+use Modules\PkgCreationTache\Models\Tache;
+use Modules\PkgFormation\Models\Formateur;
+use Modules\PkgRealisationTache\Models\EtatRealisationTache;
 use Modules\PkgStatistiques\Services\StatEngine;
 use Modules\PkgWidgets\Services\WidgetActionAuthorizer;
 use Modules\PkgWidgets\Widgets\WidgetFilterContext;
@@ -18,6 +22,9 @@ use Modules\PkgWidgets\Widgets\WidgetFilterContext;
  */
 class ConsolePilotageController extends Admin3Controller
 {
+    public const FILTER_MODEL_KEY = 'consolePilotage';
+    public const PREF_PACKAGE = 'PkgConsolePilotage';
+
     public function __construct(
         protected ConsolePilotageService $consoleService,
         protected WidgetActionAuthorizer $authorizer,
@@ -27,14 +34,14 @@ class ConsolePilotageController extends Admin3Controller
     }
 
     /**
-     * Affiche la Console de Pilotage ActiveUI (`3` zones permanentes + Tiroir `<x-ui.drawer>` + Modale XL).
+     * Affiche la Console de Pilotage ActiveUI (`3` zones permanentes + Tiroir `<x-ui.drawer>` + Modales CRUD V3 natives).
      *
      * @DynamicPermissionIgnore
      */
     public function index(Request $request)
     {
         $user = $this->resolveAuthorizedStaffUser();
-        $filters = $this->resolveSharedContextFilters($request);
+        [$filters, $isFilterPinned] = $this->resolveContextFiltersWithPinState($request);
         $context = WidgetFilterContext::fromRequest($user, $filters);
 
         if ($request->wantsJson() || $request->ajax()) {
@@ -49,7 +56,13 @@ class ConsolePilotageController extends Admin3Controller
             null
         );
 
-        return view('PkgConsolePilotage::consolePilotage.index', [
+        $savedPrefs = app(UserPackageParametreService::class)->getParametres($user->id, self::PREF_PACKAGE);
+        $initialUiPrefs = [
+            'urgences_only' => (bool) ($savedPrefs['urgences_only'] ?? false),
+            'right_panel_hidden' => (bool) ($savedPrefs['right_panel_hidden'] ?? false),
+        ];
+
+        return view('PkgConsolePilotage::consolePilotage.index', array_merge([
             'snapshot' => $snapshot,
             'filterOptions' => $filterOptions,
             'initialFilters' => [
@@ -57,7 +70,9 @@ class ConsolePilotageController extends Admin3Controller
                 'groupe_id' => (string) ($filters['groupe_id'] ?? ''),
                 'projet_id' => (string) ($filters['projet_id'] ?? ''),
             ],
-        ]);
+            'isFilterPinned' => $isFilterPinned,
+            'initialUiPrefs' => $initialUiPrefs,
+        ], $this->embeddedCrudViewData($user)));
     }
 
     /**
@@ -124,6 +139,43 @@ class ConsolePilotageController extends Admin3Controller
     }
 
     /**
+     * Enregistre en base les préférences UI de la Console (ex. `urgences_only`, `right_panel_hidden`).
+     *
+     * @DynamicPermissionIgnore
+     */
+    public function savePreferences(Request $request)
+    {
+        $user = $this->resolveAuthorizedStaffUser();
+        $validated = $request->validate([
+            'urgences_only' => ['nullable', 'boolean'],
+            'right_panel_hidden' => ['nullable', 'boolean'],
+        ]);
+
+        $updates = [];
+        if (array_key_exists('urgences_only', $validated) && $validated['urgences_only'] !== null) {
+            $updates['urgences_only'] = (bool) $validated['urgences_only'];
+        }
+        if (array_key_exists('right_panel_hidden', $validated) && $validated['right_panel_hidden'] !== null) {
+            $updates['right_panel_hidden'] = (bool) $validated['right_panel_hidden'];
+        }
+
+        $service = app(UserPackageParametreService::class);
+        if (!empty($updates)) {
+            $service->setParametres($user->id, self::PREF_PACKAGE, $updates);
+        }
+
+        $saved = $service->getParametres($user->id, self::PREF_PACKAGE);
+
+        return response()->json([
+            'success' => true,
+            'preferences' => [
+                'urgences_only' => (bool) ($saved['urgences_only'] ?? false),
+                'right_panel_hidden' => (bool) ($saved['right_panel_hidden'] ?? false),
+            ],
+        ]);
+    }
+
+    /**
      * Retourne les données d'édition rapide/détaillée pour le Tiroir droit `<x-ui.drawer>`.
      *
      * @DynamicPermissionIgnore
@@ -155,25 +207,96 @@ class ConsolePilotageController extends Admin3Controller
     }
 
     /**
-     * Partage les filtres contexte `Filière -> Groupe -> Projet` avec `UserModelFilterService`.
+     * Résout les filtres contexte (`Filière -> Groupe -> Projet`) et leur état fixé en base (`user_model_filters`).
      *
-     * @return array<string, string>
+     * @return array{0: array<string, string>, 1: bool}
      */
-    protected function resolveSharedContextFilters(Request $request): array
+    protected function resolveContextFiltersWithPinState(Request $request): array
     {
         $filters = $this->extractContextFilters($request);
-        if (empty($filters) && Auth::check() && !$request->boolean('reset')) {
-            $saved = app(UserModelFilterService::class)->getLastSavedFilter('widgetUtilisateur', 'widgetUtilisateur');
-            if (is_array($saved)) {
-                foreach (['filiere_id', 'groupe_id', 'projet_id'] as $key) {
-                    if (!empty($saved[$key])) {
-                        $filters[$key] = (string) $saved[$key];
-                    }
+        $filterService = app(UserModelFilterService::class);
+        $saved = Auth::check()
+            ? $filterService->getLastSavedFilter(self::FILTER_MODEL_KEY, self::FILTER_MODEL_KEY)
+            : null;
+        $isFilterPinned = is_array($saved) && !empty($saved);
+
+        if (empty($filters) && $isFilterPinned && !$request->boolean('reset')) {
+            foreach (['filiere_id', 'groupe_id', 'projet_id'] as $key) {
+                if (!empty($saved[$key])) {
+                    $filters[$key] = (string) $saved[$key];
                 }
             }
         }
 
-        return $filters;
+        return [$filters, $isFilterPinned];
+    }
+
+    /**
+     * Charge uniquement les collections légères et permissions nécessaires aux `3` modales CRUD V3 natives
+     * (`RealisationTache`, `SuiviAccompagnement`, `Presence`) sans aucun `<iframe>`.
+     *
+     * @return array<string, mixed>
+     */
+    protected function embeddedCrudViewData(User $user): array
+    {
+        $taches = Tache::withScope(
+            static fn () => Tache::query()
+                ->with(['projet' => static fn ($q) => $q->setEagerLoads([])->select(['id', 'formateur_id'])])
+                ->orderBy('ordre')
+                ->get(['id', 'titre', 'priorite', 'ordre', 'is_live_coding_task', 'note', 'projet_id'])
+        );
+
+        $tachesMeta = $taches->mapWithKeys(static fn ($tache) => [
+            (string) $tache->id => [
+                'is_live_coding_task' => (bool) ($tache->is_live_coding_task ?? false),
+                'note' => $tache->note !== null ? (float) $tache->note : null,
+                'formateur_id' => $tache->projet?->formateur_id ? (int) $tache->projet->formateur_id : null,
+            ],
+        ])->all();
+
+        $rtPerms = $this->buildCrudPermissions($user, 'realisationTache');
+        $rtPerms['indexLivrablesRealisation'] = $user->can('index-livrablesRealisation');
+        $rtPerms['createLivrablesRealisation'] = $user->can('create-livrablesRealisation');
+        $rtPerms['editLivrablesRealisation'] = $user->can('edit-livrablesRealisation');
+        $rtPerms['destroyLivrablesRealisation'] = $user->can('destroy-livrablesRealisation');
+        $rtPerms['showProjet'] = $user->can('show-projet');
+
+        return [
+            'taches' => $taches,
+            'tachesMeta' => $tachesMeta,
+            'etatRealisationTaches' => EtatRealisationTache::with('sysColor')->orderBy('ordre')->get(),
+            'realisationProjets' => collect(),
+            'tacheAffectations' => collect(),
+            'livrables' => collect(),
+            'realisationTaches' => collect(),
+            'seanceFormations' => collect(),
+            'apprenants' => collect(),
+            'users' => User::query()->orderBy('name')->get(['id', 'name', 'email']),
+            'formateurs' => Formateur::query()->orderBy('nom')->get(['id', 'nom', 'prenom']),
+            'realisationTachePermissions' => $rtPerms,
+            'livrablesRealisationPermissions' => $this->buildCrudPermissions($user, 'livrablesRealisation'),
+            'historiqueRealisationTachePermissions' => $this->buildCrudPermissions($user, 'historiqueRealisationTache'),
+            'suiviAccompagnementPermissions' => $this->buildCrudPermissions($user, 'suiviAccompagnement'),
+            'presencePermissions' => $this->buildCrudPermissions($user, 'presence'),
+        ];
+    }
+
+    /**
+     * @return array<string, bool>
+     */
+    protected function buildCrudPermissions(User $user, string $entitySlug): array
+    {
+        return [
+            'index' => $user->can("index-{$entitySlug}"),
+            'show' => $user->can("show-{$entitySlug}"),
+            'create' => $user->can("create-{$entitySlug}"),
+            'edit' => $user->can("edit-{$entitySlug}"),
+            'update' => $user->can("edit-{$entitySlug}"),
+            'destroy' => $user->can("destroy-{$entitySlug}"),
+            'delete' => $user->can("destroy-{$entitySlug}"),
+            'export' => $user->can("export-{$entitySlug}"),
+            'import' => $user->can("import-{$entitySlug}"),
+        ];
     }
 
     /**

@@ -9,10 +9,19 @@
         'initialSnapshot' => $snapshot,
         'filterOptions' => $filterOptions,
         'initialFilters' => $initialFilters,
+        'isFilterPinned' => (bool) ($isFilterPinned ?? false),
+        'initialUiPrefs' => $initialUiPrefs ?? ['urgences_only' => false, 'right_panel_hidden' => false],
         'urls' => [
             'data' => route('consolePilotage.data'),
             'checkUpdates' => route('consolePilotage.checkUpdates'),
             'refreshStats' => route('consolePilotage.refreshStats'),
+            'savePreferences' => route('consolePilotage.savePreferences'),
+            'pinFilter' => \Illuminate\Support\Facades\Route::has('userModelFilters.pin')
+                ? route('userModelFilters.pin')
+                : null,
+            'unpinFilter' => \Illuminate\Support\Facades\Route::has('userModelFilters.unpin')
+                ? route('userModelFilters.unpin')
+                : null,
             'filterOptions' => \Illuminate\Support\Facades\Route::has('widgetUtilisateurs.filterContextOptions')
                 ? route('widgetUtilisateurs.filterContextOptions')
                 : null,
@@ -27,23 +36,146 @@ window.consolePilotageApp = function (cfg) {
         snapshot: cfg.initialSnapshot || {},
         filterOptions: cfg.filterOptions || {},
         filters: Object.assign({ filiere_id: '', groupe_id: '', projet_id: '' }, cfg.initialFilters || {}),
+        isFilterPinned: Boolean(cfg.isFilterPinned),
+        autoPinFilters: true,
         urls: cfg.urls || {},
         activeTab: 'activite',
         activiteView: 'table',
         activiteFilter: 'all',
         valFilter: 'all',
-        urgencyOnly: false,
+        urgencyOnly: Boolean(cfg.initialUiPrefs?.urgences_only),
+        rightPanelUserHidden: Boolean(cfg.initialUiPrefs?.right_panel_hidden),
+        rightPanelForceOpen: false,
         search: '',
         openDropdownId: null,
         loading: false,
         isStale: false,
         drawerTask: null,
-        appModal: { title: '', embedUrl: '', fullUrl: '' },
+        activePresenceSeance: null,
+        crudModalFullUrls: {
+            realisationTache: '',
+            suiviAccompagnement: '',
+            presence: '',
+        },
 
         init() {
             window.setInterval(() => {
                 if (!document.hidden) this.checkFreshness();
             }, 20000);
+        },
+
+        hasActiveContextFilters() {
+            return Boolean(this.filters.filiere_id || this.filters.groupe_id || this.filters.projet_id);
+        },
+
+        persistedContextPayload() {
+            const payload = {};
+            ['filiere_id', 'groupe_id', 'projet_id'].forEach((key) => {
+                const val = String(this.filters[key] || '').trim();
+                if (val !== '') payload[key] = val;
+            });
+            return payload;
+        },
+
+        hasRightPanelData() {
+            return ((this.snapshot.aide?.rows || []).length + (this.snapshot.absents?.rows || []).length) > 0;
+        },
+
+        rightPanelCount() {
+            return (this.snapshot.aide?.rows || []).length + (this.snapshot.absents?.rows || []).length;
+        },
+
+        isRightPanelVisible() {
+            if (!this.hasRightPanelData()) {
+                return this.rightPanelForceOpen;
+            }
+            return !this.rightPanelUserHidden;
+        },
+
+        async saveUiPreferences(patch) {
+            if (!this.urls.savePreferences || !window.GappUI?.HttpClient) return;
+            try {
+                await window.GappUI.HttpClient.post(this.urls.savePreferences, patch);
+            } catch (_) {
+                // Best-effort persistence
+            }
+        },
+
+        async toggleUrgencyOnly() {
+            this.urgencyOnly = !this.urgencyOnly;
+            await this.saveUiPreferences({ urgences_only: this.urgencyOnly });
+        },
+
+        async toggleRightPanel() {
+            if (!this.hasRightPanelData()) {
+                this.rightPanelForceOpen = !this.rightPanelForceOpen;
+                return;
+            }
+            this.rightPanelUserHidden = !this.rightPanelUserHidden;
+            await this.saveUiPreferences({ right_panel_hidden: this.rightPanelUserHidden });
+        },
+
+        async pinContextFilters(options = {}) {
+            if (!this.urls.pinFilter || !window.GappUI?.HttpClient) return;
+            const payload = this.persistedContextPayload();
+            if (Object.keys(payload).length === 0) {
+                await this.unpinContextFilters(options);
+                return;
+            }
+            try {
+                const res = await window.GappUI.HttpClient.post(this.urls.pinFilter, {
+                    model_name: 'consolePilotage',
+                    context_key: 'consolePilotage',
+                    filters: payload,
+                });
+                this.isFilterPinned = Boolean(res?.pinned ?? true);
+                this.autoPinFilters = true;
+                if (!options.silent && window.GappUI?.Notifier) {
+                    window.GappUI.Notifier.success('Filtre fixé pour vos prochaines visites.');
+                }
+            } catch (_) {}
+        },
+
+        async unpinContextFilters(options = {}) {
+            if (!this.urls.unpinFilter || !window.GappUI?.HttpClient) return;
+            try {
+                await window.GappUI.HttpClient.delete(this.urls.unpinFilter, {
+                    model_name: 'consolePilotage',
+                    context_key: 'consolePilotage',
+                });
+                this.isFilterPinned = false;
+                if (options.disableAutoPin) {
+                    this.autoPinFilters = false;
+                }
+                if (!options.silent && window.GappUI?.Notifier) {
+                    window.GappUI.Notifier.info('Filtre détaché.');
+                }
+            } catch (_) {}
+        },
+
+        async togglePinContextFilters() {
+            if (this.isFilterPinned) {
+                await this.unpinContextFilters({ disableAutoPin: true });
+            } else {
+                await this.pinContextFilters();
+            }
+        },
+
+        async resetContextFilters() {
+            this.filters.filiere_id = '';
+            this.filters.groupe_id = '';
+            this.filters.projet_id = '';
+            await this.unpinContextFilters({ silent: true });
+            if (this.urls.filterOptions && window.GappUI?.HttpClient) {
+                try {
+                    const opts = await window.GappUI.HttpClient.get(this.urls.filterOptions, {});
+                    if (opts) this.filterOptions = opts;
+                } catch (_) {}
+            }
+            await this.fetchSnapshot();
+            if (window.GappUI?.Notifier) {
+                window.GappUI.Notifier.info('Filtres réinitialisés.');
+            }
         },
 
         toneBadgeClass(tone) {
@@ -130,11 +262,14 @@ window.consolePilotageApp = function (cfg) {
         async onContextFilterChange(level) {
             if (level === 'filiere') { this.filters.groupe_id = ''; this.filters.projet_id = ''; }
             if (level === 'groupe') { this.filters.projet_id = ''; }
-            if (this.urls.filterOptions && window.GappUI?.HttpClient) {
+            if (level !== 'projet' && this.urls.filterOptions && window.GappUI?.HttpClient) {
                 try {
                     const opts = await window.GappUI.HttpClient.get(this.urls.filterOptions, this.filters);
                     if (opts) this.filterOptions = opts;
                 } catch (_) {}
+            }
+            if (this.autoPinFilters) {
+                await this.pinContextFilters({ silent: true });
             }
             await this.fetchSnapshot();
         },
@@ -210,9 +345,66 @@ window.consolePilotageApp = function (cfg) {
             }
         },
 
-        openAppModal(title, embedUrl, fullUrl = '') {
-            this.appModal = { title, embedUrl, fullUrl: fullUrl || embedUrl };
-            window.Alpine?.store('activeUi')?.openModal('console-app-modal', { title });
+        openRealisationTachesModal(title, scope = {}, fullUrl = '') {
+            this.crudModalFullUrls.realisationTache = fullUrl || '';
+            window.Alpine?.store('activeUi')?.openModal('console-crud-realisation-tache', {
+                title: title || 'Réalisations Tâches',
+            });
+            window.dispatchEvent(new CustomEvent('gapp:scope-changed', {
+                detail: {
+                    channel: 'console.realisationTache',
+                    scope: scope || {},
+                    forceFetch: true,
+                },
+            }));
+        },
+
+        openEditRealisationTache(id) {
+            if (!id) return;
+            window.dispatchEvent(new CustomEvent('gapp:open-edit', {
+                detail: {
+                    entity: 'realisationTache',
+                    channel: 'console.realisationTache',
+                    id,
+                    item: { id },
+                },
+            }));
+        },
+
+        openSuiviAccompagnementsModal(fullUrl = '') {
+            this.crudModalFullUrls.suiviAccompagnement = fullUrl || '';
+            window.Alpine?.store('activeUi')?.openModal('console-crud-suivi-accompagnement', {
+                title: "Suivis d'accompagnement",
+            });
+            window.dispatchEvent(new CustomEvent('gapp:scope-changed', {
+                detail: {
+                    channel: 'console.suiviAccompagnement',
+                    scope: {},
+                    forceFetch: true,
+                },
+            }));
+        },
+
+        openPresenceModal(seanceRow) {
+            if (!seanceRow?.seance_formation_id) return;
+            this.activePresenceSeance = seanceRow;
+            this.crudModalFullUrls.presence = seanceRow.actions?.appel_full_url || '';
+            window.Alpine?.store('activeUi')?.openModal('console-crud-presence', {
+                title: "Feuille d'appel — " + (seanceRow.code_seance || ''),
+                subtitle: seanceRow.groupe_nom || '',
+            });
+            this.reloadPresenceModal();
+        },
+
+        reloadPresenceModal() {
+            if (!this.activePresenceSeance?.seance_formation_id) return;
+            window.dispatchEvent(new CustomEvent('gapp:scope-changed', {
+                detail: {
+                    channel: 'console.presence',
+                    scope: { seance_formation_id: this.activePresenceSeance.seance_formation_id },
+                    forceFetch: true,
+                },
+            }));
         },
     };
 };
@@ -226,7 +418,8 @@ window.consolePilotageApp = function (cfg) {
      x-data="consolePilotageApp(JSON.parse(document.getElementById('console-pilotage-config').textContent))"
      @click.window="openDropdownId = null"
      @gapp:console-mutated.window="fetchSnapshot()"
-     @gapp:saved.window="fetchSnapshot()">
+     @gapp:saved.window="fetchSnapshot()"
+     @pkgabsences:presence-updated.window="fetchSnapshot()">
 
     {{-- ZONE 1 : Barre de Contexte, Urgences & Fraîcheur (zéro ruban redondant) --}}
     <div class="aui-card flex flex-wrap items-center justify-between gap-2.5 px-4 py-2.5">
@@ -241,7 +434,7 @@ window.consolePilotageApp = function (cfg) {
                 <select class="aui-select aui-select-sm w-44" x-model="filters.filiere_id" @change="onContextFilterChange('filiere')">
                     <option value="">{{ __('Toutes filières') }}</option>
                     <template x-for="f in (filterOptions.filieres || [])" :key="'f-' + f.id">
-                        <option :value="String(f.id)" x-text="f.label"></option>
+                        <option :value="String(f.id)" :selected="String(f.id) === String(filters.filiere_id)" x-text="f.label"></option>
                     </template>
                 </select>
             </template>
@@ -250,18 +443,40 @@ window.consolePilotageApp = function (cfg) {
                 <select class="aui-select aui-select-sm w-44" x-model="filters.groupe_id" @change="onContextFilterChange('groupe')">
                     <option value="">{{ __('Tous groupes') }}</option>
                     <template x-for="g in (filterOptions.groupes || [])" :key="'g-' + g.id">
-                        <option :value="String(g.id)" x-text="g.label"></option>
+                        <option :value="String(g.id)" :selected="String(g.id) === String(filters.groupe_id)" x-text="g.label"></option>
                     </template>
                 </select>
             </template>
 
             <template x-if="filterOptions.canFilterProjet && (filterOptions.projets || []).length > 0">
-                <select class="aui-select aui-select-sm w-52" x-model="filters.projet_id" @change="fetchSnapshot()">
+                <select class="aui-select aui-select-sm w-52" x-model="filters.projet_id" @change="onContextFilterChange('projet')">
                     <option value="">{{ __('Tous projets') }}</option>
                     <template x-for="p in (filterOptions.projets || [])" :key="'p-' + p.id">
-                        <option :value="String(p.id)" x-text="p.label"></option>
+                        <option :value="String(p.id)" :selected="String(p.id) === String(filters.projet_id)" x-text="p.label"></option>
                     </template>
                 </select>
+            </template>
+
+            <template x-if="hasActiveContextFilters()">
+                <div class="inline-flex items-center gap-1.5">
+                    <button type="button"
+                            @click="resetContextFilters()"
+                            class="aui-btn aui-btn-warning-soft aui-btn-xs font-semibold"
+                            title="{{ __('Cliquer pour supprimer le filtre') }}">
+                        <i class="fas fa-filter text-[10px]"></i>
+                        <span>{{ __('Supprimer filtre') }}</span>
+                        <i class="fas fa-times text-[10px]"></i>
+                    </button>
+
+                    <button type="button"
+                            @click="togglePinContextFilters()"
+                            class="aui-btn aui-btn-xs"
+                            :class="isFilterPinned ? 'aui-btn-soft font-semibold' : 'aui-btn-secondary'"
+                            :title="isFilterPinned ? '{{ __('Filtre fixé automatiquement (cliquer pour détacher)') }}' : '{{ __('Fixer ce filtre') }}'">
+                        <i class="fas fa-thumbtack text-[10px]"></i>
+                        <span x-text="isFilterPinned ? '{{ __('Filtre fixé') }}' : '{{ __('Fixer le filtre') }}'"></span>
+                    </button>
+                </div>
             </template>
         </div>
 
@@ -269,9 +484,21 @@ window.consolePilotageApp = function (cfg) {
             <button type="button"
                     class="aui-btn aui-btn-sm"
                     :class="urgencyOnly ? 'aui-btn-danger-soft font-semibold' : 'aui-btn-secondary'"
-                    @click="urgencyOnly = !urgencyOnly">
+                    @click="toggleUrgencyOnly()">
                 <i class="fas fa-bolt"></i>
                 <span>{{ __('Urgences') }}</span>
+            </button>
+
+            <button type="button"
+                    class="aui-btn aui-btn-sm"
+                    :class="isRightPanelVisible() ? 'aui-btn-soft' : 'aui-btn-secondary'"
+                    @click="toggleRightPanel()"
+                    :title="isRightPanelVisible() ? '{{ __('Masquer le panneau Aide & Absences') }}' : '{{ __('Afficher le panneau Aide & Absences') }}'">
+                <i class="fas" :class="isRightPanelVisible() ? 'fa-eye-slash' : 'fa-columns'"></i>
+                <span class="hidden sm:inline">{{ __('Aide & Absences') }}</span>
+                <span class="aui-badge aui-tabular"
+                      :class="rightPanelCount() > 0 ? 'aui-badge-danger' : 'aui-badge-neutral'"
+                      x-text="rightPanelCount()"></span>
             </button>
 
             <span class="inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-[11px] aui-tabular"
@@ -295,10 +522,11 @@ window.consolePilotageApp = function (cfg) {
         </div>
     </div>
 
-    {{-- CORPS 2 COLONNES : ZONE 2 (Poste Central 70%) + ZONE 3 (Accompagnement & Absences 30%) --}}
+    {{-- CORPS 2 COLONNES : ZONE 2 (Poste Central 8/12 ou 12/12 si zone droite masquée) + ZONE 3 (Accompagnement & Absences) --}}
     <div class="grid grid-cols-1 gap-3 lg:grid-cols-12">
         {{-- ZONE 2 : Poste Central (Onglets enrichis, zéro carte KPI) --}}
-        <section class="aui-card flex flex-col overflow-hidden lg:col-span-8">
+        <section class="aui-card flex flex-col overflow-hidden"
+                 :class="isRightPanelVisible() ? 'lg:col-span-8' : 'lg:col-span-12'">
             <div class="flex flex-wrap items-center justify-between gap-2 border-b px-3.5 py-2.5"
                  style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
                 <div class="aui-segmented flex-wrap" role="tablist">
@@ -404,7 +632,7 @@ window.consolePilotageApp = function (cfg) {
                                         </template>
                                         <template x-if="row.actions?.taches_modal_url">
                                             <button type="button" class="aui-btn aui-btn-secondary aui-btn-xs"
-                                                    @click="openAppModal(row.apprenant_nom + ' — Tâches', row.actions.taches_modal_url, row.actions.taches_full_url)">
+                                                    @click="openRealisationTachesModal(row.apprenant_nom + ' — Tâches', row.actions.taches_scope || {}, row.actions.taches_full_url)">
                                                 <i class="fas fa-list"></i>{{ __('Tâches') }}
                                             </button>
                                         </template>
@@ -453,7 +681,7 @@ window.consolePilotageApp = function (cfg) {
                                                 <template x-if="row.actions?.taches_modal_url">
                                                     <button type="button"
                                                             class="aui-btn aui-btn-secondary aui-btn-xs"
-                                                            @click="openAppModal(row.apprenant_nom + ' — Tâches', row.actions.taches_modal_url, row.actions.taches_full_url)">
+                                                            @click="openRealisationTachesModal(row.apprenant_nom + ' — Tâches', row.actions.taches_scope || {}, row.actions.taches_full_url)">
                                                         <i class="fas fa-list"></i>{{ __('Tâches') }}
                                                     </button>
                                                 </template>
@@ -485,7 +713,7 @@ window.consolePilotageApp = function (cfg) {
                                     <template x-if="lc.consult_class_modal_url">
                                         <button type="button"
                                                 class="aui-btn aui-btn-secondary aui-btn-xs"
-                                                @click="openAppModal(lc.tache_titre + ' — Classe', lc.consult_class_modal_url, lc.consult_class_modal_url)">
+                                                @click="openRealisationTachesModal(lc.tache_titre + ' — Classe', lc.consult_class_scope || {}, lc.consult_class_modal_url)">
                                             <i class="fas fa-users"></i>{{ __('Classe') }}
                                         </button>
                                     </template>
@@ -734,8 +962,8 @@ window.consolePilotageApp = function (cfg) {
             </div>
         </section>
 
-        {{-- ZONE 3 : Colonne Accompagnement (Besoin d'aide T-019) + Assiduité (Absents W-01) --}}
-        <aside class="flex flex-col gap-3 lg:col-span-4">
+        {{-- ZONE 3 : Colonne Accompagnement (Besoin d'aide T-019) + Assiduité (Absents W-01) — auto-masquée si vide et masquable manuellement --}}
+        <aside class="flex flex-col gap-3 lg:col-span-4" x-show="isRightPanelVisible()" x-cloak>
             {{-- Bloc Haut : Besoin d'aide --}}
             <section class="aui-card flex flex-col overflow-hidden">
                 <div class="flex items-center justify-between border-b px-3.5 py-2.5"
@@ -745,13 +973,21 @@ window.consolePilotageApp = function (cfg) {
                         <span>{{ __("Besoin d'aide") }}</span>
                         <span class="aui-badge aui-badge-danger aui-tabular" x-text="(snapshot.aide?.rows || []).length"></span>
                     </div>
-                    <template x-if="snapshot.aide?.historique_modal_url">
+                    <div class="flex items-center gap-1">
+                        <template x-if="snapshot.aide?.historique_modal_url">
+                            <button type="button"
+                                    class="aui-btn aui-btn-ghost aui-btn-xs"
+                                    @click="openSuiviAccompagnementsModal(snapshot.aide.historique_full_url)">
+                                {{ __('Historique') }}
+                            </button>
+                        </template>
                         <button type="button"
-                                class="aui-btn aui-btn-ghost aui-btn-xs"
-                                @click="openAppModal('Suivi des accompagnements', snapshot.aide.historique_modal_url, snapshot.aide.historique_full_url)">
-                            {{ __('Historique') }}
+                                class="aui-btn aui-btn-ghost aui-btn-icon-sm"
+                                @click="toggleRightPanel()"
+                                title="{{ __('Masquer le panneau Aide & Absences') }}">
+                            <i class="fas fa-eye-slash text-[11px]"></i>
                         </button>
-                    </template>
+                    </div>
                 </div>
                 <div class="max-h-72 space-y-2 overflow-y-auto p-3">
                     <template x-if="(snapshot.aide?.rows || []).length === 0">
@@ -822,7 +1058,7 @@ window.consolePilotageApp = function (cfg) {
                             <div class="flex flex-wrap items-center justify-end gap-1 pt-1">
                                 <template x-if="row.actions?.appel_modal_url">
                                     <button type="button" class="aui-btn aui-btn-secondary aui-btn-xs"
-                                            @click="openAppModal('Feuille d\'appel — ' + row.code_seance, row.actions.appel_modal_url, row.actions.appel_full_url)">
+                                            @click="openPresenceModal(row)">
                                         <i class="fas fa-clipboard-check"></i>{{ __('Appel') }}
                                     </button>
                                 </template>
