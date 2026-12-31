@@ -65,12 +65,20 @@ class EncadrementStatsProvider implements StatMetricProviderInterface
                 $tRow = DB::table('taches as t')
                     ->leftJoin('chapitres as ch', 'ch.id', '=', 't.chapitre_id')
                     ->where('t.id', (int) $primary['tache_id'])
-                    ->select(['t.ordre', 't.titre', 'ch.code as ch_code', 'ch.reference as ch_ref', 'ch.nom as ch_nom'])
+                    ->select(['t.ordre', 't.titre', 'ch.nom as ch_nom', 'ch.lien as ch_lien'])
                     ->first();
                 if ($tRow) {
                     $tutoOrdre ??= $tRow->ordre !== null ? (int) $tRow->ordre : null;
-                    $rawSlug = trim((string) ($tRow->ch_code ?: ($tRow->ch_ref ?: ($tRow->ch_nom ?: $tRow->titre))));
-                    $tutoSlug = $rawSlug !== '' ? Str::limit(Str::slug($rawSlug), 28, '') : null;
+                    $tutoSlug = self::extractReadableTutoSlug($tRow->ch_lien ?? null, $tRow->ch_nom ?? null, $tRow->titre ?? null);
+                }
+            } elseif ($tutoSlug && preg_match('/^t\d+$/i', (string) $tutoSlug) && !empty($primary['tache_id'])) {
+                $tRow = DB::table('taches as t')
+                    ->leftJoin('chapitres as ch', 'ch.id', '=', 't.chapitre_id')
+                    ->where('t.id', (int) $primary['tache_id'])
+                    ->select(['t.titre', 'ch.nom as ch_nom', 'ch.lien as ch_lien'])
+                    ->first();
+                if ($tRow) {
+                    $tutoSlug = self::extractReadableTutoSlug($tRow->ch_lien ?? null, $tRow->ch_nom ?? null, $tRow->titre ?? null);
                 }
             }
             $lcN1Running = !empty($primary['is_running']) && ($primary['mode'] ?? '') === 'live_coding_n1';
@@ -189,6 +197,35 @@ class EncadrementStatsProvider implements StatMetricProviderInterface
         }
 
         return $tacheCount + $evalCount;
+    }
+
+    /**
+     * Extrait un slug lisible du tutoriel depuis `chapitres.lien` (dernier segment URL),
+     * sinon depuis `chapitres.nom`, sinon depuis `taches.titre` (jamais le code technique `T31.12.1.3`).
+     */
+    public static function extractReadableTutoSlug(?string $lien, ?string $chapitreNom, ?string $tacheTitre): ?string
+    {
+        if (is_string($lien) && trim($lien) !== '') {
+            $path = (string) parse_url(trim($lien), PHP_URL_PATH);
+            $trimmedPath = trim($path, '/');
+            if ($trimmedPath !== '') {
+                $lastSegment = urldecode((string) basename($trimmedPath));
+                $lastSegment = preg_replace('/\.(html|htm|md|php)$/i', '', $lastSegment) ?? $lastSegment;
+                $lastSegment = trim($lastSegment, '/ ');
+                if ($lastSegment !== '' && !in_array(strtolower($lastSegment), ['index', 'tutos', 'tutoriels'], true)) {
+                    return $lastSegment;
+                }
+            }
+        }
+
+        $fallbackText = trim((string) ($chapitreNom ?: $tacheTitre));
+        if ($fallbackText === '') {
+            return null;
+        }
+        $fallbackText = preg_replace('/^(tutoriel|tuto)\s*[:\-–]\s*/iu', '', $fallbackText) ?? $fallbackText;
+        $slug = Str::slug($fallbackText);
+
+        return $slug !== '' ? $slug : $fallbackText;
     }
 
     /**

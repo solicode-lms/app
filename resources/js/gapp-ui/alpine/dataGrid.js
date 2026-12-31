@@ -604,6 +604,9 @@ export function dataGrid(config = {}) {
                 if (payload?.version !== undefined && payload.version !== null) {
                     this.lastVersion = payload.version;
                 }
+                if (payload?.statsUpdatedAt) {
+                    this.statsUpdatedAt = payload.statsUpdatedAt;
+                }
                 if (payload?.refreshInterval !== undefined) {
                     this.refreshInterval = payload.refreshInterval ? Number(payload.refreshInterval) : null;
                     this._autoRefresh?.setIntervalMs(this.refreshInterval || 0);

@@ -147,10 +147,19 @@
 <div id="{{ $channelSlug }}-crud"
      class="space-y-4"
      x-data="dataGrid(JSON.parse(document.getElementById('{{ $channelSlug }}-grid-config').textContent))"
-     x-init="initDashboardFreshnessGuard($data, @js(['isMany' => $isMany, 'checkUrl' => route('widgetUtilisateurs.checkUpdates')]))"
+     x-init="initDashboardFreshnessGuard($data, @js([
+         'isMany' => $isMany,
+         'checkUrl' => route('widgetUtilisateurs.checkUpdates'),
+         'refreshStatsUrl' => route('widgetUtilisateurs.refreshStats'),
+         'statsUpdatedAt' => $statsUpdatedAt ?? now()->format('d/m/Y à H:i'),
+         'autoUpdatingMsg' => __('Le tableau de bord est en cours de mise à jour...'),
+         'refreshSuccessMsg' => __('Données statistiques actualisées.'),
+         'refreshErrorMsg' => __('Erreur lors de l\'actualisation.'),
+     ]))"
      @if(!$isMany)
          @gapp:view-type-changed="if (!widgetViewConfig?.preview?.active) { window.GappUI.HttpClient.post('{{ route('widgetUtilisateurs.saveDashboardSettings') }}', { view_type: $event.detail.viewType, view_context: '{{ !empty($isDashboardPage) ? 'dashboard' : 'crud' }}' }).catch(() => {}); }"
      @endif
+     @gapp-widget-stats-refresh.window="refreshAllStats ? refreshAllStats({ silent: true }) : fetchItems(false)"
      @gapp-widget-refresh.window="refreshDashboardNow ? refreshDashboardNow() : fetchItems(false)">
 
     {{-- Barre principale du Tableau de bord (ActiveUI) --}}
@@ -177,66 +186,42 @@
                 <span class="inline-flex h-5 w-5 items-center justify-center" aria-live="polite">
                     <span x-show="loading" x-cloak class="aui-spinner h-4 w-4" title="{{ __('Chargement...') }}"></span>
                 </span>
+                <span x-show="isAutoUpdating"
+                      x-cloak
+                      data-dashboard-auto-updating="1"
+                      role="status"
+                      aria-live="polite"
+                      class="inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-medium"
+                      style="background-color: var(--aui-status-info-soft); border-color: var(--aui-status-info-border); color: var(--aui-status-info-text);">
+                    <i class="fas fa-sync-alt fa-spin text-[10px]"></i>
+                    <span>{{ __('Mise à jour du tableau de bord en cours...') }}</span>
+                </span>
             </div>
 
             <div class="flex flex-wrap items-center justify-end gap-2">
                 @if(!$isMany)
-                    {{-- Horodatage global de fraîcheur des statistiques + bouton global Actualiser les données --}}
-                    <div x-show="viewType === 'widgets'"
-                         class="inline-flex items-center gap-2 rounded-md border px-2.5 py-1 text-[11px]"
-                         style="background-color: var(--aui-surface-subtle); border-color: var(--aui-border); color: var(--aui-text-secondary);"
-                         x-data="{
-                             updatedAt: @js($statsUpdatedAt ?? now()->format('d/m/Y à H:i')),
-                             refreshingStats: false,
-                             refreshAllStats() {
-                                 if (this.refreshingStats) return;
-                                 this.refreshingStats = true;
-                                 const payload = {};
-                                 if (typeof filters === 'object' && filters) {
-                                     Object.entries(filters).forEach(([k, v]) => { if (v !== '' && v !== null && v !== undefined) payload[k] = v; });
-                                 }
-                                 window.GappUI.HttpClient.post('{{ route('widgetUtilisateurs.refreshStats') }}', payload)
-                                     .then((res) => {
-                                         if (res?.statsUpdatedAt) this.updatedAt = res.statsUpdatedAt;
-                                         if (typeof refreshDashboardNow === 'function') {
-                                             refreshDashboardNow();
-                                         } else if (typeof fetchItems === 'function') {
-                                             fetchItems(false);
-                                         }
-                                         window.GappUI?.Notifier?.success(res?.message || '{{ __('Données actualisées.') }}');
-                                     })
-                                     .catch((e) => window.GappUI?.Notifier?.error(e.message || '{{ __('Erreur lors de l\'actualisation.') }}'))
-                                     .finally(() => { this.refreshingStats = false; });
-                             }
-                         }"
-                         data-dashboard-stats-freshness="1">
-                        <span class="inline-flex items-center gap-1 aui-tabular" title="{{ __('Date de dernière mise à jour des statistiques affichées') }}">
-                            <i class="far fa-clock text-[10px]" style="color: var(--aui-brand);"></i>
-                            <span class="hidden md:inline">{{ __('Mis à jour le') }}</span>
-                            <strong x-text="updatedAt"></strong>
-                        </span>
-                        <button type="button"
-                                data-dashboard-global-refresh-stats="1"
-                                :disabled="refreshingStats || loading"
-                                @click="refreshAllStats()"
-                                class="aui-btn aui-btn-soft aui-btn-xs font-semibold"
-                                title="{{ __('Forcer la mise à jour de toutes les données du tableau de bord') }}">
-                            <i class="fas fa-sync-alt text-[10px]" :class="{ 'fa-spin': refreshingStats || loading }"></i>
-                            <span class="hidden sm:inline">{{ __('Actualiser') }}</span>
-                        </button>
-                    </div>
+                    {{-- Horodatage compact de fraîcheur + bouton unique « Mettre à jour » affiché uniquement si le tableau de bord n'est pas à jour --}}
+                    <span x-show="viewType === 'widgets'"
+                          data-dashboard-stats-freshness="1"
+                          class="inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-[11px] aui-tabular"
+                          style="background-color: var(--aui-surface-subtle); border-color: var(--aui-border); color: var(--aui-text-secondary);"
+                          title="{{ __('Date de dernière mise à jour des données du tableau de bord') }}">
+                        <i class="far fa-clock text-[10px]" style="color: var(--aui-brand);"></i>
+                        <span class="hidden md:inline">{{ __('Mis à jour le') }}</span>
+                        <strong x-text="statsUpdatedAt || '{{ $statsUpdatedAt ?? now()->format('d/m/Y à H:i') }}'"></strong>
+                    </span>
 
-                    {{-- Bouton Mettre à jour affiché uniquement si le Tableau de bord n'est plus à jour --}}
                     <button type="button"
                             x-show="viewType === 'widgets' && isDashboardStale"
                             x-cloak
                             data-dashboard-refresh-btn="1"
-                            :disabled="loading"
-                            @click="refreshDashboardNow()"
+                            data-dashboard-global-refresh-stats="1"
+                            :disabled="refreshingStats || loading"
+                            @click.prevent="refreshAllStats()"
                             class="aui-btn aui-btn-sm font-semibold"
                             style="background-color: var(--aui-status-amber-soft); border-color: var(--aui-status-amber-border); color: var(--aui-status-amber-text);"
-                            title="{{ __('Des changements sont disponibles en base — cliquer pour mettre à jour le Tableau de bord') }}">
-                        <i class="fas fa-sync-alt" :class="{ 'fa-spin': loading }"></i>
+                            title="{{ __('Des changements sont disponibles — cliquer pour actualiser les statistiques et le Tableau de bord') }}">
+                        <i class="fas fa-sync-alt" :class="{ 'fa-spin': refreshingStats || loading }"></i>
                         <span>{{ __('Mettre à jour') }}</span>
                     </button>
 
@@ -547,9 +532,14 @@ window.initDashboardFreshnessGuard = function (grid, cfg = {}) {
     if (!grid || cfg.isMany) return;
 
     const checkUrl = cfg.checkUrl || '';
+    const refreshStatsUrl = cfg.refreshStatsUrl || '';
     grid.isDashboardStale = false;
     grid.checkingFreshness = false;
+    grid.refreshingStats = false;
+    grid.isAutoUpdating = false;
+    grid.statsUpdatedAt = cfg.statsUpdatedAt || '';
     grid._freshnessTimer = null;
+    let lastReturnCheckAt = 0;
 
     if (typeof grid.fetchItems === 'function') {
         const baseFetchItems = grid.fetchItems.bind(grid);
@@ -563,16 +553,53 @@ window.initDashboardFreshnessGuard = function (grid, cfg = {}) {
     }
 
     grid.refreshDashboardNow = async function () {
-        if (this.loading) return;
-        this.isDashboardStale = false;
-        await this.fetchItems(false);
+        await this.refreshAllStats();
     };
 
-    grid.checkDashboardFreshness = async function () {
+    grid.refreshAllStats = async function (options = {}) {
+        const silent = Boolean(options && options.silent);
+        if (this.refreshingStats || this.loading) return;
+        this.refreshingStats = true;
+        try {
+            const payload = {};
+            if (this.filters && typeof this.filters === 'object') {
+                Object.entries(this.filters).forEach(([k, v]) => {
+                    if (v !== '' && v !== null && v !== undefined) {
+                        payload[k] = v;
+                    }
+                });
+            }
+            if (refreshStatsUrl && window.GappUI?.HttpClient) {
+                const res = await window.GappUI.HttpClient.post(refreshStatsUrl, payload);
+                if (res && res.statsUpdatedAt) {
+                    this.statsUpdatedAt = res.statsUpdatedAt;
+                }
+                this.isDashboardStale = false;
+                this.lastVersion = null;
+                await this.fetchItems(false);
+                if (!silent && window.GappUI?.Notifier) {
+                    window.GappUI.Notifier.success((res && res.message) || cfg.refreshSuccessMsg || 'Données actualisées.');
+                }
+            } else {
+                await this.fetchItems(false);
+            }
+        } catch (e) {
+            if (!silent && window.GappUI?.Notifier) {
+                window.GappUI.Notifier.error((e && e.message) || cfg.refreshErrorMsg || 'Erreur lors de la mise à jour.');
+            }
+        } finally {
+            this.refreshingStats = false;
+        }
+    };
+
+    grid.checkDashboardFreshness = async function (options = {}) {
+        const autoRefreshOnStale = Boolean(options && options.autoRefreshOnStale);
         if (
             !checkUrl
             || this._stopped
             || this.loading
+            || this.refreshingStats
+            || this.isAutoUpdating
             || this.checkingFreshness
             || this.viewType !== 'widgets'
             || !this.lastVersion
@@ -583,6 +610,7 @@ window.initDashboardFreshnessGuard = function (grid, cfg = {}) {
         }
 
         this.checkingFreshness = true;
+        let shouldAutoRefresh = false;
         try {
             const res = await window.GappUI.HttpClient.get(checkUrl, {
                 _known_version: this.lastVersion,
@@ -595,7 +623,11 @@ window.initDashboardFreshnessGuard = function (grid, cfg = {}) {
                 ...(this.filters || {}),
             });
             if (res && res.up_to_date === false) {
-                this.isDashboardStale = true;
+                if (autoRefreshOnStale) {
+                    shouldAutoRefresh = true;
+                } else {
+                    this.isDashboardStale = true;
+                }
             } else if (res && res.up_to_date === true) {
                 this.isDashboardStale = false;
             }
@@ -604,19 +636,38 @@ window.initDashboardFreshnessGuard = function (grid, cfg = {}) {
         } finally {
             this.checkingFreshness = false;
         }
+
+        if (shouldAutoRefresh && !this._stopped && !document.hidden && this.viewType === 'widgets') {
+            this.isDashboardStale = false;
+            this.isAutoUpdating = true;
+            if (window.GappUI?.Notifier?.info) {
+                window.GappUI.Notifier.info(cfg.autoUpdatingMsg || 'Le tableau de bord est en cours de mise à jour...');
+            }
+            try {
+                await this.fetchItems(false);
+            } finally {
+                this.isAutoUpdating = false;
+            }
+        }
     };
 
     const onReturn = () => {
-        if (!document.hidden) {
-            grid.checkDashboardFreshness();
+        if (document.hidden) {
+            return;
         }
+        const nowTs = Date.now();
+        if ((nowTs - lastReturnCheckAt) < 1500) {
+            return;
+        }
+        lastReturnCheckAt = nowTs;
+        grid.checkDashboardFreshness({ autoRefreshOnStale: true });
     };
 
     document.addEventListener('visibilitychange', onReturn);
     window.addEventListener('focus', onReturn);
     grid._freshnessTimer = window.setInterval(() => {
         if (!document.hidden) {
-            grid.checkDashboardFreshness();
+            grid.checkDashboardFreshness({ autoRefreshOnStale: false });
         }
     }, 20000);
 };

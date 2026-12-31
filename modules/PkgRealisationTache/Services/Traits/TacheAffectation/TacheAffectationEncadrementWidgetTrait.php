@@ -709,22 +709,18 @@ trait TacheAffectationEncadrementWidgetTrait
     }
 
     /**
-     * Résout un slug court lisible pour le tutoriel d'une tâche (code/reference chapitre ou slug du titre).
+     * Résout un slug court lisible pour le tutoriel d'une tâche (segment URL `chapitre.lien`, sinon nom/titre).
      */
     protected function resolveTutoSlug($tache): ?string
     {
         if (!$tache) {
             return null;
         }
-        $chapitre = $tache->chapitre ?? null;
-        if ($chapitre) {
-            $candidate = trim((string) ($chapitre->code ?: ($chapitre->reference ?: $chapitre->nom)));
-            if ($candidate !== '') {
-                return \Illuminate\Support\Str::slug($candidate) ?: $candidate;
-            }
-        }
-        $titre = trim((string) ($tache->titre ?? ''));
 
-        return $titre !== '' ? \Illuminate\Support\Str::limit(\Illuminate\Support\Str::slug($titre), 32, '') : null;
+        return \Modules\PkgStatistiques\Services\Providers\EncadrementStatsProvider::extractReadableTutoSlug(
+            $tache->chapitre?->lien ?? null,
+            $tache->chapitre?->nom ?? null,
+            $tache->titre ?? null
+        );
     }
 }

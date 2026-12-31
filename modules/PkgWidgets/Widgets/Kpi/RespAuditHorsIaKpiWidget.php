@@ -17,7 +17,7 @@ class RespAuditHorsIaKpiWidget extends AbstractStatKpiWidget
     public function metricKey(): string { return CentrePilotageStatsProvider::KEY; }
     public function targetWidgets(): array { return ['RespAuditHorsIaWidget']; }
     public function defaultName(): string { return 'Audit Externe & Formateurs'; }
-    public function defaultLabel(): string { return 'Attente LC N2, taux de rattrapage et validations formateurs'; }
+    public function defaultLabel(): string { return 'Attente Live Coding N2, taux de rattrapage et validations formateurs'; }
     public function defaultIcon(): string { return 'fas fa-shield-alt'; }
     public function defaultColorHex(): string { return '#f59e0b'; }
     public function defaultColorReference(): ?string { return 'warning'; }
@@ -34,7 +34,7 @@ class RespAuditHorsIaKpiWidget extends AbstractStatKpiWidget
         return [
             'count' => $vals,
             'display_value' => $waitMin !== null ? self::formatDureeMinutes((int) $waitMin) : '—',
-            'subtitle' => __('Attente moy. validation / LC'),
+            'subtitle' => __('Attente moy. Live Coding'),
             'metrics' => [
                 ['label' => __('Taux rattrapage'), 'value' => $rat !== null ? ($rat . ' %') : '—', 'tone' => 'warning'],
                 ['label' => __('Validations formateurs'), 'value' => (string) $vals, 'tone' => 'success'],

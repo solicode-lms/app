@@ -299,7 +299,7 @@ class WidgetUtilisateurController extends BaseWidgetUtilisateurController
         ];
 
         $currentVersion = $this->widgetUtilisateurService->getRefreshVersionHash($params, $targetUser);
-        $knownVersion = trim((string) $request->query('_known_version', ''));
+        $knownVersion = trim((string) ($request->query('_known_version') ?? $request->query('version', '')));
         $upToDate = $knownVersion !== '' && $currentVersion !== null && hash_equals($currentVersion, $knownVersion);
 
         return response()->json([

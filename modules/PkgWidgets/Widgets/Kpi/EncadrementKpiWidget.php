@@ -10,7 +10,7 @@ use Modules\PkgWidgets\Widgets\AbstractStatKpiWidget;
 use Modules\PkgWidgets\Widgets\WidgetFilterContext;
 
 /**
- * KPI 2 Formateur — Encadrement (Tuto #ordre·slug, Live Coding N1, attente LC N2, attente Présentation).
+ * KPI 2 Formateur — Encadrement (Tuto #ordre, état Live Coding N1, Live Coding N2, Attente Présentation).
  */
 class EncadrementKpiWidget extends AbstractStatKpiWidget
 {
@@ -31,7 +31,7 @@ class EncadrementKpiWidget extends AbstractStatKpiWidget
 
     public function defaultLabel(): string
     {
-        return 'Tuto en cours, Live Coding N1/N2 & Présentations';
+        return 'Tutoriel en cours, Live Coding N1/N2 & Présentations';
     }
 
     public function defaultIcon(): string
@@ -67,25 +67,46 @@ class EncadrementKpiWidget extends AbstractStatKpiWidget
     protected function formatCard(StatMetricResult $result, User $user, ?WidgetFilterContext $context): array
     {
         $s = $result->payload['summary'] ?? [];
-        $tutoLabel = (string) ($s['tuto_label'] ?? '—');
+        $tutoOrdre = $s['tuto_ordre'] ?? null;
+        $tutoSlug = trim((string) ($s['tuto_slug'] ?? ''));
+        $tutoTitre = trim((string) ($s['tuto_titre'] ?? ''));
+
+        $displayMain = $tutoOrdre !== null
+            ? __('Tuto #:n', ['n' => (int) $tutoOrdre])
+            : ($tutoSlug !== '' || $tutoTitre !== '' ? __('Tuto actif') : '—');
+
+        $subtitle = $tutoSlug !== '' ? $tutoSlug : ($tutoTitre !== '' ? $tutoTitre : __('Aucun tutoriel en cours'));
+        $subtitleTitleParts = array_values(array_filter([
+            $tutoOrdre !== null ? ('#' . (int) $tutoOrdre) : null,
+            $tutoSlug !== '' ? $tutoSlug : null,
+            ($tutoTitre !== '' && $tutoTitre !== $tutoSlug) ? $tutoTitre : null,
+        ]));
+        $subtitleTitle = implode(' · ', $subtitleTitleParts) ?: $subtitle;
+
         $lcRunning = !empty($s['lc_n1_running']);
         $lcReady = !empty($s['lc_n1_ready']);
         $lcPresenter = $s['lc_n1_presenter'] ?? null;
         $prog = $s['lc_n1_progression'] ?? null;
         $seuil = $s['lc_n1_seuil'] ?? null;
 
+        $highlight = null;
+        $highlightTone = 'neutral';
+        $highlightTitle = null;
+
         if ($lcRunning) {
-            $lcLabel = $lcPresenter ? __('En cours : :n', ['n' => $lcPresenter]) : __('En cours');
-            $lcTone = 'indigo';
+            $highlight = __('Live Coding N1');
+            $highlightTone = 'brand';
+            $highlightTitle = $lcPresenter
+                ? __('Live Coding N1 en cours — Présentateur : :n', ['n' => $lcPresenter])
+                : __('Live Coding N1 en cours');
         } elseif ($lcReady) {
-            $lcLabel = __('Prêt (seuil atteint)');
-            $lcTone = 'warning';
+            $highlight = __('Live Coding prêt');
+            $highlightTone = 'warning';
+            $highlightTitle = __('Seuil atteint : Live Coding N1 prêt à démarrer');
         } elseif ($prog !== null && $seuil !== null) {
-            $lcLabel = round((float) $prog) . '% / ' . (int) $seuil . '%';
-            $lcTone = 'muted';
-        } else {
-            $lcLabel = __('Hors LC N1');
-            $lcTone = 'muted';
+            $highlight = round((float) $prog) . ' % / ' . (int) $seuil . ' %';
+            $highlightTone = 'neutral';
+            $highlightTitle = __('Progression avant Live Coding N1');
         }
 
         $n2Count = (int) ($s['pending_live_coding_n2_count'] ?? 0);
@@ -93,16 +114,16 @@ class EncadrementKpiWidget extends AbstractStatKpiWidget
 
         return [
             'count' => $n2Count + $presCount,
-            'display_value' => $tutoLabel,
-            'subtitle' => __('Tuto en cours'),
+            'display_value' => $displayMain,
+            'highlight' => $highlight,
+            'highlight_tone' => $highlightTone,
+            'highlight_title' => $highlightTitle,
+            'subtitle' => $subtitle,
+            'subtitle_title' => $subtitleTitle,
+            'subtitle_truncate' => true,
             'metrics' => [
                 [
-                    'label' => __('Live Coding N1'),
-                    'value' => $lcLabel,
-                    'tone' => $lcTone,
-                ],
-                [
-                    'label' => __('Attente LC N2'),
+                    'label' => __('Live Coding N2'),
                     'value' => (string) $n2Count,
                     'tone' => $n2Count > 0 ? 'warning' : 'muted',
                 ],

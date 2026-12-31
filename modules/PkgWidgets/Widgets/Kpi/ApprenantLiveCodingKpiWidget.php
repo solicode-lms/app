@@ -41,7 +41,7 @@ class ApprenantLiveCodingKpiWidget extends AbstractStatKpiWidget
             'display_value' => $isPresenter ? __('Présentateur') : __('Auditeur'),
             'subtitle' => __('Rôle Live Coding N1'),
             'metrics' => [
-                ['label' => __('Attente LC N2'), 'value' => (string) $lcN2, 'tone' => $lcN2 > 0 ? 'warning' : 'muted'],
+                ['label' => __('Live Coding N2'), 'value' => (string) $lcN2, 'tone' => $lcN2 > 0 ? 'warning' : 'muted'],
                 ['label' => __('Présentations'), 'value' => (string) $pres, 'tone' => $pres > 0 ? 'info' : 'muted'],
             ],
         ];

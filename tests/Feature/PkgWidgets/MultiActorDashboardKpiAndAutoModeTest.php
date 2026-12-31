@@ -170,4 +170,60 @@ class MultiActorDashboardKpiAndAutoModeTest extends TestCase
             ->assertJsonPath('success', true)
             ->assertJsonStructure(['success', 'message', 'statsUpdatedAt']);
     }
+
+    public function test_kpis_never_use_lc_abbreviation_and_encadrement_uses_compact_truncate_layout(): void
+    {
+        $kpiClasses = [
+            EncadrementKpiWidget::class,
+            BlocagePedagogiqueKpiWidget::class,
+            \Modules\PkgWidgets\Widgets\Kpi\ApprenantLiveCodingKpiWidget::class,
+            \Modules\PkgWidgets\Widgets\Kpi\RespAuditHorsIaKpiWidget::class,
+        ];
+
+        foreach ($kpiClasses as $class) {
+            $widget = app($class);
+            $this->assertDoesNotMatchRegularExpression('/\bLC\b/', $widget->defaultName());
+            $this->assertDoesNotMatchRegularExpression('/\bLC\b/', $widget->defaultLabel());
+        }
+
+        // Vérifier le format compact d'EncadrementKpiWidget (Tuto #7 + badge Live Coding + slug truncate + 2 métriques)
+        $encWidget = new class extends EncadrementKpiWidget {
+            public function exposeFormatCard(\Modules\PkgStatistiques\Services\DTO\StatMetricResult $res, User $user): array
+            {
+                return $this->formatCard($res, $user, null);
+            }
+        };
+
+        $user = new User();
+        $fakeResult = new \Modules\PkgStatistiques\Services\DTO\StatMetricResult(
+            key: \Modules\PkgStatistiques\Services\Providers\EncadrementStatsProvider::KEY,
+            regime: \Modules\PkgStatistiques\App\Enums\StatRegimeEnum::CACHE_COURT,
+            payload: [
+                'summary' => [
+                    'tuto_ordre' => 7,
+                    'tuto_slug' => 'comprendre-le-contexte-et-les-espaces-d-un-blog',
+                    'tuto_titre' => 'Tutoriel : Identifier le contexte et les acteurs',
+                    'lc_n1_running' => true,
+                    'lc_n1_ready' => false,
+                    'lc_n1_presenter' => 'Amine',
+                    'lc_n1_progression' => 80,
+                    'lc_n1_seuil' => 50,
+                    'pending_live_coding_n2_count' => 2,
+                    'pending_presentation_count' => 1,
+                ],
+            ],
+            computedAt: now(),
+        );
+
+        $card = $encWidget->exposeFormatCard($fakeResult, $user);
+
+        $this->assertSame('Tuto #7', $card['display_value']);
+        $this->assertSame('Live Coding N1', $card['highlight']);
+        $this->assertTrue($card['subtitle_truncate']);
+        $this->assertSame('comprendre-le-contexte-et-les-espaces-d-un-blog', $card['subtitle']);
+        $this->assertStringContainsString('Identifier le contexte', $card['subtitle_title']);
+        $this->assertCount(2, $card['metrics']);
+        $this->assertSame('Live Coding N2', $card['metrics'][0]['label']);
+        $this->assertDoesNotMatchRegularExpression('/\bLC\b/', json_encode($card));
+    }
 }

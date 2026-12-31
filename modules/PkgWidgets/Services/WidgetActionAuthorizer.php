@@ -465,7 +465,8 @@ class WidgetActionAuthorizer
                 && $this->canCrud($user, 'edit', 'suiviAccompagnement')
                 && $this->passesStaffScopeOwnership($user, $ownerFormateurId),
 
-            'realisationTaches.mettreEnPauseDepuisWidget' => $this->canCrud($user, 'edit', 'realisationTache')
+            'realisationTaches.mettreEnPauseDepuisWidget',
+            'realisationTaches.mettreEnNonValideDepuisWidget' => $this->canCrud($user, 'edit', 'realisationTache')
                 && ($this->canCrud($user, 'edit', 'etatRealisationTache') || $this->canCrud($user, 'edit', 'tacheAffectation'))
                 && $this->passesStaffScopeOwnership($user, $ownerFormateurId),
 

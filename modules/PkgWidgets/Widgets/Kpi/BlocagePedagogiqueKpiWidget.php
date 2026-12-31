@@ -82,7 +82,7 @@ class BlocagePedagogiqueKpiWidget extends AbstractStatKpiWidget
                     'tone' => $demandes > 0 ? 'warning' : 'muted',
                 ],
                 [
-                    'label' => __('Auto post-LC'),
+                    'label' => __('Auto post-Live Coding'),
                     'value' => (string) $autos,
                     'tone' => $autos > 0 ? 'danger' : 'muted',
                 ],

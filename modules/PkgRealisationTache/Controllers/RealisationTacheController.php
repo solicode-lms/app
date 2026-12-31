@@ -619,6 +619,29 @@ class RealisationTacheController extends BaseRealisationTacheController
     }
 
     /**
+     * Met une tâche en Non valide (NOT_VALIDATED) depuis le widget d'encadrement Formateur (Live Coding N1).
+     *
+     * @DynamicPermissionIgnore
+     */
+    public function mettreEnNonValideDepuisWidget(int $id): JsonResponse
+    {
+        try {
+            $rt = $this->realisationTacheService->mettreEnNonValideDepuisWidget($id, Auth::user());
+
+            return response()->json([
+                'success' => true,
+                'message' => __('La tâche a été marquée comme Non valide.'),
+                'realisation_tache_id' => $rt->id,
+                'workflow_code' => optional($rt->etatRealisationTache?->workflowTache)->code,
+            ]);
+        } catch (AuthorizationException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 403);
+        } catch (BlException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+        }
+    }
+
+    /**
      * Autorise une tâche en cours à fonctionner en parallèle sans alerte « Grands problèmes ».
      *
      * @DynamicPermissionIgnore

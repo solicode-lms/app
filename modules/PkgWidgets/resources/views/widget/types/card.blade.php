@@ -82,7 +82,9 @@
                             {{ $payload['note'] }}
                         </p>
                     @elseif(!empty($payload['subtitle']))
-                        <p class="mt-1 whitespace-normal break-words text-xs leading-snug" style="color: var(--aui-text-muted);" title="{{ $payload['subtitle'] }}">
+                        <p class="mt-1 text-xs leading-snug {{ !empty($payload['subtitle_truncate']) ? 'truncate' : 'whitespace-normal break-words' }}"
+                           style="color: var(--aui-text-muted);"
+                           title="{{ $payload['subtitle_title'] ?? $payload['subtitle'] }}">
                             {{ $payload['subtitle'] }}
                         </p>
                     @elseif(!empty($subtitle))
