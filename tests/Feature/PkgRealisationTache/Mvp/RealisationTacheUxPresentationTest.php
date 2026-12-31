@@ -194,11 +194,26 @@ class RealisationTacheUxPresentationTest extends TestCase
         $response->assertOk();
         $response->assertSee('data-aui-topbar-breadcrumb', false);
         $response->assertSee('data-aui-unified-header', false);
+        $response->assertSee('data-aui-header-stats', false);
+        $response->assertSee('data-aui-filter-reset-btn', false);
+        $response->assertSee('data-aui-tooltip="Réinitialiser les filtres"', false);
         $response->assertSee('aui-filter-bar', false);
         $response->assertSee('data-gapp-active-chips', false);
         $response->assertSee('data-gapp-row-actions="primary_kebab"', false);
         $response->assertSee('data-aui-row-kebab', false);
         $response->assertSee('Évaluer', false);
+
+        // Sur le bloc principal RealisationTache (hors sous-modales embarquées), pas de barre stats séparée,
+        // pas de "Supprimer filtre" ni "Fixer"
+        $html = $response->getContent();
+        $mainStart = (int) strpos($html, 'id="realisationtache-crud"');
+        $mainEnd = (int) strpos($html, 'id="realisationtache-fields-modal"');
+        $mainCrudHtml = ($mainStart > 0 && $mainEnd > $mainStart)
+            ? substr($html, $mainStart, $mainEnd - $mainStart)
+            : $html;
+        $this->assertStringNotContainsString('Supprimer filtre', $mainCrudHtml);
+        $this->assertStringNotContainsString('togglePinFilters()', $mainCrudHtml);
+        $this->assertStringNotContainsString('aui-card-header', $mainCrudHtml);
     }
 
     public function test_realisation_tache_views_expose_gapp_native_filters_five_columns_pills_and_kebab_actions(): void
@@ -225,10 +240,14 @@ class RealisationTacheUxPresentationTest extends TestCase
         $this->assertStringContainsString('primary_actions:', $yamlSource);
         $this->assertStringContainsString('row_style: primary_kebab', $yamlSource);
 
-        // Index : en-tête unifié + fil d'Ariane Topbar + stats conservées + filtres Gapp Native (zéro md:col-span-3) + chips actifs + pas de filtre Type
+        // Index : en-tête unifié + stats intégrées à côté du titre (sans Supprimer filtre ni Fixer) + reset icône seule avec tooltip + filtres Gapp Native + chips actifs
         $this->assertStringContainsString('data-aui-topbar-breadcrumb', $indexSource);
         $this->assertStringContainsString('data-aui-unified-header', $indexSource);
-        $this->assertStringContainsString('<x-ui.crud-stats />', $indexSource);
+        $this->assertStringContainsString('data-aui-header-stats', $indexSource);
+        $this->assertStringContainsString(':show-filter-reset="false"', $indexSource);
+        $this->assertStringContainsString(':show-pin="false"', $indexSource);
+        $this->assertStringContainsString('data-aui-filter-reset-btn', $indexSource);
+        $this->assertStringContainsString('aui-btn-icon-sm aui-tooltip aui-tooltip-end', $indexSource);
         $this->assertStringContainsString('aui-filter-bar', $indexSource);
         $this->assertStringContainsString('aui-filter-size-', $indexSource);
         $this->assertStringNotContainsString('md:col-span-3', $indexSource);

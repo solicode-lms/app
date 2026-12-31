@@ -1,21 +1,29 @@
 @props([
     'icon' => 'fas fa-chart-bar',
+    'showIcon' => true,
+    'showTotalFallback' => true,
+    'showFilterReset' => true,
+    'showPin' => true,
 ])
 
 <div class="flex flex-wrap items-center gap-2">
-    <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-xs"
-          style="background-color: var(--aui-surface-subtle); color: var(--aui-stat-icon); border: 1px solid var(--aui-border);">
-        <i class="{{ $icon }}"></i>
-    </span>
+    @if($showIcon)
+        <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-xs"
+              style="background-color: var(--aui-surface-subtle); color: var(--aui-stat-icon); border: 1px solid var(--aui-border);">
+            <i class="{{ $icon }}"></i>
+        </span>
+    @endif
 
     <div class="flex flex-wrap items-center gap-1.5">
-        <template x-if="visibleStats.length === 0">
-            <span class="aui-stat-pill aui-tabular">
-                <i class="fas fa-database text-[10px]"></i>
-                <span>{{ __('Total') }} :</span>
-                <strong x-text="meta.total ?? 0"></strong>
-            </span>
-        </template>
+        @if($showTotalFallback)
+            <template x-if="visibleStats.length === 0">
+                <span class="aui-stat-pill aui-tabular">
+                    <i class="fas fa-database text-[10px]"></i>
+                    <span>{{ __('Total') }} :</span>
+                    <strong x-text="meta.total ?? 0"></strong>
+                </span>
+            </template>
+        @endif
 
         <template x-for="stat in visibleStats" :key="stat.code || stat.label">
             <button type="button"
@@ -64,16 +72,18 @@
             </div>
         </template>
 
-        <template x-if="hasActiveFilters">
-            <button type="button"
-                    @click="resetFilters()"
-                    class="aui-btn aui-btn-warning-soft aui-btn-xs font-semibold"
-                    title="{{ __('Cliquer pour supprimer le filtre') }}">
-                <i class="fas fa-filter text-[10px]"></i>
-                <span>{{ __('Supprimer filtre') }}</span>
-                <i class="fas fa-times text-[10px]"></i>
-            </button>
-        </template>
+        @if($showFilterReset)
+            <template x-if="hasActiveFilters">
+                <button type="button"
+                        @click="resetFilters()"
+                        class="aui-btn aui-btn-warning-soft aui-btn-xs font-semibold"
+                        title="{{ __('Cliquer pour supprimer le filtre') }}">
+                    <i class="fas fa-filter text-[10px]"></i>
+                    <span>{{ __('Supprimer filtre') }}</span>
+                    <i class="fas fa-times text-[10px]"></i>
+                </button>
+            </template>
+        @endif
 
         <template x-if="hasCustomSort">
             <button type="button"
@@ -86,16 +96,18 @@
             </button>
         </template>
 
-        <template x-if="hasActiveFilters && pinFilterUrl">
-            <button type="button"
-                    @click="togglePinFilters()"
-                    class="aui-btn aui-btn-xs"
-                    :class="isFilterPinned ? 'aui-btn-soft' : 'aui-btn-secondary'"
-                    :title="isFilterPinned ? '{{ __('Filtre fixé automatiquement (cliquer pour détacher)') }}' : '{{ __('Fixer ce filtre') }}'">
-                <i class="fas fa-thumbtack text-[10px]"></i>
-                <span x-text="isFilterPinned ? '{{ __('Fixé') }}' : '{{ __('Fixer') }}'"></span>
-            </button>
-        </template>
+        @if($showPin)
+            <template x-if="hasActiveFilters && pinFilterUrl">
+                <button type="button"
+                        @click="togglePinFilters()"
+                        class="aui-btn aui-btn-xs"
+                        :class="isFilterPinned ? 'aui-btn-soft' : 'aui-btn-secondary'"
+                        :title="isFilterPinned ? '{{ __('Filtre fixé automatiquement (cliquer pour détacher)') }}' : '{{ __('Fixer ce filtre') }}'">
+                    <i class="fas fa-thumbtack text-[10px]"></i>
+                    <span x-text="isFilterPinned ? '{{ __('Fixé') }}' : '{{ __('Fixer') }}'"></span>
+                </button>
+            </template>
+        @endif
 
         <span x-show="loading" x-cloak class="inline-flex items-center gap-1.5 text-xs" style="color: var(--aui-text-muted);">
             <span class="aui-spinner"></span>

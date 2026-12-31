@@ -798,6 +798,18 @@
         transform: translateX(0) translateY(0);
     }
 
+    /* Infobulle alignée à droite pour les boutons proches du bord droit (ex. bouton reset filtres) */
+    .aui-tooltip-end[data-aui-tooltip]::after {
+        left: auto;
+        right: 0;
+        transform: translateX(0) translateY(-2px);
+    }
+
+    .aui-tooltip-end[data-aui-tooltip]:hover::after,
+    .aui-tooltip-end[data-aui-tooltip]:focus-visible::after {
+        transform: translateX(0) translateY(0);
+    }
+
     /* ------------------------------------------------------------------------
        Barre de Progression, Spinner, Kbd & Utilitaires
        ------------------------------------------------------------------------ */

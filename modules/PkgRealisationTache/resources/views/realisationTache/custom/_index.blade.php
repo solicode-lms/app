@@ -230,11 +230,11 @@
      x-data='dataGrid(@json($gridConfig))'
      x-init='initRealisationTacheKanbanGuard($data, @json($kanbanGuardConfig)); initRealisationTacheStateFilterSync($data, @json($stateFilterSyncConfig))'>
     @if(!$isMany)
-        {{-- En-tête unifié en 1 ligne (Titre + Compteur à gauche · Modes d'affichage + Exporter + Ajouter à droite) --}}
+        {{-- En-tête unifié en 1 ligne (Titre + Total + Sélecteurs rapides stats à gauche · Vues + Exporter + Ajouter à droite) --}}
         <div id="{{ $channelSlug }}-crud-header"
              data-aui-unified-header
              class="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <div class="flex min-w-0 items-center gap-2.5">
+            <div class="flex min-w-0 flex-wrap items-center gap-2.5">
                 <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border text-sm"
                      style="background-color: var(--aui-brand-soft); border-color: var(--aui-brand-soft-border); color: var(--aui-brand-soft-text);">
                     <i class="fas fa-laptop-code"></i>
@@ -246,6 +246,14 @@
                     <span class="aui-badge aui-badge-neutral aui-tabular text-xs font-semibold"
                           data-aui-header-total
                           x-text="meta.total ?? 0"></span>
+                </div>
+                <div class="flex min-w-0 flex-wrap items-center" data-aui-header-stats>
+                    <x-ui.crud-stats
+                        :show-icon="false"
+                        :show-total-fallback="false"
+                        :show-filter-reset="false"
+                        :show-pin="false"
+                    />
                 </div>
             </div>
 
@@ -340,13 +348,14 @@
 
     <section id="{{ $channelSlug }}-crud-table" class="{{ $isMany ? '' : 'crud-table' }}">
         <div class="aui-card {{ $isMany ? 'shadow-none' : '' }}" id="{{ $channelSlug }}-card-crud">
-            {{-- Sélecteurs rapides statistiques (<x-ui.crud-stats /> conservé) --}}
-            <div class="aui-card-header flex-wrap">
-                <div class="min-w-0 flex-1">
-                    <x-ui.crud-stats />
-                </div>
-
-                @if($isMany)
+            @if($isMany)
+                <div class="aui-card-header flex-wrap">
+                    <div class="min-w-0 flex-1">
+                        <x-ui.crud-stats
+                            :show-filter-reset="false"
+                            :show-pin="false"
+                        />
+                    </div>
                     <div class="flex shrink-0 flex-wrap items-center gap-2 crud-action">
                         @can('create-realisationTache')
                             <a href="{{ route('realisationTaches.create') }}"
@@ -358,8 +367,8 @@
                             </a>
                         @endcan
                     </div>
-                @endif
-            </div>
+                </div>
+            @endif
 
             {{-- Barre de recherche & filtres Gapp Native (entity.filters) --}}
             <div class="border-b px-4 py-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
@@ -433,12 +442,13 @@
                     @if($filterLayoutConfig['show_reset'])
                         <div class="aui-filter-reset">
                             <button type="button"
-                                    class="aui-btn aui-btn-secondary aui-btn-sm"
+                                    data-aui-filter-reset-btn
+                                    class="aui-btn aui-btn-secondary aui-btn-icon-sm aui-tooltip aui-tooltip-end"
                                     :disabled="!hasActiveFilters && !(search && search.length > 0)"
                                     @click="resetFilters()"
-                                    title="{{ __('Réinitialiser les filtres') }}">
-                                <i class="fas fa-undo text-[11px]"></i>
-                                <span>{{ __('Réinitialiser') }}</span>
+                                    data-aui-tooltip="{{ __('Réinitialiser les filtres') }}"
+                                    aria-label="{{ __('Réinitialiser les filtres') }}">
+                                <i class="fas fa-undo text-xs"></i>
                             </button>
                         </div>
                     @endif
