@@ -9,13 +9,17 @@ use Illuminate\Support\Str;
 use Modules\Core\App\Exceptions\BlException;
 use Modules\PkgRealisationTache\Models\HistoriqueRealisationTache;
 use Modules\PkgRealisationTache\Models\RealisationTache;
+use Modules\PkgRealisationTache\Services\TacheAffectationService;
 
 /**
- * Trait dédié aux lectures et transitions rapides Apprenant du widget W-06 (`remediation-blocage`).
+ * Trait dédié aux lectures et transitions rapides Apprenant du widget W-06 (`remediation-blocage`)
+ * et du widget Live Coding Tutoriel (`live-coding-tutoriel`).
  */
 trait RealisationTacheWidgetApprenantTrait
 {
     public const ETATS_APPRENANT_W06_AUTORISES = ['IN_PROGRESS', 'PAUSED', 'TODO'];
+    public const ETATS_APPRENANT_LIVE_CODING_AUTORISES = ['IN_LIVE_CODING', 'A_VALIDER_LIVE_CODING'];
+    public const ETATS_APPRENANT_WIDGET_AUTORISES = ['IN_PROGRESS', 'PAUSED', 'TODO', 'IN_LIVE_CODING', 'A_VALIDER_LIVE_CODING'];
 
     /**
      * Retourne uniquement les tâches BESOIN_AIDE / EN_REMEDIATION non traitées
@@ -180,15 +184,15 @@ trait RealisationTacheWidgetApprenantTrait
     }
 
     /**
-     * Permet à l'apprenant (ou formateur/admin) de basculer une tâche depuis le widget W-06
-     * vers IN_PROGRESS, PAUSED ou TODO sans clôturer le suivi d'accompagnement (`est_traite`).
+     * Permet à l'apprenant (ou formateur/admin) de basculer une tâche depuis les widgets
+     * vers IN_PROGRESS, PAUSED, TODO (W-06) ou IN_LIVE_CODING, A_VALIDER_LIVE_CODING (Live Coding Tutoriel).
      *
      * @throws AuthorizationException|BlException
      */
     public function changerEtatDepuisWidget(int $realisationTacheId, string $targetCode, $user): RealisationTache
     {
         $code = strtoupper(trim($targetCode));
-        if (!in_array($code, self::ETATS_APPRENANT_W06_AUTORISES, true)) {
+        if (!in_array($code, self::ETATS_APPRENANT_WIDGET_AUTORISES, true)) {
             throw new BlException(__('Transition non autorisée depuis le tableau de bord (:code).', ['code' => $code]));
         }
 
@@ -203,28 +207,48 @@ trait RealisationTacheWidgetApprenantTrait
             return $rt;
         }
 
+        if ($code === 'IN_LIVE_CODING') {
+            if ($currentCode !== 'READY_FOR_LIVE_CODING' && !$rt->is_live_coding) {
+                throw new BlException(__("La tâche doit être à l'état Prêt pour Live Coding pour démarrer."));
+            }
+            if ($currentCode !== 'READY_FOR_LIVE_CODING') {
+                throw new BlException(__("La tâche doit être en attente de démarrage (Prêt pour Live Coding)."));
+            }
+        } elseif ($code === 'A_VALIDER_LIVE_CODING') {
+            if ($currentCode !== 'IN_LIVE_CODING') {
+                throw new BlException(__("La tâche doit être en état En Live Coding pour être marquée terminée."));
+            }
+        }
+
         $etatCible = $this->resolveEtatByWorkflowCode($rt, $code);
         $payload = ['etat_realisation_tache_id' => $etatCible->id];
         if ($code === 'IN_PROGRESS' && is_null($rt->dateDebut)) {
             $payload['dateDebut'] = now();
         }
+        if ($code === 'IN_LIVE_CODING' && !$rt->is_live_coding) {
+            $payload['is_live_coding'] = true;
+        }
 
         $this->update($rt->id, $payload);
 
-        $label = match ($code) {
-            'IN_PROGRESS' => 'En cours',
-            'PAUSED' => 'En pause',
-            'TODO' => 'À faire',
-            default => $code,
+        $changement = match ($code) {
+            'IN_PROGRESS' => "[Action rapide Widget] Passage à En cours depuis Besoin d'aide & Blocages.",
+            'PAUSED' => "[Action rapide Widget] Passage à En pause depuis Besoin d'aide & Blocages.",
+            'TODO' => "[Action rapide Widget] Passage à À faire depuis Besoin d'aide & Blocages.",
+            'IN_LIVE_CODING' => '[Live Coding Tutoriel] Démarrage du Live Coding (En Live Coding) par le présentateur.',
+            'A_VALIDER_LIVE_CODING' => '[Live Coding Tutoriel] Fin de présentation (À valider Live coding) par le présentateur.',
+            default => "[Action rapide Widget] Passage à {$code}.",
         };
 
         HistoriqueRealisationTache::create([
             'realisation_tache_id' => $rt->id,
             'dateModification' => now(),
-            'changement' => "[Action rapide Widget] Passage à {$label} depuis Besoin d'aide & Blocages.",
+            'changement' => $changement,
             'user_id' => $user?->id,
             'isFeedback' => false,
         ]);
+
+        TacheAffectationService::flushWidgetMemoCache();
 
         return $rt->fresh(['etatRealisationTache.workflowTache']);
     }

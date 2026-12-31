@@ -400,15 +400,14 @@ class RealisationTacheController extends BaseRealisationTacheController
     }
 
     /**
-     * Bascule rapide Apprenant/Formateur vers IN_PROGRESS, PAUSED ou TODO depuis W-06
-     * sans clôturer un suivi d'accompagnement ouvert.
+     * Bascule rapide Apprenant/Formateur depuis les widgets (W-06 et Live Coding Tutoriel).
      *
      * @DynamicPermissionIgnore
      */
     public function changerEtatDepuisWidget(Request $request, int $id): JsonResponse
     {
         $validated = $request->validate([
-            'etat_code' => 'required|string|in:IN_PROGRESS,PAUSED,TODO',
+            'etat_code' => 'required|string|in:IN_PROGRESS,PAUSED,TODO,IN_LIVE_CODING,A_VALIDER_LIVE_CODING',
         ]);
 
         try {
@@ -418,6 +417,8 @@ class RealisationTacheController extends BaseRealisationTacheController
                 'IN_PROGRESS' => __('En cours'),
                 'PAUSED' => __('En pause'),
                 'TODO' => __('À faire'),
+                'IN_LIVE_CODING' => __('En Live Coding'),
+                'A_VALIDER_LIVE_CODING' => __('En validation Live coding'),
                 default => (string) $workflowCode,
             };
 

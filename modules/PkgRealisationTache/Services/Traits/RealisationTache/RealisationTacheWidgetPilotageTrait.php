@@ -167,7 +167,7 @@ trait RealisationTacheWidgetPilotageTrait
 
             foreach ($siblings as $sibling) {
                 $code = optional($sibling->etatRealisationTache?->workflowTache)->code;
-                if (in_array($code, ['TO_APPROVE', 'EN_EVALUATION', 'READY_FOR_LIVE_CODING', 'IN_LIVE_CODING'], true)) {
+                if (in_array($code, ['TO_APPROVE', 'EN_EVALUATION', 'READY_FOR_LIVE_CODING', 'IN_LIVE_CODING', 'A_VALIDER_LIVE_CODING'], true)) {
                     $this->update($sibling->id, [
                         'etat_realisation_tache_id' => $etatIntermediaire->id,
                     ]);
@@ -312,6 +312,35 @@ trait RealisationTacheWidgetPilotageTrait
             $etat = EtatRealisationTache::query()
                 ->whereHas('workflowTache', fn ($q) => $q->where('code', $workflowCode))
                 ->first();
+        }
+
+        if (!$etat) {
+            $wk = \Modules\PkgRealisationTache\Models\WorkflowTache::query()->where('code', $workflowCode)->first();
+            if ($wk) {
+                if ($formateurId) {
+                    $etat = EtatRealisationTache::firstOrCreate([
+                        'workflow_tache_id' => $wk->id,
+                        'formateur_id' => (int) $formateurId,
+                    ], [
+                        'ordre' => $wk->ordre ?? 99,
+                        'nom' => $wk->titre,
+                        'description' => $wk->description,
+                        'is_editable_only_by_formateur' => (bool) ($wk->is_editable_only_by_formateur ?? false),
+                        'sys_color_id' => $wk->sys_color_id,
+                        'reference' => 'ETAT-' . $wk->code . '-F' . (int) $formateurId,
+                    ]);
+                } else {
+                    $etat = EtatRealisationTache::create([
+                        'workflow_tache_id' => $wk->id,
+                        'ordre' => $wk->ordre ?? 99,
+                        'nom' => $wk->titre,
+                        'description' => $wk->description,
+                        'is_editable_only_by_formateur' => (bool) ($wk->is_editable_only_by_formateur ?? false),
+                        'sys_color_id' => $wk->sys_color_id,
+                        'reference' => 'ETAT-' . $wk->code . '-' . uniqid(),
+                    ]);
+                }
+            }
         }
 
         if (!$etat) {

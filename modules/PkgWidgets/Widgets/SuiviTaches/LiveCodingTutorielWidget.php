@@ -133,7 +133,7 @@ class LiveCodingTutorielWidget extends AbstractWidget
             foreach ($realisations as $r) {
                 $isPresenter = (!empty($selectedRtId) && (int) ($r['realisation_tache_id'] ?? 0) === (int) $selectedRtId)
                     || !empty($r['is_presenter'])
-                    || in_array($r['etat_code'] ?? '', ['IN_LIVE_CODING', 'READY_FOR_LIVE_CODING'], true);
+                    || in_array($r['etat_code'] ?? '', ['IN_LIVE_CODING', 'READY_FOR_LIVE_CODING', 'A_VALIDER_LIVE_CODING'], true);
 
                 if ($isPresenter && $presenterRow === null) {
                     $presenterRow = $r;
@@ -152,8 +152,10 @@ class LiveCodingTutorielWidget extends AbstractWidget
             }
 
             $presenterApprenantId = $presenterRow['apprenant_id'] ?? null;
+            $presenterUserId = $item['selected_apprenant_user_id'] ?? ($presenterRow['apprenant_user_id'] ?? null);
             $isSelfPresenter = $apprenantId !== null && $presenterApprenantId !== null && (int) $presenterApprenantId === (int) $apprenantId;
             $isRunning = (bool) ($item['is_running'] ?? false);
+            $selectedCode = $item['selected_statut_code'] ?? ($presenterRow['etat_code'] ?? null);
             $lcAuthCtx = ['owner_formateur_id' => $item['formateur_id'] ?? null];
             $validerUrl = ($isRunning && !empty($selectedRtId))
                 ? $this->safeAuthorizedRoute($user, 'realisationTaches.validerLiveCodingTutoriel', ['id' => $selectedRtId], $lcAuthCtx)
@@ -161,6 +163,15 @@ class LiveCodingTutorielWidget extends AbstractWidget
             $lancerUrl = (!$isRunning && !empty($item['tache_affectation_id']))
                 ? $this->safeAuthorizedRoute($user, 'tacheAffectations.liveCodingAction', ['id' => $item['tache_affectation_id']], $lcAuthCtx)
                 : null;
+            $learnerAuthCtx = [
+                'owner_apprenant_user_id' => $presenterUserId,
+                'owner_formateur_id' => $item['formateur_id'] ?? null,
+            ];
+            $changerEtatUrl = ($isSelfPresenter && !empty($selectedRtId) && in_array($selectedCode, ['READY_FOR_LIVE_CODING', 'IN_LIVE_CODING'], true))
+                ? $this->safeAuthorizedRoute($user, 'realisationTaches.changerEtatDepuisWidget', ['id' => $selectedRtId], $learnerAuthCtx)
+                : null;
+            $commencerUrl = ($changerEtatUrl !== null && $selectedCode === 'READY_FOR_LIVE_CODING') ? $changerEtatUrl : null;
+            $terminerUrl = ($changerEtatUrl !== null && $selectedCode === 'IN_LIVE_CODING') ? $changerEtatUrl : null;
 
             $sessions[] = [
                 'tache_affectation_id' => $item['tache_affectation_id'],
@@ -175,8 +186,11 @@ class LiveCodingTutorielWidget extends AbstractWidget
                 'is_running' => $isRunning,
                 'selected_realisation_tache_id' => $selectedRtId,
                 'selected_apprenant_nom' => $item['selected_apprenant_nom'] ?? ($presenterRow['apprenant_nom'] ?? null),
-                'selected_statut_code' => $item['selected_statut_code'] ?? ($presenterRow['etat_code'] ?? null),
+                'selected_statut_code' => $selectedCode,
+                'selected_statut_nom' => $item['selected_statut_nom'] ?? ($presenterRow['etat_nom'] ?? null),
                 'is_self_presenter' => $isSelfPresenter,
+                'commencer_url' => $commencerUrl,
+                'terminer_url' => $terminerUrl,
                 'valider_url' => $validerUrl,
                 'lancer_url' => $lancerUrl,
                 'can_formateur_act' => $validerUrl !== null || $lancerUrl !== null,

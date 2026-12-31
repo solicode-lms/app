@@ -238,14 +238,14 @@ class EncadrementTacheEnCoursWidget extends AbstractWidget
                     'BESOIN_AIDE', 'EN_REMEDIATION' => ['#fd7e14', '#ffffff'],
                     'APPROVED', 'VALIDE_INTERMEDIAIRE' => ['#28a745', '#ffffff'],
                     'TO_APPROVE', 'EN_EVALUATION' => ['#17a2b8', '#ffffff'],
-                    'IN_LIVE_CODING', 'READY_FOR_LIVE_CODING' => ['#6f42c1', '#ffffff'],
+                    'IN_LIVE_CODING', 'READY_FOR_LIVE_CODING', 'A_VALIDER_LIVE_CODING' => ['#6f42c1', '#ffffff'],
                     default => ['#6c757d', '#ffffff'],
                 };
 
                 $badges = [
                     ['type' => 'badge', 'value' => $appRow['etat_nom'] ?? $etatCode, 'bg' => $etatColor[0], 'color' => $etatColor[1]],
                 ];
-                if (!empty($appRow['is_presenter']) || in_array($etatCode, ['IN_LIVE_CODING', 'READY_FOR_LIVE_CODING'], true)) {
+                if (!empty($appRow['is_presenter']) || in_array($etatCode, ['IN_LIVE_CODING', 'READY_FOR_LIVE_CODING', 'A_VALIDER_LIVE_CODING'], true)) {
                     $badges[] = ['type' => 'badge', 'value' => __('Présentateur LC'), 'bg' => '#6f42c1', 'color' => '#ffffff'];
                 } elseif (!empty($lcItem['is_running']) && in_array($etatCode, ['IN_PROGRESS', 'TO_APPROVE', 'EN_EVALUATION', 'PAUSED', 'BESOIN_AIDE', 'EN_REMEDIATION'], true)) {
                     $badges[] = ['type' => 'badge', 'value' => __('Suit le Live Coding'), 'bg' => '#0dcaf0', 'color' => '#212529'];
@@ -262,7 +262,7 @@ class EncadrementTacheEnCoursWidget extends AbstractWidget
                 }
 
                 $situationKey = match ($etatCode) {
-                    'IN_LIVE_CODING', 'READY_FOR_LIVE_CODING' => 'live_coding',
+                    'IN_LIVE_CODING', 'READY_FOR_LIVE_CODING', 'A_VALIDER_LIVE_CODING' => 'live_coding',
                     'IN_PROGRESS' => 'in_progress',
                     'PAUSED' => 'paused',
                     'TO_APPROVE', 'EN_EVALUATION' => 'submitted',

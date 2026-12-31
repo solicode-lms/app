@@ -139,14 +139,17 @@ trait RealisationTacheCrudTrait
             $etatFinalCible = \Modules\PkgRealisationTache\Models\EtatRealisationTache::find($data["etat_realisation_tache_id"]);
             $codeFinalCible = optional($etatFinalCible?->workflowTache)->code;
             $isDemandeRemediationVolontaire = in_array($codeFinalCible, ['BESOIN_AIDE', 'EN_REMEDIATION'], true);
+            $isLiveCodingPresenterTransition = (bool) $realisationTache->is_live_coding
+                && in_array($codeFinalCible, ['IN_LIVE_CODING', 'A_VALIDER_LIVE_CODING'], true);
 
-            // Vérifier les permissions formateur de l'état cible (hors demande volontaire BESOIN_AIDE)
+            // Vérifier les permissions formateur de l'état cible (hors demande volontaire BESOIN_AIDE et transitions présentateur LC)
             if ($etatFinalCible) {
                 if (
                     $etatFinalCible->is_editable_only_by_formateur
                     && !$isFormateur
                     && !$isAutoRedirectionVersRemediation
                     && !$isDemandeRemediationVolontaire
+                    && !$isLiveCodingPresenterTransition
                 ) {
                     throw \Illuminate\Validation\ValidationException::withMessages([
                         'etat_realisation_tache_id' => "Seul un formateur peut affecter cet état de tâche."
@@ -164,11 +167,14 @@ trait RealisationTacheCrudTrait
                 $etatActuelCode = optional($realisationTache->etatRealisationTache->workflowTache)->code;
                 $isTransitionDepuisAbsent = ($etatActuelCode === 'ABSENT');
                 $isSortieAutoriseeDepuisAbsent = $isTransitionDepuisAbsent && ($isAutoRedirectionVersRemediation || $codeFinalCible === 'IN_PROGRESS');
+                $isSortieLiveCodingPresenter = $isLiveCodingPresenterTransition
+                    && in_array($etatActuelCode, ['READY_FOR_LIVE_CODING', 'IN_LIVE_CODING'], true);
                 if (
                     $realisationTache->etatRealisationTache->is_editable_only_by_formateur
                     && $realisationTache->etatRealisationTache->id != $data["etat_realisation_tache_id"]
                     && !$isFormateur
                     && !$isSortieAutoriseeDepuisAbsent
+                    && !$isSortieLiveCodingPresenter
                 ) {
                     throw \Illuminate\Validation\ValidationException::withMessages([
                         'etat_realisation_tache_id' => "Cet état de projet doit être modifié par le formateur."
@@ -365,7 +371,7 @@ trait RealisationTacheCrudTrait
                     if ($ta) {
                         $taService = app(\Modules\PkgRealisationTache\Services\TacheAffectationService::class);
                         $taService->mettreAjourTacheProgression($ta);
-                        if (!in_array($wfCode, ['READY_FOR_LIVE_CODING', 'IN_LIVE_CODING'], true)) {
+                        if (!in_array($wfCode, ['READY_FOR_LIVE_CODING', 'IN_LIVE_CODING', 'A_VALIDER_LIVE_CODING'], true)) {
                             $ta->load(['tache', 'affectationProjet.projet', 'realisationTaches.etatRealisationTache.workflowTache']);
                             $taService->lancerLiveCodingSiEligible($ta);
                         }

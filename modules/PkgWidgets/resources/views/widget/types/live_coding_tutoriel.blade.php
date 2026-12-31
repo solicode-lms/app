@@ -148,9 +148,29 @@
                                 <span class="aui-syscolor-badge" data-syscolor="warning">
                                     <i class="fas fa-hourglass-half"></i>{{ __('Prêt (en attente de démarrage)') }}
                                 </span>
+                            @elseif($selectedCode === 'A_VALIDER_LIVE_CODING')
+                                <span class="aui-syscolor-badge" data-syscolor="info">
+                                    <i class="fas fa-clipboard-check"></i>{{ __('En validation Live coding') }}
+                                </span>
                             @endif
 
                             @if(empty($isPreviewMode))
+                                @if(!empty($session['commencer_url']))
+                                    <button type="button"
+                                            class="aui-btn aui-btn-primary aui-btn-xs"
+                                            :disabled="actingId !== null"
+                                            @click="runPostAction(@js($session['commencer_url']), { etat_code: 'IN_LIVE_CODING' })">
+                                        <i class="fas fa-play"></i>{{ __('Commencer') }}
+                                    </button>
+                                @elseif(!empty($session['terminer_url']))
+                                    <button type="button"
+                                            class="aui-btn aui-btn-success-soft aui-btn-xs"
+                                            :disabled="actingId !== null"
+                                            @click="runPostAction(@js($session['terminer_url']), { etat_code: 'A_VALIDER_LIVE_CODING' })">
+                                        <i class="fas fa-check"></i>{{ __('Terminé') }}
+                                    </button>
+                                @endif
+
                                 @if($isRunning && !empty($session['valider_url']))
                                     <button type="button"
                                             class="aui-btn aui-btn-success-soft aui-btn-xs"

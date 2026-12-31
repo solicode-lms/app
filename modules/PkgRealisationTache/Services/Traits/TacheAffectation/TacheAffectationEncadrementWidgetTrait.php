@@ -61,6 +61,7 @@ trait TacheAffectationEncadrementWidgetTrait
                 'rt.dateDebut',
                 'rt.created_at',
                 'a.id as apprenant_id',
+                'a.user_id as apprenant_user_id',
                 'a.nom as apprenant_nom',
                 'a.prenom as apprenant_prenom',
                 'ert.nom as etat_nom',
@@ -166,7 +167,7 @@ trait TacheAffectationEncadrementWidgetTrait
             $item['parcours_code'] = 'N1';
             $item['in_live_coding_count'] = count(array_filter(
                 $realisations,
-                static fn (array $r): bool => in_array($r['etat_code'] ?? '', ['IN_LIVE_CODING', 'READY_FOR_LIVE_CODING'], true)
+                static fn (array $r): bool => in_array($r['etat_code'] ?? '', ['IN_LIVE_CODING', 'READY_FOR_LIVE_CODING', 'A_VALIDER_LIVE_CODING'], true)
             ));
             $item['in_progress_count'] = count(array_filter(
                 $realisations,
@@ -213,7 +214,7 @@ trait TacheAffectationEncadrementWidgetTrait
             ];
         }
 
-        $activeCodes = ['IN_LIVE_CODING', 'READY_FOR_LIVE_CODING', 'IN_PROGRESS', 'PAUSED'];
+        $activeCodes = ['IN_LIVE_CODING', 'READY_FOR_LIVE_CODING', 'A_VALIDER_LIVE_CODING', 'IN_PROGRESS', 'PAUSED'];
         $candidateTas = $this->model->newQuery()
             ->with([
                 'tache:id,ordre,titre,chapitre_id,phase_evaluation_id,phase_projet_id,seuil_live_coding,is_live_coding_task',
@@ -250,7 +251,7 @@ trait TacheAffectationEncadrementWidgetTrait
                 $pausedCount = 0;
                 foreach ($rtRows as $r) {
                     $c = $r->etat_code ?? '';
-                    if (in_array($c, ['IN_LIVE_CODING', 'READY_FOR_LIVE_CODING'], true)) {
+                    if (in_array($c, ['IN_LIVE_CODING', 'READY_FOR_LIVE_CODING', 'A_VALIDER_LIVE_CODING'], true)) {
                         $lcCount++;
                     } elseif ($c === 'IN_PROGRESS') {
                         $ipCount++;
@@ -303,7 +304,7 @@ trait TacheAffectationEncadrementWidgetTrait
 
         $realisationTacheService = app(RealisationTacheService::class);
         $etatsExclus = ['PAUSED', 'NOT_VALIDATED', 'ABSENT'];
-        $etatsRealises = ['TO_APPROVE', 'EN_EVALUATION', 'APPROVED', 'READY_FOR_LIVE_CODING', 'IN_LIVE_CODING', 'VALIDE_INTERMEDIAIRE'];
+        $etatsRealises = ['TO_APPROVE', 'EN_EVALUATION', 'APPROVED', 'READY_FOR_LIVE_CODING', 'IN_LIVE_CODING', 'A_VALIDER_LIVE_CODING', 'VALIDE_INTERMEDIAIRE'];
 
         foreach ($selectedEntriesList as $entry) {
             $ta = $entry['ta'];
@@ -343,7 +344,7 @@ trait TacheAffectationEncadrementWidgetTrait
                     : null;
 
                 $etatOrder = match ($code) {
-                    'IN_LIVE_CODING', 'READY_FOR_LIVE_CODING' => 0,
+                    'IN_LIVE_CODING', 'READY_FOR_LIVE_CODING', 'A_VALIDER_LIVE_CODING' => 0,
                     'IN_PROGRESS' => 1,
                     'TO_APPROVE', 'EN_EVALUATION' => 2,
                     'PAUSED', 'BESOIN_AIDE', 'EN_REMEDIATION', 'REVISION_NECESSAIRE' => 3,
@@ -354,11 +355,12 @@ trait TacheAffectationEncadrementWidgetTrait
                 $realisationsTache[] = [
                     'realisation_tache_id' => $rtId,
                     'apprenant_id' => $aid,
+                    'apprenant_user_id' => $rt->apprenant_user_id ? (int) $rt->apprenant_user_id : null,
                     'apprenant_nom' => trim(($rt->apprenant_nom ?? '') . ' ' . ($rt->apprenant_prenom ?? '')) ?: 'Apprenant',
                     'etat_code' => $code,
                     'etat_nom' => $etatNom,
                     'etat_order' => $etatOrder,
-                    'is_presenter' => (bool) $rt->is_live_coding || in_array($code, ['IN_LIVE_CODING', 'READY_FOR_LIVE_CODING'], true),
+                    'is_presenter' => (bool) $rt->is_live_coding || in_array($code, ['IN_LIVE_CODING', 'READY_FOR_LIVE_CODING', 'A_VALIDER_LIVE_CODING'], true),
                     'date_debut_ts' => $debutCarbon?->timestamp ?? PHP_INT_MAX,
                     'date_debut_label' => $debutCarbon ? $debutCarbon->format('d/m H:i') : '—',
                     'taches_validees_projet' => $validesProjetTaches . ' / ' . $totalProjetTaches,
@@ -558,7 +560,7 @@ trait TacheAffectationEncadrementWidgetTrait
         $isLaunched = $ta->realisationTaches()
             ->where(function ($q) {
                 $q->where('is_live_coding', true)
-                    ->orWhereHas('etatRealisationTache.workflowTache', fn ($wf) => $wf->whereIn('code', ['READY_FOR_LIVE_CODING', 'IN_LIVE_CODING']));
+                    ->orWhereHas('etatRealisationTache.workflowTache', fn ($wf) => $wf->whereIn('code', ['READY_FOR_LIVE_CODING', 'IN_LIVE_CODING', 'A_VALIDER_LIVE_CODING']));
             })
             ->exists();
         $selectedApprenant = is_array($ta->apprenant_live_coding_cache)
