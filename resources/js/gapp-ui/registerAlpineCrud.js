@@ -8,6 +8,7 @@ import { RichTextAdapter } from './core/RichTextAdapter';
 import { Select2Adapter } from './core/Select2Adapter';
 import { DateTimeAdapter } from './core/DateTimeAdapter';
 import { UrlQuerySync } from './core/UrlQuerySync';
+import { TraitementPoller } from './core/TraitementPoller';
 import { FieldHandlerRegistry } from './core/FieldHandlerRegistry';
 
 /**
@@ -40,6 +41,7 @@ export function registerAlpineCrud(Alpine) {
         Select2Adapter,
         DateTimeAdapter,
         UrlQuerySync,
+        TraitementPoller,
         Handlers: FieldHandlerRegistry,
     };
 }

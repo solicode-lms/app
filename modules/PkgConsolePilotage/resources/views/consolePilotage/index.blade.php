@@ -311,6 +311,7 @@ window.consolePilotageApp = function (cfg) {
         search: '',
         openDropdownId: null,
         busyActions: {},
+        jobProgress: { active: false, token: null, label: '', progress: 0 },
         alpineReady: false,
         loading: false,
         isStale: false,
@@ -393,7 +394,7 @@ window.consolePilotageApp = function (cfg) {
             if (!this.liveSyncEnabled || document.hidden || this.loading || this._liveInFlight) {
                 return true;
             }
-            if (this.openDropdownId !== null || Object.keys(this.busyActions).length > 0) {
+            if (this.openDropdownId !== null || Object.keys(this.busyActions).length > 0 || this.jobProgress.active) {
                 return true;
             }
             const root = document.getElementById('console-pilotage-root');
@@ -1256,6 +1257,96 @@ window.consolePilotageApp = function (cfg) {
             await this.fetchSnapshot();
         },
 
+        async handleGappSaved(event) {
+            const detail = event?.detail || {};
+            if (detail.traitement_token) {
+                await this.trackBackgroundJob(detail.traitement_token, detail.mode === 'bulk' ? 'Modification en masse en cours...' : 'Traitement en cours...');
+                return;
+            }
+            if (this.jobProgress.active) {
+                return;
+            }
+            await this.fetchSnapshot();
+        },
+
+        handleJobProgress(event) {
+            const d = event?.detail || {};
+            if (!d.token) return;
+            if (d.active) {
+                this.jobProgress = {
+                    active: true,
+                    token: d.token,
+                    label: d.label || this.jobProgress.label || 'Traitement en cours...',
+                    progress: Number(d.progress ?? 0),
+                };
+            } else if (this.jobProgress.token === d.token || !this.jobProgress.token) {
+                this.jobProgress = { active: false, token: null, label: '', progress: d.done ? 100 : 0 };
+            }
+        },
+
+        async trackBackgroundJob(token, initialLabel = 'Traitement en cours...') {
+            if (!token) return;
+            this.jobProgress = {
+                active: true,
+                token,
+                label: initialLabel,
+                progress: 0,
+            };
+            const poller = window.GappUI?.TraitementPoller;
+            if (!poller || typeof poller.track !== 'function') {
+                await this.fetchSnapshot();
+                this.jobProgress = { active: false, token: null, label: '', progress: 0 };
+                return;
+            }
+            try {
+                await poller.track(token, {
+                    onProgress: ({ label, progress }) => {
+                        this.jobProgress = {
+                            active: true,
+                            token,
+                            label: label || initialLabel,
+                            progress: Number(progress ?? 0),
+                        };
+                    },
+                    onDone: async () => {
+                        this.jobProgress = { active: false, token: null, label: '', progress: 100 };
+                        await this.refreshAfterJob();
+                    },
+                    onError: (msg) => {
+                        this.jobProgress = { active: false, token: null, label: '', progress: 0 };
+                        if (window.GappUI?.Notifier) {
+                            window.GappUI.Notifier.error(msg || 'Erreur pendant le traitement en masse.');
+                        }
+                    },
+                });
+            } catch (_) {
+                this.jobProgress = { active: false, token: null, label: '', progress: 0 };
+            }
+        },
+
+        async refreshAfterJob() {
+            if (this.urls.refreshStats && window.GappUI?.HttpClient) {
+                this.loading = true;
+                try {
+                    const res = await window.GappUI.HttpClient.post(this.urls.refreshStats, this.filters);
+                    if (res?.snapshot) {
+                        this.snapshot = res.snapshot;
+                        this.isStale = false;
+                        this.ensureVisibleTab();
+                    }
+                    if (window.GappUI?.Notifier) {
+                        window.GappUI.Notifier.success('Traitement terminé — console actualisée.');
+                    }
+                    return;
+                } catch (_) {
+                    // Fallback sur fetchSnapshot
+                } finally {
+                    this.loading = false;
+                }
+            }
+            await this.fetchSnapshot();
+        },
+
         async fetchSnapshot() {
             if (!this.urls.data || !window.GappUI?.HttpClient) return;
             this.loading = true;
@@ -1398,7 +1489,8 @@ window.consolePilotageApp = function (cfg) {
      @click.window="openDropdownId = null"
      @keydown.escape.window="clearSelectedStudent()"
      @gapp:console-mutated.window="fetchSnapshot()"
-     @gapp:saved.window="fetchSnapshot()"
+     @gapp:saved.window="handleGappSaved($event)"
+     @gapp:job-progress.window="handleJobProgress($event)"
      @pkgabsences:presence-updated.window="fetchSnapshot()">
 
     {{-- BARRE 1 : Contexte ActiveUI + Pilotage Global (ultra-compacte) --}}
@@ -1476,6 +1568,17 @@ window.consolePilotageApp = function (cfg) {
         </div>
 
         <div class="flex flex-wrap items-center gap-1.5">
+            <span x-show="jobProgress.active"
+                  x-cloak
+                  id="console-job-progress-pill"
+                  class="aui-badge aui-badge-brand aui-tabular"
+                  role="status"
+                  aria-live="polite">
+                <i class="fas fa-cogs fa-spin text-[10px]"></i>
+                <span x-text="jobProgress.label || '{{ __('Traitement en cours...') }}'"></span>
+                <span x-text="jobProgress.progress + '%'"></span>
+            </span>
+
             <button type="button"
                     class="aui-btn aui-btn-sm aui-tooltip {{ !empty($initialUiPrefs['urgences_only']) ? 'aui-btn-danger-soft font-semibold' : 'aui-btn-secondary' }}"
                     :class="urgencyOnly ? 'aui-btn-danger-soft font-semibold' : 'aui-btn-secondary'"
@@ -1513,6 +1616,31 @@ window.consolePilotageApp = function (cfg) {
                 <i class="fas fa-sync-alt" :class="{ 'fa-spin': loading }"></i>
                 <span x-show="isStale" x-cloak>{{ __('Mettre à jour') }}</span>
             </button>
+        </div>
+    </div>
+
+    {{-- BANDEAU DE SUIVI DES TRAITEMENTS ASYNCHRONES (ex. Modification en masse) --}}
+    <div id="console-job-progress-banner"
+         x-show="jobProgress.active"
+         x-cloak
+         role="status"
+         aria-live="polite"
+         class="rounded-lg border px-3.5 py-2.5 text-xs"
+         style="background-color: var(--aui-brand-soft); border-color: var(--aui-brand-soft-border); color: var(--aui-brand-soft-text);">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex min-w-0 items-center gap-2">
+                <i class="fas fa-cogs fa-spin shrink-0 text-sm"></i>
+                <div class="min-w-0">
+                    <strong class="font-semibold" x-text="jobProgress.label || '{{ __('Traitement en cours...') }}'"></strong>
+                    <span class="ml-1.5 opacity-85">{{ __('— Les modifications apparaîtront automatiquement à la fin du traitement.') }}</span>
+                </div>
+            </div>
+            <span class="aui-badge aui-badge-brand aui-tabular shrink-0 font-semibold"
+                  x-text="jobProgress.progress + '%'"></span>
+        </div>
+        <div class="aui-progress mt-2">
+            <div class="aui-progress-bar transition-all duration-300"
+                 :style="{ width: Math.max(6, Number(jobProgress.progress || 0)) + '%' }"></div>
         </div>
     </div>
 

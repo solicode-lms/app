@@ -255,6 +255,9 @@ class ConsolePilotageTest extends TestCase
             $this->assertStringContainsString('Mettre en pause', $html);
             $this->assertStringContainsString('openBulkEditForVisibleList(', $html);
             $this->assertStringContainsString('gapp:open-bulk-edit', $html);
+            $this->assertStringContainsString('console-job-progress-banner', $html);
+            $this->assertStringContainsString('trackBackgroundJob(', $html);
+            $this->assertStringContainsString('gapp:job-progress.window', $html);
             $this->assertStringContainsString('formatTaskLabel(', $html);
             $this->assertStringNotContainsString('fa-comments', (string) file_get_contents(base_path('modules/PkgConsolePilotage/resources/views/consolePilotage/_right_panel.blade.php')));
             $this->assertStringNotContainsString('rp-ip-val-', $html);
