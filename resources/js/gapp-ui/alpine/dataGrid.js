@@ -1412,11 +1412,16 @@ export function dataGrid(config = {}) {
 
         openBulkEdit() {
             if (this.selectedIds.length === 0) return;
+            const selectedSet = new Set(this.selectedIds.map(String));
+            const selectedItems = Array.isArray(this.items)
+                ? this.items.filter((item) => selectedSet.has(String(item.id)))
+                : [];
             window.dispatchEvent(new CustomEvent('gapp:open-bulk-edit', {
                 detail: {
                     entity: this.entity,
                     channel: this.channel,
                     ids: [...this.selectedIds],
+                    items: selectedItems,
                     lockedFields: [...new Set([...this.lockedFields, ...Object.keys(this.scope || {})])],
                     editableFields: this.editableFields,
                 },

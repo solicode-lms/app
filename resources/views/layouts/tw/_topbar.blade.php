@@ -14,16 +14,34 @@
     <div class="flex min-w-0 items-center gap-2.5">
         <button type="button"
                 @click="$store.activeUi.toggleMobileSidebar()"
-                class="aui-btn aui-btn-ghost aui-btn-icon lg:hidden"
+                class="aui-sidebar-toggle lg:hidden"
                 aria-label="Ouvrir le menu">
-            <i class="fas fa-bars"></i>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="3" y1="6" x2="21" y2="6"></line>
+                <line x1="3" y1="12" x2="21" y2="12"></line>
+                <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
         </button>
 
         <button type="button"
                 @click="$store.activeUi.toggleSidebar()"
-                class="aui-btn aui-btn-ghost aui-btn-icon hidden lg:inline-flex"
-                :title="$store.activeUi.sidebarCollapsed ? 'Déplier le menu' : 'Réduire le menu'">
-            <i class="fas" :class="$store.activeUi.sidebarCollapsed ? 'fa-indent' : 'fa-outdent'"></i>
+                class="aui-sidebar-toggle aui-tooltip aui-tooltip-start hidden lg:inline-flex"
+                data-aui-sidebar-toggle
+                :aria-expanded="(!$store.activeUi.sidebarCollapsed).toString()"
+                :aria-label="$store.activeUi.sidebarCollapsed ? 'Déplier le menu (Ctrl+B)' : 'Réduire le menu (Ctrl+B)'"
+                :data-aui-tooltip="$store.activeUi.sidebarCollapsed ? 'Déplier le menu (Ctrl+B)' : 'Réduire le menu (Ctrl+B)'">
+            {{-- Icône Panel-Left-Close (menu déplié -> réduire) --}}
+            <svg class="aui-sidebar-toggle-icon-collapse h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="18" height="18" rx="2.5"></rect>
+                <line x1="9" y1="3" x2="9" y2="21"></line>
+                <polyline points="15 9 12 12 15 15"></polyline>
+            </svg>
+            {{-- Icône Panel-Left-Open (menu réduit -> déplier) --}}
+            <svg class="aui-sidebar-toggle-icon-expand h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="18" height="18" rx="2.5"></rect>
+                <line x1="9" y1="3" x2="9" y2="21"></line>
+                <polyline points="13 9 16 12 13 15"></polyline>
+            </svg>
         </button>
 
         <div class="min-w-0">

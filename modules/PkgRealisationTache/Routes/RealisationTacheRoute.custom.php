@@ -70,6 +70,18 @@ Route::middleware('auth')->group(function () {
         Route::post('realisationTaches/chat-revision-preference', [RealisationTacheController::class, 'saveChatRevisionPreference'])
             ->name('realisationTaches.chatRevisionPreference');
 
+        Route::post('realisationTaches/messages/bulk/list', [RealisationTacheController::class, 'messagesBulkIndex'])
+            ->name('realisationTaches.messages.bulkIndex');
+
+        Route::post('realisationTaches/messages/bulk', [RealisationTacheController::class, 'messagesBulkStore'])
+            ->name('realisationTaches.messages.bulkStore');
+
+        Route::patch('realisationTaches/messages/bulk', [RealisationTacheController::class, 'messagesBulkUpdate'])
+            ->name('realisationTaches.messages.bulkUpdate');
+
+        Route::delete('realisationTaches/messages/bulk', [RealisationTacheController::class, 'messagesBulkDestroy'])
+            ->name('realisationTaches.messages.bulkDestroy');
+
         Route::get('realisationTaches/{realisationTache}/messages', [RealisationTacheController::class, 'messagesIndex'])
             ->whereNumber('realisationTache')
             ->name('realisationTaches.messages.index');

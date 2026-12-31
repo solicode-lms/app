@@ -8,7 +8,7 @@
     <title>@yield('title', 'Soli LMS') — Soli LMS · Active LMS</title>
     <link rel="icon" type="image/png" href="{{ asset('images/logo.png') }}">
 
-    {{-- Anti-flash : applique immédiatement le thème sauvegardé avant le premier rendu --}}
+    {{-- Anti-flash : applique immédiatement le thème et l'état du menu sauvegardés avant le premier rendu --}}
     <script>
         (function () {
             try {
@@ -16,6 +16,9 @@
                 if (saved === 'vscode-dark') saved = 'dark';
                 if (saved === 'indigo' || saved === 'dark') {
                     document.documentElement.setAttribute('data-theme', saved);
+                }
+                if (localStorage.getItem('activeui-sidebar-collapsed') === '1') {
+                    document.documentElement.setAttribute('data-sidebar-collapsed', '1');
                 }
             } catch (e) {}
         })();
@@ -60,8 +63,7 @@
         @endunless
 
         {{-- Colonne principale --}}
-        <div class="flex min-w-0 flex-1 flex-col transition-all duration-200"
-             @unless($isEmbedded) :class="$store.activeUi.sidebarCollapsed ? 'lg:pl-[4.5rem]' : 'lg:pl-64'" @endunless>
+        <div class="flex min-w-0 flex-1 flex-col {{ $isEmbedded ? '' : 'aui-main-shell' }}">
             @unless($isEmbedded)
                 {{-- Topbar ActiveUI --}}
                 @include('layouts.tw._topbar')

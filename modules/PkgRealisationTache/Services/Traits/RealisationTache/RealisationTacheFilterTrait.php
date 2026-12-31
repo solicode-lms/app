@@ -20,8 +20,6 @@ use Modules\PkgRealisationProjets\Models\RealisationProjet;
 use Modules\PkgRealisationProjets\Services\AffectationProjetService;
 use Modules\PkgRealisationTache\Models\EtatRealisationTache;
 use Modules\PkgRealisationTache\Models\WorkflowTache;
-use Modules\PkgRealisationTache\Services\EtatRealisationTacheService;
-use Modules\PkgRealisationTache\Services\SituationPedagogiqueService;
 use Modules\PkgRealisationTache\Services\WorkflowTacheService;
 
 /**
@@ -51,6 +49,125 @@ trait RealisationTacheFilterTrait
             'RealisationProjet.Apprenant_id',
             'is_rattrapage',
         ])));
+    }
+
+    /**
+     * Retourne la correspondance `affectation_projet_id => formateur_id` pour le basculement dynamique du filtre État.
+     *
+     * @return array<string, int>
+     */
+    public function getAffectationFormateurMap(): array
+    {
+        return AffectationProjet::query()
+            ->join('projets', 'projets.id', '=', 'affectation_projets.projet_id')
+            ->whereNotNull('projets.formateur_id')
+            ->pluck('projets.formateur_id', 'affectation_projets.id')
+            ->mapWithKeys(static fn ($formateurId, $affectationId): array => [
+                (string) $affectationId => (int) $formateurId,
+            ])
+            ->all();
+    }
+
+    /**
+     * Déduit le formateur par défaut pour le filtre État lorsqu'aucun projet n'est explicitement sélectionné :
+     * - Formateur connecté ➔ son propre `formateur_id` ;
+     * - Apprenant connecté ➔ formateur du projet actif de la séance en cours (ou unique formateur de ses projets) ;
+     * - Autre rôle (Admin, Responsable, Évaluateur) ➔ `null` (bascule vers le Workflow de l'école).
+     */
+    public function resolveDefaultFilterFormateurId(?iterable $apprenantAffectations = null): ?int
+    {
+        $user = Auth::user();
+        if (!$user) {
+            return null;
+        }
+
+        $isFormateur = $user->hasRole(Role::FORMATEUR_ROLE);
+        $isApprenant = $user->hasRole(Role::APPRENANT_ROLE);
+
+        if ($isFormateur) {
+            $formateurId = $user->formateur?->id
+                ?? Formateur::query()->where('user_id', $user->id)->value('id');
+
+            return $formateurId ? (int) $formateurId : null;
+        }
+
+        if ($isApprenant) {
+            $apprenantId = $user->apprenant?->id;
+            if (!$apprenantId) {
+                return null;
+            }
+
+            $affectationProjetService = app(AffectationProjetService::class);
+            $currentAffectation = $affectationProjetService->getCurrentApprenantAffectation((int) $apprenantId);
+            $currentFormateurId = $currentAffectation?->projet?->formateur_id;
+            if ($currentFormateurId) {
+                return (int) $currentFormateurId;
+            }
+
+            $affectations = $apprenantAffectations !== null
+                ? collect($apprenantAffectations)
+                : $affectationProjetService->getAffectationProjetsByApprenantId((int) $apprenantId);
+
+            if ($affectations instanceof \Illuminate\Database\Eloquent\Collection) {
+                $affectations->loadMissing('projet:id,formateur_id');
+            }
+
+            $formateurIds = $affectations
+                ->map(static fn ($aff) => $aff?->projet?->formateur_id ? (int) $aff->projet->formateur_id : null)
+                ->filter()
+                ->unique()
+                ->values();
+
+            if ($formateurIds->count() === 1) {
+                return (int) $formateurIds->first();
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Déduit le formateur effectif pour le filtre État selon la priorité :
+     * 1. Projet sélectionné (`Affectation_projet_id`, `realisation_projet_id` URL ou `tache_id`)
+     * 2. Formateur déduit de la session / séance en cours (`resolveDefaultFilterFormateurId`)
+     * 3. `null` si inconnu (affichage du Workflow de l'école)
+     *
+     * @param array<string, mixed> $activeFilters
+     */
+    protected function resolveFilterFormateurId(
+        array $activeFilters,
+        ?AffectationProjet $affectationProjet = null,
+        ?iterable $apprenantAffectations = null
+    ): ?int {
+        if ($affectationProjet?->projet?->formateur_id) {
+            return (int) $affectationProjet->projet->formateur_id;
+        }
+
+        $activeRealisationProjetId = $activeFilters['realisation_projet_id'] ?? null;
+        if (!empty($activeRealisationProjetId) && is_numeric($activeRealisationProjetId)) {
+            $rpFormateurId = RealisationProjet::query()
+                ->setEagerLoads([])
+                ->with(['affectationProjet.projet:id,formateur_id'])
+                ->find((int) $activeRealisationProjetId)
+                ?->affectationProjet?->projet?->formateur_id;
+            if ($rpFormateurId) {
+                return (int) $rpFormateurId;
+            }
+        }
+
+        $activeTacheId = $activeFilters['tache_id'] ?? null;
+        if (!empty($activeTacheId) && is_numeric($activeTacheId)) {
+            $tacheFormateurId = Tache::query()
+                ->setEagerLoads([])
+                ->with(['projet:id,formateur_id'])
+                ->find((int) $activeTacheId)
+                ?->projet?->formateur_id;
+            if ($tacheFormateurId) {
+                return (int) $tacheFormateurId;
+            }
+        }
+
+        return $this->resolveDefaultFilterFormateurId($apprenantAffectations);
     }
 
     /**
@@ -173,46 +290,56 @@ trait RealisationTacheFilterTrait
         $filterEquipe['hidden'] = $equipeProjets->isEmpty();
         $this->fieldsFilterable[] = $filterEquipe;
 
-        // --- FILTRE SITUATION PEDAGOGIQUE (Macro-situations & Personnalisée) ---
-        $this->fieldsFilterable[] = [
-            'label' => __('PkgRealisationTache::realisationTache.situation_pedagogique'),
-            'field' => 'situation_pedagogique',
-            'type' => 'ManyToOne',
-            'options' => app(SituationPedagogiqueService::class)->getSituationFilterOptions(),
-        ];
+        // --- ETAT REALISATION TACHE (formateur du projet / session) OU WORKFLOW ECOLE (mutuellement exclusifs) ---
+        $resolvedEtatFormateurId = $this->resolveFilterFormateurId(
+            $activeFilters,
+            $affectationProjet,
+            $isApprenant ? $affectationProjets : null
+        );
 
-        // --- ETAT REALISATION TACHE : choix selon AffectationProjet, Formateur ou Admin ---
-        $etatService = new EtatRealisationTacheService();
-        if ($affectationProjet && $affectationProjet->projet?->formateur) {
-            $etats = $affectationProjet->projet->formateur->etatRealisationTaches()->with('sysColor')->orderBy('ordre')->get();
-        } elseif ($isFormateur && $formateurId !== null) {
-            $etats = $etatService->getEtatRealisationTacheByFormateurId((int) $formateurId);
-        } elseif ($isAdmin) {
-            $etats = EtatRealisationTache::with('sysColor')->orderBy('ordre')->get();
-        } else {
-            $etats = collect();
-        }
+        $etatsFormateur = $resolvedEtatFormateurId !== null
+            ? EtatRealisationTache::query()
+                ->where('formateur_id', $resolvedEtatFormateurId)
+                ->with('sysColor')
+                ->orderBy('ordre')
+                ->get()
+            : collect();
 
-        $this->fieldsFilterable[] = $this->generateManyToOneFilter(
+        $filterEtatFormateur = $this->generateManyToOneFilter(
             __('PkgRealisationTache::etatRealisationTache.plural'),
             'etat_realisation_tache_id',
             EtatRealisationTache::class,
             'nom',
-            $etats
+            $etatsFormateur
         );
+        $filterEtatFormateur['hidden'] = ($resolvedEtatFormateurId === null);
+        $this->fieldsFilterable[] = $filterEtatFormateur;
 
-        // --- WORKFLOW TACHE (état SoliCode) ---
+        // --- WORKFLOW TACHE (état général de l'école, affiché uniquement quand aucun formateur n'est connu) ---
         $workflowService = new WorkflowTacheService();
         $workflows = $workflowService->all();
+        if ($workflows instanceof \Illuminate\Database\Eloquent\Collection) {
+            $workflows->loadMissing('sysColor');
+        }
 
-        $this->fieldsFilterable[] = $this->generateRelationFilter(
-            __('PkgRealisationTache::workflowTache.plural'),
-            'etatRealisationTache.WorkflowTache.Code',
-            WorkflowTache::class,
-            'code',
-            'code',
-            $workflows
-        );
+        $filterWorkflowEcole = [
+            'label' => __('PkgRealisationTache::workflowTache.plural'),
+            'field' => 'etatRealisationTache.WorkflowTache.Code',
+            'type' => 'Relation',
+            'options' => collect($workflows)->map(static function (WorkflowTache $wf): array {
+                $option = [
+                    'id' => (string) $wf->code,
+                    'label' => (string) ($wf->titre ?: $wf->code),
+                ];
+                if ($wf->sysColor?->hex) {
+                    $option['color'] = (string) $wf->sysColor->hex;
+                }
+
+                return $option;
+            })->values()->all(),
+            'hidden' => ($resolvedEtatFormateurId !== null),
+        ];
+        $this->fieldsFilterable[] = $filterWorkflowEcole;
 
         $equipeProjetId = $activeFilters['tache.equipe_projet_id']
             ?? $activeFilters['equipe_projet_id']
@@ -239,53 +366,6 @@ trait RealisationTacheFilterTrait
             'id',
             'id',
             $apprenants
-        );
-
-        // Réalisation du projet (permet la présélection directe depuis ?filters[realisation_projet_id]=...)
-        $activeRealisationProjetId = $activeFilters['realisation_projet_id'] ?? null;
-        $realisationProjetQuery = RealisationProjet::query()
-            ->setEagerLoads([])
-            ->with([
-                'affectationProjet.projet:id,titre,formateur_id',
-                'apprenant:id,nom,prenom',
-            ])
-            ->latest('id');
-
-        if ($isFormateur && $formateurId !== null) {
-            $realisationProjetQuery->whereHas('affectationProjet.projet', static fn ($q) => $q->where('formateur_id', (int) $formateurId));
-        } elseif ($isApprenant && $apprenantId !== null) {
-            $realisationProjetQuery->where('apprenant_id', (int) $apprenantId);
-        }
-        if ($affectationProjetId) {
-            $realisationProjetQuery->where('affectation_projet_id', (int) $affectationProjetId);
-        }
-
-        $realisationProjetsList = RealisationProjet::withScope(static fn () => $realisationProjetQuery->limit(150)->get());
-
-        if (!empty($activeRealisationProjetId) && is_numeric($activeRealisationProjetId)) {
-            $selectedRpId = (int) $activeRealisationProjetId;
-            if (!$realisationProjetsList->contains('id', $selectedRpId)) {
-                $selectedRp = RealisationProjet::withScope(
-                    static fn () => RealisationProjet::query()
-                        ->setEagerLoads([])
-                        ->with([
-                            'affectationProjet.projet:id,titre,formateur_id',
-                            'apprenant:id,nom,prenom',
-                        ])
-                        ->find($selectedRpId)
-                );
-                if ($selectedRp) {
-                    $realisationProjetsList->prepend($selectedRp);
-                }
-            }
-        }
-
-        $this->fieldsFilterable[] = $this->generateManyToOneFilter(
-            __('PkgRealisationProjets::realisationProjet.plural'),
-            'realisation_projet_id',
-            RealisationProjet::class,
-            'id',
-            $realisationProjetsList
         );
 
         // Tâches (triées par ordre croissant)
@@ -323,18 +403,5 @@ trait RealisationTacheFilterTrait
             'titre',
             $taches
         );
-
-        if (!$isApprenant) {
-            $this->fieldsFilterable[] = [
-                'label' => __('Passé par rattrapage'),
-                'field' => 'is_rattrapage',
-                'type' => 'Boolean',
-                'placeholder' => __('Rattrapage'),
-                'options' => [
-                    ['id' => '1', 'label' => __('Oui (rattrapage)')],
-                    ['id' => '0', 'label' => __('Non (1er essai)')],
-                ],
-            ];
-        }
     }
 }

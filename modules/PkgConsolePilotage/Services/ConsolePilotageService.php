@@ -200,11 +200,26 @@ class ConsolePilotageService
                 'filter.realisationTache.RealisationProjet.Apprenant_id' => $row['apprenant_id'] ?? null,
             ], static fn ($v) => $v !== null);
 
+            $groupeTacheScope = !empty($row['tache_id'])
+                ? array_filter([
+                    'RealisationProjet.Affectation_projet_id' => $row['affectation_projet_id'] ?? null,
+                    'tache_id' => (int) $row['tache_id'],
+                ], static fn ($v) => $v !== null)
+                : [];
+            $groupeTacheParams = !empty($row['tache_id'])
+                ? array_filter([
+                    'filter.realisationTache.RealisationProjet.Affectation_projet_id' => $row['affectation_projet_id'] ?? null,
+                    'filter.realisationTache.tache_id' => (int) $row['tache_id'],
+                ], static fn ($v) => $v !== null)
+                : [];
+
             $row['actions'] = [
                 'autoriser_parallele_url' => $row['statut_code'] === 'MULTIPLE' ? $autoriserUrl : null,
                 'taches_scope' => $tachesScope,
                 'taches_modal_url' => $this->safeRoute($user, 'realisationTaches.index', $tachesParams),
                 'taches_full_url' => $this->safeRoute($user, 'realisationTaches.index', $tachesParams),
+                'groupe_tache_scope' => $groupeTacheScope,
+                'groupe_tache_modal_url' => !empty($groupeTacheParams) ? $this->safeRoute($user, 'realisationTaches.index', $groupeTacheParams) : null,
                 'drawer_url' => ($row['entity_type'] ?? '') === 'realisation_tache' && !empty($row['entity_id'])
                     ? route('consolePilotage.drawer.task', ['id' => (int) $row['entity_id']])
                     : null,

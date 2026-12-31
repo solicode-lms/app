@@ -13,6 +13,7 @@ use Modules\PkgRealisationTache\App\Enums\WorkflowTacheEnum;
 use Modules\PkgRealisationTache\Models\CommentaireRealisationTache;
 use Modules\PkgRealisationTache\Models\RealisationTache;
 use Modules\PkgRealisationTache\Services\Base\BaseCommentaireRealisationTacheService;
+use Modules\PkgRealisationTache\Services\Traits\CommentaireRealisationTache\CommentaireRealisationTacheBulkTrait;
 
 /**
  * Service métier pour les échanges (chat) liés à une RealisationTache.
@@ -20,6 +21,7 @@ use Modules\PkgRealisationTache\Services\Base\BaseCommentaireRealisationTacheSer
 class CommentaireRealisationTacheService extends BaseCommentaireRealisationTacheService
 {
     use HasChatTypingTrait;
+    use CommentaireRealisationTacheBulkTrait;
 
     public const TYPING_CHANNEL = 'realisation_tache_chat';
     public const PARAM_PACKAGE = 'PkgRealisationTache';

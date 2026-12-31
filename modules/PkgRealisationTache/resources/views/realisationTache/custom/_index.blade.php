@@ -17,12 +17,16 @@
 
     $resolvedWorkflowTachesList = $workflowTachesList
         ?? \Modules\PkgRealisationTache\Models\WorkflowTache::with('sysColor')->orderBy('ordre')->get();
-    $resolvedSituationWorkflowMap = $situationWorkflowMap
-        ?? \Modules\PkgRealisationTache\Services\SituationPedagogiqueService::SITUATION_WORKFLOW_MAP;
     $resolvedEtatsByFormateur = $etatsByFormateurAndWorkflow
         ?? app(\Modules\PkgRealisationTache\Services\RealisationTacheService::class)->loadEtatsByFormateurAndWorkflow();
     $resolvedEtatsByFormateurList = $etatsByFormateur
         ?? app(\Modules\PkgRealisationTache\Services\RealisationTacheService::class)->loadEtatsByFormateur();
+    $resolvedAffectationFormateurMap = $affectationFormateurMap
+        ?? app(\Modules\PkgRealisationTache\Services\RealisationTacheService::class)->getAffectationFormateurMap();
+    $resolvedDefaultFilterFormateurId = array_key_exists('defaultFilterFormateurId', get_defined_vars())
+        ? $defaultFilterFormateurId
+        : app(\Modules\PkgRealisationTache\Services\RealisationTacheService::class)->resolveDefaultFilterFormateurId();
+    $resolvedTachesMeta = $tachesMeta ?? [];
     $resolvedIsEvaluateur = $isEvaluateur
         ?? (bool) (auth()->user() && auth()->user()->hasRole(\Modules\PkgAutorisation\Models\Role::EVALUATEUR_ROLE));
 
@@ -56,6 +60,19 @@
         'kanbanPerPage' => 1000,
     ];
 
+    $etatFilterEntry = collect($filters ?? [])->firstWhere('field', 'etat_realisation_tache_id');
+    $initialEtatModeIsFormateur = is_array($etatFilterEntry)
+        ? empty($etatFilterEntry['hidden'])
+        : ($resolvedDefaultFilterFormateurId !== null);
+
+    $stateFilterSyncConfig = [
+        'etatsByFormateur' => $resolvedEtatsByFormateurList,
+        'affectationFormateurMap' => $resolvedAffectationFormateurMap,
+        'tachesMeta' => $resolvedTachesMeta,
+        'defaultFormateurId' => $resolvedDefaultFilterFormateurId,
+        'initialEtatModeIsFormateur' => $initialEtatModeIsFormateur,
+    ];
+
     $resolvedFilters = (!$isMany && !empty($filters)) ? $filters : [
         ...(!$isMany ? [[
             'field' => 'tache_id',
@@ -67,11 +84,6 @@
             'placeholder' => __('PkgRealisationTache::etatRealisationTache.plural'),
             'options' => ($etatRealisationTaches ?? collect())->map(fn ($item) => ['id' => $item->id, 'label' => (string) $item->nom, 'color' => $item->sysColor?->hex])->all(),
         ],
-        ...(!$isMany ? [[
-            'field' => 'realisation_projet_id',
-            'placeholder' => __('PkgRealisationProjets::realisationProjet.plural'),
-            'options' => ($realisationProjets ?? collect())->map(fn ($item) => ['id' => $item->id, 'label' => (string) $item])->all(),
-        ]] : []),
         ...(!$isMany ? [[
             'field' => 'tache_affectation_id',
             'placeholder' => __('PkgRealisationTache::tacheAffectation.plural'),
@@ -88,11 +100,9 @@
                 ->mapWithKeys(fn ($field) => [$field => ''])
                 ->all(),
             [
-                'situation_pedagogique' => '',
-                'custom_etats' => '',
-                'is_rattrapage' => '',
                 'RealisationProjet.Apprenant_id' => '',
                 'RealisationProjet.Affectation_projet_id' => '',
+                'realisation_projet_id' => '',
             ]
         );
 
@@ -109,7 +119,6 @@
         'syncUrl' => !$isMany,
         'syncFiltersInUrl' => !$isMany,
         'reloadOnViewTypeChange' => false,
-        'nonPinnedFilterFields' => ['situation_pedagogique', 'custom_etats'],
         'urls' => [
             'index' => route('realisationTaches.index'),
             'show' => route('realisationTaches.show', ['realisationTache' => ':id']),
@@ -178,7 +187,7 @@
 <div id="{{ $channelSlug }}-crud"
      class="crud"
      x-data='dataGrid(@json($gridConfig))'
-     x-init='initRealisationTacheKanbanGuard($data, @json($kanbanGuardConfig))'>
+     x-init='initRealisationTacheKanbanGuard($data, @json($kanbanGuardConfig)); initRealisationTacheStateFilterSync($data, @json($stateFilterSyncConfig))'>
     @if(!$isMany)
         <x-ui.crud-header
             id="{{ $channelSlug }}-crud-header"
@@ -288,115 +297,6 @@
                 </div>
             </div>
 
-            {{-- Ligne 2 conditionnelle : Situations pédagogiques (quand une situation est active) --}}
-            @if(!$isMany)
-                <div x-data="realisationTacheSituations(@js($resolvedSituationWorkflowMap))"
-                     x-show="Boolean(activeSituation)"
-                     x-cloak
-                     id="situation-pedagogique-container"
-                     class="aui-crud-subbar flex-col items-stretch gap-2">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <div class="situation-filter-pills flex flex-wrap items-center gap-1.5">
-                            <span class="aui-crud-subbar-label mr-1 inline-flex items-center gap-1">
-                                <i class="fas fa-layer-group" style="color: var(--aui-brand);"></i>
-                                <span>{{ __('Situation') }}</span>
-                            </span>
-                            <button type="button"
-                                    class="aui-btn aui-btn-ghost aui-btn-xs situation-pill"
-                                    @click="selectSituation('')">
-                                <i class="fas fa-times"></i>
-                                <span>{{ __('Toutes / Masquer') }}</span>
-                            </button>
-                            <button type="button"
-                                    class="aui-btn aui-btn-xs situation-pill"
-                                    :class="activeSituation === 'SITUATION_TRAVAIL' ? 'aui-btn-primary' : 'aui-btn-secondary'"
-                                    @click="selectSituation('SITUATION_TRAVAIL')">
-                                <i class="fas fa-hammer"></i>
-                                <span>{{ __('En Travail') }}</span>
-                            </button>
-                            <button type="button"
-                                    class="aui-btn aui-btn-xs situation-pill"
-                                    :class="activeSituation === 'SITUATION_BLOCAGE' ? 'aui-btn-danger' : 'aui-btn-danger-soft'"
-                                    @click="selectSituation('SITUATION_BLOCAGE')">
-                                <i class="fas fa-exclamation-triangle"></i>
-                                <span>{{ __('En Blocage') }}</span>
-                            </button>
-                            <button type="button"
-                                    class="aui-btn aui-btn-xs situation-pill"
-                                    :class="activeSituation === 'SITUATION_ATTENTE' ? 'aui-btn-primary' : 'aui-btn-secondary'"
-                                    @click="selectSituation('SITUATION_ATTENTE')">
-                                <i class="fas fa-hourglass-half"></i>
-                                <span>{{ __('En Attente') }}</span>
-                            </button>
-                            <button type="button"
-                                    class="aui-btn aui-btn-xs situation-pill"
-                                    :class="activeSituation === 'SITUATION_TERMINEE' ? 'aui-btn-success' : 'aui-btn-secondary'"
-                                    @click="selectSituation('SITUATION_TERMINEE')">
-                                <i class="fas fa-check-circle"></i>
-                                <span>{{ __('Terminées') }}</span>
-                            </button>
-                            <button type="button"
-                                    class="aui-btn aui-btn-xs situation-pill"
-                                    :class="activeSituation === 'SITUATION_PAUSE_ABSENCE' ? 'aui-btn-primary' : 'aui-btn-secondary'"
-                                    @click="selectSituation('SITUATION_PAUSE_ABSENCE')">
-                                <i class="fas fa-pause-circle"></i>
-                                <span>{{ __('En Pause / Absent') }}</span>
-                            </button>
-                            <button type="button"
-                                    class="aui-btn aui-btn-xs situation-pill"
-                                    :class="activeSituation === 'SITUATION_INACTIF_SEANCE' ? 'aui-btn-danger' : 'aui-btn-danger-soft'"
-                                    @click="selectSituation('SITUATION_INACTIF_SEANCE')">
-                                <i class="fas fa-user-clock"></i>
-                                <span>{{ __('Inactifs Séance') }}</span>
-                            </button>
-                            <button type="button"
-                                    class="aui-btn aui-btn-xs situation-pill"
-                                    :class="activeSituation === 'SITUATION_INACTIF_JOUR' ? 'aui-btn-primary' : 'aui-btn-secondary'"
-                                    @click="selectSituation('SITUATION_INACTIF_JOUR')">
-                                <i class="fas fa-calendar-day"></i>
-                                <span>{{ __('Inactifs Journée') }}</span>
-                            </button>
-                            <button type="button"
-                                    class="aui-btn aui-btn-xs situation-pill"
-                                    :class="activeSituation === 'SITUATION_CUSTOM' ? 'aui-btn-primary' : 'aui-btn-secondary'"
-                                    @click="selectSituation('SITUATION_CUSTOM')">
-                                <i class="fas fa-sliders-h"></i>
-                                <span>{{ __('Personnalisée...') }}</span>
-                            </button>
-                        </div>
-
-                        <div id="custom-etats-panel"
-                             x-show="activeSituation === 'SITUATION_CUSTOM'"
-                             x-cloak>
-                            <div class="flex flex-wrap items-center gap-2 rounded-lg border px-2.5 py-1.5"
-                                 style="background-color: var(--aui-surface); border-color: var(--aui-border);">
-                                <span class="text-xs font-semibold" style="color: var(--aui-text-muted);">{{ __('États :') }}</span>
-                                @foreach($resolvedWorkflowTachesList as $wf)
-                                    <label for="{{ $channelSlug }}_wf_check_{{ $wf->code }}"
-                                           class="inline-flex cursor-pointer items-center gap-1.5 text-xs"
-                                           style="color: var(--aui-text);">
-                                        <input class="aui-checkbox custom-etat-checkbox"
-                                               type="checkbox"
-                                               id="{{ $channelSlug }}_wf_check_{{ $wf->code }}"
-                                               value="{{ $wf->code }}"
-                                               :checked="selectedCustomCodes.includes('{{ $wf->code }}')"
-                                               @change="toggleCustomCode('{{ $wf->code }}', $event.target.checked)">
-                                        <span>{{ $wf->titre ?? $wf->code }}</span>
-                                    </label>
-                                @endforeach
-                                <button type="button"
-                                        id="btn-apply-custom-etats"
-                                        class="aui-btn aui-btn-primary aui-btn-xs"
-                                        @click="applyCustomEtats()">
-                                    <i class="fas fa-filter"></i>
-                                    <span>{{ __('Appliquer') }}</span>
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            @endif
-
             {{-- Barre de recherche & filtres dynamiques stateless --}}
             <div class="border-b px-4 py-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
                 <div class="grid grid-cols-1 items-center gap-2.5 md:grid-cols-12">
@@ -434,11 +334,12 @@
                             $fieldKey = $filter['field'];
                             $isHiddenFilter = !empty($filter['hidden']);
                             $placeholder = $filter['placeholder'] ?? ($filter['label'] ?? ucfirst($fieldKey));
-                            $hasColorOptions = collect($filter['options'] ?? [])->contains(fn ($opt) => !empty($opt['color']));
+                            $hasColorOptions = in_array($fieldKey, ['etat_realisation_tache_id', 'etatRealisationTache.WorkflowTache.Code'], true)
+                                || collect($filter['options'] ?? [])->contains(fn ($opt) => !empty($opt['color']));
                             $selectId = 'filter_' . str_replace('.', '_', $fieldKey);
                             $currentFilterVal = (string) ($initialFilterValues[$fieldKey] ?? request()->input("filters.{$fieldKey}", request()->query($fieldKey, '')));
                         @endphp
-                        <div class="md:col-span-3{{ $isHiddenFilter ? ' hidden' : '' }}">
+                        <div class="md:col-span-3{{ $isHiddenFilter ? ' hidden' : '' }}" data-gapp-filter-container="{{ $fieldKey }}">
                             <select id="{{ $selectId }}"
                                     class="aui-select aui-select-sm select2{{ $hasColorOptions ? ' select2Color' : '' }}"
                                     data-gapp-filter="{{ $fieldKey }}"
@@ -939,115 +840,118 @@ window.realisationTacheLivrablesModal = function (cfg = {}) {
     };
 };
 
-window.realisationTacheSituations = function (situationWorkflowMap) {
-    return {
-        situationWorkflowMap: situationWorkflowMap || {},
-        selectedCustomCodes: [],
+window.initRealisationTacheStateFilterSync = function (grid, cfg = {}) {
+    if (!grid || grid.isMany) return;
 
-        get grid() {
-            const root = this.$el?.closest('.crud');
-            return (root && window.Alpine) ? window.Alpine.$data(root) : null;
-        },
+    const etatsByFormateur = cfg?.etatsByFormateur || {};
+    const affectationFormateurMap = cfg?.affectationFormateurMap || {};
+    const tachesMeta = cfg?.tachesMeta || {};
+    const defaultFormateurId = cfg?.defaultFormateurId ? String(cfg.defaultFormateurId) : null;
+    const initialEtatModeIsFormateur = Boolean(cfg?.initialEtatModeIsFormateur);
 
-        get activeSituation() {
-            return String(this.grid?.filters?.situation_pedagogique || '');
-        },
+    let lastResolvedKey = null;
 
-        init() {
-            this.$nextTick(() => {
-                this.syncFromGrid();
-            });
-            this.$watch('activeSituation', (val) => {
-                this.syncCheckboxesForSituation(val);
-            });
-            window.addEventListener('gapp:context-filters-reset', (event) => {
-                if (this.grid && event.detail?.channel === this.grid.channel) {
-                    this.selectedCustomCodes = [];
+    const resolveEffectiveFormateurId = () => {
+        const affId = String(grid.filters?.['RealisationProjet.Affectation_projet_id'] || '');
+        if (affId && affectationFormateurMap[affId]) {
+            return String(affectationFormateurMap[affId]);
+        }
+        const tacheId = String(grid.filters?.['tache_id'] || '');
+        if (tacheId && tachesMeta[tacheId]?.formateur_id) {
+            return String(tachesMeta[tacheId].formateur_id);
+        }
+        if (grid.filters?.['realisation_projet_id'] && initialEtatModeIsFormateur) {
+            return '__server_rp__';
+        }
+        return defaultFormateurId;
+    };
+
+    const syncStateFilter = (shouldRefetchOnClear = false) => {
+        const rootEl = typeof grid.gridRootEl === 'function' ? grid.gridRootEl() : grid.$el;
+        if (!rootEl) return;
+
+        const etatContainer = rootEl.querySelector('[data-gapp-filter-container="etat_realisation_tache_id"]');
+        const workflowContainer = rootEl.querySelector('[data-gapp-filter-container="etatRealisationTache.WorkflowTache.Code"]');
+        const etatSelect = etatContainer?.querySelector('select[data-gapp-filter="etat_realisation_tache_id"]');
+        const workflowSelect = workflowContainer?.querySelector('select[data-gapp-filter="etatRealisationTache.WorkflowTache.Code"]');
+
+        if (!etatContainer || !workflowContainer || !etatSelect) return;
+
+        const effectiveFormateurId = resolveEffectiveFormateurId();
+        if (effectiveFormateurId === '__server_rp__') {
+            lastResolvedKey = 'formateur:__server_rp__';
+            return;
+        }
+        const formateurOptions = effectiveFormateurId && Array.isArray(etatsByFormateur[effectiveFormateurId])
+            ? etatsByFormateur[effectiveFormateurId]
+            : null;
+
+        const modeKey = formateurOptions ? `formateur:${effectiveFormateurId}` : 'workflow:ecole';
+        if (lastResolvedKey === modeKey) {
+            return;
+        }
+        lastResolvedKey = modeKey;
+
+        let clearedStaleFilter = false;
+
+        if (formateurOptions) {
+            etatContainer.classList.remove('hidden');
+            workflowContainer.classList.add('hidden');
+
+            if (grid.filters['etatRealisationTache.WorkflowTache.Code']) {
+                grid.filters['etatRealisationTache.WorkflowTache.Code'] = '';
+                clearedStaleFilter = true;
+                if (workflowSelect && window.GappUI?.Select2Adapter) {
+                    window.GappUI.Select2Adapter.syncFromForm(workflowContainer, grid.filters, 'select.select2[data-gapp-filter]');
                 }
-            });
-        },
-
-        syncFromGrid() {
-            const rawCustom = this.grid?.filters?.custom_etats || '';
-            if (rawCustom) {
-                this.selectedCustomCodes = String(rawCustom).split(',').map((s) => s.trim()).filter(Boolean);
-            } else {
-                this.syncCheckboxesForSituation(this.activeSituation);
-            }
-        },
-
-        syncCheckboxesForSituation(val) {
-            if (!val) {
-                this.selectedCustomCodes = [];
-                return;
-            }
-            if (val === 'SITUATION_CUSTOM') {
-                const rawCustom = this.grid?.filters?.custom_etats || '';
-                this.selectedCustomCodes = String(rawCustom).split(',').map((s) => s.trim()).filter(Boolean);
-                return;
-            }
-            const mapped = this.situationWorkflowMap?.[val];
-            if (Array.isArray(mapped)) {
-                this.selectedCustomCodes = [...mapped];
-            }
-        },
-
-        syncFiltersDom(grid) {
-            const rootEl = typeof grid.gridRootEl === 'function' ? grid.gridRootEl() : grid.$el;
-            window.GappUI?.Select2Adapter?.syncFromForm(rootEl, grid.filters, 'select.select2[data-gapp-filter]');
-        },
-
-        selectSituation(code) {
-            const grid = this.grid;
-            if (!grid) return;
-
-            if (!code) {
-                grid.filters.situation_pedagogique = '';
-                grid.filters.custom_etats = '';
-                this.selectedCustomCodes = [];
-                this.syncFiltersDom(grid);
-                grid.applyFilters();
-                return;
             }
 
-            if (code === 'SITUATION_CUSTOM') {
-                grid.filters.situation_pedagogique = 'SITUATION_CUSTOM';
-                this.syncFiltersDom(grid);
-                return;
+            const prevEtatVal = String(grid.filters['etat_realisation_tache_id'] || '');
+            if (window.GappUI?.Select2Adapter) {
+                const nextEtatVal = window.GappUI.Select2Adapter.updateOptions(etatSelect, formateurOptions, prevEtatVal);
+                if (prevEtatVal !== '' && String(nextEtatVal || '') === '') {
+                    grid.filters['etat_realisation_tache_id'] = '';
+                    clearedStaleFilter = true;
+                }
             }
+        } else {
+            etatContainer.classList.add('hidden');
+            workflowContainer.classList.remove('hidden');
 
-            grid.filters.etat_realisation_tache_id = '';
-            grid.filters['etatRealisationTache.WorkflowTache.Code'] = '';
-            grid.filters.custom_etats = '';
-            grid.filters.situation_pedagogique = code;
-            this.syncCheckboxesForSituation(code);
-            this.syncFiltersDom(grid);
-            grid.applyFilters();
-        },
-
-        toggleCustomCode(code, checked) {
-            const set = new Set(this.selectedCustomCodes);
-            if (checked) {
-                set.add(code);
-            } else {
-                set.delete(code);
+            if (grid.filters['etat_realisation_tache_id']) {
+                grid.filters['etat_realisation_tache_id'] = '';
+                clearedStaleFilter = true;
             }
-            this.selectedCustomCodes = Array.from(set);
-            if (this.grid) {
-                this.grid.filters.situation_pedagogique = 'SITUATION_CUSTOM';
-                this.grid.filters.custom_etats = this.selectedCustomCodes.join(',');
+            if (window.GappUI?.Select2Adapter) {
+                window.GappUI.Select2Adapter.updateOptions(etatSelect, [], '');
+                window.GappUI.Select2Adapter.syncFromForm(workflowContainer, grid.filters, 'select.select2[data-gapp-filter]');
             }
-        },
+        }
 
-        applyCustomEtats() {
-            const grid = this.grid;
-            if (!grid) return;
-            grid.filters.situation_pedagogique = 'SITUATION_CUSTOM';
-            grid.filters.custom_etats = this.selectedCustomCodes.join(',');
-            this.syncFiltersDom(grid);
-            grid.applyFilters();
+        if (shouldRefetchOnClear && clearedStaleFilter && typeof grid.fetchItems === 'function') {
+            setTimeout(() => {
+                grid.fetchItems(grid.syncUrl);
+            }, 0);
         }
     };
+
+    if (typeof grid.$nextTick === 'function') {
+        grid.$nextTick(() => syncStateFilter(false));
+    } else {
+        syncStateFilter(false);
+    }
+
+    if (typeof grid.$watch === 'function') {
+        grid.$watch("filters['RealisationProjet.Affectation_projet_id']", () => syncStateFilter(true));
+        grid.$watch("filters['tache_id']", () => syncStateFilter(true));
+    }
+
+    window.addEventListener('gapp:context-filters-reset', (event) => {
+        if (event.detail?.channel === grid.channel) {
+            lastResolvedKey = null;
+            setTimeout(() => syncStateFilter(false), 0);
+        }
+    });
 };
 </script>
 @endonce

@@ -136,16 +136,19 @@ class ConsolePilotageTest extends TestCase
                     'urgences_only' => true,
                     'right_panel_hidden' => true,
                     'activite_view' => 'table',
+                    'activite_group_by' => 'parcours',
                 ])
                 ->assertOk()
                 ->assertJsonPath('success', true)
                 ->assertJsonPath('preferences.urgences_only', true)
                 ->assertJsonPath('preferences.right_panel_hidden', true)
-                ->assertJsonPath('preferences.activite_view', 'table');
+                ->assertJsonPath('preferences.activite_view', 'table')
+                ->assertJsonPath('preferences.activite_group_by', 'parcours');
 
             $this->assertTrue((bool) $prefService->getParametre($formateurUser->id, ConsolePilotageController::PREF_PACKAGE, 'urgences_only'));
             $this->assertTrue((bool) $prefService->getParametre($formateurUser->id, ConsolePilotageController::PREF_PACKAGE, 'right_panel_hidden'));
             $this->assertSame('table', $prefService->getParametre($formateurUser->id, ConsolePilotageController::PREF_PACKAGE, 'activite_view'));
+            $this->assertSame('parcours', $prefService->getParametre($formateurUser->id, ConsolePilotageController::PREF_PACKAGE, 'activite_group_by'));
 
             $res = $this->actingAs($formateurUser)
                 ->get(route('consolePilotage.index'))
@@ -154,6 +157,7 @@ class ConsolePilotageTest extends TestCase
             $this->assertStringContainsString('"urgences_only":true', $html);
             $this->assertStringContainsString('"right_panel_hidden":true', $html);
             $this->assertStringContainsString('"activite_view":"table"', $html);
+            $this->assertStringContainsString('"activite_group_by":"parcours"', $html);
         } finally {
             if (empty($previous)) {
                 $prefService->clearParametres($formateurUser->id, ConsolePilotageController::PREF_PACKAGE);
@@ -216,7 +220,8 @@ class ConsolePilotageTest extends TestCase
             // Vue Classe Active + 4 onglets underline réactifs au mode Urgences + double signal avatar + Assiduité dédiée à droite
             $this->assertStringContainsString('Ma Classe', $html);
             $this->assertStringContainsString('Mains levées', $html);
-            $this->assertStringContainsString('Live Coding', $html);
+            $this->assertStringContainsString('<span>Tableau</span>', $html);
+            $this->assertStringContainsString('Au Tableau — Activité actuelle', $html);
             $this->assertStringContainsString('Assiduité du jour', $html);
             $this->assertStringContainsString('tabCountActivite()', $html);
             $this->assertStringContainsString('tabCountAide()', $html);
@@ -226,6 +231,16 @@ class ConsolePilotageTest extends TestCase
             $this->assertStringContainsString('aui-avatar-hand-badge', $html);
             $this->assertStringContainsString('aui-avatar-activity-dot', $html);
             $this->assertStringContainsString('fa-hand-paper', $html);
+            $this->assertStringContainsString('livePollIntervalMs: 3000', $html);
+            $this->assertStringContainsString('pollLive()', $html);
+            $this->assertStringContainsString('En direct · 3s', $html);
+            $this->assertStringContainsString('activiteFilterCounts()', $html);
+            $this->assertStringContainsString('groupedActivite()', $html);
+            $this->assertStringContainsString('console-group-by', $html);
+            $this->assertStringContainsString('Tutoriel / Tâche', $html);
+            $this->assertStringContainsString('Parcours (N1/N2/N3)', $html);
+            $this->assertStringContainsString('Situation / Urgence', $html);
+            $this->assertStringContainsString('Cohorte / Groupe', $html);
             $this->assertStringContainsString('isRightPanelVisible()', $html);
             $this->assertStringContainsString('toggleRightPanel()', $html);
             $this->assertStringContainsString('lg:col-span-12', $html);

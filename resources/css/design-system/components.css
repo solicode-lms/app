@@ -578,9 +578,153 @@
     }
 
     /* ------------------------------------------------------------------------
-       Navigation Sidebar (.aui-nav-link)
+       Shell Sidebar & Navigation ActiveUI (.aui-sidebar, .aui-main-shell, .aui-nav-link)
+       Anti-FOUC : largeur, décalage et état réduit pilotés dès le 1er rendu
+       via html[data-sidebar-collapsed="1"] avant le démarrage d'Alpine.js.
        ------------------------------------------------------------------------ */
+    :root {
+        --aui-sidebar-width: 16rem;
+    }
+
+    html[data-sidebar-collapsed="1"] {
+        --aui-sidebar-width: 4.5rem;
+    }
+
+    .aui-sidebar {
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: 16rem;
+        display: flex;
+        flex-direction: column;
+        border-right: 1px solid var(--aui-sidebar-border);
+        background-color: var(--aui-sidebar-bg);
+        z-index: var(--aui-z-sidebar);
+        transform: translateX(-100%);
+        will-change: transform, width;
+    }
+
+    .aui-sidebar.is-mobile-open {
+        transform: translateX(0);
+        box-shadow: var(--aui-shadow-lg, 0 20px 25px -5px rgba(0, 0, 0, 0.18));
+    }
+
+    .aui-sidebar-collapsed-only {
+        display: none;
+    }
+
+    .aui-sidebar-nav {
+        scrollbar-width: thin;
+        scrollbar-color: var(--aui-border-strong) transparent;
+    }
+
+    .aui-sidebar-nav::-webkit-scrollbar {
+        width: 5px;
+    }
+
+    .aui-sidebar-nav::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    .aui-sidebar-nav::-webkit-scrollbar-thumb {
+        background-color: var(--aui-border-strong);
+        border-radius: 9999px;
+    }
+
+    @media (min-width: 1024px) {
+        .aui-sidebar {
+            width: var(--aui-sidebar-width);
+            transform: translateX(0);
+        }
+
+        .aui-main-shell {
+            padding-left: var(--aui-sidebar-width);
+        }
+
+        html[data-sidebar-collapsed="1"] .aui-sidebar-expanded-only {
+            display: none !important;
+        }
+
+        html[data-sidebar-collapsed="1"] .aui-sidebar-collapsed-only {
+            display: flex !important;
+        }
+
+        html[data-sidebar-collapsed="1"] .aui-sidebar-brand {
+            justify-content: center;
+            padding-left: 0;
+            padding-right: 0;
+        }
+
+        html[data-sidebar-collapsed="1"] .aui-sidebar .aui-nav-link {
+            justify-content: center;
+            width: 2.75rem;
+            height: 2.35rem;
+            margin-left: auto;
+            margin-right: auto;
+            padding: 0;
+            gap: 0;
+        }
+
+        html[data-sidebar-collapsed="1"] .aui-sidebar .aui-nav-link i {
+            width: 1.25rem;
+            font-size: 0.9rem;
+        }
+
+        html[data-sidebar-collapsed="1"] .aui-sidebar .aui-nav-link-active::before {
+            left: -0.625rem;
+        }
+    }
+
+    /* Transitions activées uniquement après le premier rendu (zéro glissement au chargement) */
+    html.aui-shell-ready .aui-sidebar {
+        transition: width 180ms cubic-bezier(0.4, 0, 0.2, 1), transform 180ms cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    html.aui-shell-ready .aui-main-shell {
+        transition: padding-left 180ms cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* Bouton de bascule Sidebar (.aui-sidebar-toggle) */
+    .aui-sidebar-toggle {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 2rem;
+        height: 2rem;
+        border-radius: var(--aui-radius-md);
+        border: 1px solid var(--aui-border);
+        background-color: var(--aui-surface-subtle);
+        color: var(--aui-text-secondary);
+        cursor: pointer;
+        transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
+    }
+
+    .aui-sidebar-toggle:hover {
+        background-color: var(--aui-surface-hover);
+        border-color: var(--aui-border-strong);
+        color: var(--aui-brand);
+    }
+
+    .aui-sidebar-toggle:focus-visible {
+        outline: none;
+        box-shadow: var(--aui-focus-ring);
+    }
+
+    .aui-sidebar-toggle-icon-expand {
+        display: none;
+    }
+
+    html[data-sidebar-collapsed="1"] .aui-sidebar-toggle-icon-collapse {
+        display: none;
+    }
+
+    html[data-sidebar-collapsed="1"] .aui-sidebar-toggle-icon-expand {
+        display: block;
+    }
+
     .aui-nav-link {
+        position: relative;
         display: flex;
         align-items: center;
         gap: 0.65rem;
@@ -601,6 +745,28 @@
         background-color: var(--aui-sidebar-active-bg);
         color: var(--aui-sidebar-active-text);
         font-weight: 600;
+    }
+
+    .aui-nav-link-active::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 0.4rem;
+        bottom: 0.4rem;
+        width: 3px;
+        border-radius: 9999px;
+        background-color: var(--aui-brand);
+    }
+
+    /* Infobulle alignée à gauche pour les boutons proches du bord gauche (ex. toggle sidebar) */
+    .aui-tooltip-start[data-aui-tooltip]::after {
+        left: 0;
+        transform: translateX(0) translateY(-2px);
+    }
+
+    .aui-tooltip-start[data-aui-tooltip]:hover::after,
+    .aui-tooltip-start[data-aui-tooltip]:focus-visible::after {
+        transform: translateX(0) translateY(0);
     }
 
     /* ------------------------------------------------------------------------

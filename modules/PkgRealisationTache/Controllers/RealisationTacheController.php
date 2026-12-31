@@ -258,9 +258,10 @@ class RealisationTacheController extends BaseRealisationTacheController
             'users' => User::query()->orderBy('name')->get(['id', 'name', 'email']),
             'historiqueRealisationTachePermissions' => $this->buildEntityPermissions('historiqueRealisationTache'),
             'workflowTachesList' => $workflowTachesList,
-            'situationWorkflowMap' => SituationPedagogiqueService::SITUATION_WORKFLOW_MAP,
             'etatsByFormateurAndWorkflow' => $etatsByFormateurAndWorkflow,
             'etatsByFormateur' => $etatsByFormateur,
+            'affectationFormateurMap' => $this->realisationTacheService->getAffectationFormateurMap(),
+            'defaultFilterFormateurId' => $this->realisationTacheService->resolveDefaultFilterFormateurId(),
             'isEvaluateur' => $isEvaluateur,
             'isKanbanApprenantOnly' => $this->isKanbanApprenantOnly($user),
             'kanbanFallbackViewType' => $this->isPureEvaluateur($user) ? 'table-evaluation' : 'table',
@@ -268,6 +269,38 @@ class RealisationTacheController extends BaseRealisationTacheController
             'inactiviteResume' => $inactiviteData['resume'] ?? null,
             'inactiviteSeanceNom' => $inactiviteData['seance_nom'] ?? null,
         ];
+    }
+
+    /**
+     * Résout aussi le libellé lisible du filtre URL `realisation_projet_id` (non affiché dans la barre de filtres).
+     *
+     * @param array<int, array<string, mixed>> $entityFilters
+     * @param array<string, mixed> $activeFilters
+     * @return array<string, string>
+     */
+    protected function buildInitialFilterLabels(array $entityFilters, array $activeFilters): array
+    {
+        $labels = parent::buildInitialFilterLabels($entityFilters, $activeFilters);
+
+        $rpId = $activeFilters['realisation_projet_id'] ?? null;
+        if (empty($labels['realisation_projet_id']) && !empty($rpId) && is_numeric($rpId)) {
+            $rp = \Modules\PkgRealisationProjets\Models\RealisationProjet::query()
+                ->setEagerLoads([])
+                ->with(['affectationProjet.projet:id,titre', 'apprenant:id,nom,prenom'])
+                ->find((int) $rpId);
+
+            if ($rp) {
+                $label = trim((string) $rp);
+                if ($label === '') {
+                    $label = trim(($rp->affectationProjet?->projet?->titre ?? '') . ' - ' . ($rp->apprenant?->nom ?? ''));
+                }
+                if ($label !== '') {
+                    $labels['realisation_projet_id'] = $label;
+                }
+            }
+        }
+
+        return $labels;
     }
 
     /**
@@ -900,6 +933,149 @@ class RealisationTacheController extends BaseRealisationTacheController
 
             return response()->json([
                 'success' => true,
+            ]);
+        } catch (AuthorizationException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 403);
+        }
+    }
+
+    /**
+     * Liste les messages envoyés en masse communs aux tâches cochées (formateur du projet uniquement).
+     *
+     * @DynamicPermissionIgnore
+     */
+    public function messagesBulkIndex(Request $request): JsonResponse
+    {
+        $user = Auth::user();
+        abort_unless($user && $user->can('edit-realisationTache'), 403);
+
+        $validated = $request->validate([
+            'realisationTache_ids' => ['required', 'array', 'min:1', 'max:500'],
+            'realisationTache_ids.*' => ['integer', 'distinct', 'min:1'],
+        ]);
+
+        try {
+            $messages = app(CommentaireRealisationTacheService::class)
+                ->getBulkMessagesForRealisationTaches($validated['realisationTache_ids'], $user);
+
+            return response()->json([
+                'success' => true,
+                'data' => $messages,
+            ]);
+        } catch (AuthorizationException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 403);
+        }
+    }
+
+    /**
+     * Envoie un même message à toutes les réalisations de tâches cochées (réservé au formateur du projet).
+     *
+     * @DynamicPermissionIgnore
+     */
+    public function messagesBulkStore(Request $request): JsonResponse
+    {
+        $user = Auth::user();
+        abort_unless($user && $user->can('edit-realisationTache'), 403);
+
+        $request->merge(['commentaire' => trim((string) $request->input('commentaire', ''))]);
+        $validated = $request->validate([
+            'realisationTache_ids' => ['required', 'array', 'min:1', 'max:500'],
+            'realisationTache_ids.*' => ['integer', 'distinct', 'min:1'],
+            'commentaire' => ['required', 'string', 'max:5000'],
+            'set_revision_necessaire' => ['nullable', 'boolean'],
+        ]);
+
+        try {
+            $result = app(CommentaireRealisationTacheService::class)
+                ->createBulkMessagesForRealisationTaches(
+                    $validated['realisationTache_ids'],
+                    $user,
+                    $validated['commentaire'],
+                    (bool) ($validated['set_revision_necessaire'] ?? false)
+                );
+
+            $summaryMessage = $result['revision_applied_count'] > 0
+                ? __('Message envoyé à :tasks tâche(s) (:learners apprenant(s)) · :revisions passée(s) en révision.', [
+                    'tasks' => $result['sent_tasks_count'],
+                    'learners' => $result['recipients_count'],
+                    'revisions' => $result['revision_applied_count'],
+                ])
+                : __('Message envoyé à :tasks tâche(s) (:learners apprenant(s)).', [
+                    'tasks' => $result['sent_tasks_count'],
+                    'learners' => $result['recipients_count'],
+                ]);
+
+            return response()->json([
+                'success' => true,
+                'message' => $summaryMessage,
+                'message_ids' => $result['message_ids'],
+                'sent_tasks_count' => $result['sent_tasks_count'],
+                'recipients_count' => $result['recipients_count'],
+                'revision_applied_count' => $result['revision_applied_count'],
+                'data' => $result['message_preview'],
+            ], 201);
+        } catch (AuthorizationException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 403);
+        }
+    }
+
+    /**
+     * Modifie en masse un lot de messages envoyés par le formateur.
+     *
+     * @DynamicPermissionIgnore
+     */
+    public function messagesBulkUpdate(Request $request): JsonResponse
+    {
+        $user = Auth::user();
+        abort_unless($user && $user->can('edit-realisationTache'), 403);
+
+        $request->merge(['commentaire' => trim((string) $request->input('commentaire', ''))]);
+        $validated = $request->validate([
+            'message_ids' => ['required', 'array', 'min:1', 'max:500'],
+            'message_ids.*' => ['integer', 'distinct', 'min:1'],
+            'commentaire' => ['required', 'string', 'max:5000'],
+        ]);
+
+        try {
+            $result = app(CommentaireRealisationTacheService::class)
+                ->updateBulkMessagesForFormateur($validated['message_ids'], $user, $validated['commentaire']);
+
+            return response()->json([
+                'success' => true,
+                'message' => __('Message modifié sur :count tâche(s).', ['count' => $result['updated_count']]),
+                'updated_count' => $result['updated_count'],
+                'commentaire' => $result['commentaire'],
+                'is_edited' => $result['is_edited'],
+                'time_label' => $result['time_label'],
+            ]);
+        } catch (AuthorizationException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 403);
+        }
+    }
+
+    /**
+     * Supprime en masse un lot de messages envoyés par le formateur.
+     *
+     * @DynamicPermissionIgnore
+     */
+    public function messagesBulkDestroy(Request $request): JsonResponse
+    {
+        $user = Auth::user();
+        abort_unless($user && $user->can('edit-realisationTache'), 403);
+
+        $validated = $request->validate([
+            'message_ids' => ['required', 'array', 'min:1', 'max:500'],
+            'message_ids.*' => ['integer', 'distinct', 'min:1'],
+        ]);
+
+        try {
+            $result = app(CommentaireRealisationTacheService::class)
+                ->deleteBulkMessagesForFormateur($validated['message_ids'], $user);
+
+            return response()->json([
+                'success' => true,
+                'message' => __('Message supprimé sur :count tâche(s).', ['count' => $result['deleted_count']]),
+                'deleted_count' => $result['deleted_count'],
             ]);
         } catch (AuthorizationException $e) {
             return response()->json(['success' => false, 'message' => $e->getMessage()], 403);

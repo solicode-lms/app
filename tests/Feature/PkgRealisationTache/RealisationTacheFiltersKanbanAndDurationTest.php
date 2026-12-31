@@ -204,7 +204,7 @@ class RealisationTacheFiltersKanbanAndDurationTest extends TestCase
         );
     }
 
-    public function test_url_filters_realisation_projet_preselects_select_and_exposes_label_in_ui_context(): void
+    public function test_url_filters_realisation_projet_filters_in_background_without_rendering_select_filter(): void
     {
         $fx = $this->createContextFixture();
 
@@ -212,10 +212,9 @@ class RealisationTacheFiltersKanbanAndDurationTest extends TestCase
             ->get('/admin/PkgRealisationTache/realisationTaches?filters[realisation_projet_id]=' . $fx['rp']->id);
 
         $res->assertOk();
-        $res->assertSee('data-gapp-filter="realisation_projet_id"', false);
+        $res->assertDontSee('data-gapp-filter="realisation_projet_id"', false);
 
         $html = $res->getContent();
-        $this->assertMatchesRegularExpression('/<option\s+value="' . $fx['rp']->id . '"\s+selected\s*>/', $html);
         $this->assertMatchesRegularExpression('/"initialFilters":\{[^}]*"realisation_projet_id":"' . $fx['rp']->id . '"/', $html);
         $this->assertMatchesRegularExpression('/"initialFilterLabels":\{[^}]*"realisation_projet_id":"[^"]+"/', $html);
     }

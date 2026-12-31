@@ -122,6 +122,47 @@ Alpine.store('activeUi', {
 
     init() {
         this.applyTheme(this.theme);
+        this.applySidebarCollapsed(this.sidebarCollapsed);
+
+        if (typeof window !== 'undefined') {
+            window.requestAnimationFrame(() => {
+                document.documentElement.classList.add('aui-shell-ready');
+            });
+
+            window.addEventListener('keydown', (event) => {
+                if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'b') {
+                    const tag = (event.target?.tagName || '').toLowerCase();
+                    if (tag === 'input' || tag === 'textarea' || tag === 'select' || event.target?.isContentEditable) {
+                        return;
+                    }
+                    event.preventDefault();
+                    if (window.innerWidth >= 1024) {
+                        this.toggleSidebar();
+                    } else {
+                        this.toggleMobileSidebar();
+                    }
+                }
+            });
+        }
+    },
+
+    applySidebarCollapsed(collapsed) {
+        const next = Boolean(collapsed);
+        this.sidebarCollapsed = next;
+        if (next) {
+            document.documentElement.setAttribute('data-sidebar-collapsed', '1');
+        } else {
+            document.documentElement.removeAttribute('data-sidebar-collapsed');
+        }
+        try {
+            window.localStorage.setItem(SIDEBAR_STORAGE_KEY, next ? '1' : '0');
+        } catch (_) {
+            // Ignorer
+        }
+    },
+
+    setSidebarCollapsed(collapsed) {
+        this.applySidebarCollapsed(collapsed);
     },
 
     applyTheme(name) {
@@ -161,12 +202,7 @@ Alpine.store('activeUi', {
     },
 
     toggleSidebar() {
-        this.sidebarCollapsed = !this.sidebarCollapsed;
-        try {
-            window.localStorage.setItem(SIDEBAR_STORAGE_KEY, this.sidebarCollapsed ? '1' : '0');
-        } catch (_) {
-            // Ignorer
-        }
+        this.applySidebarCollapsed(!this.sidebarCollapsed);
     },
 
     toggleMobileSidebar() {

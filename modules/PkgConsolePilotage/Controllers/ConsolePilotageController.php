@@ -58,10 +58,12 @@ class ConsolePilotageController extends Admin3Controller
 
         $savedPrefs = app(UserPackageParametreService::class)->getParametres($user->id, self::PREF_PACKAGE);
         $savedActiviteView = (string) ($savedPrefs['activite_view'] ?? 'classe');
+        $savedGroupBy = (string) ($savedPrefs['activite_group_by'] ?? 'tutoriel');
         $initialUiPrefs = [
             'urgences_only' => (bool) ($savedPrefs['urgences_only'] ?? false),
             'right_panel_hidden' => (bool) ($savedPrefs['right_panel_hidden'] ?? false),
             'activite_view' => in_array($savedActiviteView, ['classe', 'table'], true) ? $savedActiviteView : 'classe',
+            'activite_group_by' => in_array($savedGroupBy, ['tutoriel', 'parcours', 'situation', 'groupe', 'none'], true) ? $savedGroupBy : 'tutoriel',
         ];
 
         return view('PkgConsolePilotage::consolePilotage.index', array_merge([
@@ -152,6 +154,7 @@ class ConsolePilotageController extends Admin3Controller
             'urgences_only' => ['nullable', 'boolean'],
             'right_panel_hidden' => ['nullable', 'boolean'],
             'activite_view' => ['nullable', 'string', 'in:classe,table'],
+            'activite_group_by' => ['nullable', 'string', 'in:tutoriel,parcours,situation,groupe,none'],
         ]);
 
         $updates = [];
@@ -164,6 +167,9 @@ class ConsolePilotageController extends Admin3Controller
         if (array_key_exists('activite_view', $validated) && $validated['activite_view'] !== null) {
             $updates['activite_view'] = (string) $validated['activite_view'];
         }
+        if (array_key_exists('activite_group_by', $validated) && $validated['activite_group_by'] !== null) {
+            $updates['activite_group_by'] = (string) $validated['activite_group_by'];
+        }
 
         $service = app(UserPackageParametreService::class);
         if (!empty($updates)) {
@@ -172,6 +178,7 @@ class ConsolePilotageController extends Admin3Controller
 
         $saved = $service->getParametres($user->id, self::PREF_PACKAGE);
         $savedView = (string) ($saved['activite_view'] ?? 'classe');
+        $savedGroupBy = (string) ($saved['activite_group_by'] ?? 'tutoriel');
 
         return response()->json([
             'success' => true,
@@ -179,6 +186,7 @@ class ConsolePilotageController extends Admin3Controller
                 'urgences_only' => (bool) ($saved['urgences_only'] ?? false),
                 'right_panel_hidden' => (bool) ($saved['right_panel_hidden'] ?? false),
                 'activite_view' => in_array($savedView, ['classe', 'table'], true) ? $savedView : 'classe',
+                'activite_group_by' => in_array($savedGroupBy, ['tutoriel', 'parcours', 'situation', 'groupe', 'none'], true) ? $savedGroupBy : 'tutoriel',
             ],
         ]);
     }

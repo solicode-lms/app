@@ -68,14 +68,26 @@ class EngagementStatsProvider implements StatMetricProviderInterface
             if ($apprenantId > 0) {
                 $inProgressTasks = is_array($item['in_progress_taches'] ?? null) ? $item['in_progress_taches'] : [];
                 $firstTask = is_array($inProgressTasks[0] ?? null) ? $inProgressTasks[0] : null;
-                $parcours = (string) ($firstTask['parcours_code'] ?? ($item['parcours_code'] ?? 'N1'));
+                $inProgressCount = (int) ($item['in_progress_count'] ?? count($inProgressTasks));
+                $isTransition = !$isAbsent && $inProgressCount === 0 && !$isOver30;
+                $parcours = $firstTask ? (string) ($firstTask['parcours_code'] ?? 'AUTRE') : '';
+                $parcoursLabel = $firstTask ? (string) ($firstTask['parcours_label'] ?? '') : '';
                 $isUrgent = !$isAbsent && ($anomalie === 'MULTIPLE' || $isOver30);
+                $statutCode = $isAbsent
+                    ? 'ABSENT'
+                    : ($anomalie === 'MULTIPLE'
+                        ? 'MULTIPLE'
+                        : ($isOver30 ? 'SANS_TACHE_30' : ($isTransition ? 'TRANSITION' : 'OK')));
                 $tone = $isAbsent
                     ? 'neutral'
-                    : ($anomalie === 'MULTIPLE' ? 'danger' : ($isOver30 ? 'amber' : 'success'));
+                    : ($anomalie === 'MULTIPLE'
+                        ? 'danger'
+                        : ($isOver30 ? 'amber' : ($isTransition ? 'info' : 'success')));
                 $priority = $isAbsent
                     ? 10
-                    : ($anomalie === 'MULTIPLE' ? 100 : ($isOver30 ? 80 : 30));
+                    : ($anomalie === 'MULTIPLE'
+                        ? 100
+                        : ($isOver30 ? 80 : ($isTransition ? 25 : 30)));
 
                 $rows[] = [
                     'id' => $apprenantId,
@@ -84,12 +96,21 @@ class EngagementStatsProvider implements StatMetricProviderInterface
                     'apprenant_id' => $apprenantId,
                     'apprenant_nom' => (string) ($item['apprenant_nom'] ?? 'Apprenant'),
                     'groupe_id' => isset($item['groupe_id']) ? (int) $item['groupe_id'] : null,
+                    'groupe_nom' => (string) ($item['groupe_nom'] ?? ''),
+                    'projet_id' => isset($item['projet_id']) ? (int) $item['projet_id'] : (isset($firstTask['projet_id']) ? (int) $firstTask['projet_id'] : null),
+                    'projet_titre' => (string) ($item['projet_titre'] ?? ($firstTask['projet_titre'] ?? '')),
                     'affectation_projet_id' => isset($item['affectation_projet_id']) ? (int) $item['affectation_projet_id'] : null,
-                    'parcours_code' => $parcours,
-                    'statut_code' => $isAbsent ? 'ABSENT' : ($anomalie === 'MULTIPLE' ? 'MULTIPLE' : ($isOver30 ? 'SANS_TACHE_30' : 'OK')),
-                    'in_progress_count' => (int) ($item['in_progress_count'] ?? count($inProgressTasks)),
-                    'sans_tache_minutes' => isset($item['sans_tache_minutes']) ? (int) $item['sans_tache_minutes'] : null,
+                    'tache_id' => isset($firstTask['tache_id']) ? (int) $firstTask['tache_id'] : null,
                     'tache_titre' => (string) ($firstTask['tache_titre'] ?? ($firstTask['titre'] ?? '')),
+                    'tuto_url' => !empty($firstTask['tuto_url']) ? (string) $firstTask['tuto_url'] : null,
+                    'parcours_code' => $parcours,
+                    'parcours_label' => $parcoursLabel,
+                    'anomalie_type' => $anomalie,
+                    'statut_code' => $statutCode,
+                    'in_progress_count' => $inProgressCount,
+                    'sans_tache_minutes' => isset($item['sans_tache_minutes']) ? (int) $item['sans_tache_minutes'] : null,
+                    'sans_tache_label' => isset($item['sans_tache_label']) ? (string) $item['sans_tache_label'] : null,
+                    'is_over_60min' => !empty($item['is_over_60min']),
                     'in_progress_taches' => $inProgressTasks,
                     'est_absent_aujourdhui' => $isAbsent,
                     'priority_score' => $priority,

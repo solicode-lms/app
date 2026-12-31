@@ -8,6 +8,9 @@
     $tachesMetaPayload = $tachesMeta ?? [];
     $etatsByFormateurPayload = $etatsByFormateur
         ?? app(\Modules\PkgRealisationTache\Services\RealisationTacheService::class)->loadEtatsByFormateur();
+    $activeFormateurId = auth()->user()?->formateur?->id
+        ? (int) auth()->user()->formateur->id
+        : null;
     $resolvedIsEvaluateur = $isEvaluateur
         ?? (bool) (auth()->user() && auth()->user()->hasRole(\Modules\PkgAutorisation\Models\Role::EVALUATEUR_ROLE));
 
@@ -58,6 +61,7 @@
     ];
 
     $chatService = app(\Modules\PkgRealisationTache\Services\CommentaireRealisationTacheService::class);
+    $canSendBulkMessage = $chatService->canSendBulkMessage(auth()->user(), true);
     $chatOptions = [
         'payloadField' => 'commentaire',
         'canManageRevision' => $chatService->canManageChatRevision(auth()->user()),
@@ -67,6 +71,10 @@
     $chatUrls = [
         'index' => route('realisationTaches.messages.index', ['realisationTache' => ':id']),
         'store' => route('realisationTaches.messages.store', ['realisationTache' => ':id']),
+        'bulkIndex' => route('realisationTaches.messages.bulkIndex'),
+        'bulkStore' => route('realisationTaches.messages.bulkStore'),
+        'bulkUpdate' => route('realisationTaches.messages.bulkUpdate'),
+        'bulkDestroy' => route('realisationTaches.messages.bulkDestroy'),
         'update' => route('realisationTaches.messages.update', ['realisationTache' => ':id', 'message' => ':msgId']),
         'destroy' => route('realisationTaches.messages.destroy', ['realisationTache' => ':id', 'message' => ':msgId']),
         'typing' => route('realisationTaches.messages.typing', ['realisationTache' => ':id']),
@@ -117,14 +125,20 @@
                  prefix: '{{ $modalIdPrefix }}',
                  tachesMeta: @js($tachesMetaPayload),
                  etatsByFormateur: @js($etatsByFormateurPayload),
-                 showUrl: @js($formModalConfig['urls']['show'])
+                 activeFormateurId: @js($activeFormateurId),
+                 showUrl: @js($formModalConfig['urls']['show']),
+                 canSendBulkMessage: @js($canSendBulkMessage),
+                 bulkMessageIndexUrl: @js($chatUrls['bulkIndex']),
+                 bulkMessageUrl: @js($chatUrls['bulkStore']),
+                 bulkMessageUpdateUrl: @js($chatUrls['bulkUpdate']),
+                 bulkMessageDestroyUrl: @js($chatUrls['bulkDestroy'])
              })"
              x-effect="syncState(isOpen, mode, entityId, form.tache_id, form.etat_realisation_tache_id, form.note, form.is_live_coding, form.is_rattrapage, form.remarque_evaluateur)">
 
             <div data-aui-modal-body class="flex-1 overflow-y-auto p-5">
-                <div class="grid grid-cols-1 gap-5" :class="mode === 'edit' ? 'lg:grid-cols-12' : ''">
-                    {{-- Colonne gauche : Formulaire (plein écran en création/masse, 7/12 en édition) --}}
-                    <div :class="mode === 'edit' ? 'lg:col-span-7' : ''">
+                <div class="grid grid-cols-1 gap-5" :class="(mode === 'edit' || (mode === 'bulk' && canSendBulkMessage)) ? 'lg:grid-cols-12' : ''">
+                    {{-- Colonne gauche : Formulaire (plein écran en création, 7/12 en édition ou masse formateur) --}}
+                    <div :class="(mode === 'edit' || (mode === 'bulk' && canSendBulkMessage)) ? 'lg:col-span-7' : ''">
                         <form id="{{ $modalIdPrefix }}-form"
                               class="crud-form custom-form space-y-4"
                               @submit.prevent="cancelPendingAutoSave(); submit()"
@@ -295,6 +309,13 @@
                                                 </option>
                                             @endforeach
                                         </select>
+                                        <p class="mt-1 text-xs"
+                                           style="color: var(--aui-text-muted);"
+                                           x-show="mode === 'bulk' && bulkHasMultipleFormateurs"
+                                           x-cloak>
+                                            <i class="fas fa-info-circle mr-1" style="color: var(--aui-brand);"></i>
+                                            <span>{{ __('Plusieurs formateurs de projet sélectionnés : l’état équivalent du formateur de chaque projet sera appliqué automatiquement.') }}</span>
+                                        </p>
                                         <p class="mt-1 text-xs" style="color: var(--aui-status-danger-text);" x-show="errors.etat_realisation_tache_id" x-text="errors.etat_realisation_tache_id?.[0]"></p>
                                     </div>
 
@@ -534,6 +555,184 @@
                             </x-slot:composerTop>
                         </x-ui.chat-thread>
                     </div>
+
+                    @if($canSendBulkMessage)
+                    {{-- Colonne droite : Communication en masse du formateur vers les apprenants cochés (hors <form>) --}}
+                    <div class="lg:col-span-5" x-show="mode === 'bulk'" x-cloak data-aui-bulk-chat-panel>
+                        <div class="flex h-full min-h-[420px] max-h-[68vh] flex-col overflow-hidden rounded-xl border"
+                             style="border-color: var(--aui-border); background-color: var(--aui-surface);">
+                            {{-- En-tête du panneau --}}
+                            <div class="flex flex-wrap items-center justify-between gap-2 border-b px-3.5 py-2.5"
+                                 style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                                <div class="flex items-center gap-2 text-xs font-semibold" style="color: var(--aui-text);">
+                                    <i class="fas fa-comments" style="color: var(--aui-brand);"></i>
+                                    <span>{{ __('Message aux apprenants sélectionnés') }}</span>
+                                </div>
+                                <span class="aui-badge aui-badge-brand aui-tabular text-[11px]"
+                                      x-text="bulkTaskCount() + ' {{ __('tâche(s)') }} · ' + bulkRecipients.length + ' {{ __('apprenant(s)') }}'"></span>
+                            </div>
+
+                            {{-- Aperçu compact des destinataires --}}
+                            <div class="border-b px-3.5 py-2"
+                                 style="border-color: var(--aui-border); background-color: var(--aui-surface);"
+                                 x-show="bulkRecipients.length > 0">
+                                <div class="flex flex-wrap items-center gap-1">
+                                    <template x-for="(name, idx) in bulkRecipients.slice(0, 6)" :key="idx">
+                                        <span class="aui-badge aui-badge-neutral text-[10px]" x-text="name"></span>
+                                    </template>
+                                    <template x-if="bulkRecipients.length > 6">
+                                        <span class="aui-badge aui-badge-brand text-[10px]"
+                                              x-text="'+' + (bulkRecipients.length - 6) + ' {{ __('autres') }}'"></span>
+                                    </template>
+                                </div>
+                            </div>
+
+                            {{-- Alerte si la sélection inclut des projets d'un autre formateur --}}
+                            <div class="border-b px-3.5 py-2 text-xs"
+                                 style="background-color: var(--aui-status-warning-soft); border-color: var(--aui-status-warning-border); color: var(--aui-status-warning-text);"
+                                 x-show="!canBulkMessageSelection()"
+                                 x-cloak>
+                                <i class="fas fa-exclamation-triangle mr-1"></i>
+                                <span>{{ __('Certaines tâches cochées appartiennent à un autre formateur : vous ne pouvez communiquer en masse qu’avec les apprenants de vos propres projets.') }}</span>
+                            </div>
+
+                            {{-- Historique des messages envoyés en masse sur la sélection --}}
+                            <div class="flex-1 space-y-2.5 overflow-y-auto p-3.5" style="background-color: var(--aui-surface-subtle);">
+                                <template x-if="bulkMessagesLoading">
+                                    <div class="flex h-full min-h-[140px] items-center justify-center gap-2 text-xs"
+                                         style="color: var(--aui-text-muted);">
+                                        <i class="fas fa-spinner fa-spin" style="color: var(--aui-brand);"></i>
+                                        <span>{{ __('Chargement des messages de groupe…') }}</span>
+                                    </div>
+                                </template>
+
+                                <template x-if="!bulkMessagesLoading && bulkSentMessages.length === 0">
+                                    <div class="flex h-full min-h-[160px] flex-col items-center justify-center text-center text-xs"
+                                         style="color: var(--aui-text-muted);">
+                                        <i class="far fa-paper-plane mb-2 text-xl opacity-50"></i>
+                                        <p class="max-w-[260px]">
+                                            {{ __('Rédigez un message ci-dessous pour l’envoyer dans le fil de discussion de chaque tâche cochée.') }}
+                                        </p>
+                                    </div>
+                                </template>
+
+                                <template x-for="(sent, idx) in bulkSentMessages" :key="(sent.message_ids || []).join('-') + '-' + idx">
+                                    <div class="ml-auto max-w-[94%] rounded-xl border px-3 py-2 text-xs shadow-xs"
+                                         :style="bulkEditingIndex === idx
+                                             ? { backgroundColor: 'var(--aui-brand-soft)', borderColor: 'var(--aui-brand)', color: 'var(--aui-text)' }
+                                             : { backgroundColor: 'var(--aui-brand-soft)', borderColor: 'var(--aui-border)', color: 'var(--aui-text)' }">
+                                        <p class="whitespace-pre-wrap break-words leading-relaxed" x-text="sent.commentaire"></p>
+                                        <div class="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-[10px]" style="color: var(--aui-text-muted);">
+                                            <span>
+                                                <i class="fas fa-check-double mr-1" style="color: var(--aui-status-success-text);"></i>
+                                                <span x-text="sent.summary"></span>
+                                                <template x-if="sent.is_edited">
+                                                    <span class="ml-1 italic">({{ __('modifié') }})</span>
+                                                </template>
+                                            </span>
+                                            <div class="inline-flex items-center gap-1.5">
+                                                <span x-text="sent.time_label"></span>
+                                                <template x-if="Array.isArray(sent.message_ids) && sent.message_ids.length > 0 && canBulkMessageSelection()">
+                                                    <span class="inline-flex items-center gap-1">
+                                                        <button type="button"
+                                                                class="rounded px-1 py-0.5 transition-colors hover:bg-[var(--aui-surface-hover)]"
+                                                                style="color: var(--aui-brand);"
+                                                                data-aui-bulk-chat-edit
+                                                                :disabled="bulkMessageSending || sent.deleting"
+                                                                @click="startEditBulkMessage(idx)"
+                                                                title="{{ __('Modifier ce message sur toutes les tâches') }}">
+                                                            <i class="fas fa-pen text-[10px]"></i>
+                                                        </button>
+                                                        <button type="button"
+                                                                class="rounded px-1 py-0.5 transition-colors hover:bg-[var(--aui-surface-hover)]"
+                                                                style="color: var(--aui-status-danger-text);"
+                                                                data-aui-bulk-chat-delete
+                                                                :disabled="bulkMessageSending || sent.deleting"
+                                                                @click="deleteBulkMessage(idx)"
+                                                                title="{{ __('Supprimer ce message sur toutes les tâches') }}">
+                                                            <i class="fas fa-spinner fa-spin text-[10px]" x-show="sent.deleting" x-cloak></i>
+                                                            <i class="fas fa-trash-alt text-[10px]" x-show="!sent.deleting"></i>
+                                                        </button>
+                                                    </span>
+                                                </template>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
+
+                            {{-- Zone d'erreur + Switch révision + Compositeur --}}
+                            <div class="space-y-2 border-t p-3"
+                                 style="border-color: var(--aui-border); background-color: var(--aui-surface);">
+                                <div class="rounded-lg border px-2.5 py-1.5 text-xs"
+                                     style="background-color: var(--aui-status-danger-bg); border-color: var(--aui-status-danger-border); color: var(--aui-status-danger-text);"
+                                     x-show="bulkMessageError"
+                                     x-cloak
+                                     x-text="bulkMessageError"></div>
+
+                                <div class="flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-[11px]"
+                                     style="border-color: var(--aui-brand); background-color: var(--aui-brand-soft); color: var(--aui-text);"
+                                     x-show="bulkEditingIndex !== null"
+                                     x-cloak>
+                                    <span class="font-medium">
+                                        <i class="fas fa-pen mr-1" style="color: var(--aui-brand);"></i>
+                                        {{ __('Modification du message en masse') }}
+                                    </span>
+                                    <button type="button"
+                                            class="aui-btn aui-btn-ghost aui-btn-xs"
+                                            @click="cancelEditBulkMessage()">
+                                        <i class="fas fa-times"></i>
+                                        <span>{{ __('Annuler') }}</span>
+                                    </button>
+                                </div>
+
+                                <div class="rounded-lg border px-2.5 py-1.5"
+                                     style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);"
+                                     x-show="bulkEditingIndex === null">
+                                    <label class="inline-flex cursor-pointer items-center gap-2 text-[11px] font-medium"
+                                           style="color: var(--aui-text);">
+                                        <input type="checkbox"
+                                               class="aui-switch"
+                                               data-aui-bulk-chat-revision-switch
+                                               x-model="bulkMessageSetRevision"
+                                               :disabled="bulkMessageSending || !canBulkMessageSelection()">
+                                        <span>{{ __('Passer les tâches éligibles en « Révision nécessaire »') }}</span>
+                                    </label>
+                                </div>
+
+                                <textarea
+                                    rows="3"
+                                    class="aui-textarea text-xs"
+                                    data-aui-bulk-chat-input
+                                    x-ref="bulkChatInput"
+                                    placeholder="{{ __('Écrire un message pour les apprenants sélectionnés…') }}"
+                                    x-model="bulkMessageDraft"
+                                    :disabled="bulkMessageSending || !canBulkMessageSelection()"
+                                    @keydown.ctrl.enter.prevent="submitBulkMessage()"
+                                    @keydown.meta.enter.prevent="submitBulkMessage()"
+                                    @keydown.escape="if (bulkEditingIndex !== null) cancelEditBulkMessage()"
+                                ></textarea>
+
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="hidden text-[10px] sm:inline" style="color: var(--aui-text-muted);">
+                                        <kbd class="rounded border px-1 py-0.5 font-mono text-[9px]" style="border-color: var(--aui-border-strong);">Ctrl</kbd>
+                                        +
+                                        <kbd class="rounded border px-1 py-0.5 font-mono text-[9px]" style="border-color: var(--aui-border-strong);">Entrée</kbd>
+                                    </span>
+                                    <button type="button"
+                                            class="aui-btn aui-btn-primary aui-btn-sm ml-auto"
+                                            data-aui-bulk-chat-send
+                                            :disabled="bulkMessageSending || !bulkMessageDraft.trim() || !canBulkMessageSelection()"
+                                            @click="submitBulkMessage()">
+                                        <i class="fas fa-spinner fa-spin" x-show="bulkMessageSending" x-cloak></i>
+                                        <i :class="bulkEditingIndex !== null ? 'fas fa-save' : 'fas fa-paper-plane'" x-show="!bulkMessageSending"></i>
+                                        <span x-text="bulkEditingIndex !== null ? '{{ __('Enregistrer la modification') }}' : '{{ __('Envoyer à la sélection') }}'"></span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    @endif
                 </div>
             </div>
 
@@ -603,9 +802,26 @@ window.realisationTacheModalEnhancer = function (cfg) {
         prefix: cfg?.prefix || 'realisationTache',
         tachesMeta: cfg?.tachesMeta || {},
         etatsByFormateur: cfg?.etatsByFormateur || {},
+        activeFormateurId: cfg?.activeFormateurId ? String(cfg.activeFormateurId) : null,
         showUrl: cfg?.showUrl || '',
+        canSendBulkMessage: Boolean(cfg?.canSendBulkMessage),
+        bulkMessageIndexUrl: cfg?.bulkMessageIndexUrl || '',
+        bulkMessageUrl: cfg?.bulkMessageUrl || '',
+        bulkMessageUpdateUrl: cfg?.bulkMessageUpdateUrl || '',
+        bulkMessageDestroyUrl: cfg?.bulkMessageDestroyUrl || '',
         itemsCache: {},
         cacheVersion: 0,
+        bulkFormateurIds: [],
+        bulkHasMultipleFormateurs: false,
+        bulkSelectionVersion: 0,
+        bulkRecipients: [],
+        bulkMessageDraft: '',
+        bulkMessageSetRevision: false,
+        bulkMessageSending: false,
+        bulkMessagesLoading: false,
+        bulkMessageError: '',
+        bulkEditingIndex: null,
+        bulkSentMessages: [],
         autoSaving: false,
         autoSavedLabel: '',
         _autoSaveReady: false,
@@ -617,6 +833,7 @@ window.realisationTacheModalEnhancer = function (cfg) {
         _currentEntityId: null,
         _currentTacheId: '',
         _lastFilterSig: '',
+        _optionsTimer: null,
 
         get parentModal() {
             const root = this.$el?.closest('[data-gapp-form-modal-root]');
@@ -717,29 +934,65 @@ window.realisationTacheModalEnhancer = function (cfg) {
         },
 
         init() {
+            const isForCurrentChannel = (detail) => {
+                if (detail.entity && detail.entity !== 'realisationTache') return false;
+                const parentChannel = this.parentModal?.channel;
+                if (detail.channel && parentChannel && detail.channel !== parentChannel) return false;
+                return true;
+            };
+
             const onOpen = (event) => {
                 const detail = event.detail || {};
-                if (detail.entity && detail.entity !== 'realisationTache') return;
+                if (!isForCurrentChannel(detail)) return;
                 this.cancelPendingAutoSave();
                 this._autoSaveReady = false;
                 this.autoSaving = false;
                 this.autoSavedLabel = '';
                 this._lastSavedSnapshot = '';
+                this.bulkFormateurIds = [];
+                this.bulkHasMultipleFormateurs = false;
                 if (detail.item && detail.item.id) {
                     this.itemsCache[String(detail.item.id)] = detail.item;
                     this.cacheVersion++;
                 }
             };
             window.addEventListener('gapp:open-edit', onOpen);
-            window.addEventListener('gapp:open-create', () => {
+            window.addEventListener('gapp:open-create', (event) => {
+                const detail = event.detail || {};
+                if (!isForCurrentChannel(detail)) return;
                 this.cancelPendingAutoSave();
                 this._autoSaveReady = false;
                 this._lastFilterSig = '';
+                this.bulkFormateurIds = [];
+                this.bulkHasMultipleFormateurs = false;
             });
-            window.addEventListener('gapp:open-bulk-edit', () => {
+            window.addEventListener('gapp:open-bulk-edit', (event) => {
+                const detail = event.detail || {};
+                if (!isForCurrentChannel(detail)) return;
                 this.cancelPendingAutoSave();
                 this._autoSaveReady = false;
                 this._lastFilterSig = '';
+
+                const rawItems = Array.isArray(detail.items) ? detail.items : [];
+                rawItems.forEach((it) => {
+                    if (it && it.id !== undefined && it.id !== null) {
+                        this.itemsCache[String(it.id)] = it;
+                    }
+                });
+                if (rawItems.length > 0) {
+                    this.cacheVersion++;
+                }
+
+                this.bulkFormateurIds = this.resolveBulkFormateurIds(detail.ids || [], rawItems);
+                this.bulkHasMultipleFormateurs = this.bulkFormateurIds.length > 1;
+                this.bulkRecipients = this.resolveBulkRecipients(detail.ids || [], rawItems);
+                this.bulkMessageDraft = '';
+                this.bulkMessageSetRevision = false;
+                this.bulkMessageError = '';
+                this.bulkEditingIndex = null;
+                this.bulkSentMessages = [];
+                this.bulkSelectionVersion++;
+                this.loadBulkMessages(detail.ids || []);
             });
             window.addEventListener('realisation-tache:chat-revision-applied', (event) => {
                 const detail = event.detail || {};
@@ -775,7 +1028,284 @@ window.realisationTacheModalEnhancer = function (cfg) {
             });
         },
 
-        syncState(isOpen, mode, entityId, formTacheId, formEtatId, formNote, formIsLiveCoding, formRemarqueEvaluateur) {
+        resolveBulkRecipients(ids = [], items = []) {
+            const names = [];
+            const seen = new Set();
+            const byId = new Map();
+            (Array.isArray(items) ? items : []).forEach((it) => {
+                if (it && it.id !== undefined && it.id !== null) {
+                    byId.set(String(it.id), it);
+                }
+            });
+            const sourceIds = (Array.isArray(ids) && ids.length > 0)
+                ? ids.map(String)
+                : Array.from(byId.keys());
+
+            sourceIds.forEach((idKey) => {
+                const item = byId.get(idKey) || this.itemsCache[idKey] || null;
+                const appKey = item?.apprenant_id ? String(item.apprenant_id) : (item?.apprenant_nom || '');
+                const label = (item?.apprenant_nom || '').trim();
+                if (label && label !== '—' && !seen.has(appKey || label)) {
+                    seen.add(appKey || label);
+                    names.push(label);
+                }
+            });
+
+            return names;
+        },
+
+        bulkTaskCount() {
+            const ids = this.parentModal?.bulkIds;
+            return Array.isArray(ids) ? ids.length : 0;
+        },
+
+        canBulkMessageSelection() {
+            if (!this.canSendBulkMessage || !this.activeFormateurId) {
+                return false;
+            }
+            if (this.bulkFormateurIds.length === 0) {
+                return this.bulkTaskCount() > 0;
+            }
+            return this.bulkFormateurIds.every((fId) => String(fId) === String(this.activeFormateurId));
+        },
+
+        async loadBulkMessages(ids = []) {
+            if (!this.canSendBulkMessage || !this.bulkMessageIndexUrl || !Array.isArray(ids) || ids.length === 0) {
+                return;
+            }
+            if (!this.canBulkMessageSelection()) {
+                return;
+            }
+            this.bulkMessagesLoading = true;
+            this.bulkMessageError = '';
+            try {
+                const res = await window.GappUI.HttpClient.post(this.bulkMessageIndexUrl, {
+                    realisationTache_ids: ids,
+                });
+                const rows = Array.isArray(res?.data) ? res.data : [];
+                this.bulkSentMessages = rows.map((row) => ({
+                    message_ids: Array.isArray(row.message_ids) ? row.message_ids : [],
+                    commentaire: String(row.commentaire || ''),
+                    summary: `${Number(row.sent_tasks_count || 0)} tâche(s) · ${Number(row.recipients_count || 0)} apprenant(s)`,
+                    time_label: String(row.time_label || ''),
+                    is_edited: Boolean(row.is_edited),
+                    deleting: false,
+                }));
+            } catch (_) {
+                // Silencieux : ne bloque pas l'édition en masse si aucun message commun
+            } finally {
+                this.bulkMessagesLoading = false;
+            }
+        },
+
+        startEditBulkMessage(idx) {
+            const target = this.bulkSentMessages[idx];
+            if (!target || !Array.isArray(target.message_ids) || target.message_ids.length === 0) {
+                return;
+            }
+            this.bulkEditingIndex = idx;
+            this.bulkMessageDraft = target.commentaire || '';
+            this.bulkMessageError = '';
+            this.$nextTick(() => {
+                this.$refs.bulkChatInput?.focus();
+            });
+        },
+
+        cancelEditBulkMessage() {
+            this.bulkEditingIndex = null;
+            this.bulkMessageDraft = '';
+            this.bulkMessageError = '';
+        },
+
+        async submitBulkMessage() {
+            if (this.bulkEditingIndex !== null) {
+                await this.updateBulkMessage();
+            } else {
+                await this.sendBulkMessage();
+            }
+        },
+
+        async sendBulkMessage() {
+            const parent = this.parentModal;
+            const ids = Array.isArray(parent?.bulkIds) ? parent.bulkIds : [];
+            const commentaire = (this.bulkMessageDraft || '').trim();
+
+            if (!this.canBulkMessageSelection() || !this.bulkMessageUrl || this.bulkMessageSending || ids.length === 0 || commentaire === '') {
+                return;
+            }
+
+            this.bulkMessageSending = true;
+            this.bulkMessageError = '';
+
+            try {
+                const response = await window.GappUI.HttpClient.post(this.bulkMessageUrl, {
+                    realisationTache_ids: ids,
+                    commentaire,
+                    set_revision_necessaire: Boolean(this.bulkMessageSetRevision),
+                });
+
+                this.bulkMessageDraft = '';
+                const sentTasks = Number(response?.sent_tasks_count ?? ids.length);
+                const sentLearners = Number(response?.recipients_count ?? this.bulkRecipients.length);
+                const revCount = Number(response?.revision_applied_count ?? 0);
+                const summary = revCount > 0
+                    ? `${sentTasks} tâche(s) · ${sentLearners} apprenant(s) · ${revCount} en révision`
+                    : `${sentTasks} tâche(s) · ${sentLearners} apprenant(s)`;
+
+                this.bulkSentMessages.push({
+                    message_ids: Array.isArray(response?.message_ids) ? response.message_ids : [],
+                    commentaire,
+                    summary,
+                    time_label: response?.data?.time_label || '',
+                    is_edited: false,
+                    deleting: false,
+                });
+
+                window.GappUI?.Notifier?.success(response?.message || '{{ __("Message envoyé aux apprenants sélectionnés.") }}');
+
+                if (revCount > 0) {
+                    window.dispatchEvent(new CustomEvent('gapp:saved', {
+                        detail: {
+                            entity: parent.entity,
+                            channel: parent.channel,
+                            item: null,
+                            mode: 'bulk',
+                        },
+                    }));
+                }
+            } catch (error) {
+                this.bulkMessageError = error?.isValidation
+                    ? (Object.values(error.errors || {}).flat()[0] || error.message || 'Erreur de validation.')
+                    : (error?.message || '{{ __("Erreur lors de l’envoi du message.") }}');
+                window.GappUI?.Notifier?.error(this.bulkMessageError);
+            } finally {
+                this.bulkMessageSending = false;
+            }
+        },
+
+        async updateBulkMessage() {
+            const idx = this.bulkEditingIndex;
+            const target = idx !== null ? this.bulkSentMessages[idx] : null;
+            const commentaire = (this.bulkMessageDraft || '').trim();
+
+            if (!target || !Array.isArray(target.message_ids) || target.message_ids.length === 0 || !this.bulkMessageUpdateUrl || this.bulkMessageSending || commentaire === '') {
+                return;
+            }
+
+            this.bulkMessageSending = true;
+            this.bulkMessageError = '';
+
+            try {
+                const response = await window.GappUI.HttpClient.patch(this.bulkMessageUpdateUrl, {
+                    message_ids: target.message_ids,
+                    commentaire,
+                });
+
+                target.commentaire = response?.commentaire || commentaire;
+                target.is_edited = true;
+                if (response?.time_label) {
+                    target.time_label = response.time_label;
+                }
+                this.bulkEditingIndex = null;
+                this.bulkMessageDraft = '';
+
+                window.GappUI?.Notifier?.success(response?.message || '{{ __("Message modifié sur toutes les tâches.") }}');
+            } catch (error) {
+                this.bulkMessageError = error?.isValidation
+                    ? (Object.values(error.errors || {}).flat()[0] || error.message || 'Erreur de validation.')
+                    : (error?.message || '{{ __("Erreur lors de la modification du message.") }}');
+                window.GappUI?.Notifier?.error(this.bulkMessageError);
+            } finally {
+                this.bulkMessageSending = false;
+            }
+        },
+
+        async deleteBulkMessage(idx) {
+            const target = this.bulkSentMessages[idx];
+            if (!target || !Array.isArray(target.message_ids) || target.message_ids.length === 0 || !this.bulkMessageDestroyUrl || target.deleting) {
+                return;
+            }
+
+            const confirmed = window.GappUI?.Notifier?.confirmDelete
+                ? await window.GappUI.Notifier.confirmDelete({
+                    title: '{{ __("Supprimer ce message en masse ?") }}',
+                    text: '{{ __("Ce message sera supprimé du fil de discussion de toutes les tâches concernées.") }}',
+                })
+                : window.confirm('{{ __("Supprimer ce message sur toutes les tâches concernées ?") }}');
+
+            if (!confirmed) {
+                return;
+            }
+
+            target.deleting = true;
+            this.bulkMessageError = '';
+
+            try {
+                const response = await window.GappUI.HttpClient.delete(this.bulkMessageDestroyUrl, {
+                    message_ids: target.message_ids,
+                });
+
+                if (this.bulkEditingIndex === idx) {
+                    this.cancelEditBulkMessage();
+                } else if (this.bulkEditingIndex !== null && this.bulkEditingIndex > idx) {
+                    this.bulkEditingIndex--;
+                }
+                this.bulkSentMessages.splice(idx, 1);
+
+                window.GappUI?.Notifier?.success(response?.message || '{{ __("Message supprimé sur toutes les tâches.") }}');
+            } catch (error) {
+                target.deleting = false;
+                this.bulkMessageError = error?.message || '{{ __("Erreur lors de la suppression du message.") }}';
+                window.GappUI?.Notifier?.error(this.bulkMessageError);
+            }
+        },
+
+        resolveBulkFormateurIds(ids = [], items = []) {
+            const found = new Set();
+            const byId = new Map();
+            (Array.isArray(items) ? items : []).forEach((it) => {
+                if (it && it.id !== undefined && it.id !== null) {
+                    byId.set(String(it.id), it);
+                }
+            });
+            const sourceIds = (Array.isArray(ids) && ids.length > 0)
+                ? ids.map(String)
+                : Array.from(byId.keys());
+
+            sourceIds.forEach((idKey) => {
+                const item = byId.get(idKey) || this.itemsCache[idKey] || null;
+                const tacheId = item?.tache_id ? String(item.tache_id) : '';
+                const fId = item?.formateur_id ?? this.tachesMeta[tacheId]?.formateur_id ?? null;
+                if (fId) {
+                    found.add(String(fId));
+                }
+            });
+
+            return Array.from(found);
+        },
+
+        resolveTargetFormateurIdForBulk(formTacheId) {
+            const tacheFormateurId = formTacheId ? (this.tachesMeta[String(formTacheId)]?.formateur_id ?? null) : null;
+            if (this.bulkFormateurIds.length === 1) {
+                return this.bulkFormateurIds[0];
+            }
+            if (this.bulkFormateurIds.length > 1) {
+                if (this.activeFormateurId && this.bulkFormateurIds.includes(this.activeFormateurId)) {
+                    return this.activeFormateurId;
+                }
+                return this.bulkFormateurIds[0];
+            }
+            if (tacheFormateurId) {
+                return String(tacheFormateurId);
+            }
+            if (this.activeFormateurId) {
+                return this.activeFormateurId;
+            }
+            return null;
+        },
+
+        syncState(isOpen, mode, entityId, formTacheId, formEtatId, formNote, formIsLiveCoding, formIsRattrapage, formRemarqueEvaluateur) {
+            void this.bulkSelectionVersion;
             const entityChanged = Number(entityId || 0) !== Number(this._currentEntityId || 0) || mode !== this._currentMode;
             this._currentMode = mode || 'create';
             this._currentEntityId = entityId || null;
@@ -803,11 +1333,67 @@ window.realisationTacheModalEnhancer = function (cfg) {
                 return;
             }
 
+            if (mode === 'bulk') {
+                const parent = this.parentModal;
+                const bulkIds = Array.isArray(parent?.bulkIds) ? parent.bulkIds : [];
+                if (this.bulkFormateurIds.length === 0 && bulkIds.length > 0) {
+                    const resolvedFromCache = this.resolveBulkFormateurIds(bulkIds, []);
+                    if (resolvedFromCache.length > 0) {
+                        this.bulkFormateurIds = resolvedFromCache;
+                        this.bulkHasMultipleFormateurs = resolvedFromCache.length > 1;
+                    } else if (this.showUrl) {
+                        const firstId = String(bulkIds[0]);
+                        if (!this._fetchingIds[firstId]) {
+                            this._fetchingIds[firstId] = true;
+                            window.GappUI.HttpClient.get(this.showUrl.replace(':id', firstId))
+                                .then((payload) => {
+                                    const loaded = payload?.item || payload;
+                                    if (loaded && loaded.id) {
+                                        this.itemsCache[String(loaded.id)] = loaded;
+                                        this.cacheVersion++;
+                                        this.bulkFormateurIds = this.resolveBulkFormateurIds(bulkIds, [loaded]);
+                                        this.bulkHasMultipleFormateurs = this.bulkFormateurIds.length > 1;
+                                        this._lastFilterSig = '';
+                                        this.bulkSelectionVersion++;
+                                    }
+                                })
+                                .catch(() => {})
+                                .finally(() => {
+                                    delete this._fetchingIds[firstId];
+                                });
+                        }
+                    }
+                }
+
+                const targetFormateurId = this.resolveTargetFormateurIdForBulk(formTacheId);
+                if (targetFormateurId) {
+                    this.applyFormateurEtats(etatSelect, targetFormateurId, String(formEtatId || ''), 'bulk');
+                    return;
+                }
+
+                const restoreSig = 'bulk::all';
+                if (this._lastFilterSig !== restoreSig) {
+                    this._lastFilterSig = restoreSig;
+                    clearTimeout(this._optionsTimer);
+                    this._optionsTimer = setTimeout(() => {
+                        window.GappUI.Select2Adapter.restoreInitialOptions(etatSelect, String(formEtatId || ''));
+                    }, 30);
+                }
+                return;
+            }
+
             if (mode !== 'edit') {
+                const createTacheFormateurId = formTacheId ? (this.tachesMeta[String(formTacheId)]?.formateur_id ?? null) : null;
+                const createFormateurId = createTacheFormateurId ? String(createTacheFormateurId) : this.activeFormateurId;
+                if (createFormateurId && Array.isArray(this.etatsByFormateur[createFormateurId])) {
+                    this.applyFormateurEtats(etatSelect, createFormateurId, String(formEtatId || ''), 'create');
+                    return;
+                }
                 const restoreSig = `${mode}::all`;
                 if (this._lastFilterSig !== restoreSig) {
                     this._lastFilterSig = restoreSig;
-                    setTimeout(() => {
+                    clearTimeout(this._optionsTimer);
+                    this._optionsTimer = setTimeout(() => {
                         window.GappUI.Select2Adapter.restoreInitialOptions(etatSelect, String(formEtatId || ''));
                     }, 30);
                 }
@@ -828,7 +1414,7 @@ window.realisationTacheModalEnhancer = function (cfg) {
                             this.itemsCache[String(loaded.id)] = loaded;
                             this.cacheVersion++;
                             this._lastFilterSig = '';
-                            this.applyFormateurEtats(etatSelect, loaded.formateur_id, String(loaded.etat_realisation_tache_id || formEtatId || ''));
+                            this.applyFormateurEtats(etatSelect, loaded.formateur_id, String(loaded.etat_realisation_tache_id || formEtatId || ''), 'edit');
                             this.armAutoSave(180);
                         }
                     })
@@ -839,7 +1425,7 @@ window.realisationTacheModalEnhancer = function (cfg) {
                 return;
             }
 
-            this.applyFormateurEtats(etatSelect, formateurId, String(formEtatId || ''));
+            this.applyFormateurEtats(etatSelect, formateurId, String(formEtatId || ''), 'edit');
 
             if (!this._autoSaveReady) {
                 this.armAutoSave(180);
@@ -854,7 +1440,7 @@ window.realisationTacheModalEnhancer = function (cfg) {
             }
         },
 
-        applyFormateurEtats(etatSelect, formateurId, selectedEtatId) {
+        applyFormateurEtats(etatSelect, formateurId, selectedEtatId, modeKey = 'edit') {
             if (!etatSelect || !window.GappUI?.Select2Adapter) return;
             const fKey = formateurId ? String(formateurId) : '';
             const options = fKey && Array.isArray(this.etatsByFormateur[fKey])
@@ -863,11 +1449,12 @@ window.realisationTacheModalEnhancer = function (cfg) {
 
             if (!options) return;
 
-            const sig = `edit::${this._currentEntityId || ''}::${fKey}::${selectedEtatId}`;
+            const sig = `${modeKey}::${this._currentEntityId || ''}::${fKey}`;
             if (this._lastFilterSig === sig) return;
             this._lastFilterSig = sig;
 
-            setTimeout(() => {
+            clearTimeout(this._optionsTimer);
+            this._optionsTimer = setTimeout(() => {
                 window.GappUI.Select2Adapter.updateOptions(etatSelect, options, selectedEtatId);
             }, 30);
         },

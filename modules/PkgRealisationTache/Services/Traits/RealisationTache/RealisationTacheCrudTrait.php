@@ -26,6 +26,25 @@ trait RealisationTacheCrudTrait
             return;
         }
 
+        // 🔄 Aligner l'état cible sur les états du formateur du projet (notamment en édition de masse multi-formateurs)
+        if (!empty($data['etat_realisation_tache_id'])) {
+            $projetFormateurId = $realisationTache->realisationProjet?->affectationProjet?->projet?->formateur_id;
+            if ($projetFormateurId) {
+                $etatCibleBrut = \Modules\PkgRealisationTache\Models\EtatRealisationTache::with('workflowTache')
+                    ->find($data['etat_realisation_tache_id']);
+                if ($etatCibleBrut && (int) $etatCibleBrut->formateur_id !== (int) $projetFormateurId) {
+                    $workflowCode = $etatCibleBrut->resolveWorkflowCode();
+                    if ($workflowCode) {
+                        $etatDuFormateurProjet = app(\Modules\PkgRealisationTache\Services\EtatRealisationTacheService::class)
+                            ->findByFormateurIdAndWorkflowCode((int) $projetFormateurId, $workflowCode);
+                        if ($etatDuFormateurProjet) {
+                            $data['etat_realisation_tache_id'] = $etatDuFormateurProjet->id;
+                        }
+                    }
+                }
+            }
+        }
+
         // 🔄 Sélection manuelle du candidat pour le Live Coding
         if (isset($data['is_live_coding']) && $data['is_live_coding'] == true && !$realisationTache->is_live_coding) {
             $tacheAffectation = $realisationTache->tacheAffectation;
