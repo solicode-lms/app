@@ -80,6 +80,13 @@ class ConsolePilotageService
         $aideRows = $this->decorateAideRows($user, $aideMetric->payload['rows'] ?? []);
         $absentsRows = $this->decorateAbsentsRows($user, $absentsMetric->payload['rows'] ?? []);
 
+        [$activiteRows, $encadrementRows, $validationRows, $aideRows] = $this->enrichClassroomAvatars(
+            $activiteRows,
+            $encadrementRows,
+            $validationRows,
+            $aideRows
+        );
+
         $oldestAt = $this->statEngine->getOldestComputedAt() ?? Carbon::now();
 
         return [
@@ -367,6 +374,127 @@ class ConsolePilotageService
 
             return $row;
         }, $rows);
+    }
+
+    /**
+     * Enrichit en mémoire chaque poste d'apprenant avec son double signal cumulatif
+     * (`statut_code` d'activité préservé + `has_raised_hand` / `is_live_coding_presenter` + `avatar_initials`).
+     *
+     * @param  array<int, array<string, mixed>>  $activiteRows
+     * @param  array<int, array<string, mixed>>  $encadrementRows
+     * @param  array<int, array<string, mixed>>  $validationRows
+     * @param  array<int, array<string, mixed>>  $aideRows
+     * @return array{0: array<int, array<string, mixed>>, 1: array<int, array<string, mixed>>, 2: array<int, array<string, mixed>>, 3: array<int, array<string, mixed>>}
+     */
+    protected function enrichClassroomAvatars(
+        array $activiteRows,
+        array $encadrementRows,
+        array $validationRows,
+        array $aideRows
+    ): array {
+        $aideByApprenant = [];
+        foreach ($aideRows as &$aide) {
+            $aide['avatar_initials'] = $this->extractInitials((string) ($aide['apprenant_nom'] ?? ''));
+            $aide['has_raised_hand'] = true;
+            $aid = (int) ($aide['apprenant_id'] ?? 0);
+            if ($aid > 0 && !isset($aideByApprenant[$aid])) {
+                $aideByApprenant[$aid] = $aide;
+            }
+        }
+        unset($aide);
+
+        $presenterByApprenant = [];
+        foreach ($encadrementRows as &$enc) {
+            $enc['avatar_initials'] = $this->extractInitials((string) ($enc['apprenant_nom'] ?? ''));
+            $eid = (int) ($enc['apprenant_id'] ?? 0);
+            $enc['has_raised_hand'] = $eid > 0 && isset($aideByApprenant[$eid]);
+            if ($eid > 0 && !empty($enc['is_presenter']) && !empty($enc['is_running'])) {
+                $presenterByApprenant[$eid] = true;
+            }
+        }
+        unset($enc);
+
+        foreach ($validationRows as &$val) {
+            $val['avatar_initials'] = $this->extractInitials((string) ($val['apprenant_nom'] ?? ''));
+            $vid = (int) ($val['apprenant_id'] ?? 0);
+            $val['has_raised_hand'] = $vid > 0 && isset($aideByApprenant[$vid]);
+        }
+        unset($val);
+
+        $activiteByApprenant = [];
+        foreach ($activiteRows as &$row) {
+            $aid = (int) ($row['apprenant_id'] ?? 0);
+            $aideMatch = $aid > 0 ? ($aideByApprenant[$aid] ?? null) : null;
+            $hasRaisedHand = $aideMatch !== null;
+            $isPresenter = $aid > 0 && !empty($presenterByApprenant[$aid]);
+
+            $row['avatar_initials'] = $this->extractInitials((string) ($row['apprenant_nom'] ?? ''));
+            $row['has_raised_hand'] = $hasRaisedHand;
+            $row['aide_source'] = $hasRaisedHand ? (string) ($aideMatch['source'] ?? "Besoin d'aide") : null;
+            $row['aide_tache_titre'] = $hasRaisedHand ? (string) ($aideMatch['tache_titre'] ?? '') : null;
+            $row['aide_realisation_tache_id'] = $hasRaisedHand ? (int) ($aideMatch['realisation_tache_id'] ?? 0) : null;
+            $row['is_live_coding_presenter'] = $isPresenter;
+            $row['is_urgent'] = !empty($row['is_urgent']) || $hasRaisedHand;
+
+            $basePriority = (int) ($row['priority'] ?? 30);
+            if ($hasRaisedHand) {
+                $row['priority'] = max($basePriority, 120);
+            } elseif ($isPresenter) {
+                $row['priority'] = max($basePriority, 110);
+            }
+
+            if ($hasRaisedHand) {
+                $row['actions'] = array_merge($row['actions'] ?? [], [
+                    'marquer_traite_url' => $aideMatch['actions']['marquer_traite_url'] ?? null,
+                    'en_cours_url' => $aideMatch['actions']['en_cours_url'] ?? null,
+                    'drawer_url' => ($row['actions']['drawer_url'] ?? null) ?: ($aideMatch['actions']['drawer_url'] ?? null),
+                ]);
+            }
+
+            if ($aid > 0) {
+                $activiteByApprenant[$aid] = [
+                    'statut_code' => (string) ($row['statut_code'] ?? 'OK'),
+                    'parcours_code' => (string) ($row['parcours_code'] ?? 'N1'),
+                    'is_live_coding_presenter' => $isPresenter,
+                ];
+            }
+        }
+        unset($row);
+
+        // Compléter `aideRows` avec le statut d'activité de l'apprenant pour afficher le même avatar cumulatif dans l'onglet Mains levées
+        foreach ($aideRows as &$aide) {
+            $aid = (int) ($aide['apprenant_id'] ?? 0);
+            $act = $aid > 0 ? ($activiteByApprenant[$aid] ?? null) : null;
+            $aide['statut_code'] = $act['statut_code'] ?? 'OK';
+            $aide['parcours_code'] = $act['parcours_code'] ?? 'N1';
+            $aide['is_live_coding_presenter'] = (bool) ($act['is_live_coding_presenter'] ?? false);
+        }
+        unset($aide);
+
+        usort($activiteRows, static function (array $a, array $b): int {
+            $cmp = ((int) ($b['priority'] ?? 0)) <=> ((int) ($a['priority'] ?? 0));
+            if ($cmp !== 0) {
+                return $cmp;
+            }
+
+            return strcasecmp((string) ($a['apprenant_nom'] ?? ''), (string) ($b['apprenant_nom'] ?? ''));
+        });
+
+        return [$activiteRows, $encadrementRows, $validationRows, $aideRows];
+    }
+
+    protected function extractInitials(string $fullName): string
+    {
+        $parts = preg_split('/\s+/u', trim($fullName)) ?: [];
+        $parts = array_values(array_filter($parts, static fn (string $p): bool => $p !== ''));
+        if (empty($parts)) {
+            return 'AP';
+        }
+        if (count($parts) === 1) {
+            return mb_strtoupper(mb_substr($parts[0], 0, 2));
+        }
+
+        return mb_strtoupper(mb_substr($parts[0], 0, 1) . mb_substr($parts[count($parts) - 1], 0, 1));
     }
 
     /**

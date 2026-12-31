@@ -135,14 +135,17 @@ class ConsolePilotageTest extends TestCase
                 ->postJson(route('consolePilotage.savePreferences'), [
                     'urgences_only' => true,
                     'right_panel_hidden' => true,
+                    'activite_view' => 'table',
                 ])
                 ->assertOk()
                 ->assertJsonPath('success', true)
                 ->assertJsonPath('preferences.urgences_only', true)
-                ->assertJsonPath('preferences.right_panel_hidden', true);
+                ->assertJsonPath('preferences.right_panel_hidden', true)
+                ->assertJsonPath('preferences.activite_view', 'table');
 
             $this->assertTrue((bool) $prefService->getParametre($formateurUser->id, ConsolePilotageController::PREF_PACKAGE, 'urgences_only'));
             $this->assertTrue((bool) $prefService->getParametre($formateurUser->id, ConsolePilotageController::PREF_PACKAGE, 'right_panel_hidden'));
+            $this->assertSame('table', $prefService->getParametre($formateurUser->id, ConsolePilotageController::PREF_PACKAGE, 'activite_view'));
 
             $res = $this->actingAs($formateurUser)
                 ->get(route('consolePilotage.index'))
@@ -150,6 +153,7 @@ class ConsolePilotageTest extends TestCase
             $html = $res->getContent();
             $this->assertStringContainsString('"urgences_only":true', $html);
             $this->assertStringContainsString('"right_panel_hidden":true', $html);
+            $this->assertStringContainsString('"activite_view":"table"', $html);
         } finally {
             if (empty($previous)) {
                 $prefService->clearParametres($formateurUser->id, ConsolePilotageController::PREF_PACKAGE);
@@ -209,7 +213,19 @@ class ConsolePilotageTest extends TestCase
             $this->assertStringContainsString('console-suiviAccompagnement-form-modal', $html);
             $this->assertStringContainsString('console-presence-form-modal', $html);
 
-            // Zone droite auto-masquée si vide et masquable manuellement
+            // Vue Classe Active + 4 onglets underline réactifs au mode Urgences + double signal avatar + Assiduité dédiée à droite
+            $this->assertStringContainsString('Ma Classe', $html);
+            $this->assertStringContainsString('Mains levées', $html);
+            $this->assertStringContainsString('Live Coding', $html);
+            $this->assertStringContainsString('Assiduité du jour', $html);
+            $this->assertStringContainsString('tabCountActivite()', $html);
+            $this->assertStringContainsString('tabCountAide()', $html);
+            $this->assertStringContainsString('tabLabelEncadrement()', $html);
+            $this->assertStringContainsString('tabCountValidation()', $html);
+            $this->assertStringContainsString('totalUrgenciesCount()', $html);
+            $this->assertStringContainsString('aui-avatar-hand-badge', $html);
+            $this->assertStringContainsString('aui-avatar-activity-dot', $html);
+            $this->assertStringContainsString('fa-hand-paper', $html);
             $this->assertStringContainsString('isRightPanelVisible()', $html);
             $this->assertStringContainsString('toggleRightPanel()', $html);
             $this->assertStringContainsString('lg:col-span-12', $html);

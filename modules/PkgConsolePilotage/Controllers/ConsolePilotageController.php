@@ -57,9 +57,11 @@ class ConsolePilotageController extends Admin3Controller
         );
 
         $savedPrefs = app(UserPackageParametreService::class)->getParametres($user->id, self::PREF_PACKAGE);
+        $savedActiviteView = (string) ($savedPrefs['activite_view'] ?? 'classe');
         $initialUiPrefs = [
             'urgences_only' => (bool) ($savedPrefs['urgences_only'] ?? false),
             'right_panel_hidden' => (bool) ($savedPrefs['right_panel_hidden'] ?? false),
+            'activite_view' => in_array($savedActiviteView, ['classe', 'table'], true) ? $savedActiviteView : 'classe',
         ];
 
         return view('PkgConsolePilotage::consolePilotage.index', array_merge([
@@ -149,6 +151,7 @@ class ConsolePilotageController extends Admin3Controller
         $validated = $request->validate([
             'urgences_only' => ['nullable', 'boolean'],
             'right_panel_hidden' => ['nullable', 'boolean'],
+            'activite_view' => ['nullable', 'string', 'in:classe,table'],
         ]);
 
         $updates = [];
@@ -158,6 +161,9 @@ class ConsolePilotageController extends Admin3Controller
         if (array_key_exists('right_panel_hidden', $validated) && $validated['right_panel_hidden'] !== null) {
             $updates['right_panel_hidden'] = (bool) $validated['right_panel_hidden'];
         }
+        if (array_key_exists('activite_view', $validated) && $validated['activite_view'] !== null) {
+            $updates['activite_view'] = (string) $validated['activite_view'];
+        }
 
         $service = app(UserPackageParametreService::class);
         if (!empty($updates)) {
@@ -165,12 +171,14 @@ class ConsolePilotageController extends Admin3Controller
         }
 
         $saved = $service->getParametres($user->id, self::PREF_PACKAGE);
+        $savedView = (string) ($saved['activite_view'] ?? 'classe');
 
         return response()->json([
             'success' => true,
             'preferences' => [
                 'urgences_only' => (bool) ($saved['urgences_only'] ?? false),
                 'right_panel_hidden' => (bool) ($saved['right_panel_hidden'] ?? false),
+                'activite_view' => in_array($savedView, ['classe', 'table'], true) ? $savedView : 'classe',
             ],
         ]);
     }
