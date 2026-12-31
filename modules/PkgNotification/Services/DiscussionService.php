@@ -16,6 +16,7 @@ use Modules\PkgCompetences\Models\UniteApprentissage;
 use Modules\PkgNotification\App\Enums\DiscussionStatutEnum;
 use Modules\PkgNotification\Models\Discussion;
 use Modules\PkgNotification\Services\Base\BaseDiscussionService;
+use Modules\PkgNotification\Services\Traits\Discussion\DiscussionStatsTrait;
 use Modules\PkgSessions\Models\SessionFormation;
 use Symfony\Component\Yaml\Yaml;
 
@@ -27,6 +28,7 @@ use Symfony\Component\Yaml\Yaml;
 class DiscussionService extends BaseDiscussionService
 {
     use HasChatTypingTrait;
+    use DiscussionStatsTrait;
 
     /**
      * Registre des cibles polymorphiques autorisées et de leurs aspects par défaut.

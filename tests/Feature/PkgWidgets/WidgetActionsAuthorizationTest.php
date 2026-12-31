@@ -64,6 +64,7 @@ class WidgetActionsAuthorizationTest extends TestCase
             'realisationTaches.marquerAccompagne',
             'realisationTaches.mettreEnCoursDepuisWidget',
             'realisationTaches.mettreEnPauseDepuisWidget',
+            'realisationTaches.mettreEnNonValideDepuisWidget',
             'realisationTaches.validerLiveCodingTutoriel',
             'realisationTaches.autoriserParallele',
             'realisationTaches.demanderAideRemediation',
@@ -355,6 +356,7 @@ class WidgetActionsAuthorizationTest extends TestCase
         $user = $user->fresh('roles');
         $this->assertFalse($authorizer->canAccessRoute($user, 'realisationTaches.validerDepuisWidget'));
         $this->assertFalse($authorizer->canAccessRoute($user, 'realisationTaches.mettreEnPauseDepuisWidget'));
+        $this->assertFalse($authorizer->canAccessRoute($user, 'realisationTaches.mettreEnNonValideDepuisWidget'));
 
         // 4. Convergence widget_role + CRUD : affecter des widgets au rôle custom dans widget_role
         foreach (['LiveCodingTutorielWidget', 'ActiviteGroupeSeanceWidget'] as $ref) {

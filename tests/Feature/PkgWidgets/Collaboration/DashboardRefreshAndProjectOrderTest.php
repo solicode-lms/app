@@ -71,13 +71,34 @@ class DashboardRefreshAndProjectOrderTest extends TestCase
         $service = app(WidgetUtilisateurService::class);
         $this->assertNull($service->getTableRefreshInterval());
 
+        $this->actingAs($user);
+
+        $defaultParams = [
+            'search' => '',
+            'sort' => 'ordre',
+            'dir' => 'asc',
+            'page' => 1,
+            'per_page' => 25,
+            'filters' => [],
+            'view_type' => 'widgets',
+        ];
+
         Carbon::setTestNow(Carbon::create(2026, 12, 29, 10, 0, 0));
-        $v1 = $service->getRefreshVersionHash();
+        $v1 = $service->getRefreshVersionHash($defaultParams, $user);
 
         Carbon::setTestNow(Carbon::create(2026, 12, 29, 10, 15, 0));
-        $v2 = $service->getRefreshVersionHash();
+        $v2 = $service->getRefreshVersionHash($defaultParams, $user);
 
+        $this->assertNotNull($v1);
         $this->assertSame($v1, $v2, 'Le hash de fraîcheur ne doit pas changer avec la seule horloge.');
+
+        $this->actingAs($user)
+            ->getJson(route('widgetUtilisateurs.checkUpdates', ['_known_version' => $v1]))
+            ->assertOk()
+            ->assertJson([
+                'up_to_date' => true,
+                'version' => $v1,
+            ]);
 
         $this->actingAs($user)
             ->getJson(route('widgetUtilisateurs.checkUpdates', ['version' => $v1]))
@@ -88,12 +109,21 @@ class DashboardRefreshAndProjectOrderTest extends TestCase
             ]);
 
         $this->actingAs($user)
-            ->getJson(route('widgetUtilisateurs.checkUpdates', ['version' => 'stale-version']))
+            ->getJson(route('widgetUtilisateurs.checkUpdates', ['_known_version' => 'stale-version']))
             ->assertOk()
             ->assertJson([
                 'up_to_date' => false,
                 'version' => $v1,
             ]);
+
+        $dashboardHtml = $this->actingAs($user)
+            ->get(route('dashboard.index'))
+            ->assertOk()
+            ->getContent();
+
+        $this->assertStringContainsString('autoRefreshOnStale', $dashboardHtml);
+        $this->assertStringContainsString('data-dashboard-auto-updating="1"', $dashboardHtml);
+        $this->assertStringContainsString('Le tableau de bord est en cours de mise', $dashboardHtml);
     }
 
     public function test_widget_filter_context_sorts_projects_by_ordre_ascending(): void

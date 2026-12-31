@@ -630,6 +630,22 @@ class TacheAffectationService extends BaseTacheAffectationService
             $requisPourSeuil = $activesCount > 0 ? (int) ceil(($seuil * $activesCount) / 100) : 0;
             $manquantsPourSeuil = max(0, $requisPourSeuil - $realiseesCount);
 
+            $lcCache = is_array($ta->apprenant_live_coding_cache) ? $ta->apprenant_live_coding_cache : [];
+            $lcAlertDelayMinutes = 5;
+            $lcAlertDeadlineIso = null;
+            $lcAlertSentAt = !empty($lcCache['trainer_delay_alert_sent_at'])
+                ? (string) $lcCache['trainer_delay_alert_sent_at']
+                : null;
+            if ($isRunning && $selectedCode === 'READY_FOR_LIVE_CODING' && !empty($lcCache['date'])) {
+                try {
+                    $lcAlertDeadlineIso = Carbon::parse($lcCache['date'])
+                        ->addMinutes($lcAlertDelayMinutes)
+                        ->toIso8601String();
+                } catch (\Throwable) {
+                    $lcAlertDeadlineIso = null;
+                }
+            }
+
             $items[] = [
                 'tache_affectation_id' => $ta->id,
                 'affectation_projet_id' => $ta->affectation_projet_id,
@@ -656,6 +672,9 @@ class TacheAffectationService extends BaseTacheAffectationService
                 'selected_apprenant_nom' => $selectedNom,
                 'selected_statut_code' => $selectedCode,
                 'selected_statut_nom' => $selectedRt?->etat_nom ?? null,
+                'live_coding_alert_delay_minutes' => $lcAlertDelayMinutes,
+                'live_coding_alert_deadline_iso' => $lcAlertDeadlineIso,
+                'live_coding_alert_sent_at' => $lcAlertSentAt,
                 'apprenants_en_cours' => $apprenantsEnCours,
                 'realisations_tache' => $realisationsTache,
             ];

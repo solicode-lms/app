@@ -28,9 +28,32 @@
         @php
             $isPreview = !empty($isPreviewMode);
             $actionUrl = trim((string) ($cell['url'] ?? ''));
+            $hoverReason = trim((string) ($cell['hover_reason'] ?? ''));
         @endphp
         @if(!$isPreview && $actionUrl !== '' && $actionUrl !== '#')
+        @if($hoverReason !== '')
+        <span class="relative inline-flex"
+              x-data="{
+                  showTip: false,
+                  tipStyle: '',
+                  positionTip() {
+                      const btn = this.$refs.actionBtn;
+                      if (!btn) return;
+                      const rect = btn.getBoundingClientRect();
+                      const bottom = Math.max(8, window.innerHeight - rect.top + 8);
+                      const right = Math.max(8, window.innerWidth - rect.right);
+                      this.tipStyle = 'bottom: ' + bottom + 'px; right: ' + right + 'px; z-index: var(--aui-z-toast, 9999);';
+                  },
+                  openTip() { this.positionTip(); this.showTip = true; },
+                  closeTip() { this.showTip = false; }
+              }"
+              @mouseenter="openTip()"
+              @mouseleave="closeTip()"
+              @focusin="openTip()"
+              @focusout="closeTip()">
+        @endif
         <button type="button"
+                @if($hoverReason !== '') x-ref="actionBtn" data-hover-reason="{{ $hoverReason }}" @endif
                 class="{{ $cell['class'] ?? 'aui-btn aui-btn-xs aui-btn-soft' }}"
                 @if(!empty($cell['title'])) title="{{ $cell['title'] }}" @endif
                 data-widget-action-url="{{ $actionUrl }}"
@@ -75,6 +98,20 @@
             @endif
             <span>{{ $cell['label'] ?? __('Action') }}</span>
         </button>
+        @if($hoverReason !== '')
+            <div x-show="showTip"
+                 x-cloak
+                 role="tooltip"
+                 data-widget-action-tooltip="1"
+                 class="pointer-events-none fixed w-64 rounded-lg border px-2.5 py-2 text-left text-[11px] leading-snug shadow-lg"
+                 :style="tipStyle + ' background-color: var(--aui-surface); border-color: var(--aui-status-danger-border, var(--aui-border-strong)); color: var(--aui-text);'">
+                <div class="flex items-start gap-1.5">
+                    <i class="fas fa-info-circle mt-0.5 shrink-0 text-[11px]" style="color: var(--aui-status-danger-text, #dc3545);"></i>
+                    <span class="whitespace-normal">{{ $hoverReason }}</span>
+                </div>
+            </div>
+        </span>
+        @endif
         @endif
     @elseif(($cell['type'] ?? '') === 'action_dropdown')
         @php

@@ -31,6 +31,7 @@ use Modules\PkgRealisationTache\Services\Traits\RealisationTache\RealisationTach
 use Modules\PkgRealisationTache\Services\Traits\RealisationTache\RealisationTacheMassCrudTrait;
 use Modules\PkgRealisationTache\Services\Traits\RealisationTache\RealisationTacheNoteTrait;
 use Modules\PkgRealisationTache\Services\Traits\RealisationTache\RealisationTacheRemediationTrait;
+use Modules\PkgRealisationTache\Services\Traits\RealisationTache\RealisationTacheStatsTrait;
 use Modules\PkgRealisationTache\Services\Traits\RealisationTache\RealisationTacheWidgetAccompagnementTrait;
 use Modules\PkgRealisationTache\Services\Traits\RealisationTache\RealisationTacheWidgetApprenantTrait;
 use Modules\PkgRealisationTache\Services\Traits\RealisationTache\RealisationTacheWidgetDebutSeanceTrait;
@@ -51,6 +52,7 @@ class RealisationTacheService extends BaseRealisationTacheService
         RealisationTacheCreationHookTrait,
         RealisationTacheAbsenceTrait,
         RealisationTacheRemediationTrait,
+        RealisationTacheStatsTrait,
         RealisationTacheChapitreUaTrait,
         RealisationTacheJobTrait,
         RealisationTacheActionsTrait,

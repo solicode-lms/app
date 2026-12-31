@@ -2,6 +2,7 @@
 
 namespace Modules\PkgWidgets\Widgets\SuiviTaches;
 
+use Illuminate\Support\Carbon;
 use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgAutorisation\Models\User;
 use Modules\PkgRealisationTache\Services\TacheAffectationService;
@@ -201,6 +202,20 @@ class EncadrementTacheEnCoursWidget extends AbstractWidget
                     'tache_id' => $lcItem['tache_id'] ?? null,
                 ], static fn ($v) => $v !== null),
             ];
+            $alertDeadlineIso = $lcItem['live_coding_alert_deadline_iso'] ?? null;
+            $alertSentAt = $lcItem['live_coding_alert_sent_at'] ?? null;
+            $alertRemainingSeconds = null;
+            if (
+                !empty($lcItem['is_running'])
+                && ($lcItem['selected_statut_code'] ?? null) === 'READY_FOR_LIVE_CODING'
+                && !empty($alertDeadlineIso)
+            ) {
+                try {
+                    $alertRemainingSeconds = max(0, (int) now()->diffInSeconds(Carbon::parse($alertDeadlineIso), false));
+                } catch (Throwable) {
+                    $alertRemainingSeconds = null;
+                }
+            }
             $liveCodingSummaries[] = [
                 'mode' => $lcItem['mode'] ?? 'live_coding_n1',
                 'parcours_code' => $lcItem['parcours_code'] ?? 'N1',
@@ -231,6 +246,10 @@ class EncadrementTacheEnCoursWidget extends AbstractWidget
                 'selected_statut_code' => $lcItem['selected_statut_code'] ?? null,
                 'selected_apprenant_nom' => $lcItem['selected_apprenant_nom'],
                 'selected_realisation_tache_id' => $lcItem['selected_realisation_tache_id'],
+                'live_coding_alert_delay_minutes' => (int) ($lcItem['live_coding_alert_delay_minutes'] ?? 5),
+                'live_coding_alert_deadline_iso' => $alertDeadlineIso,
+                'live_coding_alert_remaining_seconds' => $alertRemainingSeconds,
+                'live_coding_alert_sent_at' => $alertSentAt,
             ];
 
             foreach ($realisations as $appRow) {
@@ -239,6 +258,7 @@ class EncadrementTacheEnCoursWidget extends AbstractWidget
                     'IN_PROGRESS' => ['#007bff', '#ffffff'],
                     'PAUSED' => ['#ffc107', '#212529'],
                     'ABSENT' => ['#dc3545', '#ffffff'],
+                    'NOT_VALIDATED' => ['#fd7e14', '#ffffff'],
                     'BESOIN_AIDE', 'EN_REMEDIATION' => ['#fd7e14', '#ffffff'],
                     'APPROVED', 'VALIDE_INTERMEDIAIRE' => ['#28a745', '#ffffff'],
                     'TO_APPROVE', 'EN_EVALUATION' => ['#17a2b8', '#ffffff'],
@@ -360,6 +380,31 @@ class EncadrementTacheEnCoursWidget extends AbstractWidget
                             'icon' => 'fas fa-check-double',
                             'class' => 'aui-btn aui-btn-xs aui-btn-success-soft',
                             'url' => $validerLcUrl,
+                        ];
+                    }
+                }
+
+                if (
+                    ($lcItem['mode'] ?? 'live_coding_n1') === 'live_coding_n1'
+                    && !empty($lcItem['is_running'])
+                    && !in_array($etatCode, ['APPROVED', 'VALIDE_INTERMEDIAIRE', 'NOT_VALIDATED', 'ABSENT'], true)
+                ) {
+                    $nonValideUrl = $this->safeAuthorizedRoute(
+                        $user,
+                        'realisationTaches.mettreEnNonValideDepuisWidget',
+                        ['id' => $appRow['realisation_tache_id']],
+                        $lcAuthCtx
+                    );
+                    if ($nonValideUrl !== null) {
+                        $nonValideReason = __('L’apprenant n’est pas assis avec le présentateur de Live Coding devant l’écran.');
+                        $actions[] = [
+                            'type' => 'action',
+                            'label' => __('Non valide'),
+                            'icon' => 'fas fa-ban',
+                            'title' => $nonValideReason,
+                            'hover_reason' => __('Raison : :reason', ['reason' => $nonValideReason]),
+                            'class' => 'aui-btn aui-btn-xs aui-btn-danger-soft',
+                            'url' => $nonValideUrl,
                         ];
                     }
                 }

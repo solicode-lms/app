@@ -130,7 +130,82 @@
                             @if(!empty($lc['is_running']) && $selectedCode === 'IN_LIVE_CODING')
                                 <i class="fas fa-video mr-1"></i>{{ __('Live Coding en cours avec :nom — suivez les apprenants ci-dessous.', ['nom' => $lc['selected_apprenant_nom'] ?? 'l’apprenant']) }}
                             @elseif(!empty($lc['is_running']) && $selectedCode === 'READY_FOR_LIVE_CODING')
-                                <i class="fas fa-user-check mr-1"></i>{{ __('Prêt pour Live Coding : :nom (la classe attend le démarrage / la validation).', ['nom' => $lc['selected_apprenant_nom'] ?? 'l’apprenant']) }}
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span>
+                                        <i class="fas fa-user-check mr-1"></i>{{ __('Prêt pour Live Coding : :nom (la classe attend le démarrage / la validation).', ['nom' => $lc['selected_apprenant_nom'] ?? 'l’apprenant']) }}
+                                    </span>
+                                    @php
+                                        $alertDelayMin = (int) ($lc['live_coding_alert_delay_minutes'] ?? 5);
+                                    @endphp
+                                    @if(!empty($lc['live_coding_alert_sent_at']))
+                                        <span class="aui-syscolor-badge"
+                                              data-syscolor="danger"
+                                              data-lc-alert-status="sent"
+                                              title="{{ __('Le formateur a été notifié car l’apprenant n’a pas lancé le Live Coding après :min min.', ['min' => $alertDelayMin]) }}">
+                                            <i class="fas fa-bell"></i>{{ __('Notification formateur envoyée (> :min min)', ['min' => $alertDelayMin]) }}
+                                        </span>
+                                    @elseif(isset($lc['live_coding_alert_remaining_seconds']) && $lc['live_coding_alert_remaining_seconds'] !== null)
+                                        @php
+                                            $remSec = max(0, (int) $lc['live_coding_alert_remaining_seconds']);
+                                            $initMin = str_pad((string) intdiv($remSec, 60), 2, '0', STR_PAD_LEFT);
+                                            $initSec = str_pad((string) ($remSec % 60), 2, '0', STR_PAD_LEFT);
+                                        @endphp
+                                        <span class="aui-syscolor-badge aui-tabular"
+                                              data-syscolor="warning"
+                                              data-lc-alert-countdown="1"
+                                              data-lc-alert-remaining-seconds="{{ $remSec }}"
+                                              @if(!empty($lc['live_coding_alert_deadline_iso'])) data-lc-alert-deadline="{{ $lc['live_coding_alert_deadline_iso'] }}" @endif
+                                              title="{{ __('Temps restant avant l’envoi de la notification au formateur si l’apprenant n’a pas lancé le Live Coding') }}"
+                                              x-data="{
+                                                  remaining: {{ $remSec }},
+                                                  targetMs: Date.now() + ({{ $remSec }} * 1000),
+                                                  timerId: null,
+                                                  refreshDispatched: false,
+                                                  isPreview: {{ !empty($isPreviewMode) ? 'true' : 'false' }},
+                                                  get formatted() {
+                                                      const s = Math.max(0, Math.floor(this.remaining));
+                                                      const mm = String(Math.floor(s / 60)).padStart(2, '0');
+                                                      const ss = String(s % 60).padStart(2, '0');
+                                                      return mm + ':' + ss;
+                                                  },
+                                                  init() {
+                                                      if (this.remaining <= 0) {
+                                                          this.triggerAlertRefresh();
+                                                          return;
+                                                      }
+                                                      this.timerId = window.setInterval(() => {
+                                                          if (!this.$el.isConnected) {
+                                                              this.stop();
+                                                              return;
+                                                          }
+                                                          const next = Math.max(0, Math.ceil((this.targetMs - Date.now()) / 1000));
+                                                          this.remaining = next;
+                                                          if (next <= 0) {
+                                                              this.stop();
+                                                              this.triggerAlertRefresh();
+                                                          }
+                                                      }, 1000);
+                                                  },
+                                                  stop() {
+                                                      if (this.timerId) {
+                                                          window.clearInterval(this.timerId);
+                                                          this.timerId = null;
+                                                      }
+                                                  },
+                                                  triggerAlertRefresh() {
+                                                      if (this.isPreview || this.refreshDispatched) return;
+                                                      this.refreshDispatched = true;
+                                                      window.dispatchEvent(new CustomEvent('gapp-widget-stats-refresh'));
+                                                  },
+                                                  destroy() {
+                                                      this.stop();
+                                                  }
+                                              }">
+                                            <i class="fas fa-hourglass-half"></i>
+                                            <span x-text="remaining > 0 ? ('{{ __('Notif. formateur dans') }} ' + formatted) : '{{ __('Envoi notification formateur...') }}'">{{ __('Notif. formateur dans') }} {{ $initMin }}:{{ $initSec }}</span>
+                                        </span>
+                                    @endif
+                                </div>
                             @elseif(!empty($lc['is_running']))
                                 <i class="fas fa-bolt mr-1"></i>{{ __('Live Coding actif avec :nom.', ['nom' => $lc['selected_apprenant_nom'] ?? 'l’apprenant']) }}
                             @elseif($isWaitingForLearner)

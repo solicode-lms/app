@@ -1104,4 +1104,151 @@ class WidgetIteration3FormateurTest extends TestCase
         }
         $this->assertStringContainsString('RealisationProjet.AffectationProjet.Groupe_id=' . $ctx['groupe1']->id, $evalActions[3]['url']);
     }
+
+    public function test_encadrement_live_coding_non_valide_action_tooltip_and_alert_countdown(): void
+    {
+        $ctx = $this->seedContext();
+        Carbon::setTestNow(Carbon::parse('2026-12-31 10:00:00'));
+
+        foreach (['edit-realisationTache', 'edit-etatRealisationTache', 'edit-tacheAffectation'] as $permName) {
+            $perm = \Modules\PkgAutorisation\Models\Permission::firstOrCreate(
+                ['name' => $permName, 'guard_name' => 'web'],
+                ['reference' => $permName]
+            );
+            $roleF = Role::where('name', Role::FORMATEUR_ROLE)->first();
+            if ($roleF && !$roleF->hasPermissionTo($perm)) {
+                $roleF->givePermissionTo($perm);
+            }
+        }
+        app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
+
+        $sysColorId = $ctx['etats']['IN_PROGRESS']->sys_color_id;
+        $wfReady = WorkflowTache::firstOrCreate(
+            ['code' => 'READY_FOR_LIVE_CODING'],
+            ['titre' => 'Prêt pour Live Coding', 'ordre' => 5, 'reference' => 'READY_FOR_LIVE_CODING', 'sys_color_id' => $sysColorId]
+        );
+        $etatReady = EtatRealisationTache::firstOrCreate(
+            ['workflow_tache_id' => $wfReady->id, 'formateur_id' => $ctx['formateur1']->id],
+            ['nom' => 'Prêt pour Live Coding', 'sys_color_id' => $sysColorId, 'reference' => 'READY-NV-' . $ctx['uid']]
+        );
+        $wfNotVal = WorkflowTache::firstOrCreate(
+            ['code' => 'NOT_VALIDATED'],
+            ['titre' => 'Non validée', 'ordre' => 9, 'reference' => 'NOT_VALIDATED', 'sys_color_id' => $sysColorId]
+        );
+        EtatRealisationTache::firstOrCreate(
+            ['workflow_tache_id' => $wfNotVal->id, 'formateur_id' => $ctx['formateur1']->id],
+            ['nom' => 'Non validée', 'sys_color_id' => $sysColorId, 'reference' => 'NV-ERT-' . $ctx['uid']]
+        );
+
+        $tache = Tache::create([
+            'titre' => 'Tuto Live Coding N1 ' . $ctx['uid'],
+            'projet_id' => $ctx['projet1']->id,
+            'ordre' => 1,
+            'is_live_coding_task' => true,
+            'seuil_live_coding' => 50,
+            'reference' => 'TCH-NV-' . $ctx['uid'],
+        ]);
+        $ta = TacheAffectation::create([
+            'tache_id' => $tache->id,
+            'affectation_projet_id' => $ctx['affActif']->id,
+            'seuil_live_coding' => 50,
+            'reference' => 'TA-NV-' . $ctx['uid'],
+        ]);
+
+        $rtPresenter = RealisationTache::create([
+            'tache_id' => $tache->id,
+            'tache_affectation_id' => $ta->id,
+            'realisation_projet_id' => $ctx['rp1']->id,
+            'etat_realisation_tache_id' => $etatReady->id,
+            'is_live_coding' => true,
+            'reference' => 'RT-NV-P-' . $ctx['uid'],
+        ]);
+        $rtFollower = RealisationTache::create([
+            'tache_id' => $tache->id,
+            'tache_affectation_id' => $ta->id,
+            'realisation_projet_id' => $ctx['rp2']->id,
+            'etat_realisation_tache_id' => $ctx['etats']['IN_PROGRESS']->id,
+            'reference' => 'RT-NV-F-' . $ctx['uid'],
+        ]);
+
+        // Présentateur sélectionné il y a 2 minutes => 3 minutes (180 s) restantes avant notification formateur
+        $ta->update([
+            'apprenant_live_coding_cache' => [
+                'apprenant' => 'Apprenant N1',
+                'realisation_tache_id' => $rtPresenter->id,
+                'date' => now()->subMinutes(2)->toDateTimeString(),
+            ],
+        ]);
+
+        $widgetModel = \Modules\PkgWidgets\Models\Widget::where('reference', 'EncadrementTacheEnCoursWidget')->first()
+            ?? new \Modules\PkgWidgets\Models\Widget([
+                'reference' => 'EncadrementTacheEnCoursWidget',
+                'name' => 'Encadrement tâche en cours',
+                'type' => 'table',
+            ]);
+        if ($widgetModel->exists) {
+            $widgetModel->roles()->syncWithoutDetaching(Role::where('name', Role::FORMATEUR_ROLE)->pluck('id')->all());
+        }
+
+        \Illuminate\Support\Facades\Cache::flush();
+        \Modules\PkgRealisationTache\Services\TacheAffectationService::flushWidgetMemoCache();
+        app(\Modules\PkgStatistiques\Services\StatEngine::class)->resetRequestMemo();
+
+        $wEnc = app(EncadrementTacheEnCoursWidget::class);
+        $userF1 = $ctx['userFormateur1']->fresh('roles', 'formateur');
+        $res = $wEnc->getData($userF1);
+
+        $this->assertSame(WidgetEtatEnum::DISPONIBLE, $res->etat);
+        $summary = $res->payload['live_coding_summaries'][0];
+        $this->assertSame(5, $summary['live_coding_alert_delay_minutes']);
+        $this->assertSame(180, $summary['live_coding_alert_remaining_seconds']);
+        $this->assertNotEmpty($summary['live_coding_alert_deadline_iso']);
+        $this->assertNull($summary['live_coding_alert_sent_at']);
+
+        // Vérification rendu HTML : compte à rebours + action Non valide + infobulle au survol
+        $rendered = $wEnc->render($widgetModel, null, $userF1);
+        $html = $rendered['html'];
+        $this->assertStringContainsString('data-lc-alert-countdown="1"', $html);
+        $this->assertStringContainsString('03:00', $html);
+        $this->assertStringContainsString('Non valide', $html);
+        $this->assertStringContainsString('data-widget-action-tooltip="1"', $html);
+        $this->assertStringContainsString('assis avec le présentateur de Live Coding devant l’écran', $html);
+
+        // Un autre formateur ne peut pas mettre la tâche en Non valide (403)
+        $this->actingAs($ctx['userFormateur2']->fresh('roles', 'formateur'))
+            ->postJson(route('realisationTaches.mettreEnNonValideDepuisWidget', ['id' => $rtFollower->id]))
+            ->assertStatus(403);
+
+        // Le formateur propriétaire met la tâche du suiveur en Non valide (NOT_VALIDATED)
+        $this->actingAs($userF1)
+            ->postJson(route('realisationTaches.mettreEnNonValideDepuisWidget', ['id' => $rtFollower->id]))
+            ->assertOk()
+            ->assertJson([
+                'success' => true,
+                'workflow_code' => 'NOT_VALIDATED',
+            ]);
+
+        $this->assertSame('NOT_VALIDATED', $rtFollower->fresh('etatRealisationTache.workflowTache')->etatRealisationTache->workflowTache->code);
+        $this->assertTrue(
+            HistoriqueRealisationTache::where('realisation_tache_id', $rtFollower->id)
+                ->where('changement', 'like', '%présentateur de Live Coding devant%')
+                ->exists()
+        );
+
+        // Impossible sur une tâche déjà validée (422)
+        $rtFollower->update(['etat_realisation_tache_id' => $ctx['etats']['APPROVED']->id]);
+        $this->actingAs($userF1)
+            ->postJson(route('realisationTaches.mettreEnNonValideDepuisWidget', ['id' => $rtFollower->id]))
+            ->assertStatus(422);
+
+        // Après dépassement des 5 minutes -> notification formateur envoyée et badge "sent" affiché
+        Carbon::setTestNow(Carbon::parse('2026-12-31 10:05:00'));
+        \Illuminate\Support\Facades\Cache::flush();
+        \Modules\PkgRealisationTache\Services\TacheAffectationService::flushWidgetMemoCache();
+        app(\Modules\PkgStatistiques\Services\StatEngine::class)->resetRequestMemo();
+
+        $renderedAfter = $wEnc->render($widgetModel, null, $userF1);
+        $this->assertStringContainsString('data-lc-alert-status="sent"', $renderedAfter['html']);
+        $this->assertNotEmpty($ta->fresh()->apprenant_live_coding_cache['trainer_delay_alert_sent_at'] ?? null);
+    }
 }

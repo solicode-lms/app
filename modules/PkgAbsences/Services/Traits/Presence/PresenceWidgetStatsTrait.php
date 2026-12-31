@@ -286,4 +286,80 @@ trait PresenceWidgetStatsTrait
             ? (trim(($apprenant->nom ?? '') . ' ' . ($apprenant->prenom ?? '')) ?: (string) $apprenant)
             : 'Apprenant #' . $presence->apprenant_id;
     }
+
+    /**
+     * Retourne le statut officiel de présence du jour d'un apprenant via `$this->getStatut()`.
+     *
+     * @return array{presence_code: string, presence_label: string}
+     */
+    public function getPresenceDuJourApprenant(int $apprenantId, string $date): array
+    {
+        $presence = Presence::query()
+            ->with('seanceFormation')
+            ->where('apprenant_id', $apprenantId)
+            ->whereHas('seanceFormation', fn ($q) => $q->whereDate('date_seance', $date))
+            ->orderByDesc('id')
+            ->first();
+
+        if (!$presence) {
+            return [
+                'presence_code' => 'NON_CONVOQUE',
+                'presence_label' => __('Aucune séance'),
+            ];
+        }
+
+        $statut = $this->getStatut($presence);
+
+        return [
+            'presence_code' => (string) ($statut['code'] ?? 'EN_ATTENTE'),
+            'presence_label' => (string) ($statut['label'] ?? __('En attente')),
+        ];
+    }
+
+    /**
+     * Synthèse officielle d'assiduité du jour via `$this->getStatut()` (source unique de vérité métier).
+     *
+     * @param  array<int, int>  $groupeIds
+     * @return array{absents_confirmes: int, presents_confirmes: int, total_convoques: int, a_verifier_count: int, en_attente_count: int, non_valides_total: int, taux_assiduite_pct: ?float}
+     */
+    public function getSyntheseAssiduiteJour(string $date, array $groupeIds = []): array
+    {
+        $query = Presence::query()
+            ->with('seanceFormation')
+            ->whereHas('seanceFormation', function ($q) use ($date, $groupeIds) {
+                $q->whereDate('date_seance', $date);
+                if (!empty($groupeIds)) {
+                    $q->whereHas('seancePlanning', fn ($pq) => $pq->whereIn('groupe_id', $groupeIds));
+                }
+            });
+
+        $totalConvoques = 0;
+        $presentsConfirmes = 0;
+        $absentsConfirmes = 0;
+        $aVerifier = 0;
+        $enAttente = 0;
+
+        foreach ($query->get() as $presence) {
+            $totalConvoques++;
+            $code = (string) ($this->getStatut($presence)['code'] ?? '');
+            match ($code) {
+                self::STATUT_PRESENT => $presentsConfirmes++,
+                self::STATUT_ABSENT => $absentsConfirmes++,
+                self::STATUT_A_VERIFIER => $aVerifier++,
+                default => $enAttente++,
+            };
+        }
+
+        return [
+            'absents_confirmes' => $absentsConfirmes,
+            'presents_confirmes' => $presentsConfirmes,
+            'total_convoques' => $totalConvoques,
+            'a_verifier_count' => $aVerifier,
+            'en_attente_count' => $enAttente,
+            'non_valides_total' => $aVerifier + $enAttente,
+            'taux_assiduite_pct' => $totalConvoques > 0
+                ? round(($presentsConfirmes / $totalConvoques) * 100, 1)
+                : null,
+        ];
+    }
 }

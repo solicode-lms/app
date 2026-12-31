@@ -27,6 +27,7 @@
 - `CentrePilotageStatsProvider` (`stats.centre.pilotage`, `CACHE_LONG_ASYNC`)
 
 ## 4. Règles Inviolables
+- **Encapsulation stricte :** zéro `DB::table(...)` ni `Model::query()` dans `modules/PkgStatistiques/Services/Providers/` ; chaque `StatProvider` délègue exclusivement aux Services métiers propriétaires (`*StatsTrait.php`), garanti par `StatEngineTest::test_stat_providers_never_query_database_directly`.
 - Zéro écriture SQL (`INSERT`/`UPDATE`/`DELETE`) dans `compute()`.
 - Zéro `Carbon::diffInMinutes($now)` brut sur les durées apprenants : utiliser `SessionTimeCalculatorService`.
-- Zéro `->get()` Eloquent complet sur l'année dans les agrégations Centre (`CACHE_LONG_ASYNC` = SQL agrégé pur).
+- Zéro `->get()` Eloquent complet sur l'année dans les agrégations Centre (`CACHE_LONG_ASYNC` = SQL agrégé pur dans le Service propriétaire).

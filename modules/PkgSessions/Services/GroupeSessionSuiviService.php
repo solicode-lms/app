@@ -449,4 +449,60 @@ class GroupeSessionSuiviService
 
         return $counts;
     }
+
+    /**
+     * Retourne les compteurs globaux de validation des sessions (V1), tutoriels (V2/V3) et propositions en attente.
+     *
+     * @return array{sessions_total: int, sessions_v1_validated: int, sessions_pending_v1: int, propositions_pending: int, tutos_v2_pending: int, tutos_v3_pending: int}
+     */
+    public function getStatsValidationSessionsEtTutos(): array
+    {
+        $sessionsTotal = SessionFormation::query()->count();
+        $sessionsV1Validated = 0;
+        $propositionsPending = 0;
+        $tutosV2Pending = 0;
+        $tutosV3Pending = 0;
+
+        if (\Illuminate\Support\Facades\Schema::hasTable('workflow_validation_sessions')) {
+            if (\Illuminate\Support\Facades\Schema::hasColumn('workflow_validation_sessions', 'statut_proposition')) {
+                $propositionsPending = WorkflowValidationSession::query()
+                    ->where('statut_proposition', 'en_attente')
+                    ->count();
+            }
+
+            $v1Id = WorkflowValidationSession::query()->where('code', 'V1')->value('id');
+            if ($v1Id) {
+                $sessionsV1Validated = (int) SessionValidation::query()
+                    ->where('workflow_validation_session_id', $v1Id)
+                    ->where('is_validated', true)
+                    ->distinct()
+                    ->count('session_formation_id');
+            }
+
+            if (\Illuminate\Support\Facades\Schema::hasTable('chapitres')) {
+                $totalChapitres = (int) \Illuminate\Support\Facades\DB::table('chapitres')->count();
+                foreach (['V2' => &$tutosV2Pending, 'V3' => &$tutosV3Pending] as $code => &$targetCount) {
+                    $stepId = WorkflowValidationSession::query()->where('code', $code)->value('id');
+                    if ($stepId && $totalChapitres > 0) {
+                        $done = (int) ChapitreValidation::query()
+                            ->where('workflow_validation_session_id', $stepId)
+                            ->where('is_validated', true)
+                            ->distinct()
+                            ->count('chapitre_id');
+                        $targetCount = max(0, $totalChapitres - $done);
+                    }
+                }
+                unset($targetCount);
+            }
+        }
+
+        return [
+            'sessions_total' => $sessionsTotal,
+            'sessions_v1_validated' => $sessionsV1Validated,
+            'sessions_pending_v1' => max(0, $sessionsTotal - $sessionsV1Validated),
+            'propositions_pending' => $propositionsPending,
+            'tutos_v2_pending' => $tutosV2Pending,
+            'tutos_v3_pending' => $tutosV3Pending,
+        ];
+    }
 }

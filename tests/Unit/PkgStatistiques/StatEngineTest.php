@@ -155,4 +155,20 @@ class StatEngineTest extends TestCase
         $this->assertSame(2, $r2->payload['v']);
         $this->assertFalse($r2->fromCache);
     }
+
+    public function test_stat_providers_never_query_database_directly(): void
+    {
+        $providersDir = base_path('modules/PkgStatistiques/Services/Providers');
+        $files = glob($providersDir . '/*.php') ?: [];
+        $this->assertNotEmpty($files, 'Aucun StatProvider trouvé dans PkgStatistiques.');
+
+        foreach ($files as $file) {
+            $content = (string) file_get_contents($file);
+            $name = basename($file);
+
+            $this->assertDoesNotMatchRegularExpression('/\bDB::(table|select|raw|statement)\s*\(/', $content, "{$name} ne doit jamais interroger DB:: directement (passer par le Service propriétaire).");
+            $this->assertStringNotContainsString('Illuminate\\Support\\Facades\\DB', $content, "{$name} ne doit pas importer Facades\\DB.");
+            $this->assertDoesNotMatchRegularExpression('/::query\s*\(/', $content, "{$name} ne doit pas appeler ::query() directement sur un Model.");
+        }
+    }
 }

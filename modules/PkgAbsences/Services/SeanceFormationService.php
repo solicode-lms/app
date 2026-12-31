@@ -15,6 +15,7 @@ use Modules\PkgAbsences\Services\Base\BaseSeanceFormationService;
 use Modules\PkgAbsences\Services\Traits\SeanceFormation\SeanceFormationActionsTrait;
 use Modules\PkgAbsences\Services\Traits\SeanceFormation\SeanceFormationAutoTrait;
 use Modules\PkgAbsences\Services\Traits\SeanceFormation\SeanceFormationFilterTrait;
+use Modules\PkgAbsences\Services\Traits\SeanceFormation\SeanceFormationStatsTrait;
 use Modules\PkgRealisationTache\Services\SeanceService;
 
 /**
@@ -27,6 +28,7 @@ class SeanceFormationService extends BaseSeanceFormationService
     use SeanceFormationActionsTrait;
     use SeanceFormationAutoTrait;
     use SeanceFormationFilterTrait;
+    use SeanceFormationStatsTrait;
 
     protected ?int $tableRefreshInterval = 3000;
     protected array $index_with_relations = ['seancePlanning.groupe', 'seancePlanning.emploiTemps.formateur'];

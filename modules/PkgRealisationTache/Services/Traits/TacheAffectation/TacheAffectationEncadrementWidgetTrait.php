@@ -717,10 +717,134 @@ trait TacheAffectationEncadrementWidgetTrait
             return null;
         }
 
-        return \Modules\PkgStatistiques\Services\Providers\EncadrementStatsProvider::extractReadableTutoSlug(
+        return self::extractReadableTutoSlug(
             $tache->chapitre?->lien ?? null,
             $tache->chapitre?->nom ?? null,
             $tache->titre ?? null
         );
+    }
+
+    /**
+     * Extrait le slug lisible du tutoriel depuis `chapitres.lien` (dernier segment URL), sinon `nom` ou `titre`.
+     */
+    public static function extractReadableTutoSlug(?string $lien, ?string $chapitreNom, ?string $tacheTitre): ?string
+    {
+        if (is_string($lien) && trim($lien) !== '') {
+            $path = (string) parse_url(trim($lien), PHP_URL_PATH);
+            $trimmedPath = trim($path, '/');
+            if ($trimmedPath !== '') {
+                $lastSegment = urldecode((string) basename($trimmedPath));
+                $lastSegment = preg_replace('/\.(html|htm|md|php)$/i', '', $lastSegment) ?? $lastSegment;
+                $lastSegment = trim($lastSegment, '/ ');
+                if ($lastSegment !== '' && !in_array(strtolower($lastSegment), ['index', 'tutos', 'tutoriels'], true)) {
+                    return $lastSegment;
+                }
+            }
+        }
+
+        $fallbackText = trim((string) ($chapitreNom ?: $tacheTitre));
+        if ($fallbackText === '') {
+            return null;
+        }
+        $fallbackText = preg_replace('/^(tutoriel|tuto)\s*[:\-–]\s*/iu', '', $fallbackText) ?? $fallbackText;
+        $slug = \Illuminate\Support\Str::slug($fallbackText);
+
+        return $slug !== '' ? $slug : $fallbackText;
+    }
+
+    /**
+     * Compléments KPI Encadrement : infos du tutoriel actif + compteurs Live Coding N2 et Présentations en attente.
+     *
+     * @param  array<string, array<int, int>>  $scopeFilters
+     * @param  array<string, mixed>|null  $primaryItem
+     * @return array{tuto_ordre: ?int, tuto_slug: ?string, pending_live_coding_n2_count: int, pending_presentation_count: int}
+     */
+    public function getEncadrementKpiComplements(?int $formateurId, array $scopeFilters = [], ?array $primaryItem = null): array
+    {
+        $tutoOrdre = is_array($primaryItem) ? ($primaryItem['tache_ordre'] ?? null) : null;
+        $tutoSlug = is_array($primaryItem) ? ($primaryItem['tuto_slug'] ?? null) : null;
+
+        if (is_array($primaryItem) && !empty($primaryItem['tache_id']) && (!$tutoSlug || preg_match('/^t\d+$/i', (string) $tutoSlug))) {
+            $tRow = DB::table('taches as t')
+                ->leftJoin('chapitres as ch', 'ch.id', '=', 't.chapitre_id')
+                ->where('t.id', (int) $primaryItem['tache_id'])
+                ->select(['t.ordre', 't.titre', 'ch.nom as ch_nom', 'ch.lien as ch_lien'])
+                ->first();
+            if ($tRow) {
+                $tutoOrdre ??= $tRow->ordre !== null ? (int) $tRow->ordre : null;
+                $tutoSlug = self::extractReadableTutoSlug($tRow->ch_lien ?? null, $tRow->ch_nom ?? null, $tRow->titre ?? null);
+            }
+        }
+
+        $applyScope = static function ($query) use ($formateurId, $scopeFilters): void {
+            if ($formateurId !== null) {
+                $query->where('p.formateur_id', $formateurId);
+            }
+            if (!empty($scopeFilters['groupe_ids'])) {
+                $query->whereIn('ap.groupe_id', $scopeFilters['groupe_ids']);
+            }
+            if (!empty($scopeFilters['projet_ids'])) {
+                $query->whereIn('ap.projet_id', $scopeFilters['projet_ids']);
+            }
+        };
+
+        $pendingLcN2 = 0;
+        if (\Illuminate\Support\Facades\Schema::hasTable('realisation_taches')) {
+            $qN2 = DB::table('realisation_taches as rt')
+                ->join('taches as t', 't.id', '=', 'rt.tache_id')
+                ->join('realisation_projets as rp', 'rp.id', '=', 'rt.realisation_projet_id')
+                ->join('apprenants as a', 'a.id', '=', 'rp.apprenant_id')
+                ->join('affectation_projets as ap', 'ap.id', '=', 'rp.affectation_projet_id')
+                ->join('projets as p', 'p.id', '=', 'ap.projet_id')
+                ->join('etat_realisation_taches as ert', 'ert.id', '=', 'rt.etat_realisation_tache_id')
+                ->join('workflow_taches as wt', 'wt.id', '=', 'ert.workflow_tache_id')
+                ->leftJoin('phase_evaluations as pe', 'pe.id', '=', 't.phase_evaluation_id')
+                ->leftJoin('phase_projets as pp', 'pp.id', '=', 't.phase_projet_id')
+                ->where('a.actif', true)
+                ->whereIn('wt.code', ['READY_FOR_LIVE_CODING', 'TO_APPROVE', 'EN_EVALUATION', 'A_VALIDER_LIVE_CODING'])
+                ->where(function ($q) {
+                    $q->where('pe.code', 'N2')->orWhere('pp.code', 'PROTOTYPE');
+                });
+            $applyScope($qN2);
+            $pendingLcN2 = (int) $qN2->distinct()->count('rt.id');
+        }
+
+        $pendingPres = 0;
+        if (\Illuminate\Support\Facades\Schema::hasTable('realisation_taches') && \Illuminate\Support\Facades\Schema::hasTable('phase_projets')) {
+            $qP = DB::table('realisation_taches as rt')
+                ->join('taches as t', 't.id', '=', 'rt.tache_id')
+                ->join('phase_projets as pp', 'pp.id', '=', 't.phase_projet_id')
+                ->join('realisation_projets as rp', 'rp.id', '=', 'rt.realisation_projet_id')
+                ->join('apprenants as a', 'a.id', '=', 'rp.apprenant_id')
+                ->join('affectation_projets as ap', 'ap.id', '=', 'rp.affectation_projet_id')
+                ->join('projets as p', 'p.id', '=', 'ap.projet_id')
+                ->join('etat_realisation_taches as ert', 'ert.id', '=', 'rt.etat_realisation_tache_id')
+                ->join('workflow_taches as wt', 'wt.id', '=', 'ert.workflow_tache_id')
+                ->where('a.actif', true)
+                ->where('pp.code', 'PRESENTATION')
+                ->whereIn('wt.code', ['READY_FOR_LIVE_CODING', 'TO_APPROVE', 'EN_EVALUATION']);
+            $applyScope($qP);
+            $pendingPres += (int) $qP->distinct()->count('rt.id');
+        }
+
+        if (\Illuminate\Support\Facades\Schema::hasTable('evaluation_realisation_projets') && \Illuminate\Support\Facades\Schema::hasTable('etat_evaluation_projets')) {
+            $qE = DB::table('evaluation_realisation_projets as erp')
+                ->join('etat_evaluation_projets as eep', 'eep.id', '=', 'erp.etat_evaluation_projet_id')
+                ->join('realisation_projets as rp', 'rp.id', '=', 'erp.realisation_projet_id')
+                ->join('apprenants as a', 'a.id', '=', 'rp.apprenant_id')
+                ->join('affectation_projets as ap', 'ap.id', '=', 'rp.affectation_projet_id')
+                ->join('projets as p', 'p.id', '=', 'ap.projet_id')
+                ->where('a.actif', true)
+                ->where('eep.code', 'EN_VALIDATION');
+            $applyScope($qE);
+            $pendingPres += (int) $qE->distinct()->count('erp.id');
+        }
+
+        return [
+            'tuto_ordre' => $tutoOrdre !== null ? (int) $tutoOrdre : null,
+            'tuto_slug' => $tutoSlug ? (string) $tutoSlug : null,
+            'pending_live_coding_n2_count' => $pendingLcN2,
+            'pending_presentation_count' => $pendingPres,
+        ];
     }
 }

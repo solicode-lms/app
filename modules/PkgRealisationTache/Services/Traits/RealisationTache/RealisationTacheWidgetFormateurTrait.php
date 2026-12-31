@@ -361,68 +361,6 @@ trait RealisationTacheWidgetFormateurTrait
     }
 
     /**
-     * Passe une tâche en état NOT_VALIDATED (« Non valide ») depuis le widget d'encadrement Formateur
-     * lors d'un Live Coding N1 (apprenant non assis avec le présentateur devant l'écran).
-     *
-     * @throws AuthorizationException|BlException
-     */
-    public function mettreEnNonValideDepuisWidget(int $realisationTacheId, $user): RealisationTache
-    {
-        $rt = $this->loadRealisationTacheForAction($realisationTacheId);
-        $this->assertUserCanActOnTask($rt, $user, true);
-
-        $currentCode = optional($rt->etatRealisationTache?->workflowTache)->code;
-        if ($currentCode === 'NOT_VALIDATED') {
-            return $rt;
-        }
-        if (in_array($currentCode, ['APPROVED', 'VALIDE_INTERMEDIAIRE'], true)) {
-            throw new BlException(__("Impossible de mettre en Non valide une tâche déjà validée."));
-        }
-
-        $etatNotValidated = $this->resolveEtatByWorkflowCode($rt, 'NOT_VALIDATED');
-
-        DB::transaction(function () use ($rt, $etatNotValidated, $user) {
-            $payload = [
-                'etat_realisation_tache_id' => $etatNotValidated->id,
-            ];
-            if ((bool) $rt->is_live_coding) {
-                $payload['is_live_coding'] = false;
-            }
-
-            $this->update($rt->id, $payload);
-
-            if ($rt->tacheAffectation) {
-                $cache = is_array($rt->tacheAffectation->apprenant_live_coding_cache)
-                    ? $rt->tacheAffectation->apprenant_live_coding_cache
-                    : [];
-                if ((int) ($cache['realisation_tache_id'] ?? 0) === (int) $rt->id) {
-                    $rt->tacheAffectation->update(['apprenant_live_coding_cache' => null]);
-                }
-            }
-
-            HistoriqueRealisationTache::create([
-                'realisation_tache_id' => $rt->id,
-                'dateModification' => now(),
-                'changement' => "[Non valide Formateur Widget] Tâche mise en Non valide depuis le tableau de bord Formateur : l'apprenant n'est pas assis avec le présentateur de Live Coding devant l'écran.",
-                'user_id' => $user?->id,
-                'isFeedback' => false,
-            ]);
-        });
-
-        if ($rt->tacheAffectation) {
-            $freshTa = $rt->tacheAffectation->fresh('realisationTaches.etatRealisationTache.workflowTache', 'affectationProjet');
-            if ($freshTa) {
-                app(TacheAffectationService::class)->mettreAjourTacheProgression($freshTa);
-                app(\Modules\PkgStatistiques\Services\StatVersionResolver::class)->bumpForModel($freshTa);
-            }
-        }
-
-        TacheAffectationService::flushWidgetMemoCache();
-
-        return $rt->fresh(['etatRealisationTache.workflowTache']);
-    }
-
-    /**
      * Vérifie que l'utilisateur est admin/root ou formateur propriétaire du périmètre.
      *
      * @throws AuthorizationException
