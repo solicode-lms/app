@@ -48,7 +48,13 @@
     $ssrUrgencies = count(array_filter($ssrActiviteRows, static fn ($r) => !empty($r['has_raised_hand']) || !empty($r['is_urgent']) || in_array($r['statut_code'] ?? '', ['MULTIPLE', 'SANS_TACHE_30'], true)))
         + count(array_filter($snapshot['validation'] ?? [], static fn ($r) => !empty($r['is_urgent']) || !empty($r['is_over_48h']) || (int) ($r['priorite'] ?? 2) === 1))
         + count(array_filter($snapshot['absents']['rows'] ?? [], static fn ($r) => empty($r['est_cloturee'])));
-    $ssrEncCount = count($snapshot['encadrement']['rows'] ?? []);
+    $ssrEncCount = count(array_unique(array_map(
+        static fn ($r) => (int) ($r['apprenant_id'] ?? $r['id'] ?? 0),
+        array_filter(
+            $snapshot['encadrement']['rows'] ?? [],
+            static fn ($r) => in_array(strtoupper((string) ($r['etat_code'] ?? '')), ['IN_PROGRESS', 'REVISION_NECESSAIRE'], true)
+        )
+    )));
 
     $groupByOptions = [
         ['value' => 'tutoriel', 'label' => __('Tutoriel / Tâche'), 'description' => __('Regroupe la salle par activité en cours')],
@@ -61,7 +67,7 @@
 
     $encadrementGroupByOptions = [
         ['value' => 'etat', 'label' => __('Par état'), 'description' => __('Regroupe les apprenants par état de la tâche')],
-        ['value' => 'tutoriel', 'label' => __('Tutoriel / Tâche'), 'description' => __('Regroupe par activité encadrée')],
+        ['value' => 'tutoriel', 'label' => __('Tutoriel / Tâche'), 'description' => __('Regroupe par activité en suivi')],
         ['value' => 'parcours', 'label' => __('Parcours (N1/N2/N3)'), 'description' => __('Imiter, Adapter, Transposer')],
         ['value' => 'groupe', 'label' => __('Cohorte / Groupe'), 'description' => __('Classement par groupe')],
         ['value' => 'none', 'label' => __('Aucun (Liste complète)'), 'description' => __('Affichage continu sans séparation')],
@@ -750,7 +756,7 @@ window.consolePilotageApp = function (cfg) {
             const mode = this.encadrementGroupBy || 'etat';
 
             if (mode === 'none') {
-                return [makeGroup({ key: 'enc-all', label: 'Tous les apprenants en encadrement', badge: 'Encadrement', badgeClass: 'aui-badge-brand' }, rows)];
+                return [makeGroup({ key: 'enc-all', label: 'Tous les apprenants en suivi', badge: 'En suivi', badgeClass: 'aui-badge-brand' }, rows)];
             }
 
             if (mode === 'etat') {
@@ -760,6 +766,7 @@ window.consolePilotageApp = function (cfg) {
                     const code = String(r.etat_code || '').toUpperCase();
                     if (code === 'BESOIN_AIDE' || r.has_raised_hand) return 10;
                     if (code === 'IN_PROGRESS') return 20;
+                    if (code === 'REVISION_NECESSAIRE') return 25;
                     if (code === 'PAUSED') return 30;
                     if (code === 'TO_APPROVE' || code === 'EN_EVALUATION') return 40;
                     if (code === 'TODO' || code === 'NOT_STARTED') return 50;
@@ -830,7 +837,7 @@ window.consolePilotageApp = function (cfg) {
                     .map((b) => makeGroup({ key: b.key, label: b.label, badge: 'Groupe', badgeClass: 'aui-badge-brand' }, b.list));
             }
 
-            return [makeGroup({ key: 'enc-all', label: 'Encadrement', badge: 'Encadrement', badgeClass: 'aui-badge-brand' }, rows)];
+            return [makeGroup({ key: 'enc-all', label: 'En suivi', badge: 'En suivi', badgeClass: 'aui-badge-brand' }, rows)];
         },
 
         filteredValidation(ignoreSubFilter = false) {
@@ -944,7 +951,11 @@ window.consolePilotageApp = function (cfg) {
         },
 
         tabCountEncadrement() {
-            return this.filteredEncadrement().length;
+            const activeRows = this.filteredEncadrement().filter((r) =>
+                ['IN_PROGRESS', 'REVISION_NECESSAIRE'].includes(String(r.etat_code || '').toUpperCase())
+            );
+            const ids = new Set(activeRows.map((r) => Number(r.apprenant_id || r.id || 0)).filter((id) => id > 0));
+            return ids.size;
         },
 
         tabBadgeClassEncadrement() {
@@ -1033,7 +1044,7 @@ window.consolePilotageApp = function (cfg) {
                 all: 'Toutes',
                 aide: 'Problème / Aide',
                 en_cours: 'Tâche en cours',
-                encadrement: 'Encadrement',
+                encadrement: 'En suivi',
                 validation: 'À valider',
             }[this.resolvedStudentTaskContext()] || 'Tâches';
         },
@@ -1045,7 +1056,7 @@ window.consolePilotageApp = function (cfg) {
             const categoryDefs = [
                 { key: 'aide', label: 'Problème', icon: 'fas fa-hand-paper', iconStyle: { color: 'var(--aui-status-danger)' }, count: Number(counts.aide || 0) },
                 { key: 'en_cours', label: 'En cours', icon: 'fas fa-laptop-code', iconStyle: {}, count: Number(counts.en_cours || 0) },
-                { key: 'encadrement', label: 'Encadrement', icon: 'fas fa-chalkboard-teacher', iconStyle: {}, count: Number(counts.encadrement || 0) },
+                { key: 'encadrement', label: 'En suivi', icon: 'fas fa-chalkboard-teacher', iconStyle: {}, count: Number(counts.encadrement || 0) },
                 { key: 'validation', label: 'À valider', icon: 'fas fa-check-double', iconStyle: {}, count: Number(counts.validation || 0) },
             ].filter((d) => d.count > 0);
 
@@ -1700,9 +1711,9 @@ window.consolePilotageApp = function (cfg) {
                         :class="{ 'is-active': activeTab === 'encadrement' }"
                         :aria-selected="activeTab === 'encadrement'"
                         @click="setActiveTab('encadrement')"
-                        data-aui-tooltip="{{ __('Encadrement — Activité en cours et Live Coding') }}">
+                        data-aui-tooltip="{{ __('En suivi — Apprenants en cours ou en révision nécessaire') }}">
                     <i class="fas fa-chalkboard-teacher text-xs"></i>
-                    <span>{{ __('Encadrement') }}</span>
+                    <span>{{ __('En suivi') }}</span>
                     <span class="aui-badge aui-tabular {{ $ssrEncCount > 0 ? 'aui-badge-amber' : 'aui-badge-neutral' }}"
                           :class="tabBadgeClassEncadrement()"
                           x-text="tabCountEncadrement()">{{ $ssrEncCount }}</span>
@@ -2049,7 +2060,7 @@ window.consolePilotageApp = function (cfg) {
                                                                 <span class="aui-badge aui-badge-success mr-1 align-middle text-[10px]">{{ __('En cours') }}</span>
                                                             </template>
                                                             <template x-if="ct.is_encadrement">
-                                                                <span class="aui-badge aui-badge-brand mr-1 align-middle text-[10px]" x-text="ct.is_presenter ? 'Live Coding' : 'Encadrement'"></span>
+                                                                <span class="aui-badge aui-badge-brand mr-1 align-middle text-[10px]" x-text="ct.is_presenter ? 'Live Coding' : 'En suivi'"></span>
                                                             </template>
                                                             <template x-if="ct.is_validation">
                                                                 <span class="aui-badge mr-1 align-middle text-[10px]" :class="ct.is_over_48h ? 'aui-badge-danger' : 'aui-badge-info'">{{ __('À valider') }}</span>

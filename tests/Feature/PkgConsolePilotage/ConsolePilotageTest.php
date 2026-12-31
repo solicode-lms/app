@@ -281,11 +281,12 @@ class ConsolePilotageTest extends TestCase
             $this->assertStringNotContainsString("OK: 'En travail'", $html);
             $this->assertStringNotContainsString("label: 'Actives'", $html);
 
-            // 5 onglets underline (Ma Classe et Encadrement toujours libellés ; Besoin d'aide auto-masqué si 0) + Cadres/Liste par onglet
+            // 5 onglets underline (Ma Classe et En suivi toujours libellés ; Besoin d'aide auto-masqué si 0) + Cadres/Liste par onglet
             $this->assertStringContainsString('<span>Ma Classe</span>', $html);
             $this->assertStringContainsString("Besoin d&#039;aide", $html);
             $this->assertStringContainsString('x-show="tabCountAide() > 0"', $html);
-            $this->assertStringContainsString('<span>Encadrement</span>', $html);
+            $this->assertStringContainsString('<span>En suivi</span>', $html);
+            $this->assertStringContainsString('REVISION_NECESSAIRE', $html);
             $this->assertStringContainsString('<span x-show="!isRightPanelVisible()">Validation</span>', $html);
             $this->assertStringContainsString('<span x-show="!isRightPanelVisible()">Absences</span>', $html);
             $this->assertStringContainsString('currentTabView()', $html);

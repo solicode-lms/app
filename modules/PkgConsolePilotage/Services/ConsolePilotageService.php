@@ -808,7 +808,7 @@ class ConsolePilotageService
                     'tache_titre' => (string) ($eRow['tache_titre'] ?? 'Tâche'),
                     'projet_titre' => (string) ($eRow['projet_titre'] ?? ''),
                     'parcours_code' => (string) ($eRow['parcours_code'] ?? ''),
-                    'etat_nom' => (string) ($eRow['etat_nom'] ?? 'Encadrement'),
+                    'etat_nom' => (string) ($eRow['etat_nom'] ?? 'En suivi'),
                     'is_encadrement' => true,
                     'is_presenter' => !empty($eRow['is_presenter']),
                     'has_raised_hand' => !empty($eRow['has_raised_hand']),
