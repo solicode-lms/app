@@ -13,6 +13,7 @@ use Modules\PkgNotification\Services\NotificationService;
 use Modules\PkgRealisationTache\App\Enums\WorkflowTacheEnum;
 use Modules\PkgRealisationTache\Models\HistoriqueRealisationTache;
 use Modules\PkgRealisationTache\Models\RealisationTache;
+use Modules\PkgStatistiques\Services\StatVersionResolver;
 
 /**
  * Trait dédié aux actions rapides d'accompagnement Formateur sur W-06
@@ -26,7 +27,8 @@ trait RealisationTacheWidgetAccompagnementTrait
 
     /**
      * Clôture explicitement le suivi d'accompagnement par le Formateur (`est_traite = true`, `traite_le = now()`),
-     * sans écraser l'état courant de la tâche.
+     * repasse automatiquement une tâche `BESOIN_AIDE` à `IN_PROGRESS` (« En cours »),
+     * et invalide immédiatement le cache `PkgStatistiques` (`accompagnements`, `taches`).
      *
      * @throws AuthorizationException|BlException
      */
@@ -65,6 +67,17 @@ trait RealisationTacheWidgetAccompagnementTrait
             }
         }
 
+        // Retour logique automatique à « En cours » (`IN_PROGRESS`) si la tâche était encore en `BESOIN_AIDE`
+        $currentCode = optional($rt->etatRealisationTache?->workflowTache)->code;
+        if ($currentCode === WorkflowTacheEnum::BESOIN_AIDE->value) {
+            $etatInProgress = $this->resolveEtatByWorkflowCode($rt, WorkflowTacheEnum::IN_PROGRESS->value);
+            $payload = ['etat_realisation_tache_id' => $etatInProgress->id];
+            if (is_null($rt->dateDebut)) {
+                $payload['dateDebut'] = $now;
+            }
+            $this->update($rt->id, $payload);
+        }
+
         HistoriqueRealisationTache::create([
             'realisation_tache_id' => $rt->id,
             'dateModification' => $now,
@@ -72,6 +85,9 @@ trait RealisationTacheWidgetAccompagnementTrait
             'user_id' => $user?->id,
             'isFeedback' => false,
         ]);
+
+        // Invalidation immédiate obligatoire car `suivi_accompagnements` est mis à jour via `DB::table(...)`
+        $this->invalidateAccompagnementStats($rt);
 
         $apprenantUserId = $rt->realisationProjet?->apprenant?->user_id;
         if ($apprenantUserId) {
@@ -130,10 +146,30 @@ trait RealisationTacheWidgetAccompagnementTrait
             'isFeedback' => false,
         ]);
 
+        $this->invalidateAccompagnementStats($rt);
+
         return [
             'realisation_tache' => $rt->fresh(['etatRealisationTache.workflowTache']),
             'est_traite' => false,
         ];
+    }
+
+    /**
+     * Invalide les compteurs `StatVersionResolver` impactés par une mutation SQL directe sur `suivi_accompagnements`.
+     */
+    protected function invalidateAccompagnementStats(RealisationTache $rt): void
+    {
+        $resolver = app(StatVersionResolver::class);
+        $groupeId = $rt->realisationProjet?->affectationProjet?->groupe_id;
+        $groupeId = $groupeId ? (int) $groupeId : null;
+
+        foreach (['accompagnements', 'taches'] as $domain) {
+            $resolver->bump($domain, null);
+            $resolver->bump($domain . ':force', null);
+            if ($groupeId !== null) {
+                $resolver->bump($domain, $groupeId);
+            }
+        }
     }
 
     /**

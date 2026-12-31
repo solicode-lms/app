@@ -156,6 +156,68 @@ export function dataGrid(config = {}) {
             return hasSearch || hasExtra;
         },
 
+        get activeFilterChips() {
+            // Dépendance réactive légère pour rafraîchir après synchro Select2 / cascades
+            void this._filterChipVersion;
+            const chips = [];
+            const root = this.gridRootEl();
+            const scopeKeys = new Set(Object.keys(this.scope || {}));
+            const serverLabels = (uiContext.initialFilterLabels && typeof uiContext.initialFilterLabels === 'object')
+                ? uiContext.initialFilterLabels
+                : {};
+
+            const cleanSearch = String(this.search || '').trim();
+            if (cleanSearch !== '') {
+                chips.push({
+                    key: '__search__',
+                    label: 'Recherche',
+                    valueLabel: cleanSearch,
+                    value: cleanSearch,
+                    icon: 'fas fa-search',
+                });
+            }
+
+            Object.entries(this.filters || {}).forEach(([key, rawValue]) => {
+                if (scopeKeys.has(key)) return;
+                if (rawValue === null || rawValue === undefined || String(rawValue).trim() === '') return;
+
+                const valueStr = String(rawValue);
+                const selectEl = root?.querySelector(`select[data-gapp-filter="${CSS.escape(key)}"]`) || null;
+
+                let label = selectEl?.dataset?.chipLabel
+                    || selectEl?.dataset?.placeholder
+                    || this.filterChipLabels?.[key]
+                    || key;
+                label = String(label).replace(/\.\.\.$/, '').trim();
+
+                let valueLabel = '';
+                if (selectEl) {
+                    const matchedOption = Array.from(selectEl.options || []).find(
+                        (opt) => String(opt.value) === valueStr
+                    );
+                    if (matchedOption && matchedOption.textContent) {
+                        valueLabel = matchedOption.textContent.trim();
+                    }
+                }
+                if (!valueLabel && serverLabels[key]) {
+                    valueLabel = String(serverLabels[key]).trim();
+                }
+                if (!valueLabel) {
+                    valueLabel = valueStr;
+                }
+
+                chips.push({
+                    key,
+                    label,
+                    valueLabel,
+                    value: valueStr,
+                    icon: selectEl?.dataset?.chipIcon || null,
+                });
+            });
+
+            return chips;
+        },
+
         get hasCustomSort() {
             return this.sort !== this.defaultSort || this.dir !== this.defaultDir;
         },
@@ -383,6 +445,7 @@ export function dataGrid(config = {}) {
                         ? uiContext.initialFilterLabels
                         : {};
                     Select2Adapter.syncFromForm(root, this.filters, 'select.select2[data-gapp-filter]', serverFilterLabels);
+                    this._filterChipVersion += 1;
                 }
                 if (this.syncUrl) {
                     this.handleInitialModalIntent(urlState);
@@ -1243,12 +1306,38 @@ export function dataGrid(config = {}) {
             }
         },
 
+        _filterChipVersion: 0,
+        filterChipLabels: config.filterChipLabels || {},
+
         applyFilters(options = {}) {
+            this._filterChipVersion += 1;
             this.page = 1;
             this.fetchItems(this.syncUrl);
             if (!this.isMany && this.autoPinFilters && options.pin !== false) {
                 this.syncPinnedFilters();
             }
+        },
+
+        async removeFilterChip(key) {
+            if (!key) return;
+            if (key === '__search__') {
+                this.clearSearch();
+                return;
+            }
+            const root = this.gridRootEl();
+            const scopeKeys = new Set(Object.keys(this.scope || {}));
+            if (scopeKeys.has(key)) return;
+
+            this.filters[key] = '';
+            if (typeof this.handleFilterCascade === 'function') {
+                await this.handleFilterCascade(key, '');
+            }
+            Select2Adapter.syncFromForm(root, this.filters, 'select.select2[data-gapp-filter]');
+            this._filterChipVersion += 1;
+            window.dispatchEvent(new CustomEvent('gapp:filter-chip-removed', {
+                detail: { channel: this.channel, key },
+            }));
+            this.applyFilters();
         },
 
         clearSearch() {

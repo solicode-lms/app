@@ -188,28 +188,36 @@ class ConsolePilotageService
             $autoriserUrl = null;
             $decoratedTasks = [];
 
+            $isMultiple = ($row['statut_code'] ?? '') === 'MULTIPLE';
             foreach ($tasks as $t) {
                 if (!is_array($t)) {
                     continue;
                 }
                 $tid = (int) ($t['id'] ?? 0);
                 $tAuthCtx = ['owner_formateur_id' => $t['formateur_id'] ?? null];
+                $tIsInProgress = ($t['etat_code'] ?? '') === WorkflowTacheEnum::IN_PROGRESS->value;
                 $tAutoriserUrl = null;
-                if (($t['etat_code'] ?? '') === WorkflowTacheEnum::IN_PROGRESS->value && empty($t['is_parallel_allowed']) && $tid > 0) {
-                    $tAutoriserUrl = $this->safeRoute($user, 'realisationTaches.autoriserParallele', ['id' => $tid], $tAuthCtx);
-                    if ($autoriserUrl === null && $tAutoriserUrl !== null) {
-                        $autoriserUrl = $tAutoriserUrl;
+                $tPauseUrl = null;
+                if ($isMultiple && $tIsInProgress && $tid > 0) {
+                    $tPauseUrl = $this->safeRoute($user, 'realisationTaches.mettreEnPauseDepuisWidget', ['id' => $tid], $tAuthCtx);
+                    if (empty($t['is_parallel_allowed'])) {
+                        $tAutoriserUrl = $this->safeRoute($user, 'realisationTaches.autoriserParallele', ['id' => $tid], $tAuthCtx);
+                        if ($autoriserUrl === null && $tAutoriserUrl !== null) {
+                            $autoriserUrl = $tAutoriserUrl;
+                        }
                     }
                 }
 
                 $decoratedTasks[] = [
                     'realisation_tache_id' => $tid > 0 ? $tid : null,
                     'tache_id' => $t['tache_id'] ?? null,
+                    'formateur_id' => $t['formateur_id'] ?? null,
                     'tache_titre' => (string) ($t['titre'] ?? $t['tache_titre'] ?? ('Tâche #' . $tid)),
                     'parcours_code' => (string) ($t['parcours_code'] ?? ''),
                     'etat_code' => (string) ($t['etat_code'] ?? ''),
                     'etat_nom' => (string) ($t['etat_nom'] ?? 'En cours'),
                     'is_parallel_allowed' => !empty($t['is_parallel_allowed']),
+                    'is_multiple' => $isMultiple,
                     'has_raised_hand' => false,
                     'aide_source' => null,
                     'actions' => [
@@ -217,10 +225,9 @@ class ConsolePilotageService
                         'can_edit' => $canEditRt && $tid > 0,
                         'can_discuss' => $canDiscuss && $tid > 0,
                         'discussable_type' => RealisationTache::class,
-                        'valider_url' => $tid > 0
-                            ? $this->safeRoute($user, 'realisationTaches.validerDepuisWidget', ['id' => $tid], $tAuthCtx)
-                            : null,
-                        'autoriser_parallele_url' => ($row['statut_code'] ?? '') === 'MULTIPLE' ? $tAutoriserUrl : null,
+                        'valider_url' => null,
+                        'pause_url' => $tPauseUrl,
+                        'autoriser_parallele_url' => $tAutoriserUrl,
                         'marquer_traite_url' => null,
                         'en_cours_url' => null,
                     ],
@@ -230,7 +237,7 @@ class ConsolePilotageService
             $rtId = ($row['entity_type'] ?? '') === 'realisation_tache' && !empty($row['entity_id'])
                 ? (int) $row['entity_id']
                 : (!empty($firstTask['id']) ? (int) $firstTask['id'] : null);
-            $authCtx = ['owner_formateur_id' => $firstTask['formateur_id'] ?? null];
+            $row['formateur_id'] = $firstTask['formateur_id'] ?? ($row['formateur_id'] ?? null);
 
             $tachesScope = array_filter([
                 'RealisationProjet.Affectation_projet_id' => $row['affectation_projet_id'] ?? null,
@@ -261,10 +268,8 @@ class ConsolePilotageService
                 'can_edit' => $canEditRt && $rtId !== null,
                 'can_discuss' => $canDiscuss && $rtId !== null,
                 'discussable_type' => RealisationTache::class,
-                'valider_url' => $rtId !== null
-                    ? $this->safeRoute($user, 'realisationTaches.validerDepuisWidget', ['id' => $rtId], $authCtx)
-                    : null,
-                'autoriser_parallele_url' => $row['statut_code'] === 'MULTIPLE' ? $autoriserUrl : null,
+                'valider_url' => null,
+                'autoriser_parallele_url' => $isMultiple ? $autoriserUrl : null,
                 'taches_scope' => $tachesScope,
                 'taches_modal_url' => $this->safeRoute($user, 'realisationTaches.index', $tachesParams),
                 'taches_full_url' => $this->safeRoute($user, 'realisationTaches.index', $tachesParams),
@@ -451,12 +456,18 @@ class ConsolePilotageService
                 'can_edit' => $canEditRt && $rtId > 0,
                 'can_discuss' => $canDiscuss && $rtId > 0,
                 'discussable_type' => RealisationTache::class,
-                'valider_url' => $rtId > 0 ? $this->safeRoute($user, 'realisationTaches.validerDepuisWidget', ['id' => $rtId], $authCtx) : null,
+                'valider_url' => null,
                 'taches_scope' => $tachesScope,
                 'taches_modal_url' => !empty($tachesParams) ? $this->safeRoute($user, 'realisationTaches.index', $tachesParams) : null,
                 'taches_full_url' => !empty($tachesParams) ? $this->safeRoute($user, 'realisationTaches.index', $tachesParams) : null,
                 'marquer_traite_url' => $this->safeRoute($user, 'realisationTaches.marquerAccompagne', ['id' => $rtId], $authCtx),
-                'en_cours_url' => !in_array($etat, [WorkflowTacheEnum::IN_PROGRESS->value, WorkflowTacheEnum::APPROVED->value, WorkflowTacheEnum::VALIDE_INTERMEDIAIRE->value], true)
+                // Sur BESOIN_AIDE, `Traité` remet déjà la tâche à En cours ; `En cours` reste utile uniquement si PAUSED/TODO/NOT_VALIDATED/REVISION_NECESSAIRE
+                'en_cours_url' => !in_array($etat, [
+                    WorkflowTacheEnum::IN_PROGRESS->value,
+                    WorkflowTacheEnum::BESOIN_AIDE->value,
+                    WorkflowTacheEnum::APPROVED->value,
+                    WorkflowTacheEnum::VALIDE_INTERMEDIAIRE->value,
+                ], true)
                     ? $this->safeRoute($user, 'realisationTaches.mettreEnCoursDepuisWidget', ['id' => $rtId], $authCtx)
                     : null,
             ];
@@ -701,6 +712,7 @@ class ConsolePilotageService
                     'tache_titre' => (string) ($ipTask['tache_titre'] ?? 'Tâche en cours'),
                     'parcours_code' => (string) ($ipTask['parcours_code'] ?? ''),
                     'etat_nom' => (string) ($ipTask['etat_nom'] ?? 'En cours'),
+                    'is_multiple' => !empty($ipTask['is_multiple']),
                     'has_raised_hand' => false,
                     'actions' => $ipTask['actions'] ?? [],
                 ];

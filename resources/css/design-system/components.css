@@ -881,6 +881,264 @@
     }
 
     /* ------------------------------------------------------------------------
+       Barre de Filtres Gapp Native (.aui-filter-bar, .aui-filter-size-*)
+       ------------------------------------------------------------------------ */
+    .aui-filter-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .aui-filter-item {
+        flex: 1 1 100%;
+        min-width: 0;
+    }
+
+    .aui-filter-reset {
+        flex-shrink: 0;
+        margin-left: auto;
+    }
+
+    @media (min-width: 640px) {
+        .aui-filter-bar-inline .aui-filter-size-xs {
+            flex: 0 1 8.5rem;
+            min-width: 7.25rem;
+        }
+
+        .aui-filter-bar-inline .aui-filter-size-sm {
+            flex: 0 1 10.5rem;
+            min-width: 8.75rem;
+        }
+
+        .aui-filter-bar-inline .aui-filter-size-md {
+            flex: 1 1 12.75rem;
+            min-width: 10.25rem;
+            max-width: 18rem;
+        }
+
+        .aui-filter-bar-inline .aui-filter-size-lg {
+            flex: 1.4 1 15.5rem;
+            min-width: 12.5rem;
+            max-width: 24rem;
+        }
+
+        .aui-filter-bar-inline .aui-filter-size-xl {
+            flex: 1.8 1 19rem;
+            min-width: 15rem;
+        }
+
+        .aui-filter-bar-inline .aui-filter-size-auto {
+            flex: 1 1 12rem;
+            min-width: 9.5rem;
+        }
+
+        .aui-filter-bar-inline .aui-filter-search.aui-filter-size-md {
+            flex: 1.15 1 13.5rem;
+            min-width: 11.25rem;
+            max-width: 20rem;
+        }
+    }
+
+    .aui-filter-bar-grid {
+        display: grid;
+        grid-template-columns: repeat(1, minmax(0, 1fr));
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    @media (min-width: 768px) {
+        .aui-filter-bar-grid {
+            grid-template-columns: repeat(12, minmax(0, 1fr));
+        }
+
+        .aui-filter-bar-grid .aui-filter-size-xs,
+        .aui-filter-bar-grid .aui-filter-size-sm {
+            grid-column: span 2 / span 2;
+        }
+
+        .aui-filter-bar-grid .aui-filter-size-md,
+        .aui-filter-bar-grid .aui-filter-size-auto {
+            grid-column: span 3 / span 3;
+        }
+
+        .aui-filter-bar-grid .aui-filter-size-lg {
+            grid-column: span 4 / span 4;
+        }
+
+        .aui-filter-bar-grid .aui-filter-size-xl {
+            grid-column: span 6 / span 6;
+        }
+
+        .aui-filter-bar-grid .aui-filter-reset {
+            grid-column: span 2 / span 2;
+            justify-self: end;
+            margin-left: 0;
+        }
+    }
+
+    /* ------------------------------------------------------------------------
+       Chips de Filtres Actifs (.aui-filter-chip)
+       ------------------------------------------------------------------------ */
+    .aui-filter-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        max-width: 100%;
+        padding: 0.24rem 0.5rem;
+        border-radius: var(--aui-radius-md);
+        border: 1px solid var(--aui-border-strong);
+        background-color: var(--aui-surface);
+        color: var(--aui-text);
+        font-size: 0.75rem;
+        line-height: 1.25;
+    }
+
+    .aui-filter-chip-label {
+        color: var(--aui-text-muted);
+        white-space: nowrap;
+    }
+
+    .aui-filter-chip-value {
+        font-weight: 600;
+        color: var(--aui-text);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        max-width: 18rem;
+    }
+
+    .aui-filter-chip-remove {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 1.15rem;
+        height: 1.15rem;
+        margin-left: 0.1rem;
+        border-radius: var(--aui-radius-sm);
+        color: var(--aui-text-muted);
+        cursor: pointer;
+        transition: background-color 120ms ease, color 120ms ease;
+    }
+
+    .aui-filter-chip-remove:hover {
+        background-color: var(--aui-surface-hover);
+        color: var(--aui-text);
+    }
+
+    /* ------------------------------------------------------------------------
+       Pilules Compactes de Livrables (.aui-deliverable-pill)
+       ------------------------------------------------------------------------ */
+    .aui-deliverable-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        max-width: 14rem;
+        padding: 0.28rem 0.55rem;
+        border-radius: var(--aui-radius-md);
+        border: 1px solid var(--aui-border);
+        background-color: var(--aui-surface);
+        color: var(--aui-text);
+        font-size: 0.75rem;
+        font-weight: 500;
+        line-height: 1.2;
+        text-decoration: none;
+        transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+    }
+
+    a.aui-deliverable-pill:hover,
+    button.aui-deliverable-pill:hover {
+        background-color: var(--aui-surface-hover);
+        border-color: var(--aui-border-strong);
+        color: var(--aui-text);
+    }
+
+    .aui-deliverable-pill-warning {
+        background-color: var(--aui-status-warning-soft);
+        border-color: var(--aui-status-warning-border);
+        color: var(--aui-status-warning-text);
+    }
+
+    .aui-deliverable-pill-code {
+        background-color: var(--aui-surface-subtle);
+        border-color: var(--aui-border);
+        color: var(--aui-text-secondary);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.72rem;
+    }
+
+    /* ------------------------------------------------------------------------
+       Menu Contextuel de Ligne Kebab (.aui-kebab-menu, .aui-kebab-item)
+       ------------------------------------------------------------------------ */
+    .aui-kebab-trigger {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 1.85rem;
+        height: 1.85rem;
+        border-radius: var(--aui-radius-md);
+        border: 1px solid transparent;
+        background-color: transparent;
+        color: var(--aui-text-muted);
+        cursor: pointer;
+        transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+    }
+
+    .aui-kebab-trigger:hover,
+    .aui-kebab-trigger[aria-expanded="true"] {
+        background-color: var(--aui-surface-hover);
+        border-color: var(--aui-border);
+        color: var(--aui-text);
+    }
+
+    .aui-kebab-menu {
+        position: fixed;
+        z-index: var(--aui-z-dropdown);
+        min-width: 12.5rem;
+        max-width: 18rem;
+        padding: 0.3rem;
+        border-radius: var(--aui-radius-md);
+        border: 1px solid var(--aui-border-strong);
+        background-color: var(--aui-surface);
+        box-shadow: var(--aui-shadow-md);
+    }
+
+    .aui-kebab-item {
+        display: flex;
+        width: 100%;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.42rem 0.625rem;
+        border-radius: var(--aui-radius-sm);
+        font-size: 0.78rem;
+        font-weight: 500;
+        color: var(--aui-text);
+        text-align: left;
+        text-decoration: none;
+        cursor: pointer;
+        transition: background-color 120ms ease, color 120ms ease;
+    }
+
+    .aui-kebab-item:hover {
+        background-color: var(--aui-surface-hover);
+        color: var(--aui-text);
+    }
+
+    .aui-kebab-item-danger {
+        color: var(--aui-status-danger-text);
+    }
+
+    .aui-kebab-item-danger:hover {
+        background-color: var(--aui-status-danger-soft);
+        color: var(--aui-status-danger-text);
+    }
+
+    .aui-kebab-divider {
+        margin: 0.25rem 0.4rem;
+        border-top: 1px solid var(--aui-border);
+    }
+
+    /* ------------------------------------------------------------------------
        Toasts intelligents ActiveUI (.aui-toast, .aui-toast--expanded)
        ------------------------------------------------------------------------ */
     .aui-toast {

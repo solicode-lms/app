@@ -153,6 +153,7 @@ class ConsolePilotageController extends Admin3Controller
             'tab_views.aide' => ['nullable', 'string', 'in:classe,table'],
             'tab_views.encadrement' => ['nullable', 'string', 'in:classe,table'],
             'tab_views.validation' => ['nullable', 'string', 'in:classe,table'],
+            'tab_views.assiduite' => ['nullable', 'string', 'in:classe,table'],
         ]);
 
         $service = app(UserPackageParametreService::class);
@@ -178,7 +179,7 @@ class ConsolePilotageController extends Admin3Controller
             $tabViewsChanged = true;
         }
         if (!empty($validated['tab_views']) && is_array($validated['tab_views'])) {
-            foreach (['activite', 'aide', 'encadrement', 'validation'] as $tabKey) {
+            foreach (['activite', 'aide', 'encadrement', 'validation', 'assiduite'] as $tabKey) {
                 if (isset($validated['tab_views'][$tabKey]) && in_array($validated['tab_views'][$tabKey], ['classe', 'table'], true)) {
                     $nextTabViews[$tabKey] = (string) $validated['tab_views'][$tabKey];
                     $tabViewsChanged = true;
@@ -219,6 +220,7 @@ class ConsolePilotageController extends Admin3Controller
             'aide' => 'classe',
             'encadrement' => 'classe',
             'validation' => 'table',
+            'assiduite' => 'classe',
         ];
         $tabViews = [];
         foreach ($defaults as $key => $defaultVal) {
