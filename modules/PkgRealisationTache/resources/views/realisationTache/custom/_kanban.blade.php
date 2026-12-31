@@ -197,22 +197,35 @@
                                           x-text="item.etat_nom || '—'"></span>
                                 </div>
 
-                                {{-- Titre tâche + lien tuto externe --}}
-                                <div class="mb-1.5 flex items-start justify-between gap-1.5">
-                                    <a href="#"
-                                       class="text-xs font-semibold leading-snug hover:underline"
-                                       style="color: var(--aui-text);"
-                                       @click.prevent="grid.openShow(item)"
-                                       x-text="item.tache_display_title || item.tache_titre || '—'"></a>
-                                    <template x-if="item.chapitre_url">
-                                        <a :href="item.chapitre_url"
-                                           target="_blank"
-                                           rel="noopener"
-                                           class="aui-link shrink-0 text-[11px]"
-                                           title="{{ __('Consulter le chapitre') }}">
-                                            <i class="fas fa-external-link-alt"></i>
-                                        </a>
+                                {{-- Titre tâche = lien direct du tutoriel (ou détail) + numéro discret --}}
+                                <div class="mb-1.5 flex items-start gap-1.5">
+                                    <template x-if="item.tache_number !== null && item.tache_number !== undefined">
+                                        <span class="mt-0.5 inline-flex h-4 min-w-[1.25rem] shrink-0 items-center justify-center rounded border px-1 text-[10px] font-semibold aui-tabular"
+                                              style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle); color: var(--aui-text-secondary);"
+                                              x-text="item.tache_number"></span>
                                     </template>
+                                    <div class="min-w-0 flex-1 text-xs font-semibold leading-snug">
+                                        <template x-if="item.chapitre_url">
+                                            <a :href="item.chapitre_url"
+                                               target="_blank"
+                                               rel="noopener"
+                                               data-aui-tache-tutorial-link
+                                               class="group inline hover:underline"
+                                               style="color: var(--aui-text);"
+                                               title="{{ __('Ouvrir le tutoriel dans un nouvel onglet') }}">
+                                                <span x-text="item.tache_display_title || item.tache_titre || '—'"></span>
+                                                <i class="fas fa-external-link-alt ml-1 text-[9px] opacity-60 transition-opacity group-hover:opacity-100"
+                                                   style="color: var(--aui-brand);"></i>
+                                            </a>
+                                        </template>
+                                        <template x-if="!item.chapitre_url">
+                                            <a href="#"
+                                               class="hover:underline"
+                                               style="color: var(--aui-text);"
+                                               @click.prevent="grid.openShow(item)"
+                                               x-text="item.tache_display_title || item.tache_titre || '—'"></a>
+                                        </template>
+                                    </div>
                                 </div>
 
                                 {{-- Apprenant & Projet (masqués sur la carte lorsqu'ils sont déjà affichés dans l'en-tête) --}}

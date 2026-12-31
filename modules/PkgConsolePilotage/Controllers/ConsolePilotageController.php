@@ -57,14 +57,7 @@ class ConsolePilotageController extends Admin3Controller
         );
 
         $savedPrefs = app(UserPackageParametreService::class)->getParametres($user->id, self::PREF_PACKAGE);
-        $savedActiviteView = (string) ($savedPrefs['activite_view'] ?? 'classe');
-        $savedGroupBy = (string) ($savedPrefs['activite_group_by'] ?? 'tutoriel');
-        $initialUiPrefs = [
-            'urgences_only' => (bool) ($savedPrefs['urgences_only'] ?? false),
-            'right_panel_hidden' => (bool) ($savedPrefs['right_panel_hidden'] ?? false),
-            'activite_view' => in_array($savedActiviteView, ['classe', 'table'], true) ? $savedActiviteView : 'classe',
-            'activite_group_by' => in_array($savedGroupBy, ['tutoriel', 'parcours', 'situation', 'groupe', 'none'], true) ? $savedGroupBy : 'tutoriel',
-        ];
+        $initialUiPrefs = $this->normalizeUiPreferences($savedPrefs);
 
         return view('PkgConsolePilotage::consolePilotage.index', array_merge([
             'snapshot' => $snapshot,
@@ -143,7 +136,7 @@ class ConsolePilotageController extends Admin3Controller
     }
 
     /**
-     * Enregistre en base les préférences UI de la Console (ex. `urgences_only`, `right_panel_hidden`).
+     * Enregistre en base les préférences UI de la Console (ex. `urgences_only`, `right_panel_hidden`, `tab_views`).
      *
      * @DynamicPermissionIgnore
      */
@@ -155,7 +148,16 @@ class ConsolePilotageController extends Admin3Controller
             'right_panel_hidden' => ['nullable', 'boolean'],
             'activite_view' => ['nullable', 'string', 'in:classe,table'],
             'activite_group_by' => ['nullable', 'string', 'in:tutoriel,parcours,situation,groupe,none'],
+            'tab_views' => ['nullable', 'array'],
+            'tab_views.activite' => ['nullable', 'string', 'in:classe,table'],
+            'tab_views.aide' => ['nullable', 'string', 'in:classe,table'],
+            'tab_views.encadrement' => ['nullable', 'string', 'in:classe,table'],
+            'tab_views.validation' => ['nullable', 'string', 'in:classe,table'],
         ]);
+
+        $service = app(UserPackageParametreService::class);
+        $existing = $service->getParametres($user->id, self::PREF_PACKAGE);
+        $currentNormalized = $this->normalizeUiPreferences($existing);
 
         $updates = [];
         if (array_key_exists('urgences_only', $validated) && $validated['urgences_only'] !== null) {
@@ -164,31 +166,75 @@ class ConsolePilotageController extends Admin3Controller
         if (array_key_exists('right_panel_hidden', $validated) && $validated['right_panel_hidden'] !== null) {
             $updates['right_panel_hidden'] = (bool) $validated['right_panel_hidden'];
         }
-        if (array_key_exists('activite_view', $validated) && $validated['activite_view'] !== null) {
-            $updates['activite_view'] = (string) $validated['activite_view'];
-        }
         if (array_key_exists('activite_group_by', $validated) && $validated['activite_group_by'] !== null) {
             $updates['activite_group_by'] = (string) $validated['activite_group_by'];
         }
 
-        $service = app(UserPackageParametreService::class);
+        $nextTabViews = $currentNormalized['tab_views'];
+        $tabViewsChanged = false;
+        if (array_key_exists('activite_view', $validated) && $validated['activite_view'] !== null) {
+            $nextTabViews['activite'] = (string) $validated['activite_view'];
+            $updates['activite_view'] = (string) $validated['activite_view'];
+            $tabViewsChanged = true;
+        }
+        if (!empty($validated['tab_views']) && is_array($validated['tab_views'])) {
+            foreach (['activite', 'aide', 'encadrement', 'validation'] as $tabKey) {
+                if (isset($validated['tab_views'][$tabKey]) && in_array($validated['tab_views'][$tabKey], ['classe', 'table'], true)) {
+                    $nextTabViews[$tabKey] = (string) $validated['tab_views'][$tabKey];
+                    $tabViewsChanged = true;
+                }
+            }
+        }
+        if ($tabViewsChanged) {
+            $updates['tab_views'] = $nextTabViews;
+            $updates['activite_view'] = $nextTabViews['activite'];
+        }
+
         if (!empty($updates)) {
             $service->setParametres($user->id, self::PREF_PACKAGE, $updates);
         }
 
         $saved = $service->getParametres($user->id, self::PREF_PACKAGE);
-        $savedView = (string) ($saved['activite_view'] ?? 'classe');
-        $savedGroupBy = (string) ($saved['activite_group_by'] ?? 'tutoriel');
 
         return response()->json([
             'success' => true,
-            'preferences' => [
-                'urgences_only' => (bool) ($saved['urgences_only'] ?? false),
-                'right_panel_hidden' => (bool) ($saved['right_panel_hidden'] ?? false),
-                'activite_view' => in_array($savedView, ['classe', 'table'], true) ? $savedView : 'classe',
-                'activite_group_by' => in_array($savedGroupBy, ['tutoriel', 'parcours', 'situation', 'groupe', 'none'], true) ? $savedGroupBy : 'tutoriel',
-            ],
+            'preferences' => $this->normalizeUiPreferences($saved),
         ]);
+    }
+
+    /**
+     * Normalise les préférences UI persistées pour la Console (dont `tab_views` indépendant par onglet).
+     *
+     * @param  array<string, mixed>  $saved
+     * @return array<string, mixed>
+     */
+    protected function normalizeUiPreferences(array $saved): array
+    {
+        $savedActiviteView = (string) ($saved['activite_view'] ?? 'classe');
+        $fallbackActiviteView = in_array($savedActiviteView, ['classe', 'table'], true) ? $savedActiviteView : 'classe';
+        $rawTabViews = is_array($saved['tab_views'] ?? null) ? $saved['tab_views'] : [];
+
+        $defaults = [
+            'activite' => $fallbackActiviteView,
+            'aide' => 'classe',
+            'encadrement' => 'classe',
+            'validation' => 'table',
+        ];
+        $tabViews = [];
+        foreach ($defaults as $key => $defaultVal) {
+            $candidate = isset($rawTabViews[$key]) ? (string) $rawTabViews[$key] : $defaultVal;
+            $tabViews[$key] = in_array($candidate, ['classe', 'table'], true) ? $candidate : $defaultVal;
+        }
+
+        $savedGroupBy = (string) ($saved['activite_group_by'] ?? 'tutoriel');
+
+        return [
+            'urgences_only' => (bool) ($saved['urgences_only'] ?? false),
+            'right_panel_hidden' => (bool) ($saved['right_panel_hidden'] ?? false),
+            'activite_view' => $tabViews['activite'],
+            'tab_views' => $tabViews,
+            'activite_group_by' => in_array($savedGroupBy, ['tutoriel', 'parcours', 'situation', 'groupe', 'none'], true) ? $savedGroupBy : 'tutoriel',
+        ];
     }
 
     /**

@@ -62,7 +62,7 @@ class ConsolePilotageTest extends TestCase
         $dataRes = $this->actingAs($formateurUser)
             ->getJson(route('consolePilotage.data'))
             ->assertOk()
-            ->assertJsonStructure(['version', 'updated_at', 'badges', 'activite', 'encadrement', 'validation', 'aide', 'absents']);
+            ->assertJsonStructure(['version', 'updated_at', 'badges', 'activite', 'encadrement', 'validation', 'aide', 'absents', 'student_tasks']);
 
         $version = (string) $dataRes->json('version');
         $this->assertNotSame('', $version);
@@ -135,20 +135,31 @@ class ConsolePilotageTest extends TestCase
                 ->postJson(route('consolePilotage.savePreferences'), [
                     'urgences_only' => true,
                     'right_panel_hidden' => true,
-                    'activite_view' => 'table',
                     'activite_group_by' => 'parcours',
+                    'tab_views' => [
+                        'activite' => 'classe',
+                        'aide' => 'classe',
+                        'encadrement' => 'table',
+                        'validation' => 'table',
+                    ],
                 ])
                 ->assertOk()
                 ->assertJsonPath('success', true)
                 ->assertJsonPath('preferences.urgences_only', true)
                 ->assertJsonPath('preferences.right_panel_hidden', true)
-                ->assertJsonPath('preferences.activite_view', 'table')
+                ->assertJsonPath('preferences.activite_view', 'classe')
+                ->assertJsonPath('preferences.tab_views.activite', 'classe')
+                ->assertJsonPath('preferences.tab_views.encadrement', 'table')
+                ->assertJsonPath('preferences.tab_views.validation', 'table')
                 ->assertJsonPath('preferences.activite_group_by', 'parcours');
 
             $this->assertTrue((bool) $prefService->getParametre($formateurUser->id, ConsolePilotageController::PREF_PACKAGE, 'urgences_only'));
             $this->assertTrue((bool) $prefService->getParametre($formateurUser->id, ConsolePilotageController::PREF_PACKAGE, 'right_panel_hidden'));
-            $this->assertSame('table', $prefService->getParametre($formateurUser->id, ConsolePilotageController::PREF_PACKAGE, 'activite_view'));
+            $this->assertSame('classe', $prefService->getParametre($formateurUser->id, ConsolePilotageController::PREF_PACKAGE, 'activite_view'));
             $this->assertSame('parcours', $prefService->getParametre($formateurUser->id, ConsolePilotageController::PREF_PACKAGE, 'activite_group_by'));
+            $savedTabViews = $prefService->getParametre($formateurUser->id, ConsolePilotageController::PREF_PACKAGE, 'tab_views');
+            $this->assertSame('classe', $savedTabViews['activite'] ?? null);
+            $this->assertSame('table', $savedTabViews['validation'] ?? null);
 
             $res = $this->actingAs($formateurUser)
                 ->get(route('consolePilotage.index'))
@@ -156,7 +167,7 @@ class ConsolePilotageTest extends TestCase
             $html = $res->getContent();
             $this->assertStringContainsString('"urgences_only":true', $html);
             $this->assertStringContainsString('"right_panel_hidden":true', $html);
-            $this->assertStringContainsString('"activite_view":"table"', $html);
+            $this->assertStringContainsString('"tab_views":{"activite":"classe","aide":"classe","encadrement":"table","validation":"table"}', $html);
             $this->assertStringContainsString('"activite_group_by":"parcours"', $html);
         } finally {
             if (empty($previous)) {
@@ -201,15 +212,27 @@ class ConsolePilotageTest extends TestCase
             $this->assertStringContainsString('Supprimer filtre', $html);
             $this->assertStringContainsString('Fixer le filtre', $html);
 
-            // Zéro iframe dans la Console + 3 modales CRUD V3 natives + leurs modales Edit empilables
+            // Zéro iframe, zéro tiroir recouvrant et zéro dock bas + Panneau droit split + 3 modales CRUD V3 natives empilables
             $this->assertStringNotContainsString('console-app-modal', $html);
             $this->assertStringNotContainsString('appModal.embedUrl', $html);
+            $this->assertStringNotContainsString('console-task-drawer', $html);
+            $this->assertStringNotContainsString('openTaskDrawer', $html);
+            $this->assertStringNotContainsString('console-quick-action-dock', $html);
+            $this->assertStringNotContainsString('En direct · 3s', $html);
+            $this->assertStringNotContainsString('raisedHandSummaryText', $html);
             $this->assertStringNotContainsString(
                 '<iframe',
                 (string) file_get_contents(base_path('modules/PkgConsolePilotage/resources/views/consolePilotage/index.blade.php'))
-                    . (string) file_get_contents(base_path('modules/PkgConsolePilotage/resources/views/consolePilotage/_drawer.blade.php'))
+                    . (string) file_get_contents(base_path('modules/PkgConsolePilotage/resources/views/consolePilotage/_right_panel.blade.php'))
                     . (string) preg_replace('/\{\{--.*?--\}\}/s', '', (string) file_get_contents(base_path('modules/PkgConsolePilotage/resources/views/consolePilotage/_app_modal.blade.php')))
             );
+            $this->assertStringContainsString('console-right-panel', $html);
+            $this->assertStringContainsString('console-student-tasks-panel', $html);
+            $this->assertStringContainsString('selectStudent(', $html);
+            $this->assertStringContainsString('selectedStudentTasks()', $html);
+            $this->assertStringContainsString('isActionBusy(', $html);
+            $this->assertStringContainsString('fa-spinner fa-spin', $html);
+            $this->assertStringContainsString('openEditRealisationTache(', $html);
             $this->assertStringContainsString('console-crud-realisation-tache', $html);
             $this->assertStringContainsString('console-crud-suivi-accompagnement', $html);
             $this->assertStringContainsString('console-crud-presence', $html);
@@ -217,11 +240,19 @@ class ConsolePilotageTest extends TestCase
             $this->assertStringContainsString('console-suiviAccompagnement-form-modal', $html);
             $this->assertStringContainsString('console-presence-form-modal', $html);
 
-            // Vue Classe Active + 4 onglets underline réactifs au mode Urgences + double signal avatar + Assiduité dédiée à droite
+            // Listes filtrables ActiveUI <x-ui.select> (sans <select> HTML brut)
+            $this->assertStringContainsString('auiSelect(', $html);
+            $this->assertStringContainsString('console-filter-projet', $html);
+            $this->assertStringContainsString('console-group-by', $html);
+
+            // 4 onglets underline (Besoin d'aide auto-masqué si 0, Encadrement, Validation) + Cadres/Liste par onglet
             $this->assertStringContainsString('Ma Classe', $html);
-            $this->assertStringContainsString('Mains levées', $html);
-            $this->assertStringContainsString('<span>Tableau</span>', $html);
-            $this->assertStringContainsString('Au Tableau — Activité actuelle', $html);
+            $this->assertStringContainsString("Besoin d&#039;aide", $html);
+            $this->assertStringContainsString('x-show="tabCountAide() > 0"', $html);
+            $this->assertStringContainsString('<span>Encadrement</span>', $html);
+            $this->assertStringContainsString('<span>Validation</span>', $html);
+            $this->assertStringContainsString('currentTabView()', $html);
+            $this->assertStringContainsString('setCurrentTabView(', $html);
             $this->assertStringContainsString('Assiduité du jour', $html);
             $this->assertStringContainsString('tabCountActivite()', $html);
             $this->assertStringContainsString('tabCountAide()', $html);
@@ -233,14 +264,13 @@ class ConsolePilotageTest extends TestCase
             $this->assertStringContainsString('fa-hand-paper', $html);
             $this->assertStringContainsString('livePollIntervalMs: 3000', $html);
             $this->assertStringContainsString('pollLive()', $html);
-            $this->assertStringContainsString('En direct · 3s', $html);
+            $this->assertStringContainsString('En direct', $html);
             $this->assertStringContainsString('activiteFilterCounts()', $html);
             $this->assertStringContainsString('groupedActivite()', $html);
-            $this->assertStringContainsString('console-group-by', $html);
-            $this->assertStringContainsString('Tutoriel / Tâche', $html);
-            $this->assertStringContainsString('Parcours (N1/N2/N3)', $html);
-            $this->assertStringContainsString('Situation / Urgence', $html);
-            $this->assertStringContainsString('Cohorte / Groupe', $html);
+            $this->assertStringContainsString('Tutoriel', $html);
+            $this->assertStringContainsString('Parcours (N1', $html);
+            $this->assertStringContainsString('Situation', $html);
+            $this->assertStringContainsString('Cohorte', $html);
             $this->assertStringContainsString('isRightPanelVisible()', $html);
             $this->assertStringContainsString('toggleRightPanel()', $html);
             $this->assertStringContainsString('lg:col-span-12', $html);

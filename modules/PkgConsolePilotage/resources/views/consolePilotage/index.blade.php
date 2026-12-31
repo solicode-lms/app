@@ -1,20 +1,59 @@
 @extends('layouts.admin-tw')
 
 @section('title', __('Console de Pilotage'))
-@section('hide_topbar_title', '1')
+@section('main_class', 'px-3 py-2.5 sm:px-4')
+
+@section('topbar_title')
+    <div class="flex min-w-0 items-center gap-2">
+        <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs"
+              style="background-color: var(--aui-brand-soft); color: var(--aui-brand-soft-text);">
+            <i class="fas fa-chalkboard"></i>
+        </span>
+        <h1 class="truncate text-sm font-semibold" style="color: var(--aui-text);">{{ __('Console de Pilotage') }}</h1>
+    </div>
+@endsection
 
 @section('content')
 @php
+    $initialTabViews = is_array($initialUiPrefs['tab_views'] ?? null)
+        ? $initialUiPrefs['tab_views']
+        : [
+            'activite' => ($initialUiPrefs['activite_view'] ?? 'classe') === 'table' ? 'table' : 'classe',
+            'aide' => 'classe',
+            'encadrement' => 'classe',
+            'validation' => 'table',
+        ];
+
+    $normalizeSelectOpts = static function (array $items): array {
+        return array_values(array_map(static fn ($item) => [
+            'value' => (string) ($item['id'] ?? $item['value'] ?? ''),
+            'label' => (string) ($item['label'] ?? $item['nom'] ?? $item['name'] ?? ''),
+        ], $items));
+    };
+
+    $initialFiliereOptions = $normalizeSelectOpts($filterOptions['filieres'] ?? []);
+    $initialGroupeOptions = $normalizeSelectOpts($filterOptions['groupes'] ?? []);
+    $initialProjetOptions = $normalizeSelectOpts($filterOptions['projets'] ?? []);
+
+    $groupByOptions = [
+        ['value' => 'tutoriel', 'label' => __('Tutoriel / Tâche'), 'description' => __('Regroupe la salle par activité active')],
+        ['value' => 'parcours', 'label' => __('Parcours (N1/N2/N3)'), 'description' => __('Imiter, Adapter, Transposer')],
+        ['value' => 'situation', 'label' => __('Situation / Urgence'), 'description' => __("Besoin d'aide et hors cadre en tête")],
+        ['value' => 'groupe', 'label' => __('Cohorte / Groupe'), 'description' => __('Classement par groupe')],
+        ['value' => 'none', 'label' => __('Aucun (Salle complète)'), 'description' => __('Liste continue sans séparation')],
+    ];
+
     $consoleConfig = [
         'initialSnapshot' => $snapshot,
         'filterOptions' => $filterOptions,
         'initialFilters' => $initialFilters,
         'isFilterPinned' => (bool) ($isFilterPinned ?? false),
-        'initialUiPrefs' => $initialUiPrefs ?? [
-            'urgences_only' => false,
-            'right_panel_hidden' => false,
-            'activite_view' => 'classe',
-            'activite_group_by' => 'tutoriel',
+        'initialUiPrefs' => [
+            'urgences_only' => (bool) ($initialUiPrefs['urgences_only'] ?? false),
+            'right_panel_hidden' => (bool) ($initialUiPrefs['right_panel_hidden'] ?? false),
+            'activite_view' => $initialTabViews['activite'] ?? 'classe',
+            'tab_views' => $initialTabViews,
+            'activite_group_by' => $initialUiPrefs['activite_group_by'] ?? 'tutoriel',
         ],
         'urls' => [
             'data' => route('consolePilotage.data'),
@@ -39,9 +78,9 @@
 .aui-console-tab {
     display: inline-flex;
     align-items: center;
-    gap: 0.45rem;
-    height: 2.75rem;
-    padding: 0 0.85rem;
+    gap: 0.42rem;
+    height: 2.55rem;
+    padding: 0 0.8rem;
     border-bottom: 2px solid transparent;
     font-size: 0.8rem;
     font-weight: 500;
@@ -62,7 +101,7 @@
     position: relative;
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
+    gap: 0.48rem;
     padding: 0.65rem 0.75rem;
     border-radius: var(--aui-radius-lg);
     border: 1px solid var(--aui-border);
@@ -73,6 +112,10 @@
     border-color: var(--aui-border-strong);
     box-shadow: var(--aui-shadow-sm);
     transform: translateY(-1px);
+}
+.aui-seat--selected {
+    border-color: var(--aui-brand) !important;
+    box-shadow: 0 0 0 2px var(--aui-brand-ring), var(--aui-shadow-sm);
 }
 .aui-seat--raised {
     border-color: var(--aui-status-danger-border);
@@ -97,18 +140,18 @@
 }
 .aui-seat-avatar-wrap {
     position: relative;
-    width: 2.5rem;
-    height: 2.5rem;
+    width: 2.4rem;
+    height: 2.4rem;
     flex-shrink: 0;
 }
 .aui-seat-avatar {
-    width: 2.5rem;
-    height: 2.5rem;
+    width: 2.4rem;
+    height: 2.4rem;
     border-radius: 9999px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 0.75rem;
+    font-size: 0.72rem;
     font-weight: 700;
     border: 2px solid var(--aui-border);
     background-color: var(--aui-surface-subtle);
@@ -143,13 +186,13 @@
     position: absolute;
     right: -2px;
     bottom: -2px;
-    width: 1.15rem;
-    height: 1.15rem;
+    width: 1.1rem;
+    height: 1.1rem;
     border-radius: 9999px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 0.56rem;
+    font-size: 0.54rem;
     border: 2px solid var(--aui-surface);
     color: #ffffff;
 }
@@ -157,13 +200,13 @@
     position: absolute;
     right: -5px;
     top: -5px;
-    width: 1.35rem;
-    height: 1.35rem;
+    width: 1.3rem;
+    height: 1.3rem;
     border-radius: 9999px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 0.62rem;
+    font-size: 0.6rem;
     background-color: var(--aui-status-danger);
     color: #ffffff;
     border: 2px solid var(--aui-surface);
@@ -178,6 +221,9 @@
 
 <script>
 window.consolePilotageApp = function (cfg) {
+    const rawViews = cfg.initialUiPrefs?.tab_views || {};
+    const normalizeView = (val, fallback) => (val === 'classe' || val === 'table') ? val : fallback;
+
     return {
         snapshot: cfg.initialSnapshot || {},
         filterOptions: cfg.filterOptions || {},
@@ -186,7 +232,12 @@ window.consolePilotageApp = function (cfg) {
         autoPinFilters: true,
         urls: cfg.urls || {},
         activeTab: 'activite',
-        activiteView: cfg.initialUiPrefs?.activite_view === 'table' ? 'table' : 'classe',
+        tabViews: {
+            activite: normalizeView(rawViews.activite ?? cfg.initialUiPrefs?.activite_view, 'classe'),
+            aide: normalizeView(rawViews.aide, 'classe'),
+            encadrement: normalizeView(rawViews.encadrement, 'classe'),
+            validation: normalizeView(rawViews.validation, 'table'),
+        },
         activiteGroupBy: ['tutoriel', 'parcours', 'situation', 'groupe', 'none'].includes(cfg.initialUiPrefs?.activite_group_by)
             ? cfg.initialUiPrefs.activite_group_by
             : 'tutoriel',
@@ -195,8 +246,12 @@ window.consolePilotageApp = function (cfg) {
         urgencyOnly: Boolean(cfg.initialUiPrefs?.urgences_only),
         rightPanelUserHidden: Boolean(cfg.initialUiPrefs?.right_panel_hidden),
         rightPanelForceOpen: false,
+        rightPanelMode: 'assiduite',
+        selectedStudentId: null,
+        studentTaskContextOverride: null,
         search: '',
         openDropdownId: null,
+        busyActions: {},
         loading: false,
         isStale: false,
         liveSyncEnabled: true,
@@ -205,7 +260,6 @@ window.consolePilotageApp = function (cfg) {
         _liveInFlight: false,
         _liveErrorCount: 0,
         _liveTickCount: 0,
-        drawerTask: null,
         activePresenceSeance: null,
         crudModalFullUrls: {
             realisationTache: '',
@@ -221,6 +275,7 @@ window.consolePilotageApp = function (cfg) {
             };
             document.addEventListener('visibilitychange', this._onVisibilityOrFocus);
             window.addEventListener('focus', this._onVisibilityOrFocus);
+            this.ensureVisibleTab();
             this.scheduleLivePoll(this.livePollIntervalMs);
         },
 
@@ -235,11 +290,50 @@ window.consolePilotageApp = function (cfg) {
             }
         },
 
+        // Vue Cadres | Liste indépendante par onglet
+        currentTabView() {
+            return this.tabViews[this.activeTab] || 'classe';
+        },
+
+        async setCurrentTabView(view) {
+            if (!['classe', 'table'].includes(view)) return;
+            const tab = this.activeTab || 'activite';
+            if (this.tabViews[tab] === view) return;
+            this.tabViews = { ...this.tabViews, [tab]: view };
+            await this.saveUiPreferences({ tab_views: { [tab]: view } });
+        },
+
+        setActiveTab(tab) {
+            if (tab === 'aide' && this.tabCountAide() === 0) {
+                this.activeTab = 'activite';
+                return;
+            }
+            this.activeTab = tab;
+            this.studentTaskContextOverride = null;
+        },
+
+        ensureVisibleTab() {
+            if (this.activeTab === 'aide' && this.tabCountAide() === 0) {
+                this.activeTab = 'activite';
+            }
+            if (this.activiteFilter === 'aide' && this.activiteFilterCounts().aide === 0) {
+                this.activiteFilter = 'all';
+            }
+            if (this.selectedStudentId !== null && !this.selectedStudent()) {
+                this.selectedStudentId = null;
+                this.studentTaskContextOverride = null;
+            }
+        },
+
         shouldPauseLivePoll() {
             if (!this.liveSyncEnabled || document.hidden || this.loading || this._liveInFlight) {
                 return true;
             }
-            if (this.openDropdownId !== null) {
+            if (this.openDropdownId !== null || Object.keys(this.busyActions).length > 0) {
+                return true;
+            }
+            const root = document.getElementById('console-pilotage-root');
+            if (root && root.querySelector('[role="combobox"][aria-expanded="true"]')) {
                 return true;
             }
             const active = document.activeElement;
@@ -293,6 +387,7 @@ window.consolePilotageApp = function (cfg) {
                 if (res && !res.unchanged) {
                     this.snapshot = res;
                     this.isStale = false;
+                    this.ensureVisibleTab();
                 }
                 this._liveErrorCount = 0;
             } catch (err) {
@@ -309,6 +404,14 @@ window.consolePilotageApp = function (cfg) {
                     this.scheduleLivePoll(nextDelay);
                 }
             }
+        },
+
+        // Helpers options ActiveUI auiSelect
+        selectOptionsFrom(list) {
+            return (list || []).map((item) => ({
+                value: String(item.id ?? item.value ?? ''),
+                label: String(item.label ?? item.nom ?? item.name ?? ''),
+            }));
         },
 
         hasActiveContextFilters() {
@@ -505,10 +608,10 @@ window.consolePilotageApp = function (cfg) {
 
             if (mode === 'situation') {
                 const defs = [
-                    { key: 's-hand', label: 'Mains levées (Besoin d\'aide)', badge: 'Prioritaire', badgeClass: 'aui-badge-danger', fn: (r) => r.has_raised_hand },
+                    { key: 's-hand', label: "Besoin d'aide", badge: 'Prioritaire', badgeClass: 'aui-badge-danger', fn: (r) => r.has_raised_hand },
                     { key: 's-mul', label: 'Doublons (2+ tâches en cours)', badge: 'Doublon', badgeClass: 'aui-badge-danger', fn: (r) => !r.has_raised_hand && r.statut_code === 'MULTIPLE' },
                     { key: 's-idle', label: 'Sans tâche >= 30 min', badge: 'Inactif', badgeClass: 'aui-badge-amber', fn: (r) => !r.has_raised_hand && r.statut_code === 'SANS_TACHE_30' },
-                    { key: 's-lc', label: 'Au tableau (Live Coding actif)', badge: 'Live Coding', badgeClass: 'aui-badge-brand', fn: (r) => !r.has_raised_hand && r.is_live_coding_presenter },
+                    { key: 's-lc', label: 'Live Coding actif', badge: 'Live Coding', badgeClass: 'aui-badge-brand', fn: (r) => !r.has_raised_hand && r.is_live_coding_presenter },
                     { key: 's-ok', label: 'En travail conforme', badge: 'En travail', badgeClass: 'aui-badge-success', fn: (r) => !r.has_raised_hand && !r.is_live_coding_presenter && r.statut_code === 'OK' },
                     { key: 's-tr', label: 'Transition (< 30 min)', badge: 'Transition', badgeClass: 'aui-badge-info', fn: (r) => !r.has_raised_hand && r.statut_code === 'TRANSITION' },
                 ];
@@ -544,14 +647,6 @@ window.consolePilotageApp = function (cfg) {
             }
 
             return groups;
-        },
-
-        activeSeats() {
-            return this.filteredActivite().filter((r) => r.statut_code !== 'ABSENT');
-        },
-
-        absentSeats() {
-            return this.filteredActivite().filter((r) => r.statut_code === 'ABSENT');
         },
 
         filteredAide() {
@@ -590,7 +685,7 @@ window.consolePilotageApp = function (cfg) {
             });
         },
 
-        // Compteurs réactifs des 4 onglets (synchronisés en temps réel avec Urgences + Recherche)
+        // Compteurs réactifs des onglets (synchronisés en temps réel avec Urgences + Recherche)
         tabCountActivite() {
             const rows = this.filteredActivite(true);
             if (this.urgencyOnly) return String(rows.length);
@@ -609,7 +704,7 @@ window.consolePilotageApp = function (cfg) {
         },
 
         tabCountAide() {
-            return this.filteredAide().length;
+            return (this.snapshot.aide?.rows || []).length;
         },
 
         tabLabelEncadrement() {
@@ -640,18 +735,77 @@ window.consolePilotageApp = function (cfg) {
             return actUrg + valUrg + absUrg;
         },
 
-        raisedHandSummaryText() {
-            const rows = this.filteredAide();
-            const names = rows.slice(0, 3).map((r) => r.apprenant_nom).join(', ');
-            const extra = rows.length > 3 ? (' +' + (rows.length - 3)) : '';
-            return rows.length + ' main(s) levée(s) en classe : ' + names + extra;
+        // Panneau droit split intégré : Tâches de l'apprenant sélectionné + Assiduité du jour
+        selectStudent(row, preferredContext = null) {
+            const aid = Number(row?.apprenant_id || 0);
+            if (aid <= 0) return;
+            if (this.selectedStudentId === aid && preferredContext === null && this.activeRightPanelView() === 'student') {
+                this.clearSelectedStudent();
+                return;
+            }
+            this.selectedStudentId = aid;
+            this.studentTaskContextOverride = preferredContext;
+            this.rightPanelMode = 'student';
         },
 
-        activePresenterRow() {
-            return (this.snapshot.activite || []).find((r) => r.is_live_coding_presenter) || null;
+        isStudentSelected(row) {
+            const aid = Number(row?.apprenant_id || 0);
+            return aid > 0 && this.selectedStudentId === aid && this.activeRightPanelView() === 'student';
         },
 
-        // Panneau droit dédié Assiduité du jour (auto-masqué si vide)
+        clearSelectedStudent() {
+            this.selectedStudentId = null;
+            this.studentTaskContextOverride = null;
+            if (this.hasRightPanelData() && !this.rightPanelUserHidden) {
+                this.rightPanelMode = 'assiduite';
+            }
+        },
+
+        selectedStudent() {
+            if (this.selectedStudentId === null) return null;
+            const map = this.snapshot.student_tasks || {};
+            return map[String(this.selectedStudentId)] || null;
+        },
+
+        resolvedStudentTaskContext() {
+            const student = this.selectedStudent();
+            if (!student) return this.activeTab || 'activite';
+            if (this.studentTaskContextOverride && Array.isArray(student.tasks?.[this.studentTaskContextOverride])) {
+                return this.studentTaskContextOverride;
+            }
+            return this.activeTab || 'activite';
+        },
+
+        selectedStudentTasks() {
+            const student = this.selectedStudent();
+            if (!student) return [];
+            const ctx = this.resolvedStudentTaskContext();
+            return Array.isArray(student.tasks?.[ctx]) ? student.tasks[ctx] : [];
+        },
+
+        selectedStudentContextLabel() {
+            return {
+                activite: 'En séance',
+                aide: "Besoin d'aide",
+                encadrement: 'Encadrement',
+                validation: 'À valider',
+            }[this.resolvedStudentTaskContext()] || 'Tâches';
+        },
+
+        selectedStudentContextTabs() {
+            const student = this.selectedStudent();
+            if (!student) return [];
+            const counts = student.counts || {};
+            const activeCtx = this.resolvedStudentTaskContext();
+            const defs = [
+                { key: 'aide', label: "Aide", icon: 'fas fa-hand-paper', iconStyle: { color: 'var(--aui-status-danger)' }, count: Number(counts.aide || 0) },
+                { key: 'activite', label: 'Actives', icon: 'fas fa-laptop-code', iconStyle: {}, count: Number(counts.activite || 0) },
+                { key: 'encadrement', label: 'Encadrement', icon: 'fas fa-chalkboard-teacher', iconStyle: {}, count: Number(counts.encadrement || 0) },
+                { key: 'validation', label: 'Validation', icon: 'fas fa-check-double', iconStyle: {}, count: Number(counts.validation || 0) },
+            ];
+            return defs.filter((d) => d.count > 0 || d.key === activeCtx);
+        },
+
         hasRightPanelData() {
             return this.filteredAbsents().length > 0;
         },
@@ -660,11 +814,32 @@ window.consolePilotageApp = function (cfg) {
             return this.filteredAbsents().reduce((sum, r) => sum + (r.absents_labels || []).length, 0);
         },
 
-        isRightPanelVisible() {
+        isAssiduiteVisible() {
             if (!this.hasRightPanelData()) {
                 return this.rightPanelForceOpen;
             }
             return !this.rightPanelUserHidden;
+        },
+
+        isRightPanelVisible() {
+            return Boolean(this.selectedStudent()) || this.isAssiduiteVisible();
+        },
+
+        activeRightPanelView() {
+            if (this.selectedStudent() && this.rightPanelMode === 'student') {
+                return 'student';
+            }
+            if (this.isAssiduiteVisible() || this.rightPanelMode === 'assiduite') {
+                return 'assiduite';
+            }
+            return this.selectedStudent() ? 'student' : 'assiduite';
+        },
+
+        // Grille adaptative pour éviter des cartes trop étroites en mode split 8/12
+        cardsGridClass() {
+            return this.isRightPanelVisible()
+                ? 'grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-2 2xl:grid-cols-3'
+                : 'grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4';
         },
 
         // Styles ActiveUI expressifs (Indigo + Sombre monochrome)
@@ -729,7 +904,7 @@ window.consolePilotageApp = function (cfg) {
         },
 
         statutLabel(row) {
-            if (row?.is_live_coding_presenter) return 'Au tableau';
+            if (row?.is_live_coding_presenter) return 'Live Coding actif';
             return {
                 MULTIPLE: 'Doublon (' + (row.in_progress_count || 2) + ' tâches)',
                 SANS_TACHE_30: 'Sans tâche >= 30 min',
@@ -738,6 +913,22 @@ window.consolePilotageApp = function (cfg) {
                 ABSENT: 'Absent',
                 OK: 'En travail',
             }[row?.statut_code] || row?.statut_code || '—';
+        },
+
+        // Suivi individuel d'état « En cours » (spinner + anti double-clic)
+        isActionBusy(actionKey) {
+            return Boolean(actionKey && this.busyActions[actionKey]);
+        },
+
+        setActionBusy(actionKey, busy) {
+            if (!actionKey) return;
+            const next = { ...this.busyActions };
+            if (busy) {
+                next[actionKey] = true;
+            } else {
+                delete next[actionKey];
+            }
+            this.busyActions = next;
         },
 
         // Persistance BDD (Préférences & Filtres)
@@ -753,24 +944,29 @@ window.consolePilotageApp = function (cfg) {
             await this.saveUiPreferences({ urgences_only: this.urgencyOnly });
         },
 
-        async setActiviteView(view) {
-            if (this.activiteView === view) return;
-            this.activiteView = view;
-            await this.saveUiPreferences({ activite_view: view });
-        },
-
         async setActiviteGroupBy(groupBy) {
-            if (this.activiteGroupBy === groupBy) return;
+            if (!groupBy || this.activiteGroupBy === groupBy) return;
             this.activiteGroupBy = groupBy;
             await this.saveUiPreferences({ activite_group_by: groupBy });
         },
 
         async toggleRightPanel() {
+            if (this.selectedStudent() && this.activeRightPanelView() === 'student') {
+                if (!this.hasRightPanelData()) {
+                    this.rightPanelForceOpen = true;
+                } else {
+                    this.rightPanelUserHidden = false;
+                }
+                this.rightPanelMode = 'assiduite';
+                return;
+            }
             if (!this.hasRightPanelData()) {
                 this.rightPanelForceOpen = !this.rightPanelForceOpen;
+                if (this.rightPanelForceOpen) this.rightPanelMode = 'assiduite';
                 return;
             }
             this.rightPanelUserHidden = !this.rightPanelUserHidden;
+            if (!this.rightPanelUserHidden) this.rightPanelMode = 'assiduite';
             await this.saveUiPreferences({ right_panel_hidden: this.rightPanelUserHidden });
         },
 
@@ -837,7 +1033,11 @@ window.consolePilotageApp = function (cfg) {
             }
         },
 
-        async onContextFilterChange(level) {
+        async onContextFilterChange(level, nextValue) {
+            const normalized = String(nextValue ?? '');
+            const key = level + '_id';
+            if (String(this.filters[key] || '') === normalized) return;
+            this.filters[key] = normalized;
             if (level === 'filiere') { this.filters.groupe_id = ''; this.filters.projet_id = ''; }
             if (level === 'groupe') { this.filters.projet_id = ''; }
             if (level !== 'projet' && this.urls.filterOptions && window.GappUI?.HttpClient) {
@@ -860,21 +1060,11 @@ window.consolePilotageApp = function (cfg) {
                 if (res && !res.unchanged) {
                     this.snapshot = res;
                     this.isStale = false;
+                    this.ensureVisibleTab();
                 }
             } finally {
                 this.loading = false;
             }
-        },
-
-        async checkFreshness() {
-            if (!this.urls.checkUpdates || !this.snapshot.version || !window.GappUI?.HttpClient) return;
-            try {
-                const res = await window.GappUI.HttpClient.get(this.urls.checkUpdates, {
-                    ...this.filters,
-                    _known_version: this.snapshot.version,
-                });
-                if (res && res.up_to_date === false) this.isStale = true;
-            } catch (_) {}
         },
 
         async forceRefresh() {
@@ -885,6 +1075,7 @@ window.consolePilotageApp = function (cfg) {
                 if (res?.snapshot) {
                     this.snapshot = res.snapshot;
                     this.isStale = false;
+                    this.ensureVisibleTab();
                 }
                 if (res?.message && window.GappUI?.Notifier) window.GappUI.Notifier.success(res.message);
             } finally {
@@ -892,35 +1083,41 @@ window.consolePilotageApp = function (cfg) {
             }
         },
 
-        async postAction(url, payload = {}) {
+        async postAction(url, payload = {}, actionKey = null) {
             if (!url || !window.GappUI?.HttpClient) return;
+            const key = actionKey || (url + '|' + JSON.stringify(payload || {}));
+            if (this.isActionBusy(key)) return;
             this.openDropdownId = null;
+            this.setActionBusy(key, true);
             try {
                 const res = await window.GappUI.HttpClient.post(url, payload);
                 if (res?.message && window.GappUI?.Notifier) window.GappUI.Notifier.success(res.message);
                 await this.fetchSnapshot();
             } catch (e) {
                 if (window.GappUI?.Notifier) window.GappUI.Notifier.error(e.message || "Erreur lors de l'action.");
+            } finally {
+                this.setActionBusy(key, false);
             }
         },
 
         async confirmCloseSeance(row) {
             if (!window.confirm("Clôturer la saisie d'absence pour la séance " + row.code_seance + ' ?')) return;
-            await this.postAction(row.actions.cloturer_url);
+            await this.postAction(row.actions.cloturer_url, {}, 'abs-close-' + row.id);
         },
 
-        async openTaskDrawer(url) {
-            if (!url || !window.GappUI?.HttpClient) return;
-            try {
-                const data = await window.GappUI.HttpClient.get(url);
-                this.drawerTask = data;
-                window.Alpine?.store('activeUi')?.openModal('console-task-drawer', {
-                    title: data.apprenant_nom + ' — ' + data.tache_titre,
-                    subtitle: data.projet_titre || data.etat_nom,
-                });
-            } catch (e) {
-                if (window.GappUI?.Notifier) window.GappUI.Notifier.error(e.message || "Impossible d'ouvrir le tiroir.");
-            }
+        openTaskDiscussion(student, task) {
+            const rtId = task?.actions?.realisation_tache_id || task?.realisation_tache_id;
+            if (!rtId) return;
+            window.dispatchEvent(new CustomEvent('gapp:open-discussions', {
+                detail: {
+                    channel: 'console-discussions',
+                    context_type: task.actions?.discussable_type || 'Modules\\PkgRealisationTache\\Models\\RealisationTache',
+                    context_id: rtId,
+                    discussable_type: task.actions?.discussable_type || 'Modules\\PkgRealisationTache\\Models\\RealisationTache',
+                    discussable_id: rtId,
+                    title: (student?.apprenant_nom || 'Apprenant') + ' — ' + (task.tache_titre || ''),
+                },
+            }));
         },
 
         // Modales CRUD V3 natives empilables (zéro iframe)
@@ -993,73 +1190,89 @@ window.consolePilotageApp = function (cfg) {
 <script type="application/json" id="console-pilotage-config">@json($consoleConfig)</script>
 
 <div id="console-pilotage-root"
-     class="space-y-3"
+     class="space-y-2.5"
      x-data="consolePilotageApp(JSON.parse(document.getElementById('console-pilotage-config').textContent))"
      @click.window="openDropdownId = null"
+     @keydown.escape.window="clearSelectedStudent()"
      @gapp:console-mutated.window="fetchSnapshot()"
      @gapp:saved.window="fetchSnapshot()"
      @pkgabsences:presence-updated.window="fetchSnapshot()">
 
-    {{-- ZONE 1 : Barre de Pilotage (Contexte persisté + Urgences réactif + Assiduité + Fraîcheur) --}}
-    <div class="aui-card flex flex-wrap items-center justify-between gap-2.5 px-4 py-2.5">
+    {{-- BARRE 1 : Contexte ActiveUI (<x-ui.select>) + Pilotage Global (ultra-compacte) --}}
+    <div class="aui-card flex flex-wrap items-center justify-between gap-2 px-3 py-2">
         <div class="flex flex-wrap items-center gap-2">
-            <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs"
-                  style="background-color: var(--aui-brand-soft); color: var(--aui-brand-soft-text);">
-                <i class="fas fa-chalkboard"></i>
-            </span>
-            <h1 class="text-sm font-semibold" style="color: var(--aui-text);">{{ __('Console de Pilotage') }}</h1>
+            {{-- Filière (ActiveUI Select filtrable) --}}
+            <div x-show="filterOptions.canFilterFiliere && (filterOptions.filieres || []).length > 0"
+                 x-cloak
+                 class="w-40 sm:w-44">
+                <x-ui.select
+                    id="console-filter-filiere"
+                    size="sm"
+                    :options="$initialFiliereOptions"
+                    :value="$initialFilters['filiere_id'] ?? ''"
+                    :placeholder="__('Toutes filières')"
+                    :search-placeholder="__('Filtrer filière...')"
+                    x-effect="setOptions(selectOptionsFrom(filterOptions.filieres)); setValue(filters.filiere_id)"
+                    @aui-select-change="onContextFilterChange('filiere', $event.detail.value)"
+                />
+            </div>
 
-            <template x-if="filterOptions.canFilterFiliere && (filterOptions.filieres || []).length > 0">
-                <select class="aui-select aui-select-sm w-44" x-model="filters.filiere_id" @change="onContextFilterChange('filiere')">
-                    <option value="">{{ __('Toutes filières') }}</option>
-                    <template x-for="f in (filterOptions.filieres || [])" :key="'f-' + f.id">
-                        <option :value="String(f.id)" :selected="String(f.id) === String(filters.filiere_id)" x-text="f.label"></option>
-                    </template>
-                </select>
-            </template>
+            {{-- Groupe / Cohorte (ActiveUI Select filtrable) --}}
+            <div x-show="filterOptions.canFilterGroupe && (filterOptions.groupes || []).length > 0"
+                 x-cloak
+                 class="w-40 sm:w-44">
+                <x-ui.select
+                    id="console-filter-groupe"
+                    size="sm"
+                    :options="$initialGroupeOptions"
+                    :value="$initialFilters['groupe_id'] ?? ''"
+                    :placeholder="__('Tous groupes')"
+                    :search-placeholder="__('Filtrer groupe...')"
+                    x-effect="setOptions(selectOptionsFrom(filterOptions.groupes)); setValue(filters.groupe_id)"
+                    @aui-select-change="onContextFilterChange('groupe', $event.detail.value)"
+                />
+            </div>
 
-            <template x-if="filterOptions.canFilterGroupe && (filterOptions.groupes || []).length > 0">
-                <select class="aui-select aui-select-sm w-44" x-model="filters.groupe_id" @change="onContextFilterChange('groupe')">
-                    <option value="">{{ __('Tous groupes') }}</option>
-                    <template x-for="g in (filterOptions.groupes || [])" :key="'g-' + g.id">
-                        <option :value="String(g.id)" :selected="String(g.id) === String(filters.groupe_id)" x-text="g.label"></option>
-                    </template>
-                </select>
-            </template>
+            {{-- Projet / Session (ActiveUI Select filtrable) --}}
+            <div x-show="filterOptions.canFilterProjet && (filterOptions.projets || []).length > 0"
+                 x-cloak
+                 class="w-48 sm:w-56">
+                <x-ui.select
+                    id="console-filter-projet"
+                    size="sm"
+                    :options="$initialProjetOptions"
+                    :value="$initialFilters['projet_id'] ?? ''"
+                    :placeholder="__('Tous projets')"
+                    :search-placeholder="__('Filtrer projet...')"
+                    x-effect="setOptions(selectOptionsFrom(filterOptions.projets)); setValue(filters.projet_id)"
+                    @aui-select-change="onContextFilterChange('projet', $event.detail.value)"
+                />
+            </div>
 
-            <template x-if="filterOptions.canFilterProjet && (filterOptions.projets || []).length > 0">
-                <select class="aui-select aui-select-sm w-52" x-model="filters.projet_id" @change="onContextFilterChange('projet')">
-                    <option value="">{{ __('Tous projets') }}</option>
-                    <template x-for="p in (filterOptions.projets || [])" :key="'p-' + p.id">
-                        <option :value="String(p.id)" :selected="String(p.id) === String(filters.projet_id)" x-text="p.label"></option>
-                    </template>
-                </select>
-            </template>
-
+            {{-- Boutons icônes compacts Fixer / Supprimer filtre --}}
             <template x-if="hasActiveContextFilters()">
-                <div class="inline-flex items-center gap-1.5">
+                <div class="inline-flex items-center gap-1">
                     <button type="button"
-                            @click="resetContextFilters()"
-                            class="aui-btn aui-btn-warning-soft aui-btn-xs font-semibold"
-                            title="{{ __('Cliquer pour supprimer le filtre') }}">
-                        <i class="fas fa-filter text-[10px]"></i>
-                        <span>{{ __('Supprimer filtre') }}</span>
-                        <i class="fas fa-times text-[10px]"></i>
+                            @click="togglePinContextFilters()"
+                            class="aui-btn aui-btn-icon-sm"
+                            :class="isFilterPinned ? 'aui-btn-soft' : 'aui-btn-secondary'"
+                            :title="isFilterPinned ? '{{ __('Filtre fixé (cliquer pour détacher)') }}' : '{{ __('Fixer le filtre') }}'"
+                            :aria-label="isFilterPinned ? '{{ __('Filtre fixé') }}' : '{{ __('Fixer le filtre') }}'">
+                        <i class="fas fa-thumbtack text-[11px]"></i>
                     </button>
 
                     <button type="button"
-                            @click="togglePinContextFilters()"
-                            class="aui-btn aui-btn-xs"
-                            :class="isFilterPinned ? 'aui-btn-soft font-semibold' : 'aui-btn-secondary'"
-                            :title="isFilterPinned ? '{{ __('Filtre fixé automatiquement (cliquer pour détacher)') }}' : '{{ __('Fixer ce filtre') }}'">
-                        <i class="fas fa-thumbtack text-[10px]"></i>
-                        <span x-text="isFilterPinned ? '{{ __('Filtre fixé') }}' : '{{ __('Fixer le filtre') }}'"></span>
+                            @click="resetContextFilters()"
+                            class="aui-btn aui-btn-warning-soft aui-btn-icon-sm"
+                            title="{{ __('Supprimer filtre') }}"
+                            aria-label="{{ __('Supprimer filtre') }}">
+                        <i class="fas fa-times text-[11px]"></i>
                     </button>
                 </div>
             </template>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2">
+        <div class="flex flex-wrap items-center gap-1.5">
             <button type="button"
                     class="aui-btn aui-btn-sm"
                     :class="urgencyOnly ? 'aui-btn-danger-soft font-semibold' : 'aui-btn-secondary'"
@@ -1073,10 +1286,10 @@ window.consolePilotageApp = function (cfg) {
 
             <button type="button"
                     class="aui-btn aui-btn-sm"
-                    :class="isRightPanelVisible() ? 'aui-btn-soft' : 'aui-btn-secondary'"
+                    :class="isAssiduiteVisible() && activeRightPanelView() === 'assiduite' ? 'aui-btn-soft' : 'aui-btn-secondary'"
                     @click="toggleRightPanel()"
-                    :title="isRightPanelVisible() ? '{{ __('Masquer le panneau Assiduité du jour') }}' : '{{ __('Afficher le panneau Assiduité du jour') }}'">
-                <i class="fas" :class="isRightPanelVisible() ? 'fa-eye-slash' : 'fa-user-clock'"></i>
+                    :title="isAssiduiteVisible() ? '{{ __('Afficher / masquer Assiduité du jour') }}' : '{{ __('Afficher Assiduité du jour') }}'">
+                <i class="fas fa-user-clock"></i>
                 <span class="hidden sm:inline">{{ __('Assiduité') }}</span>
                 <span class="aui-badge aui-tabular"
                       :class="hasRightPanelData() ? 'aui-badge-amber' : 'aui-badge-neutral'"
@@ -1085,15 +1298,15 @@ window.consolePilotageApp = function (cfg) {
 
             <button type="button"
                     @click="toggleLiveSync()"
-                    class="inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[11px] aui-tabular transition"
+                    class="inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] aui-tabular transition"
                     :style="liveSyncEnabled
                         ? { backgroundColor: 'var(--aui-status-success-soft)', borderColor: 'var(--aui-status-success-border)', color: 'var(--aui-status-success-text)' }
                         : { backgroundColor: 'var(--aui-surface-subtle)', borderColor: 'var(--aui-border)', color: 'var(--aui-text-muted)' }"
-                    :title="liveSyncEnabled ? '{{ __('Mise à jour automatique toutes les 3 secondes (cliquer pour mettre en pause)') }}' : '{{ __('Temps réel en pause (cliquer pour reprendre)') }}'">
+                    :title="liveSyncEnabled ? '{{ __('Synchronisation en direct active (cliquer pour mettre en pause)') }}' : '{{ __('Synchronisation en pause (cliquer pour reprendre)') }}'">
                 <span class="h-2 w-2 rounded-full"
                       :class="{ 'animate-pulse': liveSyncEnabled }"
                       :style="{ backgroundColor: liveSyncEnabled ? 'var(--aui-status-success)' : 'var(--aui-status-neutral)' }"></span>
-                <span class="hidden sm:inline font-medium" x-text="liveSyncEnabled ? '{{ __('En direct · 3s') }}' : '{{ __('Pause') }}'"></span>
+                <span class="hidden sm:inline font-medium" x-text="liveSyncEnabled ? '{{ __('En direct') }}' : '{{ __('Pause') }}'"></span>
                 <strong x-text="snapshot.updated_time || '--:--'"></strong>
             </button>
 
@@ -1109,40 +1322,23 @@ window.consolePilotageApp = function (cfg) {
         </div>
     </div>
 
-    {{-- CORPS : ZONE 2 (Espace Classe & Poste Central 8/12 ou 12/12) + ZONE 3 (Assiduité du jour auto-masquée si vide) --}}
-    <div class="grid grid-cols-1 gap-3 lg:grid-cols-12">
+    {{-- CORPS : ZONE 2 (Poste Central 8/12 ou 12/12) + ZONE 3 (Panneau Droit Split Intégré : Tâches apprenant / Assiduité) --}}
+    <div class="grid grid-cols-1 gap-2.5 lg:grid-cols-12">
 
         {{-- ZONE 2 : Espace Classe & Poste Central --}}
         <section class="aui-card flex flex-col overflow-hidden"
                  :class="isRightPanelVisible() ? 'lg:col-span-8' : 'lg:col-span-12'">
 
-            {{-- Micro-bandeau 1 ligne Mains levées (affiché uniquement si > 0 et hors onglets Ma Classe / Mains levées) --}}
-            <div x-show="tabCountAide() > 0 && !['activite', 'aide'].includes(activeTab)"
-                 x-cloak
-                 class="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2 text-xs"
-                 style="background-color: var(--aui-status-danger-soft); border-color: var(--aui-status-danger-border); color: var(--aui-status-danger-text);">
-                <div class="flex min-w-0 items-center gap-2 font-semibold">
-                    <i class="fas fa-hand-paper shrink-0"></i>
-                    <span class="truncate" x-text="raisedHandSummaryText()"></span>
-                </div>
-                <button type="button"
-                        class="aui-btn aui-btn-danger-soft aui-btn-xs shrink-0 font-semibold"
-                        @click="activeTab = 'aide'">
-                    <span>{{ __('Traiter maintenant') }}</span>
-                    <i class="fas fa-arrow-right text-[10px]"></i>
-                </button>
-            </div>
-
-            {{-- Barre d'onglets underline ActiveUI (4 onglets courts + compteurs réactifs au mode Urgences) --}}
-            <div class="flex flex-wrap items-center justify-between gap-2 border-b px-3.5"
+            {{-- BARRE 2 : Onglets underline + Recherche + Sélecteur Cadres/Liste (mémorisé par onglet) --}}
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b px-3"
                  style="border-color: var(--aui-border); background-color: var(--aui-surface);">
-                <div class="flex items-stretch gap-1 overflow-x-auto" role="tablist">
+                <div class="flex items-stretch gap-0.5 overflow-x-auto" role="tablist">
                     <button type="button"
                             role="tab"
                             class="aui-console-tab"
                             :class="{ 'is-active': activeTab === 'activite' }"
                             :aria-selected="activeTab === 'activite'"
-                            @click="activeTab = 'activite'">
+                            @click="setActiveTab('activite')">
                         <i class="fas fa-users text-xs"></i>
                         <span>{{ __('Ma Classe') }}</span>
                         <span class="aui-badge aui-tabular"
@@ -1150,16 +1346,18 @@ window.consolePilotageApp = function (cfg) {
                               x-text="tabCountActivite()"></span>
                     </button>
 
+                    {{-- Masqué automatiquement quand 0 demande d'aide --}}
                     <button type="button"
                             role="tab"
+                            x-show="tabCountAide() > 0"
+                            x-cloak
                             class="aui-console-tab"
                             :class="{ 'is-active': activeTab === 'aide' }"
                             :aria-selected="activeTab === 'aide'"
-                            @click="activeTab = 'aide'">
-                        <i class="fas fa-hand-paper text-xs" :style="tabCountAide() > 0 ? { color: 'var(--aui-status-danger)' } : {}"></i>
-                        <span>{{ __('Mains levées') }}</span>
-                        <span class="aui-badge aui-tabular"
-                              :class="tabCountAide() > 0 ? 'aui-badge-danger' : 'aui-badge-neutral'"
+                            @click="setActiveTab('aide')">
+                        <i class="fas fa-hand-paper text-xs" style="color: var(--aui-status-danger);"></i>
+                        <span>{{ __("Besoin d'aide") }}</span>
+                        <span class="aui-badge aui-badge-danger aui-tabular"
                               x-text="tabCountAide()"></span>
                     </button>
 
@@ -1168,10 +1366,10 @@ window.consolePilotageApp = function (cfg) {
                             class="aui-console-tab"
                             :class="{ 'is-active': activeTab === 'encadrement' }"
                             :aria-selected="activeTab === 'encadrement'"
-                            @click="activeTab = 'encadrement'"
-                            title="{{ __('Ce qui est actuellement au Tableau et ce que font les apprenants') }}">
+                            @click="setActiveTab('encadrement')"
+                            title="{{ __('Activité en cours : tutoriel actif et Live Coding') }}">
                         <i class="fas fa-chalkboard-teacher text-xs"></i>
-                        <span>{{ __('Tableau') }}</span>
+                        <span>{{ __('Encadrement') }}</span>
                         <span class="aui-badge aui-badge-brand aui-tabular"
                               x-text="tabLabelEncadrement()"></span>
                     </button>
@@ -1181,7 +1379,7 @@ window.consolePilotageApp = function (cfg) {
                             class="aui-console-tab"
                             :class="{ 'is-active': activeTab === 'validation' }"
                             :aria-selected="activeTab === 'validation'"
-                            @click="activeTab = 'validation'">
+                            @click="setActiveTab('validation')">
                         <i class="fas fa-check-double text-xs"></i>
                         <span>Validation</span>
                         <span class="aui-badge aui-tabular"
@@ -1190,25 +1388,31 @@ window.consolePilotageApp = function (cfg) {
                     </button>
                 </div>
 
-                <div class="flex items-center gap-1.5 py-1.5">
-                    <input type="search"
-                           x-model="search"
-                           class="aui-input aui-input-sm w-44"
-                           placeholder="{{ __('Rechercher apprenant...') }}">
-                    <div class="aui-segmented" x-show="activeTab === 'activite'">
+                <div class="flex items-center gap-1.5 py-1">
+                    <div class="relative">
+                        <i class="fas fa-search pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[10px]"
+                           style="color: var(--aui-text-muted);"></i>
+                        <input type="search"
+                               x-model="search"
+                               class="aui-input aui-input-sm w-36 pl-7 sm:w-44"
+                               placeholder="{{ __('Rechercher...') }}">
+                    </div>
+
+                    {{-- Sélecteur Cadres / Liste présent sur TOUS les onglets (préférence indépendante par onglet) --}}
+                    <div class="aui-segmented" role="group" aria-label="{{ __('Mode d\'affichage') }}">
                         <button type="button"
                                 class="aui-segmented-btn"
-                                :class="{ 'is-active': activiteView === 'classe' }"
-                                @click="setActiviteView('classe')"
-                                title="{{ __('Vue Classe') }}">
-                            <i class="fas fa-chalkboard"></i>
-                            <span class="hidden sm:inline">{{ __('Classe') }}</span>
+                                :class="{ 'is-active': currentTabView() === 'classe' }"
+                                @click="setCurrentTabView('classe')"
+                                title="{{ __('Affichage en cadres') }}">
+                            <i class="fas fa-th-large"></i>
+                            <span class="hidden sm:inline">{{ __('Cadres') }}</span>
                         </button>
                         <button type="button"
                                 class="aui-segmented-btn"
-                                :class="{ 'is-active': activiteView === 'table' }"
-                                @click="setActiviteView('table')"
-                                title="{{ __('Vue Liste') }}">
+                                :class="{ 'is-active': currentTabView() === 'table' }"
+                                @click="setCurrentTabView('table')"
+                                title="{{ __('Affichage en liste') }}">
                             <i class="fas fa-list"></i>
                             <span class="hidden sm:inline">{{ __('Liste') }}</span>
                         </button>
@@ -1216,20 +1420,26 @@ window.consolePilotageApp = function (cfg) {
                 </div>
             </div>
 
-            {{-- Sous-barre contextuelle sobre (filtres rapides + indicateur Urgences actif) --}}
-            <div class="flex flex-wrap items-center justify-between gap-2 border-b px-3.5 py-2 text-xs"
+            {{-- MICRO-LIGNE DE SOUS-FILTRES (uniquement sur Ma Classe, Validation ou mode Urgences actif) --}}
+            <div x-show="activeTab === 'activite' || activeTab === 'validation' || urgencyOnly"
+                 class="flex flex-wrap items-center justify-between gap-2 border-b px-3 py-1.5 text-xs"
                  style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
 
-                {{-- Filtres rapides Ma Classe avec compteurs d'apprenants + sélecteur Grouper par --}}
+                {{-- Pilules Ma Classe + sélecteur ActiveUI Grouper --}}
                 <div x-show="activeTab === 'activite'" class="flex flex-1 flex-wrap items-center justify-between gap-2">
-                    <div class="flex flex-wrap items-center gap-1.5">
+                    <div class="flex flex-wrap items-center gap-1">
                         <button type="button" class="aui-stat-pill" :class="{ 'is-active': activiteFilter === 'all' }" @click="activiteFilter = 'all'">
                             <span>{{ __('Tous') }}</span>
                             <span class="aui-tabular font-semibold opacity-80" x-text="'(' + activiteFilterCounts().all + ')'"></span>
                         </button>
-                        <button type="button" class="aui-stat-pill" :class="{ 'is-active': activiteFilter === 'aide' }" @click="activiteFilter = 'aide'">
+                        <button type="button"
+                                x-show="activiteFilterCounts().aide > 0"
+                                x-cloak
+                                class="aui-stat-pill"
+                                :class="{ 'is-active': activiteFilter === 'aide' }"
+                                @click="activiteFilter = 'aide'">
                             <i class="fas fa-hand-paper text-[10px]" style="color: var(--aui-status-danger);"></i>
-                            <span>{{ __('Mains levées') }}</span>
+                            <span>{{ __("Besoin d'aide") }}</span>
                             <span class="aui-tabular font-semibold opacity-80" x-text="'(' + activiteFilterCounts().aide + ')'"></span>
                         </button>
                         <button type="button" class="aui-stat-pill" :class="{ 'is-active': activiteFilter === 'hors_cadre' }" @click="activiteFilter = 'hors_cadre'">
@@ -1255,44 +1465,27 @@ window.consolePilotageApp = function (cfg) {
                     </div>
 
                     <div class="inline-flex items-center gap-1.5">
-                        <label for="console-group-by" class="text-[11px] font-medium" style="color: var(--aui-text-muted);">
-                            <i class="fas fa-layer-group mr-0.5"></i>{{ __('Grouper :') }}
-                        </label>
-                        <select id="console-group-by"
-                                class="aui-select aui-select-sm w-44"
-                                :value="activiteGroupBy"
-                                @change="setActiviteGroupBy($event.target.value)">
-                            <option value="tutoriel" :selected="activiteGroupBy === 'tutoriel'">{{ __('Tutoriel / Tâche') }}</option>
-                            <option value="parcours" :selected="activiteGroupBy === 'parcours'">{{ __('Parcours (N1/N2/N3)') }}</option>
-                            <option value="situation" :selected="activiteGroupBy === 'situation'">{{ __('Situation / Urgence') }}</option>
-                            <option value="groupe" :selected="activiteGroupBy === 'groupe'">{{ __('Cohorte / Groupe') }}</option>
-                            <option value="none" :selected="activiteGroupBy === 'none'">{{ __('Aucun (Salle complète)') }}</option>
-                        </select>
+                        <span class="text-[11px] font-medium" style="color: var(--aui-text-muted);">
+                            <i class="fas fa-layer-group mr-0.5"></i>{{ __('Grouper') }}
+                        </span>
+                        <div class="w-44">
+                            <x-ui.select
+                                id="console-group-by"
+                                size="sm"
+                                :clearable="false"
+                                :options="$groupByOptions"
+                                :value="$initialUiPrefs['activite_group_by'] ?? 'tutoriel'"
+                                :placeholder="__('Grouper par...')"
+                                :search-placeholder="__('Critère...')"
+                                x-effect="setValue(activiteGroupBy)"
+                                @aui-select-change="setActiviteGroupBy($event.detail.value)"
+                            />
+                        </div>
                     </div>
                 </div>
 
-                {{-- Sous-barre Mains levées --}}
-                <div x-show="activeTab === 'aide'" x-cloak class="flex items-center gap-2" style="color: var(--aui-text-secondary);">
-                    <strong class="aui-tabular" x-text="tabCountAide()"></strong>
-                    <span>{{ __("demande(s) d'aide ouverte(s)") }}</span>
-                    <template x-if="snapshot.aide?.historique_modal_url">
-                        <button type="button"
-                                class="aui-btn aui-btn-secondary aui-btn-xs ml-2"
-                                @click="openSuiviAccompagnementsModal(snapshot.aide.historique_full_url)">
-                            <i class="fas fa-history"></i>
-                            <span>{{ __('Historique') }}</span>
-                        </button>
-                    </template>
-                </div>
-
-                {{-- Sous-barre Tableau (ce qui est au Tableau actuellement et ce que font les apprenants) --}}
-                <div x-show="activeTab === 'encadrement'" x-cloak class="flex items-center gap-2" style="color: var(--aui-text-secondary);">
-                    <i class="fas fa-chalkboard-teacher text-[11px]" style="color: var(--aui-brand);"></i>
-                    <span>{{ __('Au Tableau — Activité actuelle, Live Coding & suivi des apprenants') }}</span>
-                </div>
-
-                {{-- Filtres rapides Validation --}}
-                <div x-show="activeTab === 'validation'" x-cloak class="flex flex-wrap items-center gap-1.5">
+                {{-- Pilules Validation --}}
+                <div x-show="activeTab === 'validation'" x-cloak class="flex flex-wrap items-center gap-1">
                     @foreach([
                         ['all', 'Toutes'],
                         ['p1', 'Live Coding · Tuto'],
@@ -1314,51 +1507,18 @@ window.consolePilotageApp = function (cfg) {
                      class="inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-semibold"
                      style="background-color: var(--aui-status-danger-soft); border-color: var(--aui-status-danger-border); color: var(--aui-status-danger-text);">
                     <i class="fas fa-bolt text-[10px]"></i>
-                    <span>{{ __('Filtre Urgences actif') }}</span>
+                    <span>{{ __('Urgences actives') }}</span>
                     <button type="button" class="underline hover:opacity-80" @click="toggleUrgencyOnly()">{{ __('Tout afficher') }}</button>
                 </div>
             </div>
 
-            {{-- CORPS SCROLLABLE DE L'ONGLET ACTIF --}}
-            <div class="max-h-[72vh] overflow-y-auto p-3.5">
+            {{-- CORPS SCROLLABLE DE L'ONGLET ACTIF (surface maximisée) --}}
+            <div class="max-h-[calc(100vh-12rem)] overflow-y-auto p-3">
 
-                {{-- ONGLET 1 : MA CLASSE (Vue Classe par défaut + bascule Vue Tableau) --}}
+                {{-- ================================================================ --}}
+                {{-- ONGLET 1 : MA CLASSE (Cadres / Liste groupés par critère choisi) --}}
+                {{-- ================================================================ --}}
                 <div x-show="activeTab === 'activite'" class="space-y-3">
-                    {{-- Scène / Bandeau d'ambiance classe --}}
-                    <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs"
-                         style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
-                        <div class="flex flex-wrap items-center gap-3" style="color: var(--aui-text-secondary);">
-                            <span class="inline-flex items-center gap-1.5">
-                                <span class="h-2 w-2 rounded-full" style="background-color: var(--aui-status-danger);"></span>
-                                <strong class="aui-tabular" x-text="filteredActivite().filter(r => r.has_raised_hand).length"></strong>
-                                <span>{{ __('main(s) levée(s)') }}</span>
-                            </span>
-                            <span class="inline-flex items-center gap-1.5">
-                                <span class="h-2 w-2 rounded-full" style="background-color: var(--aui-status-success);"></span>
-                                <strong class="aui-tabular" x-text="filteredActivite().filter(r => r.statut_code === 'OK' && !r.has_raised_hand).length"></strong>
-                                <span>{{ __('en travail') }}</span>
-                            </span>
-                            <span class="inline-flex items-center gap-1.5">
-                                <span class="h-2 w-2 rounded-full" style="background-color: var(--aui-status-amber);"></span>
-                                <strong class="aui-tabular" x-text="filteredActivite().filter(r => (r.statut_code === 'MULTIPLE' || r.statut_code === 'SANS_TACHE_30') && !r.has_raised_hand).length"></strong>
-                                <span>{{ __('hors cadre') }}</span>
-                            </span>
-                            <span class="inline-flex items-center gap-1.5">
-                                <span class="h-2 w-2 rounded-full" style="background-color: var(--aui-status-neutral);"></span>
-                                <strong class="aui-tabular" x-text="absentSeats().length"></strong>
-                                <span>{{ __('absent(s)') }}</span>
-                            </span>
-                        </div>
-                        <template x-if="activePresenterRow()">
-                            <button type="button"
-                                    class="aui-badge aui-badge-brand cursor-pointer"
-                                    @click="activeTab = 'encadrement'">
-                                <i class="fas fa-chalkboard-teacher"></i>
-                                <span x-text="'Au tableau : ' + activePresenterRow().apprenant_nom"></span>
-                            </button>
-                        </template>
-                    </div>
-
                     <template x-if="filteredActivite().length === 0">
                         <div class="rounded-lg border border-dashed py-8 text-center text-xs"
                              style="border-color: var(--aui-border); color: var(--aui-text-muted);">
@@ -1366,11 +1526,10 @@ window.consolePilotageApp = function (cfg) {
                         </div>
                     </template>
 
-                    {{-- VUE CLASSE GROUPÉE (Par Tutoriel / Tâche par défaut, ou Parcours / Situation / Groupe / Aucun) --}}
-                    <div x-show="activiteView === 'classe' && groupedActivite().length > 0" class="space-y-4">
+                    {{-- VUE CADRES --}}
+                    <div x-show="currentTabView() === 'classe' && groupedActivite().length > 0" class="space-y-3.5">
                         <template x-for="group in groupedActivite()" :key="'grp-c-' + group.key">
                             <div class="space-y-2">
-                                {{-- En-tête d'îlot / Groupe de Tutoriel --}}
                                 <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-1.5 text-xs"
                                      style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
                                     <div class="flex min-w-0 flex-wrap items-center gap-1.5">
@@ -1404,14 +1563,13 @@ window.consolePilotageApp = function (cfg) {
                                     </div>
                                 </div>
 
-                                {{-- Postes d'apprenants du groupe --}}
-                                <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+                                <div :class="cardsGridClass()">
                                     <template x-for="row in group.rows" :key="'seat-' + group.key + '-' + row.id">
                                         <article class="aui-seat cursor-pointer text-xs"
-                                                 :class="seatCardClass(row)"
-                                                 @click="row.actions?.drawer_url && openTaskDrawer(row.actions.drawer_url)">
+                                                 :class="[seatCardClass(row), isStudentSelected(row) ? 'aui-seat--selected' : '']"
+                                                 @click="selectStudent(row)"
+                                                 @dblclick="row.actions?.can_edit && row.actions?.realisation_tache_id && openEditRealisationTache(row.actions.realisation_tache_id)">
                                             <div class="flex items-center gap-2.5">
-                                                {{-- Avatar à double signal : bas-droit = activité, haut-droit = main levée --}}
                                                 <div class="aui-seat-avatar-wrap">
                                                     <div class="aui-seat-avatar" :class="avatarRingClass(row)" x-text="row.avatar_initials || 'AP'"></div>
                                                     <span class="aui-avatar-activity-dot"
@@ -1421,7 +1579,7 @@ window.consolePilotageApp = function (cfg) {
                                                     </span>
                                                     <template x-if="row.has_raised_hand">
                                                         <span class="aui-avatar-hand-badge"
-                                                              :title="'Main levée — ' + (row.aide_source || 'Besoin d\'aide')">
+                                                              :title="'Besoin d\'aide (' + (row.aide_count || 1) + ')'">
                                                             <i class="fas fa-hand-paper"></i>
                                                         </span>
                                                     </template>
@@ -1434,9 +1592,9 @@ window.consolePilotageApp = function (cfg) {
                                                             <span :class="parcoursBadgeClass(row.parcours_code)" x-text="'Parcours-' + row.parcours_code"></span>
                                                         </template>
                                                         <template x-if="row.has_raised_hand">
-                                                            <span class="aui-badge aui-badge-danger">
+                                                            <span class="aui-badge aui-badge-danger aui-tabular">
                                                                 <i class="fas fa-hand-paper text-[9px]"></i>
-                                                                <span>{{ __('Main levée') }}</span>
+                                                                <span x-text="Number(row.aide_count || 1) > 1 ? (row.aide_count + ' aides') : 'Aide'"></span>
                                                             </span>
                                                         </template>
                                                     </div>
@@ -1446,8 +1604,8 @@ window.consolePilotageApp = function (cfg) {
                                             <template x-if="row.statut_code !== 'ABSENT'">
                                                 <div class="truncate rounded-md px-2 py-1 text-[11px]"
                                                      style="background-color: var(--aui-surface-subtle); color: var(--aui-text-secondary);"
-                                                     :title="row.aide_tache_titre || row.tache_titre || row.sans_tache_label || '—'"
-                                                     x-text="row.aide_tache_titre || row.tache_titre || (row.sans_tache_label ? ('Sans tâche · ' + row.sans_tache_label) : '—')"></div>
+                                                     :title="row.tache_titre || row.aide_tache_titre || row.sans_tache_label || '—'"
+                                                     x-text="row.tache_titre || row.aide_tache_titre || (row.sans_tache_label ? ('Sans tâche · ' + row.sans_tache_label) : '—')"></div>
                                             </template>
 
                                             <div class="mt-auto flex flex-wrap items-center justify-between gap-1.5" @click.stop>
@@ -1456,27 +1614,40 @@ window.consolePilotageApp = function (cfg) {
                                                       x-text="statutLabel(row)"></span>
 
                                                 <div class="inline-flex items-center gap-1">
+                                                    {{-- Traité UNIQUEMENT si cette tâche exacte est la seule demande d'aide de l'apprenant --}}
                                                     <template x-if="row.has_raised_hand && row.actions?.marquer_traite_url">
                                                         <button type="button"
                                                                 class="aui-btn aui-btn-success-soft aui-btn-xs"
-                                                                @click="postAction(row.actions.marquer_traite_url)">
-                                                            <i class="fas fa-check"></i>{{ __('Traité') }}
+                                                                :disabled="isActionBusy('mc-traite-' + row.id)"
+                                                                @click="postAction(row.actions.marquer_traite_url, {}, 'mc-traite-' + row.id)">
+                                                            <i class="fas" :class="isActionBusy('mc-traite-' + row.id) ? 'fa-spinner fa-spin' : 'fa-check'"></i>
+                                                            <span x-text="isActionBusy('mc-traite-' + row.id) ? '...' : '{{ __('Traité') }}'"></span>
+                                                        </button>
+                                                    </template>
+                                                    {{-- Si plusieurs aides ou aide sur une autre tâche : ouvrir sa liste d'aides à droite --}}
+                                                    <template x-if="row.has_raised_hand && !row.actions?.marquer_traite_url">
+                                                        <button type="button"
+                                                                class="aui-btn aui-btn-danger-soft aui-btn-xs"
+                                                                @click="selectStudent(row, 'aide')">
+                                                            <i class="fas fa-hand-paper"></i>
+                                                            <span x-text="Number(row.aide_count || 1) > 1 ? (row.aide_count + ' aides') : '{{ __('Voir aide') }}'"></span>
                                                         </button>
                                                     </template>
                                                     <template x-if="row.actions?.autoriser_parallele_url">
                                                         <button type="button"
                                                                 class="aui-btn aui-btn-warning-soft aui-btn-xs"
-                                                                @click="postAction(row.actions.autoriser_parallele_url)">
-                                                            <i class="fas fa-check"></i>{{ __('Parallèle') }}
+                                                                :disabled="isActionBusy('mc-par-' + row.id)"
+                                                                @click="postAction(row.actions.autoriser_parallele_url, {}, 'mc-par-' + row.id)">
+                                                            <i class="fas" :class="isActionBusy('mc-par-' + row.id) ? 'fa-spinner fa-spin' : 'fa-random'"></i>
+                                                            <span>{{ __('Parallèle') }}</span>
                                                         </button>
                                                     </template>
-                                                    <template x-if="row.actions?.taches_modal_url">
-                                                        <button type="button"
-                                                                class="aui-btn aui-btn-secondary aui-btn-xs"
-                                                                @click="openRealisationTachesModal(row.apprenant_nom + ' — Tâches', row.actions.taches_scope || {}, row.actions.taches_full_url)">
-                                                            <i class="fas fa-list"></i>{{ __('Tâches') }}
-                                                        </button>
-                                                    </template>
+                                                    <button type="button"
+                                                            class="aui-btn aui-btn-ghost aui-btn-xs"
+                                                            @click="selectStudent(row)"
+                                                            title="{{ __('Voir les tâches à droite') }}">
+                                                        <i class="fas fa-tasks"></i>
+                                                    </button>
                                                 </div>
                                             </div>
                                         </article>
@@ -1486,8 +1657,8 @@ window.consolePilotageApp = function (cfg) {
                         </template>
                     </div>
 
-                    {{-- VUE LISTE GROUPÉE (mêmes groupes de Tutoriel / critère choisi + 3 colonnes max ActiveUI) --}}
-                    <div class="aui-table-wrap" x-show="activiteView === 'table' && groupedActivite().length > 0" x-cloak>
+                    {{-- VUE LISTE --}}
+                    <div class="aui-table-wrap" x-show="currentTabView() === 'table' && groupedActivite().length > 0" x-cloak>
                         <table class="aui-table text-xs">
                             <thead>
                                 <tr>
@@ -1499,45 +1670,29 @@ window.consolePilotageApp = function (cfg) {
                             <template x-for="group in groupedActivite()" :key="'grp-t-' + group.key">
                                 <tbody>
                                     <tr style="background-color: var(--aui-surface-subtle);">
-                                        <td colspan="3" class="py-2">
+                                        <td colspan="3" class="py-1.5">
                                             <div class="flex flex-wrap items-center justify-between gap-2">
-                                                <div class="flex min-w-0 flex-wrap items-center gap-1.5">
-                                                    <span class="aui-badge shrink-0" :class="group.badgeClass" x-text="group.badge"></span>
-                                                    <span class="truncate font-semibold" style="color: var(--aui-text);" x-text="group.label"></span>
+                                                <div class="flex flex-wrap items-center gap-1.5">
+                                                    <span class="aui-badge" :class="group.badgeClass" x-text="group.badge"></span>
+                                                    <span class="font-semibold" style="color: var(--aui-text);" x-text="group.label"></span>
                                                     <span class="aui-badge aui-badge-neutral aui-tabular"
                                                           x-text="group.count + ' apprenant' + (group.count > 1 ? 's' : '') + (group.pct !== null ? ' · ' + group.pct + '%' : '')"></span>
-                                                    <template x-if="group.raisedCount > 0">
-                                                        <span class="aui-badge aui-badge-danger aui-tabular">
-                                                            <i class="fas fa-hand-paper text-[9px]"></i>
-                                                            <span x-text="group.raisedCount"></span>
-                                                        </span>
-                                                    </template>
                                                 </div>
-                                                <div class="inline-flex shrink-0 items-center gap-1.5">
-                                                    <template x-if="group.tutoUrl">
-                                                        <a :href="group.tutoUrl"
-                                                           target="_blank"
-                                                           rel="noopener"
-                                                           class="aui-btn aui-btn-ghost aui-btn-xs">
-                                                            <i class="fas fa-book-open"></i>{{ __('Tuto') }}
-                                                        </a>
-                                                    </template>
-                                                    <template x-if="group.classFullUrl">
-                                                        <button type="button"
-                                                                class="aui-btn aui-btn-secondary aui-btn-xs"
-                                                                @click="openRealisationTachesModal(group.label + ' — Classe', group.classScope || {}, group.classFullUrl)">
-                                                            <i class="fas fa-users"></i>{{ __('Classe') }}
-                                                        </button>
-                                                    </template>
-                                                </div>
+                                                <template x-if="group.classFullUrl">
+                                                    <button type="button"
+                                                            class="aui-btn aui-btn-secondary aui-btn-xs"
+                                                            @click="openRealisationTachesModal(group.label + ' — Classe', group.classScope || {}, group.classFullUrl)">
+                                                        <i class="fas fa-users"></i>{{ __('Classe') }}
+                                                    </button>
+                                                </template>
                                             </div>
                                         </td>
                                     </tr>
-
-                                    <template x-for="row in group.rows" :key="'act-t-' + group.key + '-' + row.id">
+                                    <template x-for="row in group.rows" :key="'row-t-' + group.key + '-' + row.id">
                                         <tr class="cursor-pointer"
-                                            :class="rowToneClass(row)"
-                                            @click="row.actions?.drawer_url && openTaskDrawer(row.actions.drawer_url)">
+                                            :class="[rowToneClass(row), isStudentSelected(row) ? 'ring-1 ring-inset ring-[var(--aui-brand)]' : '']"
+                                            @click="selectStudent(row)"
+                                            @dblclick="row.actions?.can_edit && row.actions?.realisation_tache_id && openEditRealisationTache(row.actions.realisation_tache_id)">
                                             <td>
                                                 <div class="flex items-center gap-2.5">
                                                     <div class="aui-seat-avatar-wrap">
@@ -1546,7 +1701,7 @@ window.consolePilotageApp = function (cfg) {
                                                             <i :class="activityDotIcon(row)"></i>
                                                         </span>
                                                         <template x-if="row.has_raised_hand">
-                                                            <span class="aui-avatar-hand-badge" :title="'Main levée — ' + (row.aide_source || 'Besoin d\'aide')">
+                                                            <span class="aui-avatar-hand-badge" title="{{ __("Besoin d'aide") }}">
                                                                 <i class="fas fa-hand-paper"></i>
                                                             </span>
                                                         </template>
@@ -1559,16 +1714,16 @@ window.consolePilotageApp = function (cfg) {
                                                             </template>
                                                         </div>
                                                         <div class="text-[11px]" style="color: var(--aui-text-muted);"
-                                                             x-text="row.aide_tache_titre || row.tache_titre || (row.sans_tache_label ? ('Sans tâche · ' + row.sans_tache_label) : '—')"></div>
+                                                             x-text="row.tache_titre || row.aide_tache_titre || (row.sans_tache_label ? ('Sans tâche · ' + row.sans_tache_label) : '—')"></div>
                                                     </div>
                                                 </div>
                                             </td>
                                             <td>
                                                 <div class="flex flex-wrap items-center gap-1">
                                                     <template x-if="row.has_raised_hand">
-                                                        <span class="aui-badge aui-badge-danger">
+                                                        <span class="aui-badge aui-badge-danger aui-tabular">
                                                             <i class="fas fa-hand-paper text-[9px]"></i>
-                                                            <span x-text="row.aide_source || 'Main levée'"></span>
+                                                            <span x-text="Number(row.aide_count || 1) > 1 ? (row.aide_count + ' aides') : (row.aide_source || 'Besoin d\'aide')"></span>
                                                         </span>
                                                     </template>
                                                     <span class="aui-badge"
@@ -1581,24 +1736,34 @@ window.consolePilotageApp = function (cfg) {
                                                     <template x-if="row.has_raised_hand && row.actions?.marquer_traite_url">
                                                         <button type="button"
                                                                 class="aui-btn aui-btn-success-soft aui-btn-xs"
-                                                                @click="postAction(row.actions.marquer_traite_url)">
-                                                            <i class="fas fa-check"></i>{{ __('Traité') }}
+                                                                :disabled="isActionBusy('mcl-traite-' + row.id)"
+                                                                @click="postAction(row.actions.marquer_traite_url, {}, 'mcl-traite-' + row.id)">
+                                                            <i class="fas" :class="isActionBusy('mcl-traite-' + row.id) ? 'fa-spinner fa-spin' : 'fa-check'"></i>
+                                                            <span>{{ __('Traité') }}</span>
+                                                        </button>
+                                                    </template>
+                                                    <template x-if="row.has_raised_hand && !row.actions?.marquer_traite_url">
+                                                        <button type="button"
+                                                                class="aui-btn aui-btn-danger-soft aui-btn-xs"
+                                                                @click="selectStudent(row, 'aide')">
+                                                            <i class="fas fa-hand-paper"></i>
+                                                            <span x-text="Number(row.aide_count || 1) > 1 ? (row.aide_count + ' aides') : '{{ __('Voir aide') }}'"></span>
                                                         </button>
                                                     </template>
                                                     <template x-if="row.actions?.autoriser_parallele_url">
                                                         <button type="button"
                                                                 class="aui-btn aui-btn-warning-soft aui-btn-xs"
-                                                                @click="postAction(row.actions.autoriser_parallele_url)">
-                                                            <i class="fas fa-check"></i>{{ __('Parallèle') }}
+                                                                :disabled="isActionBusy('mcl-par-' + row.id)"
+                                                                @click="postAction(row.actions.autoriser_parallele_url, {}, 'mcl-par-' + row.id)">
+                                                            <i class="fas" :class="isActionBusy('mcl-par-' + row.id) ? 'fa-spinner fa-spin' : 'fa-random'"></i>
+                                                            <span>{{ __('Parallèle') }}</span>
                                                         </button>
                                                     </template>
-                                                    <template x-if="row.actions?.taches_modal_url">
-                                                        <button type="button"
-                                                                class="aui-btn aui-btn-secondary aui-btn-xs"
-                                                                @click="openRealisationTachesModal(row.apprenant_nom + ' — Tâches', row.actions.taches_scope || {}, row.actions.taches_full_url)">
-                                                            <i class="fas fa-list"></i>{{ __('Tâches') }}
-                                                        </button>
-                                                    </template>
+                                                    <button type="button"
+                                                            class="aui-btn aui-btn-secondary aui-btn-xs"
+                                                            @click="selectStudent(row)">
+                                                        <i class="fas fa-tasks"></i>{{ __('Tâches') }}
+                                                    </button>
                                                 </div>
                                             </td>
                                         </tr>
@@ -1609,29 +1774,106 @@ window.consolePilotageApp = function (cfg) {
                     </div>
                 </div>
 
-                {{-- ONGLET 2 : MAINS LEVÉES / BESOIN D'AIDE (Au centre, pleine largeur) --}}
-                <div x-show="activeTab === 'aide'" x-cloak class="space-y-3">
-                    <template x-if="filteredAide().length === 0">
-                        <div class="rounded-lg border border-dashed py-10 text-center text-xs"
-                             style="border-color: var(--aui-border); color: var(--aui-text-muted);">
-                            <i class="fas fa-hand-paper mb-2 block text-lg opacity-50"></i>
-                            {{ __("Aucune main levée en attente. Toute la classe avance sereinement.") }}
-                        </div>
-                    </template>
+                {{-- ================================================================ --}}
+                {{-- ONGLET 2 : BESOIN D'AIDE (auto-masqué si 0 ; Cadres + Liste)     --}}
+                {{-- ================================================================ --}}
+                <div x-show="activeTab === 'aide'" x-cloak class="space-y-2.5">
+                    <div class="flex items-center justify-between gap-2 text-xs" x-show="snapshot.aide?.historique_modal_url">
+                        <span style="color: var(--aui-text-muted);"
+                              x-text="filteredAide().length + ' demande' + (filteredAide().length > 1 ? 's' : '') + ' en attente'"></span>
+                        <button type="button"
+                                class="aui-btn aui-btn-secondary aui-btn-xs"
+                                @click="openSuiviAccompagnementsModal(snapshot.aide.historique_full_url)">
+                            <i class="fas fa-history"></i>
+                            <span>{{ __('Historique') }}</span>
+                        </button>
+                    </div>
 
-                    <div class="aui-table-wrap" x-show="filteredAide().length > 0">
+                    {{-- VUE CADRES --}}
+                    <div x-show="currentTabView() === 'classe' && filteredAide().length > 0" :class="cardsGridClass()">
+                        <template x-for="row in filteredAide()" :key="'aide-card-' + row.id">
+                            <article class="aui-seat aui-seat--raised cursor-pointer text-xs"
+                                     :class="isStudentSelected(row) ? 'aui-seat--selected' : ''"
+                                     @click="selectStudent(row, 'aide')"
+                                     @dblclick="row.actions?.can_edit && row.actions?.realisation_tache_id && openEditRealisationTache(row.actions.realisation_tache_id)">
+                                <div class="flex items-center gap-2.5">
+                                    <div class="aui-seat-avatar-wrap">
+                                        <div class="aui-seat-avatar aui-seat-avatar--danger" x-text="row.avatar_initials || 'AP'"></div>
+                                        <span class="aui-avatar-activity-dot" :style="activityDotStyle(row)" :title="statutLabel(row)">
+                                            <i :class="activityDotIcon(row)"></i>
+                                        </span>
+                                        <span class="aui-avatar-hand-badge" :title="row.source || 'Besoin d\'aide'">
+                                            <i class="fas fa-hand-paper"></i>
+                                        </span>
+                                    </div>
+                                    <div class="min-w-0 flex-1">
+                                        <div class="truncate font-semibold" style="color: var(--aui-text);" x-text="row.apprenant_nom"></div>
+                                        <div class="mt-0.5 flex flex-wrap items-center gap-1">
+                                            <span class="aui-badge aui-badge-danger">
+                                                <i class="fas fa-hand-paper text-[9px]"></i>
+                                                <span x-text="row.source || 'Besoin d\'aide'"></span>
+                                            </span>
+                                            <template x-if="Number(row.aide_count || 1) > 1">
+                                                <span class="aui-badge aui-badge-amber aui-tabular"
+                                                      x-text="'+' + (row.aide_count - 1) + ' autre(s)'"></span>
+                                            </template>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="truncate rounded-md px-2 py-1 text-[11px]"
+                                     style="background-color: var(--aui-surface-subtle); color: var(--aui-text-secondary);"
+                                     :title="row.tache_titre"
+                                     x-text="row.tache_titre"></div>
+
+                                <div class="mt-auto flex flex-wrap items-center justify-end gap-1" @click.stop>
+                                    <template x-if="row.actions?.marquer_traite_url">
+                                        <button type="button"
+                                                class="aui-btn aui-btn-success-soft aui-btn-xs"
+                                                :disabled="isActionBusy('aide-c-traite-' + row.id)"
+                                                @click="postAction(row.actions.marquer_traite_url, {}, 'aide-c-traite-' + row.id)">
+                                            <i class="fas" :class="isActionBusy('aide-c-traite-' + row.id) ? 'fa-spinner fa-spin' : 'fa-check'"></i>
+                                            <span x-text="isActionBusy('aide-c-traite-' + row.id) ? '...' : '{{ __('Traité') }}'"></span>
+                                        </button>
+                                    </template>
+                                    <template x-if="row.actions?.en_cours_url">
+                                        <button type="button"
+                                                class="aui-btn aui-btn-secondary aui-btn-xs"
+                                                :disabled="isActionBusy('aide-c-enc-' + row.id)"
+                                                @click="postAction(row.actions.en_cours_url, {}, 'aide-c-enc-' + row.id)">
+                                            <i class="fas" :class="isActionBusy('aide-c-enc-' + row.id) ? 'fa-spinner fa-spin' : 'fa-play'"></i>
+                                            <span>{{ __('En cours') }}</span>
+                                        </button>
+                                    </template>
+                                    <template x-if="row.actions?.can_edit && row.actions?.realisation_tache_id">
+                                        <button type="button"
+                                                class="aui-btn aui-btn-ghost aui-btn-xs"
+                                                @click="openEditRealisationTache(row.actions.realisation_tache_id)"
+                                                title="{{ __('Éditer la tâche') }}">
+                                            <i class="fas fa-pen"></i>
+                                        </button>
+                                    </template>
+                                </div>
+                            </article>
+                        </template>
+                    </div>
+
+                    {{-- VUE LISTE --}}
+                    <div class="aui-table-wrap" x-show="currentTabView() === 'table' && filteredAide().length > 0" x-cloak>
                         <table class="aui-table text-xs">
                             <thead>
                                 <tr>
                                     <th>{{ __('Apprenant & Tâche bloquée') }}</th>
-                                    <th>{{ __('Situation cumulée') }}</th>
+                                    <th>{{ __('Situation') }}</th>
                                     <th class="text-right">{{ __('Actions') }}</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                <template x-for="row in filteredAide()" :key="'aide-c-' + row.id">
+                                <template x-for="row in filteredAide()" :key="'aide-l-' + row.id">
                                     <tr class="aui-table-row-danger cursor-pointer"
-                                        @click="row.actions?.drawer_url && openTaskDrawer(row.actions.drawer_url)">
+                                        :class="{ 'ring-1 ring-inset ring-[var(--aui-brand)]': isStudentSelected(row) }"
+                                        @click="selectStudent(row, 'aide')"
+                                        @dblclick="row.actions?.can_edit && row.actions?.realisation_tache_id && openEditRealisationTache(row.actions.realisation_tache_id)">
                                         <td>
                                             <div class="flex items-center gap-2.5">
                                                 <div class="aui-seat-avatar-wrap">
@@ -1639,7 +1881,7 @@ window.consolePilotageApp = function (cfg) {
                                                     <span class="aui-avatar-activity-dot" :style="activityDotStyle(row)" :title="statutLabel(row)">
                                                         <i :class="activityDotIcon(row)"></i>
                                                     </span>
-                                                    <span class="aui-avatar-hand-badge" :title="row.source || 'Main levée'">
+                                                    <span class="aui-avatar-hand-badge" :title="row.source || 'Besoin d\'aide'">
                                                         <i class="fas fa-hand-paper"></i>
                                                     </span>
                                                 </div>
@@ -1655,24 +1897,38 @@ window.consolePilotageApp = function (cfg) {
                                                     <i class="fas fa-hand-paper text-[9px]"></i>
                                                     <span x-text="row.source"></span>
                                                 </span>
-                                                <span class="aui-badge aui-badge-neutral" x-text="statutLabel(row)"></span>
+                                                <template x-if="Number(row.aide_count || 1) > 1">
+                                                    <span class="aui-badge aui-badge-amber aui-tabular"
+                                                          x-text="'+' + (row.aide_count - 1) + ' autre(s)'"></span>
+                                                </template>
                                             </div>
                                         </td>
                                         <td class="text-right" @click.stop>
                                             <div class="inline-flex flex-wrap items-center justify-end gap-1">
                                                 <template x-if="row.actions?.marquer_traite_url">
-                                                    <button type="button" class="aui-btn aui-btn-success-soft aui-btn-xs" @click="postAction(row.actions.marquer_traite_url)">
-                                                        <i class="fas fa-check"></i>{{ __('Traité') }}
+                                                    <button type="button"
+                                                            class="aui-btn aui-btn-success-soft aui-btn-xs"
+                                                            :disabled="isActionBusy('aide-l-traite-' + row.id)"
+                                                            @click="postAction(row.actions.marquer_traite_url, {}, 'aide-l-traite-' + row.id)">
+                                                        <i class="fas" :class="isActionBusy('aide-l-traite-' + row.id) ? 'fa-spinner fa-spin' : 'fa-check'"></i>
+                                                        <span>{{ __('Traité') }}</span>
                                                     </button>
                                                 </template>
                                                 <template x-if="row.actions?.en_cours_url">
-                                                    <button type="button" class="aui-btn aui-btn-secondary aui-btn-xs" @click="postAction(row.actions.en_cours_url)">
-                                                        <i class="fas fa-play"></i>{{ __('En cours') }}
+                                                    <button type="button"
+                                                            class="aui-btn aui-btn-secondary aui-btn-xs"
+                                                            :disabled="isActionBusy('aide-l-enc-' + row.id)"
+                                                            @click="postAction(row.actions.en_cours_url, {}, 'aide-l-enc-' + row.id)">
+                                                        <i class="fas" :class="isActionBusy('aide-l-enc-' + row.id) ? 'fa-spinner fa-spin' : 'fa-play'"></i>
+                                                        <span>{{ __('En cours') }}</span>
                                                     </button>
                                                 </template>
-                                                <template x-if="row.actions?.drawer_url">
-                                                    <button type="button" class="aui-btn aui-btn-ghost aui-btn-xs" @click="openTaskDrawer(row.actions.drawer_url)">
-                                                        <i class="fas fa-edit"></i>
+                                                <template x-if="row.actions?.can_edit && row.actions?.realisation_tache_id">
+                                                    <button type="button"
+                                                            class="aui-btn aui-btn-ghost aui-btn-xs"
+                                                            @click="openEditRealisationTache(row.actions.realisation_tache_id)"
+                                                            title="{{ __('Éditer la tâche') }}">
+                                                        <i class="fas fa-pen"></i>
                                                     </button>
                                                 </template>
                                             </div>
@@ -1684,17 +1940,19 @@ window.consolePilotageApp = function (cfg) {
                     </div>
                 </div>
 
-                {{-- ONGLET 3 : LIVE CODING & ENCADREMENT --}}
+                {{-- ================================================================ --}}
+                {{-- ONGLET 3 : ENCADREMENT (Activité en cours & Live Coding)         --}}
+                {{-- ================================================================ --}}
                 <div x-show="activeTab === 'encadrement'" x-cloak class="space-y-3">
                     <template x-if="(snapshot.encadrement?.banners || []).length === 0 && filteredEncadrement().length === 0">
                         <div class="rounded-lg border border-dashed py-8 text-center text-xs"
                              style="border-color: var(--aui-border); color: var(--aui-text-muted);">
-                            {{ __('Aucune tâche en encadrement sur ce périmètre.') }}
+                            {{ __('Aucune activité en encadrement sur ce périmètre.') }}
                         </div>
                     </template>
 
                     <template x-for="lc in (snapshot.encadrement?.banners || [])" :key="'lc-' + (lc.tache_affectation_id || lc.tache_id)">
-                        <div class="space-y-2.5 rounded-lg border p-3 text-xs"
+                        <div class="space-y-2 rounded-lg border p-3 text-xs"
                              style="background-color: var(--aui-surface-subtle); border-color: var(--aui-border);">
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <div class="flex flex-wrap items-center gap-1.5 font-semibold">
@@ -1717,7 +1975,7 @@ window.consolePilotageApp = function (cfg) {
                                 <div class="aui-progress-bar" :style="{ width: Math.min(100, lc.progression) + '%' }"></div>
                             </div>
 
-                            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                            <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
                                 <template x-if="lc.is_running">
                                     <div class="flex w-full flex-wrap items-center justify-between gap-2">
                                         <span class="font-medium">
@@ -1725,8 +1983,12 @@ window.consolePilotageApp = function (cfg) {
                                             <span x-text="'Live Coding actif — Présentateur : ' + (lc.selected_apprenant_nom || 'Apprenant')"></span>
                                         </span>
                                         <template x-if="lc.valider_lc_url">
-                                            <button type="button" class="aui-btn aui-btn-success-soft aui-btn-xs" @click="postAction(lc.valider_lc_url)">
-                                                <i class="fas fa-check-double"></i>{{ __('Valider Live Coding') }}
+                                            <button type="button"
+                                                    class="aui-btn aui-btn-success-soft aui-btn-xs"
+                                                    :disabled="isActionBusy('lc-val-' + (lc.tache_affectation_id || lc.tache_id))"
+                                                    @click="postAction(lc.valider_lc_url, {}, 'lc-val-' + (lc.tache_affectation_id || lc.tache_id))">
+                                                <i class="fas" :class="isActionBusy('lc-val-' + (lc.tache_affectation_id || lc.tache_id)) ? 'fa-spinner fa-spin' : 'fa-check-double'"></i>
+                                                <span>{{ __('Valider Live Coding') }}</span>
                                             </button>
                                         </template>
                                     </div>
@@ -1738,12 +2000,19 @@ window.consolePilotageApp = function (cfg) {
                                             <template x-if="lc.seuil_update_url">
                                                 <div class="inline-flex items-center gap-1">
                                                     <input type="number" min="0" max="100" x-model.number="seuilVal" class="aui-input aui-input-sm w-16 text-center aui-tabular">
-                                                    <button type="button" class="aui-btn aui-btn-secondary aui-btn-xs" @click="postAction(lc.seuil_update_url, { seuil_live_coding: seuilVal })">%</button>
+                                                    <button type="button"
+                                                            class="aui-btn aui-btn-secondary aui-btn-xs"
+                                                            :disabled="isActionBusy('lc-seuil-' + lc.tache_affectation_id)"
+                                                            @click="postAction(lc.seuil_update_url, { seuil_live_coding: seuilVal }, 'lc-seuil-' + lc.tache_affectation_id)">
+                                                        <i class="fas fa-spinner fa-spin" x-show="isActionBusy('lc-seuil-' + lc.tache_affectation_id)" x-cloak></i>
+                                                        <span>%</span>
+                                                    </button>
                                                     <template x-if="!lc.seuil_atteint && lc.progression_seuil_cible > 0">
                                                         <button type="button"
                                                                 class="aui-btn aui-btn-success-soft aui-btn-xs"
-                                                                @click="postAction(lc.seuil_update_url, { seuil_live_coding: lc.progression_seuil_cible })">
-                                                            <i class="fas fa-bolt"></i>
+                                                                :disabled="isActionBusy('lc-seuil-go-' + lc.tache_affectation_id)"
+                                                                @click="postAction(lc.seuil_update_url, { seuil_live_coding: lc.progression_seuil_cible }, 'lc-seuil-go-' + lc.tache_affectation_id)">
+                                                            <i class="fas" :class="isActionBusy('lc-seuil-go-' + lc.tache_affectation_id) ? 'fa-spinner fa-spin' : 'fa-bolt'"></i>
                                                             <span x-text="'Lancer à ' + lc.progression_seuil_cible + '%'"></span>
                                                         </button>
                                                     </template>
@@ -1755,9 +2024,10 @@ window.consolePilotageApp = function (cfg) {
                                                     <input type="time" x-model="hhmm" class="aui-input aui-input-sm w-24 aui-tabular">
                                                     <button type="button"
                                                             class="aui-btn aui-btn-secondary aui-btn-xs"
-                                                            :disabled="!hhmm"
-                                                            @click="postAction(lc.live_coding_action_url, { heure_minute: hhmm })">
-                                                        <i class="fas fa-calendar-check"></i>{{ __('Planifier') }}
+                                                            :disabled="!hhmm || isActionBusy('lc-plan-' + lc.tache_affectation_id)"
+                                                            @click="postAction(lc.live_coding_action_url, { heure_minute: hhmm }, 'lc-plan-' + lc.tache_affectation_id)">
+                                                        <i class="fas" :class="isActionBusy('lc-plan-' + lc.tache_affectation_id) ? 'fa-spinner fa-spin' : 'fa-calendar-check'"></i>
+                                                        <span>{{ __('Planifier') }}</span>
                                                     </button>
                                                 </div>
                                             </template>
@@ -1766,8 +2036,10 @@ window.consolePilotageApp = function (cfg) {
                                         <template x-if="lc.live_coding_action_url">
                                             <button type="button"
                                                     class="aui-btn aui-btn-primary aui-btn-xs"
-                                                    @click="postAction(lc.live_coding_action_url, { lancer_maintenant: true })">
-                                                <i class="fas fa-play"></i>{{ __('Lancer Live Coding') }}
+                                                    :disabled="isActionBusy('lc-start-' + lc.tache_affectation_id)"
+                                                    @click="postAction(lc.live_coding_action_url, { lancer_maintenant: true }, 'lc-start-' + lc.tache_affectation_id)">
+                                                <i class="fas" :class="isActionBusy('lc-start-' + lc.tache_affectation_id) ? 'fa-spinner fa-spin' : 'fa-play'"></i>
+                                                <span>{{ __('Lancer Live Coding') }}</span>
                                             </button>
                                         </template>
                                     </div>
@@ -1776,7 +2048,85 @@ window.consolePilotageApp = function (cfg) {
                         </div>
                     </template>
 
-                    <div class="aui-table-wrap" x-show="filteredEncadrement().length > 0">
+                    {{-- VUE CADRES ENCADREMENT --}}
+                    <div x-show="currentTabView() === 'classe' && filteredEncadrement().length > 0" :class="cardsGridClass()">
+                        <template x-for="row in filteredEncadrement()" :key="'enc-c-' + row.id">
+                            <article class="aui-seat cursor-pointer text-xs"
+                                     :class="[row.is_presenter ? 'aui-seat--presenter' : seatCardClass(row), isStudentSelected(row) ? 'aui-seat--selected' : '']"
+                                     @click="selectStudent(row, 'encadrement')"
+                                     @dblclick="row.actions?.can_edit && row.actions?.realisation_tache_id && openEditRealisationTache(row.actions.realisation_tache_id)">
+                                <div class="flex items-center gap-2.5">
+                                    <div class="aui-seat-avatar-wrap">
+                                        <div class="aui-seat-avatar" :class="row.is_presenter ? 'aui-seat-avatar--brand' : avatarRingClass(row)" x-text="row.avatar_initials || 'AP'"></div>
+                                        <template x-if="row.has_raised_hand">
+                                            <span class="aui-avatar-hand-badge" title="{{ __("Besoin d'aide") }}">
+                                                <i class="fas fa-hand-paper"></i>
+                                            </span>
+                                        </template>
+                                    </div>
+                                    <div class="min-w-0 flex-1">
+                                        <div class="truncate font-semibold" style="color: var(--aui-text);" x-text="row.apprenant_nom"></div>
+                                        <span class="aui-badge mt-0.5" :class="toneBadgeClass(row.tone)" x-text="row.etat_nom"></span>
+                                    </div>
+                                </div>
+
+                                <div class="truncate rounded-md px-2 py-1 text-[11px]"
+                                     style="background-color: var(--aui-surface-subtle); color: var(--aui-text-secondary);"
+                                     :title="row.tache_titre"
+                                     x-text="row.tache_titre"></div>
+
+                                <div class="mt-auto flex flex-wrap items-center justify-end gap-1" @click.stop>
+                                    <template x-if="row.actions?.choisir_lc_url">
+                                        <button type="button"
+                                                class="aui-btn aui-btn-secondary aui-btn-xs"
+                                                :disabled="isActionBusy('enc-c-pres-' + row.id)"
+                                                @click="postAction(row.actions.choisir_lc_url, { lancer_maintenant: true, realisation_tache_id: row.realisation_tache_id }, 'enc-c-pres-' + row.id)">
+                                            <i class="fas" :class="isActionBusy('enc-c-pres-' + row.id) ? 'fa-spinner fa-spin' : 'fa-video'"></i>
+                                            <span>{{ __('Présenter') }}</span>
+                                        </button>
+                                    </template>
+                                    <template x-if="row.actions?.pause_url">
+                                        <button type="button"
+                                                class="aui-btn aui-btn-warning-soft aui-btn-xs"
+                                                :disabled="isActionBusy('enc-c-pause-' + row.id)"
+                                                @click="postAction(row.actions.pause_url, {}, 'enc-c-pause-' + row.id)">
+                                            <i class="fas" :class="isActionBusy('enc-c-pause-' + row.id) ? 'fa-spinner fa-spin' : 'fa-pause'"></i>
+                                            <span>{{ __('Pause') }}</span>
+                                        </button>
+                                    </template>
+                                    <template x-if="row.actions?.valider_lc_url">
+                                        <button type="button"
+                                                class="aui-btn aui-btn-success-soft aui-btn-xs"
+                                                :disabled="isActionBusy('enc-c-val-' + row.id)"
+                                                @click="postAction(row.actions.valider_lc_url, {}, 'enc-c-val-' + row.id)">
+                                            <i class="fas" :class="isActionBusy('enc-c-val-' + row.id) ? 'fa-spinner fa-spin' : 'fa-check-double'"></i>
+                                            <span>{{ __('Valider Live Coding') }}</span>
+                                        </button>
+                                    </template>
+                                    <template x-if="row.actions?.non_valide_url">
+                                        <button type="button"
+                                                class="aui-btn aui-btn-danger-soft aui-btn-xs"
+                                                :disabled="isActionBusy('enc-c-nv-' + row.id)"
+                                                @click="postAction(row.actions.non_valide_url, {}, 'enc-c-nv-' + row.id)">
+                                            <i class="fas" :class="isActionBusy('enc-c-nv-' + row.id) ? 'fa-spinner fa-spin' : 'fa-ban'"></i>
+                                            <span>{{ __('Non valide') }}</span>
+                                        </button>
+                                    </template>
+                                    <template x-if="row.actions?.can_edit && row.actions?.realisation_tache_id">
+                                        <button type="button"
+                                                class="aui-btn aui-btn-ghost aui-btn-xs"
+                                                @click="openEditRealisationTache(row.actions.realisation_tache_id)"
+                                                title="{{ __('Éditer la tâche') }}">
+                                            <i class="fas fa-pen"></i>
+                                        </button>
+                                    </template>
+                                </div>
+                            </article>
+                        </template>
+                    </div>
+
+                    {{-- VUE LISTE ENCADREMENT --}}
+                    <div class="aui-table-wrap" x-show="currentTabView() === 'table' && filteredEncadrement().length > 0" x-cloak>
                         <table class="aui-table text-xs">
                             <thead>
                                 <tr>
@@ -1785,16 +2135,17 @@ window.consolePilotageApp = function (cfg) {
                                 </tr>
                             </thead>
                             <tbody>
-                                <template x-for="row in filteredEncadrement()" :key="'enc-' + row.id">
+                                <template x-for="row in filteredEncadrement()" :key="'enc-l-' + row.id">
                                     <tr class="cursor-pointer"
-                                        :class="rowToneClass(row)"
-                                        @click="row.actions?.drawer_url && openTaskDrawer(row.actions.drawer_url)">
+                                        :class="[rowToneClass(row), isStudentSelected(row) ? 'ring-1 ring-inset ring-[var(--aui-brand)]' : '']"
+                                        @click="selectStudent(row, 'encadrement')"
+                                        @dblclick="row.actions?.can_edit && row.actions?.realisation_tache_id && openEditRealisationTache(row.actions.realisation_tache_id)">
                                         <td>
                                             <div class="flex items-center gap-2.5">
                                                 <div class="aui-seat-avatar-wrap">
                                                     <div class="aui-seat-avatar" :class="avatarRingClass(row)" x-text="row.avatar_initials || 'AP'"></div>
                                                     <template x-if="row.has_raised_hand">
-                                                        <span class="aui-avatar-hand-badge" title="{{ __('Main levée') }}">
+                                                        <span class="aui-avatar-hand-badge" title="{{ __("Besoin d'aide") }}">
                                                             <i class="fas fa-hand-paper"></i>
                                                         </span>
                                                     </template>
@@ -1811,29 +2162,47 @@ window.consolePilotageApp = function (cfg) {
                                         <td class="text-right" @click.stop>
                                             <div class="inline-flex flex-wrap items-center justify-end gap-1">
                                                 <template x-if="row.actions?.choisir_lc_url">
-                                                    <button type="button" class="aui-btn aui-btn-secondary aui-btn-xs"
-                                                            @click="postAction(row.actions.choisir_lc_url, { lancer_maintenant: true, realisation_tache_id: row.realisation_tache_id })">
-                                                        <i class="fas fa-video"></i>{{ __('Présenter') }}
+                                                    <button type="button"
+                                                            class="aui-btn aui-btn-secondary aui-btn-xs"
+                                                            :disabled="isActionBusy('enc-l-pres-' + row.id)"
+                                                            @click="postAction(row.actions.choisir_lc_url, { lancer_maintenant: true, realisation_tache_id: row.realisation_tache_id }, 'enc-l-pres-' + row.id)">
+                                                        <i class="fas" :class="isActionBusy('enc-l-pres-' + row.id) ? 'fa-spinner fa-spin' : 'fa-video'"></i>
+                                                        <span>{{ __('Présenter') }}</span>
                                                     </button>
                                                 </template>
                                                 <template x-if="row.actions?.pause_url">
-                                                    <button type="button" class="aui-btn aui-btn-warning-soft aui-btn-xs" @click="postAction(row.actions.pause_url)">
-                                                        <i class="fas fa-pause"></i>{{ __('Pause') }}
+                                                    <button type="button"
+                                                            class="aui-btn aui-btn-warning-soft aui-btn-xs"
+                                                            :disabled="isActionBusy('enc-l-pause-' + row.id)"
+                                                            @click="postAction(row.actions.pause_url, {}, 'enc-l-pause-' + row.id)">
+                                                        <i class="fas" :class="isActionBusy('enc-l-pause-' + row.id) ? 'fa-spinner fa-spin' : 'fa-pause'"></i>
+                                                        <span>{{ __('Pause') }}</span>
                                                     </button>
                                                 </template>
                                                 <template x-if="row.actions?.valider_lc_url">
-                                                    <button type="button" class="aui-btn aui-btn-success-soft aui-btn-xs" @click="postAction(row.actions.valider_lc_url)">
-                                                        <i class="fas fa-check-double"></i>{{ __('Valider Live Coding') }}
+                                                    <button type="button"
+                                                            class="aui-btn aui-btn-success-soft aui-btn-xs"
+                                                            :disabled="isActionBusy('enc-l-val-' + row.id)"
+                                                            @click="postAction(row.actions.valider_lc_url, {}, 'enc-l-val-' + row.id)">
+                                                        <i class="fas" :class="isActionBusy('enc-l-val-' + row.id) ? 'fa-spinner fa-spin' : 'fa-check-double'"></i>
+                                                        <span>{{ __('Valider Live Coding') }}</span>
                                                     </button>
                                                 </template>
                                                 <template x-if="row.actions?.non_valide_url">
-                                                    <button type="button" class="aui-btn aui-btn-danger-soft aui-btn-xs" @click="postAction(row.actions.non_valide_url)">
-                                                        <i class="fas fa-ban"></i>{{ __('Non valide') }}
+                                                    <button type="button"
+                                                            class="aui-btn aui-btn-danger-soft aui-btn-xs"
+                                                            :disabled="isActionBusy('enc-l-nv-' + row.id)"
+                                                            @click="postAction(row.actions.non_valide_url, {}, 'enc-l-nv-' + row.id)">
+                                                        <i class="fas" :class="isActionBusy('enc-l-nv-' + row.id) ? 'fa-spinner fa-spin' : 'fa-ban'"></i>
+                                                        <span>{{ __('Non valide') }}</span>
                                                     </button>
                                                 </template>
-                                                <template x-if="row.actions?.drawer_url">
-                                                    <button type="button" class="aui-btn aui-btn-ghost aui-btn-xs" @click="openTaskDrawer(row.actions.drawer_url)">
-                                                        <i class="fas fa-edit"></i>
+                                                <template x-if="row.actions?.can_edit && row.actions?.realisation_tache_id">
+                                                    <button type="button"
+                                                            class="aui-btn aui-btn-ghost aui-btn-xs"
+                                                            @click="openEditRealisationTache(row.actions.realisation_tache_id)"
+                                                            title="{{ __('Éditer la tâche') }}">
+                                                        <i class="fas fa-pen"></i>
                                                     </button>
                                                 </template>
                                             </div>
@@ -1845,7 +2214,9 @@ window.consolePilotageApp = function (cfg) {
                     </div>
                 </div>
 
-                {{-- ONGLET 4 : VALIDATION RAPIDE (INBOX ZERO PAIRS) --}}
+                {{-- ================================================================ --}}
+                {{-- ONGLET 4 : VALIDATION (Liste par défaut + Cadres au choix)       --}}
+                {{-- ================================================================ --}}
                 <div x-show="activeTab === 'validation'" x-cloak class="space-y-3">
                     <template x-if="filteredValidation().length === 0">
                         <div class="rounded-lg border border-dashed py-8 text-center text-xs"
@@ -1854,7 +2225,80 @@ window.consolePilotageApp = function (cfg) {
                         </div>
                     </template>
 
-                    <div class="aui-table-wrap" x-show="filteredValidation().length > 0">
+                    {{-- VUE CADRES VALIDATION --}}
+                    <div x-show="currentTabView() === 'classe' && filteredValidation().length > 0" :class="cardsGridClass()" x-cloak>
+                        <template x-for="row in filteredValidation()" :key="'val-c-' + row.id">
+                            <article class="aui-seat cursor-pointer text-xs"
+                                     :class="[row.is_over_48h ? 'aui-seat--raised' : '', isStudentSelected(row) ? 'aui-seat--selected' : '']"
+                                     @click="selectStudent(row, 'validation')"
+                                     @dblclick="row.actions?.can_edit && row.actions?.realisation_tache_id && openEditRealisationTache(row.actions.realisation_tache_id)">
+                                <div class="flex items-center gap-2.5">
+                                    <div class="aui-seat-avatar-wrap">
+                                        <div class="aui-seat-avatar" :class="avatarRingClass(row)" x-text="row.avatar_initials || 'AP'"></div>
+                                        <template x-if="row.has_raised_hand">
+                                            <span class="aui-avatar-hand-badge" title="{{ __("Besoin d'aide") }}">
+                                                <i class="fas fa-hand-paper"></i>
+                                            </span>
+                                        </template>
+                                    </div>
+                                    <div class="min-w-0 flex-1">
+                                        <div class="truncate font-semibold" style="color: var(--aui-text);" x-text="row.apprenant_nom"></div>
+                                        <div class="mt-0.5 flex flex-wrap items-center gap-1">
+                                            <span class="aui-badge" :class="row.priorite === 1 ? 'aui-badge-brand' : 'aui-badge-info'"
+                                                  x-text="row.priorite === 1 ? 'Live Coding · Tuto' : 'Tâche normale'"></span>
+                                            <template x-if="row.pairs_eligibles_count > 0">
+                                                <span class="aui-badge aui-badge-success aui-tabular" x-text="'Pairs : ' + row.pairs_eligibles_count"></span>
+                                            </template>
+                                            <template x-if="row.is_over_48h">
+                                                <span class="aui-badge aui-badge-danger">&gt; 48h</span>
+                                            </template>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="truncate rounded-md px-2 py-1 text-[11px]"
+                                     style="background-color: var(--aui-surface-subtle); color: var(--aui-text-secondary);"
+                                     :title="row.tache_titre"
+                                     x-text="row.tache_titre"></div>
+
+                                <div class="mt-auto flex flex-wrap items-center justify-end gap-1" @click.stop>
+                                    <template x-if="row.actions?.valider_url">
+                                        <div class="inline-flex items-center gap-1">
+                                            <button type="button"
+                                                    class="aui-btn aui-btn-success-soft aui-btn-xs"
+                                                    :disabled="isActionBusy('val-c-inter-' + row.id)"
+                                                    @click="postAction(row.actions.valider_url, {
+                                                        target_code: 'VALIDE_INTERMEDIAIRE',
+                                                        avec_pairs: row.pairs_eligibles_count > 0,
+                                                        pairs_target_code: 'VALIDE_INTERMEDIAIRE'
+                                                    }, 'val-c-inter-' + row.id)">
+                                                <i class="fas" :class="isActionBusy('val-c-inter-' + row.id) ? 'fa-spinner fa-spin' : 'fa-check'"></i>
+                                                <span x-text="row.pairs_eligibles_count > 0 ? ('Val. + Pairs (' + row.pairs_eligibles_count + ')') : 'Val. interm.'"></span>
+                                            </button>
+                                            <button type="button"
+                                                    class="aui-btn aui-btn-primary aui-btn-xs"
+                                                    :disabled="isActionBusy('val-c-ok-' + row.id)"
+                                                    @click="postAction(row.actions.valider_url, { target_code: 'APPROVED', avec_pairs: false }, 'val-c-ok-' + row.id)">
+                                                <i class="fas" :class="isActionBusy('val-c-ok-' + row.id) ? 'fa-spinner fa-spin' : 'fa-check-circle'"></i>
+                                                <span>{{ __('Valider') }}</span>
+                                            </button>
+                                        </div>
+                                    </template>
+                                    <template x-if="row.actions?.can_edit && row.actions?.realisation_tache_id">
+                                        <button type="button"
+                                                class="aui-btn aui-btn-ghost aui-btn-xs"
+                                                @click="openEditRealisationTache(row.actions.realisation_tache_id)"
+                                                title="{{ __('Éditer la tâche') }}">
+                                            <i class="fas fa-pen"></i>
+                                        </button>
+                                    </template>
+                                </div>
+                            </article>
+                        </template>
+                    </div>
+
+                    {{-- VUE LISTE VALIDATION --}}
+                    <div class="aui-table-wrap" x-show="currentTabView() === 'table' && filteredValidation().length > 0">
                         <table class="aui-table text-xs">
                             <thead>
                                 <tr>
@@ -1864,16 +2308,17 @@ window.consolePilotageApp = function (cfg) {
                                 </tr>
                             </thead>
                             <tbody>
-                                <template x-for="row in filteredValidation()" :key="'val-' + row.id">
+                                <template x-for="row in filteredValidation()" :key="'val-l-' + row.id">
                                     <tr class="cursor-pointer"
-                                        :class="rowToneClass(row)"
-                                        @click="row.actions?.drawer_url && openTaskDrawer(row.actions.drawer_url)">
+                                        :class="[rowToneClass(row), isStudentSelected(row) ? 'ring-1 ring-inset ring-[var(--aui-brand)]' : '']"
+                                        @click="selectStudent(row, 'validation')"
+                                        @dblclick="row.actions?.can_edit && row.actions?.realisation_tache_id && openEditRealisationTache(row.actions.realisation_tache_id)">
                                         <td>
                                             <div class="flex items-center gap-2.5">
                                                 <div class="aui-seat-avatar-wrap">
                                                     <div class="aui-seat-avatar" :class="avatarRingClass(row)" x-text="row.avatar_initials || 'AP'"></div>
                                                     <template x-if="row.has_raised_hand">
-                                                        <span class="aui-avatar-hand-badge" title="{{ __('Main levée') }}">
+                                                        <span class="aui-avatar-hand-badge" title="{{ __("Besoin d'aide") }}">
                                                             <i class="fas fa-hand-paper"></i>
                                                         </span>
                                                     </template>
@@ -1902,16 +2347,18 @@ window.consolePilotageApp = function (cfg) {
                                                     <div class="relative inline-flex">
                                                         <button type="button"
                                                                 class="aui-btn aui-btn-success-soft aui-btn-xs rounded-r-none"
+                                                                :disabled="isActionBusy('val-l-main-' + row.id)"
                                                                 @click="postAction(row.actions.valider_url, {
                                                                     target_code: 'VALIDE_INTERMEDIAIRE',
                                                                     avec_pairs: row.pairs_eligibles_count > 0,
                                                                     pairs_target_code: 'VALIDE_INTERMEDIAIRE'
-                                                                })">
-                                                            <i class="fas fa-check"></i>
+                                                                }, 'val-l-main-' + row.id)">
+                                                            <i class="fas" :class="isActionBusy('val-l-main-' + row.id) ? 'fa-spinner fa-spin' : 'fa-check'"></i>
                                                             <span x-text="row.pairs_eligibles_count > 0 ? ('Val. interm. + Pairs (' + row.pairs_eligibles_count + ')') : 'Val. intermédiaire'"></span>
                                                         </button>
                                                         <button type="button"
                                                                 class="aui-btn aui-btn-success-soft aui-btn-xs rounded-l-none border-l-0 px-1.5"
+                                                                :disabled="isActionBusy('val-l-main-' + row.id)"
                                                                 @click.stop="openDropdownId = (openDropdownId === row.id ? null : row.id)">
                                                             <i class="fas fa-chevron-down text-[10px]"></i>
                                                         </button>
@@ -1920,22 +2367,22 @@ window.consolePilotageApp = function (cfg) {
                                                              class="absolute right-0 top-7 w-60 rounded-lg border p-1 text-left text-xs"
                                                              style="z-index: var(--aui-z-dropdown); background-color: var(--aui-surface); border-color: var(--aui-border); box-shadow: var(--aui-shadow-md);">
                                                             <button type="button" class="flex w-full items-center gap-2 rounded px-2.5 py-1.5 hover:bg-[var(--aui-surface-subtle)]"
-                                                                    @click="postAction(row.actions.valider_url, { target_code: 'APPROVED', avec_pairs: false })">
+                                                                    @click="postAction(row.actions.valider_url, { target_code: 'APPROVED', avec_pairs: false }, 'val-l-main-' + row.id)">
                                                                 <i class="fas fa-check-circle"></i>{{ __('Valider (sans pairs)') }}
                                                             </button>
                                                             <template x-if="row.pairs_eligibles_count > 0">
                                                                 <div>
                                                                     <button type="button" class="flex w-full items-center gap-2 rounded px-2.5 py-1.5 hover:bg-[var(--aui-surface-subtle)]"
-                                                                            @click="postAction(row.actions.valider_url, { target_code: 'VALIDE_INTERMEDIAIRE', avec_pairs: false })">
+                                                                            @click="postAction(row.actions.valider_url, { target_code: 'VALIDE_INTERMEDIAIRE', avec_pairs: false }, 'val-l-main-' + row.id)">
                                                                         <i class="fas fa-check"></i>{{ __('Validation intermédiaire (sans pairs)') }}
                                                                     </button>
                                                                     <button type="button" class="flex w-full items-center gap-2 rounded px-2.5 py-1.5 hover:bg-[var(--aui-surface-subtle)]"
-                                                                            @click="postAction(row.actions.valider_url, { target_code: 'APPROVED', avec_pairs: true, pairs_target_code: 'APPROVED' })">
+                                                                            @click="postAction(row.actions.valider_url, { target_code: 'APPROVED', avec_pairs: true, pairs_target_code: 'APPROVED' }, 'val-l-main-' + row.id)">
                                                                         <i class="fas fa-check-double"></i>
                                                                         <span x-text="'Valider + Pairs en Validé (' + row.pairs_eligibles_count + ')'"></span>
                                                                     </button>
                                                                     <button type="button" class="flex w-full items-center gap-2 rounded px-2.5 py-1.5 hover:bg-[var(--aui-surface-subtle)]"
-                                                                            @click="postAction(row.actions.valider_url, { target_code: 'APPROVED', avec_pairs: true, pairs_target_code: 'VALIDE_INTERMEDIAIRE' })">
+                                                                            @click="postAction(row.actions.valider_url, { target_code: 'APPROVED', avec_pairs: true, pairs_target_code: 'VALIDE_INTERMEDIAIRE' }, 'val-l-main-' + row.id)">
                                                                         <i class="fas fa-forward"></i>
                                                                         <span x-text="'Valider + Pairs en Val. interm. (' + row.pairs_eligibles_count + ')'"></span>
                                                                     </button>
@@ -1944,9 +2391,11 @@ window.consolePilotageApp = function (cfg) {
                                                         </div>
                                                     </div>
                                                 </template>
-                                                <template x-if="row.actions?.drawer_url">
-                                                    <button type="button" class="aui-btn aui-btn-secondary aui-btn-xs" @click="openTaskDrawer(row.actions.drawer_url)">
-                                                        <i class="fas fa-edit"></i>{{ __('Éditer') }}
+                                                <template x-if="row.actions?.can_edit && row.actions?.realisation_tache_id">
+                                                    <button type="button"
+                                                            class="aui-btn aui-btn-secondary aui-btn-xs"
+                                                            @click="openEditRealisationTache(row.actions.realisation_tache_id)">
+                                                        <i class="fas fa-pen"></i>{{ __('Éditer') }}
                                                     </button>
                                                 </template>
                                             </div>
@@ -1960,82 +2409,11 @@ window.consolePilotageApp = function (cfg) {
             </div>
         </section>
 
-        {{-- ZONE 3 : Panneau Droit dédié Assiduité du jour (auto-masqué si vide, masquable manuellement) --}}
-        <aside class="flex flex-col gap-3 lg:col-span-4" x-show="isRightPanelVisible()" x-cloak>
-            <section class="aui-card flex flex-col overflow-hidden">
-                <div class="flex items-center justify-between border-b px-3.5 py-2.5"
-                     style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
-                    <div class="flex items-center gap-1.5 text-xs font-semibold">
-                        <i class="fas fa-user-clock" style="color: var(--aui-status-amber);"></i>
-                        <span>{{ __('Assiduité du jour') }}</span>
-                        <span class="aui-badge aui-badge-amber aui-tabular"
-                              x-text="rightPanelCount() + ' abs.'"></span>
-                    </div>
-                    <button type="button"
-                            class="aui-btn aui-btn-ghost aui-btn-icon-sm"
-                            @click="toggleRightPanel()"
-                            title="{{ __('Masquer le panneau Assiduité du jour') }}">
-                        <i class="fas fa-eye-slash text-[11px]"></i>
-                    </button>
-                </div>
-
-                <div class="max-h-[72vh] space-y-2.5 overflow-y-auto p-3 text-xs">
-                    <template x-if="filteredAbsents().length === 0">
-                        <p class="py-6 text-center" style="color: var(--aui-text-muted);">{{ __("Aucune séance ouverte ou absent aujourd'hui.") }}</p>
-                    </template>
-                    <template x-for="row in filteredAbsents()" :key="'abs-' + row.id">
-                        <div class="space-y-1.5 rounded-lg border p-2.5"
-                             :class="row.est_cloturee ? '' : 'aui-table-row-amber'"
-                             style="border-color: var(--aui-border);">
-                            <div class="flex items-center justify-between gap-1 font-semibold">
-                                <span x-text="row.groupe_nom + ' · ' + row.code_seance"></span>
-                                <span class="aui-badge aui-tabular"
-                                      :class="row.est_cloturee ? 'aui-badge-neutral' : 'aui-badge-amber'"
-                                      x-text="row.est_cloturee ? 'Clôturée' : ('Validés ' + row.valides_count + '/' + row.total_apprenants)"></span>
-                            </div>
-                            <template x-if="(row.non_valides_labels || []).length > 0">
-                                <div class="text-[11px]" style="color: var(--aui-status-amber-text);">
-                                    <strong>{{ __('Non validés :') }}</strong>
-                                    <span x-text="row.non_valides_labels.join(', ')"></span>
-                                </div>
-                            </template>
-                            <template x-if="(row.absents_labels || []).length > 0">
-                                <div class="text-[11px]" style="color: var(--aui-status-danger-text);">
-                                    <strong>{{ __('Absents :') }}</strong>
-                                    <span x-text="row.absents_labels.join(', ')"></span>
-                                </div>
-                            </template>
-                            <div class="flex flex-wrap items-center justify-end gap-1 pt-1">
-                                <template x-if="row.actions?.appel_modal_url">
-                                    <button type="button" class="aui-btn aui-btn-secondary aui-btn-xs"
-                                            @click="openPresenceModal(row)">
-                                        <i class="fas fa-clipboard-check"></i>{{ __('Appel') }}
-                                    </button>
-                                </template>
-                                <template x-if="row.actions?.valider_confirmes_url">
-                                    <button type="button" class="aui-btn aui-btn-success-soft aui-btn-xs"
-                                            @click="postAction(row.actions.valider_confirmes_url)">
-                                        <i class="fas fa-check"></i>{{ __('Valider confirmés') }}
-                                    </button>
-                                </template>
-                                <template x-if="row.actions?.cloturer_url">
-                                    <button type="button" class="aui-btn aui-btn-danger-soft aui-btn-xs"
-                                            @click="confirmCloseSeance(row)">
-                                        <i class="fas fa-lock"></i>{{ __('Clôturer saisie') }}
-                                    </button>
-                                </template>
-                            </div>
-                        </div>
-                    </template>
-                </div>
-            </section>
-        </aside>
+        {{-- ZONE 3 : Panneau Droit Split Intégré (Tâches contextuelles apprenant + Assiduité du jour) --}}
+        @include('PkgConsolePilotage::consolePilotage._right_panel')
     </div>
 
-    {{-- OVERLAY 1 : Tiroir droit d'édition de tâche (<x-ui.drawer>) --}}
-    @include('PkgConsolePilotage::consolePilotage._drawer')
-
-    {{-- OVERLAY 2 : Modales CRUD V3 natives empilables (zéro iframe) --}}
+    {{-- OVERLAY : Modales CRUD V3 natives empilables (zéro iframe) --}}
     @include('PkgConsolePilotage::consolePilotage._app_modal')
 </div>
 @endsection

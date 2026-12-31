@@ -869,10 +869,8 @@ class RealisationTacheService extends BaseRealisationTacheService
             : null;
 
         $tacheTitle = (string) ($tache?->titre ?? '');
-        $tacheDisplayTitle = (string) ($tache ?? $tacheTitle);
-        if ($typeChapitreEnum && str_contains($tacheDisplayTitle, 'Tutoriel : ')) {
-            $tacheDisplayTitle = str_replace('Tutoriel : ', $typeChapitreEnum->label() . ' : ', $tacheDisplayTitle);
-        }
+        $tacheDisplayTitle = $this->formatCleanTacheTitle($tacheTitle !== '' ? $tacheTitle : (string) ($tache ?? ''), $typeChapitreEnum);
+        $tacheNumber = $tache?->priorite ?? $tache?->ordre;
 
         $user = Auth::user();
         $isFormateurOrAdmin = !$user || $user->hasAnyRole([Role::FORMATEUR_ROLE, Role::RESPONSABLE_FORMATION_ROLE, Role::ADMIN_FORMATEUR_ROLE, 'root']);
@@ -982,9 +980,10 @@ class RealisationTacheService extends BaseRealisationTacheService
         $projetId = $projet?->id;
 
         $data['etag'] = $this->etag($item);
-        $data['label'] = $tacheTitle !== '' ? $tacheTitle : (string) ($data['label'] ?? $item->getKey());
+        $data['label'] = $tacheDisplayTitle !== '' ? $tacheDisplayTitle : ($tacheTitle !== '' ? $tacheTitle : (string) ($data['label'] ?? $item->getKey()));
         $data['tache_titre'] = $tacheTitle;
-        $data['tache_display_title'] = $tacheDisplayTitle;
+        $data['tache_display_title'] = $tacheDisplayTitle !== '' ? $tacheDisplayTitle : $tacheTitle;
+        $data['tache_number'] = $tacheNumber !== null ? (int) $tacheNumber : null;
         $data['tache_description_excerpt'] = $tache?->description
             ? Str::limit(trim(html_entity_decode(strip_tags((string) $tache->description), ENT_QUOTES, 'UTF-8')), 150)
             : null;
@@ -1264,6 +1263,48 @@ class RealisationTacheService extends BaseRealisationTacheService
             'sessions' => $sessions,
             'en_cours' => $isCurrentlyInProgress,
         ];
+    }
+
+    protected function formatCleanTacheTitle(string $rawTitle, ?TypeChapitreEnum $typeChapitreEnum = null): string
+    {
+        $clean = trim($rawTitle);
+        if ($clean === '') {
+            return '';
+        }
+
+        $clean = (string) preg_replace('/^\d+\s*[-–—]\s*/u', '', $clean);
+
+        $prefixes = [
+            'Tutoriel',
+            'Tuto Séquence',
+            'Tuto Sequence',
+            'Tuto Isolé',
+            'Tuto Isole',
+            'Tuto Atelier',
+            'Tuto Tâche',
+            'Tuto Tache',
+            'Tuto',
+            'Atelier',
+            'Tâche',
+            'Tache',
+        ];
+        if ($typeChapitreEnum) {
+            $prefixes[] = $typeChapitreEnum->label();
+        }
+
+        $escaped = array_map(
+            static fn (string $prefix): string => preg_quote(trim($prefix), '/'),
+            array_values(array_unique(array_filter($prefixes)))
+        );
+
+        if (!empty($escaped)) {
+            $stripped = trim((string) preg_replace('/^(?:' . implode('|', $escaped) . ')\s*:\s*/iu', '', $clean));
+            if ($stripped !== '') {
+                $clean = $stripped;
+            }
+        }
+
+        return $clean;
     }
 
     protected function sanitizePlainText(?string $html): ?string

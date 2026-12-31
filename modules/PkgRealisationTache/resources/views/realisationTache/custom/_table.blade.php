@@ -68,10 +68,9 @@
                         </td>
 
                         @if(!$isMany)
-                        <td class="min-w-[260px] max-w-[440px] whitespace-normal align-top">
-                            <article class="space-y-2 rounded-lg border p-3"
-                                     style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);"
-                                     :class="(item.equipe_color_slug || item.equipe_color) ? 'aui-syscolor-border' : ''"
+                        <td class="min-w-[290px] max-w-[490px] whitespace-normal align-top">
+                            <article class="space-y-2 py-0.5"
+                                     :class="(item.equipe_color_slug || item.equipe_color) ? 'aui-syscolor-border pl-2.5' : ''"
                                      :data-syscolor="(item.equipe_color_slug || item.equipe_color) ? (item.equipe_color_slug || $store.activeUi.sysColorSlug(item.equipe_color)) : null">
 
                                 {{-- Alerte inactivité --}}
@@ -95,80 +94,90 @@
                                     </div>
                                 </template>
 
-                                <header class="space-y-0.5">
-                                    <div class="flex items-start gap-1.5 text-sm font-semibold leading-snug">
-                                        <a href="#"
-                                           class="hover:underline"
-                                           style="color: var(--aui-text);"
-                                           @click.prevent="if (item.affectation_projet_id && item.tache_id) { filters['RealisationProjet.Affectation_projet_id'] = String(item.affectation_projet_id); filters['tache_id'] = String(item.tache_id); applyFilters(); } else { openShow(item); }"
-                                           title="{{ __('Filtrer par cette tâche') }}"
-                                           x-text="item.tache_display_title || item.tache_titre || '—'"></a>
-
-                                        <template x-if="item.chapitre_url">
-                                            <a :href="item.chapitre_url"
-                                               target="_blank"
-                                               rel="noopener"
-                                               class="aui-link mt-0.5 shrink-0 text-xs"
-                                               title="{{ __('Consulter le chapitre') }}">
-                                                <i class="fas fa-external-link-alt"></i>
-                                            </a>
+                                {{-- Ligne 1 : Numéro discret + Titre (lien direct du tutoriel) + Bouton dédié Réalisations de cette tâche --}}
+                                <header class="flex items-start justify-between gap-2">
+                                    <div class="flex min-w-0 flex-1 items-start gap-2">
+                                        <template x-if="item.tache_number !== null && item.tache_number !== undefined">
+                                            <span class="mt-0.5 inline-flex h-5 min-w-[1.5rem] shrink-0 items-center justify-center rounded-md border px-1 text-[11px] font-semibold aui-tabular"
+                                                  style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle); color: var(--aui-text-secondary);"
+                                                  x-text="item.tache_number"></span>
                                         </template>
+
+                                        <div class="min-w-0 flex-1 text-sm font-semibold leading-snug">
+                                            <template x-if="item.chapitre_url">
+                                                <a :href="item.chapitre_url"
+                                                   target="_blank"
+                                                   rel="noopener"
+                                                   data-aui-tache-tutorial-link
+                                                   class="group inline items-baseline gap-1 transition-colors hover:underline"
+                                                   style="color: var(--aui-text);"
+                                                   title="{{ __('Ouvrir le tutoriel dans un nouvel onglet') }}">
+                                                    <span x-text="item.tache_display_title || item.tache_titre || '—'"></span>
+                                                    <i class="fas fa-external-link-alt ml-1.5 text-[10px] opacity-60 transition-opacity group-hover:opacity-100"
+                                                       style="color: var(--aui-brand);"></i>
+                                                </a>
+                                            </template>
+                                            <template x-if="!item.chapitre_url">
+                                                <a href="#"
+                                                   class="transition-colors hover:underline"
+                                                   style="color: var(--aui-text);"
+                                                   @click.prevent="openShow(item)"
+                                                   title="{{ __('Afficher le détail de la tâche') }}"
+                                                   x-text="item.tache_display_title || item.tache_titre || '—'"></a>
+                                            </template>
+                                        </div>
                                     </div>
 
-                                    <template x-if="item.phase_evaluation_label">
-                                        <div class="text-xs" style="color: var(--aui-text-muted);">
-                                            <i class="fas fa-layer-group mr-1"></i>
-                                            {{ ucfirst(__('PkgCompetences::phaseEvaluation.singular')) }} :
-                                            <strong style="color: var(--aui-text);" x-text="item.phase_evaluation_label"></strong>
-                                        </div>
+                                    <template x-if="item.affectation_projet_id && item.tache_id">
+                                        <button type="button"
+                                                data-aui-filter-tache-btn
+                                                class="aui-btn aui-btn-icon-sm aui-tooltip shrink-0"
+                                                :class="String(filters['tache_id'] || '') === String(item.tache_id) ? 'aui-btn-soft' : 'aui-btn-ghost'"
+                                                :aria-pressed="(String(filters['tache_id'] || '') === String(item.tache_id)).toString()"
+                                                :data-aui-tooltip="String(filters['tache_id'] || '') === String(item.tache_id) ? '{{ __('Afficher toutes les tâches du projet') }}' : '{{ __('Voir toutes les réalisations de cette tâche') }}'"
+                                                :aria-label="String(filters['tache_id'] || '') === String(item.tache_id) ? '{{ __('Afficher toutes les tâches du projet') }}' : '{{ __('Voir toutes les réalisations de cette tâche') }}'"
+                                                @click.prevent="if (String(filters['tache_id'] || '') === String(item.tache_id)) { filters['tache_id'] = ''; applyFilters(); } else { filters['RealisationProjet.Affectation_projet_id'] = String(item.affectation_projet_id); filters['tache_id'] = String(item.tache_id); applyFilters(); }">
+                                            <i class="fas fa-users text-[11px]"></i>
+                                        </button>
                                     </template>
                                 </header>
 
-                                <template x-if="item.tache_description_excerpt">
-                                    <p class="text-xs leading-relaxed" style="color: var(--aui-text-muted);" x-text="item.tache_description_excerpt"></p>
-                                </template>
-
+                                {{-- Ligne 2 : Badges métier utiles uniquement (zéro badge négatif) --}}
                                 <section class="flex flex-wrap items-center gap-1.5 text-xs">
                                     <template x-if="item.type_chapitre_label">
-                                        <span class="aui-badge"
+                                        <span class="aui-badge text-[11px]"
                                               :class="item.type_chapitre_badge_class === 'badge-success' ? 'aui-badge-success' : (item.type_chapitre_badge_class === 'badge-warning' ? 'aui-badge-warning' : (item.type_chapitre_badge_class === 'badge-danger' ? 'aui-badge-danger' : 'aui-badge-info'))"
                                               title="{{ __('PkgCompetences::chapitre.type_chapitre') }}">
-                                            <i class="fas fa-tag mr-1"></i>
+                                            <i class="fas fa-book-open mr-1 text-[10px]"></i>
                                             <span x-text="item.type_chapitre_label"></span>
                                         </span>
                                     </template>
 
-                                    <template x-if="item.is_live_coding_eligible">
-                                        <span class="aui-badge aui-badge-brand aui-tabular"
-                                              :title="'Seuil : ' + item.seuil_live_coding + '%' + (item.progression_collective !== null ? (' — Classe : ' + Math.round(item.progression_collective) + '%') : '')">
-                                            <i class="fas fa-laptop-code mr-1"></i>
-                                            <span>Live Coding : <strong x-text="item.seuil_live_coding + '%'"></strong></span>
-                                            <template x-if="item.progression_collective !== null">
-                                                <span class="ml-1 rounded-full px-1.5 py-0.2 text-[10px] font-semibold"
-                                                      :style="item.progression_collective >= item.seuil_live_coding
-                                                          ? { backgroundColor: 'var(--aui-status-success-soft)', color: 'var(--aui-status-success-text)' }
-                                                          : { backgroundColor: 'var(--aui-surface)', color: 'var(--aui-text-muted)' }"
-                                                      x-text="Math.round(item.progression_collective) + '%'"></span>
-                                            </template>
+                                    <template x-if="item.phase_evaluation_label">
+                                        <span class="aui-badge aui-badge-neutral text-[11px]" title="{{ ucfirst(__('PkgCompetences::phaseEvaluation.singular')) }}">
+                                            <i class="fas fa-layer-group mr-1 text-[10px]"></i>
+                                            <span x-text="item.phase_evaluation_label"></span>
                                         </span>
                                     </template>
 
-                                    <template x-if="!item.is_live_coding_eligible">
-                                        <span class="aui-badge aui-badge-neutral">
-                                            <i class="fas fa-video-slash mr-1 opacity-70"></i>{{ __('Sans Live Coding') }}
+                                    <template x-if="item.is_live_coding_eligible">
+                                        <span class="aui-badge aui-badge-brand aui-tabular text-[11px]"
+                                              :title="'Seuil Live Coding : ' + item.seuil_live_coding + '%'">
+                                            <i class="fas fa-laptop-code mr-1 text-[10px]"></i>
+                                            <span>Live Coding · <strong x-text="item.seuil_live_coding + '%'"></strong></span>
                                         </span>
                                     </template>
 
                                     <template x-if="item.is_live_coding">
-                                        <span class="aui-badge aui-badge-success">
-                                            <i class="fas fa-video mr-1"></i>{{ __('Démonstrateur') }}
+                                        <span class="aui-badge aui-badge-success text-[11px]">
+                                            <i class="fas fa-video mr-1 text-[10px]"></i>{{ __('Démonstrateur') }}
                                         </span>
                                     </template>
 
                                     <template x-if="item.tache_date_debut || item.tache_date_fin">
-                                        <span class="aui-badge"
+                                        <span class="aui-badge text-[11px]"
                                               :class="item.tache_deadline_is_late ? 'aui-badge-danger' : 'aui-badge-neutral'">
-                                            <i class="far fa-calendar-alt mr-1"></i>
+                                            <i class="far fa-calendar-alt mr-1 text-[10px]"></i>
                                             <span x-show="item.tache_date_debut" x-text="item.tache_date_debut"></span>
                                             <i class="fas fa-arrow-right mx-1 text-[9px]" x-show="item.tache_date_debut && item.tache_date_fin"></i>
                                             <span x-show="item.tache_date_fin"
@@ -178,78 +187,84 @@
                                     </template>
                                 </section>
 
-                                <template x-if="item.remarques_formateur_text">
-                                    <section class="rounded-md border px-2.5 py-1.5 text-xs"
-                                             style="border-color: var(--aui-border); background-color: var(--aui-surface); color: var(--aui-text);"
-                                             title="{{ __('PkgRealisationTache::realisationTache.remarques_formateur') }}">
-                                        <i class="fas fa-user-tie mr-1" style="color: var(--aui-brand);"></i>
-                                        <span x-text="item.remarques_formateur_text"></span>
-                                    </section>
+                                <template x-if="item.tache_description_excerpt">
+                                    <p class="line-clamp-2 text-xs leading-relaxed" style="color: var(--aui-text-muted);" x-text="item.tache_description_excerpt"></p>
                                 </template>
 
-                                <template x-if="item.remarques_apprenant_text">
-                                    <section class="rounded-md border px-2.5 py-1.5 text-xs"
-                                             style="border-color: var(--aui-border); background-color: var(--aui-surface); color: var(--aui-text);"
-                                             title="{{ __('PkgRealisationTache::realisationTache.remarques_apprenant') }}">
-                                        <i class="fas fa-user mr-1" style="color: var(--aui-brand);"></i>
-                                        <span x-text="item.remarques_apprenant_text"></span>
-                                    </section>
-                                </template>
-
-                                <footer class="space-y-1 border-t pt-2 text-xs" style="border-color: var(--aui-border); color: var(--aui-text-muted);">
-                                    <div>
-                                        <i class="fas fa-project-diagram mr-1"></i>
-                                        <strong>{{ __('Projet :') }}</strong>
+                                {{-- Ligne 3 : Contexte fluide sur une ligne (Apprenant · Équipes · Projet · UA) --}}
+                                <footer class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs" style="color: var(--aui-text-muted);">
+                                    <span class="inline-flex items-center gap-1">
+                                        <i class="fas fa-user text-[10px] opacity-75"></i>
                                         <a href="#"
-                                           class="hover:underline"
-                                           style="color: var(--aui-text);"
+                                           class="aui-link font-medium"
+                                           title="{{ __('Filtrer par cet apprenant') }}"
+                                           @click.prevent="if (item.affectation_projet_id && item.apprenant_id) { filters['RealisationProjet.Affectation_projet_id'] = String(item.affectation_projet_id); filters['RealisationProjet.Apprenant_id'] = String(item.apprenant_id); applyFilters(); }"
+                                           x-text="item.apprenant_nom || '—'"></a>
+                                    </span>
+
+                                    <template x-for="eq in (item.equipes_apprenant || [])" :key="eq.id">
+                                        <a href="#"
+                                           class="aui-syscolor-badge text-[10px] transition-opacity hover:opacity-85"
+                                           :data-syscolor="eq.color_slug || $store.activeUi.sysColorSlug(eq.color)"
+                                           @click.prevent="if (item.affectation_projet_id) { filters['RealisationProjet.Affectation_projet_id'] = String(item.affectation_projet_id); filters['tache.equipe_projet_id'] = String(eq.id); applyFilters(); }">
+                                            <i class="fas fa-users text-[9px]"></i>
+                                            <span x-text="eq.nom"></span>
+                                        </a>
+                                    </template>
+
+                                    <span class="opacity-40">·</span>
+
+                                    <span class="inline-flex items-center gap-1">
+                                        <i class="fas fa-project-diagram text-[10px] opacity-75"></i>
+                                        <a href="#"
+                                           class="transition-colors hover:underline"
+                                           style="color: var(--aui-text-secondary);"
+                                           title="{{ __('Filtrer par ce projet') }}"
                                            @click.prevent="if (item.affectation_projet_id) { filters['RealisationProjet.Affectation_projet_id'] = String(item.affectation_projet_id); applyFilters(); }"
                                            x-text="item.projet_titre || '—'"></a>
-                                    </div>
+                                    </span>
 
                                     <template x-if="item.mobilisation_ua_label">
-                                        <div style="color: var(--aui-brand);">
-                                            <i class="fas fa-cubes mr-1"></i>
-                                            <strong>{{ __('Mobilisation UA :') }}</strong>
+                                        <span class="inline-flex items-center gap-1" style="color: var(--aui-brand);">
+                                            <span class="opacity-40" style="color: var(--aui-text-muted);">·</span>
+                                            <i class="fas fa-cubes text-[10px]"></i>
                                             <span x-text="item.mobilisation_ua_label"></span>
-                                        </div>
+                                        </span>
                                     </template>
 
                                     <template x-if="item.equipe_tache_nom">
-                                        <div>
-                                            <i class="fas fa-user-tag mr-1"></i>
-                                            <strong>{{ __('Tâche d’équipe :') }}</strong>
-                                            <span :title="item.equipe_tache_description || ''" x-text="item.equipe_tache_nom"></span>
-                                        </div>
-                                    </template>
-
-                                    <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
-                                        <span>
-                                            <i class="fas fa-user mr-1"></i>
-                                            <strong>{{ __('Apprenant :') }}</strong>
-                                            <a href="#"
-                                               class="aui-link font-medium"
-                                               @click.prevent="if (item.affectation_projet_id && item.apprenant_id) { filters['RealisationProjet.Affectation_projet_id'] = String(item.affectation_projet_id); filters['RealisationProjet.Apprenant_id'] = String(item.apprenant_id); applyFilters(); }"
-                                               x-text="item.apprenant_nom || '—'"></a>
+                                        <span class="inline-flex items-center gap-1" :title="item.equipe_tache_description || ''">
+                                            <span class="opacity-40">·</span>
+                                            <i class="fas fa-user-tag text-[10px]"></i>
+                                            <span x-text="item.equipe_tache_nom"></span>
                                         </span>
-
-                                        <template x-for="eq in (item.equipes_apprenant || [])" :key="eq.id">
-                                            <a href="#"
-                                               class="aui-syscolor-badge text-[11px] transition-opacity hover:opacity-85"
-                                               :data-syscolor="eq.color_slug || $store.activeUi.sysColorSlug(eq.color)"
-                                               @click.prevent="if (item.affectation_projet_id) { filters['RealisationProjet.Affectation_projet_id'] = String(item.affectation_projet_id); filters['tache.equipe_projet_id'] = String(eq.id); applyFilters(); }">
-                                                <i class="fas fa-users text-[10px]"></i>
-                                                <span x-text="eq.nom"></span>
-                                            </a>
-                                        </template>
-                                    </div>
+                                    </template>
                                 </footer>
+
+                                {{-- Remarques fixées (citation fine sans lourdeur) --}}
+                                <template x-if="item.remarques_formateur_text">
+                                    <div class="border-l-2 pl-2.5 text-xs leading-snug"
+                                         style="border-color: var(--aui-brand); color: var(--aui-text-secondary);"
+                                         title="{{ __('PkgRealisationTache::realisationTache.remarques_formateur') }}">
+                                        <i class="fas fa-user-tie mr-1 text-[10px]" style="color: var(--aui-brand);"></i>
+                                        <span x-text="item.remarques_formateur_text"></span>
+                                    </div>
+                                </template>
+
+                                <template x-if="item.remarques_apprenant_text">
+                                    <div class="border-l-2 pl-2.5 text-xs leading-snug"
+                                         style="border-color: var(--aui-border-strong); color: var(--aui-text-muted);"
+                                         title="{{ __('PkgRealisationTache::realisationTache.remarques_apprenant') }}">
+                                        <i class="fas fa-comment-dots mr-1 text-[10px]"></i>
+                                        <span x-text="item.remarques_apprenant_text"></span>
+                                    </div>
+                                </template>
                             </article>
                         </td>
                         @endif
 
-                        {{-- Colonne État (inline edit V3 + métadonnées réalisation) --}}
-                        <td class="min-w-[210px] whitespace-normal align-top"
+                        {{-- Colonne État (inline edit V3 + barre progression collective + métadonnées compactes) --}}
+                        <td class="group/etat min-w-[215px] whitespace-normal align-top"
                             :class="{ 'editable-cell cursor-pointer': canInlineEdit(item, 'etat_realisation_tache_id') }"
                             data-gapp-inline-field="etat_realisation_tache_id"
                             :data-id="item.id"
@@ -277,60 +292,87 @@
                             </template>
 
                             <template x-if="!isInlineEditing(item.id, 'etat_realisation_tache_id')">
-                                <div class="aui-syscolor-border space-y-1.5 rounded-lg border p-2.5"
-                                     style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);"
-                                     :data-syscolor="item.etat_color_slug || $store.activeUi.sysColorSlug(item.etat_color)">
-                                    <div class="flex flex-wrap items-center gap-1.5">
-                                        <span class="aui-syscolor-badge"
-                                              :data-syscolor="item.etat_color_slug || $store.activeUi.sysColorSlug(item.etat_color)"
-                                              x-text="item.etat_nom || '—'"></span>
-                                        <template x-if="item.is_rattrapage">
-                                            <span class="aui-badge aui-badge-warning text-[11px]" title="{{ __('Prototype passé par un rattrapage') }}">
-                                                <i class="fas fa-redo-alt mr-1 text-[10px]"></i>{{ __('Rattrapage') }}
+                                <div class="space-y-2 py-0.5">
+                                    <div class="flex items-center justify-between gap-1.5">
+                                        <div class="flex flex-wrap items-center gap-1.5">
+                                            <span class="aui-syscolor-badge"
+                                                  :data-syscolor="item.etat_color_slug || $store.activeUi.sysColorSlug(item.etat_color)"
+                                                  :title="canInlineEdit(item, 'etat_realisation_tache_id') ? '{{ __('Double-cliquer pour modifier l’état') }}' : ''"
+                                                  x-text="item.etat_nom || '—'"></span>
+                                            <template x-if="item.is_rattrapage">
+                                                <span class="aui-badge aui-badge-warning text-[11px]" title="{{ __('Prototype passé par un rattrapage') }}">
+                                                    <i class="fas fa-redo-alt mr-1 text-[10px]"></i>{{ __('Rattrapage') }}
+                                                </span>
+                                            </template>
+                                        </div>
+                                        <template x-if="canInlineEdit(item, 'etat_realisation_tache_id')">
+                                            <button type="button"
+                                                    class="aui-btn aui-btn-ghost aui-btn-icon-sm opacity-0 transition-opacity group-hover/etat:opacity-100 focus:opacity-100"
+                                                    @click.stop="startInlineEdit(item, 'etat_realisation_tache_id')"
+                                                    title="{{ __('Modifier l’état rapidement') }}"
+                                                    aria-label="{{ __('Modifier l’état rapidement') }}">
+                                                <i class="fas fa-pen text-[10px]"></i>
+                                            </button>
+                                        </template>
+                                    </div>
+
+                                    {{-- Progression collective (barre .aui-progress cliquable pour voir toutes les réalisations) --}}
+                                    <template x-if="item.progression_collective !== null && item.progression_collective !== undefined">
+                                        <button type="button"
+                                                class="block w-full space-y-1 text-left transition-opacity hover:opacity-85"
+                                                :title="'{{ __('Voir toutes les réalisations de cette tâche') }} (' + Math.round(item.progression_collective) + '%)'"
+                                                @click.stop="if (item.affectation_projet_id && item.tache_id) { filters['RealisationProjet.Affectation_projet_id'] = String(item.affectation_projet_id); filters['tache_id'] = String(item.tache_id); applyFilters(); }">
+                                            <div class="flex items-center justify-between text-[11px] aui-tabular" style="color: var(--aui-text-muted);">
+                                                <span>{{ __('Classe') }}</span>
+                                                <strong :style="{ color: item.progression_collective >= 60 ? 'var(--aui-status-success-text)' : (item.progression_collective >= 30 ? 'var(--aui-status-warning-text)' : 'var(--aui-text-secondary)') }"
+                                                        x-text="Math.round(item.progression_collective) + '%'"></strong>
+                                            </div>
+                                            <div class="aui-progress">
+                                                <div class="aui-progress-bar"
+                                                     :style="{
+                                                         width: Math.min(100, Math.max(0, Number(item.progression_collective || 0))) + '%',
+                                                         backgroundColor: item.progression_collective >= 60 ? 'var(--aui-status-success)' : (item.progression_collective >= 30 ? 'var(--aui-status-warning)' : 'var(--aui-brand)')
+                                                     }"></div>
+                                            </div>
+                                        </button>
+                                    </template>
+
+                                    {{-- Métadonnées compactes (dernière modif + note) --}}
+                                    <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs" style="color: var(--aui-text-muted);">
+                                        <template x-if="item.last_modified_human">
+                                            <span class="inline-flex items-center gap-1" title="{{ __('Date de dernière modification') }}">
+                                                <i class="far fa-clock text-[10px]"></i>
+                                                <span x-text="item.last_modified_human"></span>
+                                            </span>
+                                        </template>
+
+                                        <template x-if="item.note !== null && item.note !== undefined">
+                                            <span class="inline-flex items-center gap-1 font-medium aui-tabular" style="color: var(--aui-text);" :title="'Note : ' + item.note">
+                                                <i :class="(item.tache_bareme !== null && Number(item.tache_bareme) !== Number(item.bareme_total_notes)) ? 'fas fa-exclamation-triangle' : 'fas fa-star'"
+                                                   class="text-[10px]"
+                                                   :style="{ color: (item.tache_bareme !== null && Number(item.tache_bareme) !== Number(item.bareme_total_notes)) ? 'var(--aui-status-warning-text)' : 'var(--aui-brand)' }"></i>
+                                                <span x-text="item.note + ' / ' + (item.bareme_total_notes ?? item.tache_bareme ?? 0)"></span>
                                             </span>
                                         </template>
                                     </div>
 
-                                    <template x-if="item.last_modified_human">
-                                        <div class="flex items-center gap-1.5 text-xs" style="color: var(--aui-text-muted);" title="{{ __('Date de dernière modification') }}">
-                                            <i class="fas fa-history text-[11px]"></i>
-                                            <span x-text="item.last_modified_human"></span>
-                                        </div>
-                                    </template>
-
                                     <template x-for="rev in (item.revisions_before_priority || [])" :key="rev.id">
                                         <div class="flex items-center gap-1.5 text-xs" style="color: var(--aui-status-warning-text);" :title="'Révision : ' + rev.titre">
-                                            <i class="fas fa-redo text-[11px]"></i>
-                                            <span x-text="rev.titre"></span>
-                                        </div>
-                                    </template>
-
-                                    <template x-if="item.note !== null && item.note !== undefined">
-                                        <div class="flex items-center gap-1.5 text-xs font-medium aui-tabular" style="color: var(--aui-text);" :title="'Note : ' + item.note">
-                                            <i :class="(item.tache_bareme !== null && Number(item.tache_bareme) !== Number(item.bareme_total_notes)) ? 'fas fa-exclamation-triangle' : 'fas fa-star'"
-                                               :style="{ color: (item.tache_bareme !== null && Number(item.tache_bareme) !== Number(item.bareme_total_notes)) ? 'var(--aui-status-warning-text)' : 'var(--aui-brand)' }"></i>
-                                            <span x-text="item.note + ' / ' + (item.bareme_total_notes ?? item.tache_bareme ?? 0)"></span>
-                                        </div>
-                                    </template>
-
-                                    <template x-if="item.progression_collective !== null && item.progression_collective !== undefined">
-                                        <div class="flex items-center gap-1.5 text-xs aui-tabular" style="color: var(--aui-text-muted);" title="{{ __('Progression de la classe') }}">
-                                            <i :class="item.progression_collective >= 90 ? 'fas fa-battery-full' : (item.progression_collective >= 60 ? 'fas fa-battery-three-quarters' : (item.progression_collective >= 30 ? 'fas fa-battery-half' : (item.progression_collective > 0 ? 'fas fa-battery-quarter' : 'fas fa-battery-empty')))"
-                                               :style="{ color: item.progression_collective >= 60 ? 'var(--aui-status-success-text)' : (item.progression_collective >= 30 ? 'var(--aui-status-warning-text)' : 'var(--aui-status-danger-text)') }"></i>
-                                            <span x-text="item.progression_collective + '% réalisés par la classe'"></span>
+                                            <i class="fas fa-redo text-[10px]"></i>
+                                            <span class="truncate" x-text="rev.titre"></span>
                                         </div>
                                     </template>
 
                                     <template x-if="item.previous_task_etat">
-                                        <div class="flex items-center gap-1.5 text-xs" style="color: var(--aui-text-muted);" :title="'Tâche précédente : ' + item.previous_task_etat.titre">
-                                            <i class="fas fa-arrow-left text-[11px]"></i>
+                                        <div class="flex items-center gap-1.5 text-[11px]" style="color: var(--aui-text-muted);" :title="'Tâche précédente : ' + item.previous_task_etat.titre">
+                                            <i class="fas fa-arrow-left text-[10px]"></i>
                                             <span x-text="item.previous_task_etat.etat_nom"></span>
                                         </div>
                                     </template>
 
                                     <template x-if="item.apprenant_live_coding">
                                         <div class="flex items-center gap-1.5 text-xs" style="color: var(--aui-brand);" title="{{ __('Apprenant chargé de live coding') }}">
-                                            <i class="fas fa-laptop-code text-[11px]"></i>
+                                            <i class="fas fa-laptop-code text-[10px]"></i>
                                             <span x-text="item.apprenant_live_coding"></span>
                                         </div>
                                     </template>
@@ -339,19 +381,19 @@
                         </td>
 
                         {{-- Colonne Livrables --}}
-                        <td class="min-w-[220px] max-w-[340px] whitespace-normal align-top">
+                        <td class="min-w-[210px] max-w-[330px] whitespace-normal align-top">
                             <template x-if="(item.livrables_visibles || []).length === 0">
-                                <span class="text-xs" style="color: var(--aui-text-muted);">{{ __('Aucun livrable attendu pour cette tâche.') }}</span>
+                                <span class="text-xs" style="color: var(--aui-text-muted);">{{ __('Aucun livrable attendu.') }}</span>
                             </template>
 
                             <ul class="space-y-1.5" x-show="(item.livrables_visibles || []).length > 0">
                                 <template x-for="liv in (item.livrables_visibles || [])" :key="liv.id">
-                                    <li class="flex items-start gap-2 rounded-lg border px-2.5 py-2 text-xs"
+                                    <li class="flex items-start gap-2 rounded-md border px-2.5 py-1.5 text-xs"
                                         :style="liv.manquant
                                             ? { backgroundColor: 'var(--aui-status-warning-soft)', borderColor: 'var(--aui-status-warning-border)' }
                                             : { backgroundColor: 'var(--aui-surface-subtle)', borderColor: 'var(--aui-border)' }">
                                         <i :class="liv.icon || 'fas fa-file'"
-                                           class="mt-0.5 shrink-0"
+                                           class="mt-0.5 shrink-0 text-[11px]"
                                            :style="{ color: liv.manquant ? 'var(--aui-status-warning-text)' : 'var(--aui-status-success-text)' }"></i>
                                         <div class="min-w-0 flex-1">
                                             <div class="flex flex-wrap items-center justify-between gap-1">

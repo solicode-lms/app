@@ -88,7 +88,7 @@
             @endunless
 
             {{-- Zone de contenu principal --}}
-            <main class="{{ $isEmbedded ? 'flex-1 p-3 sm:p-4' : 'flex-1 px-4 py-5 sm:px-6' }}">
+            <main class="{{ $isEmbedded ? 'flex-1 p-3 sm:p-4' : 'flex-1 ' . trim($__env->yieldContent('main_class', 'px-4 py-5 sm:px-6')) }}">
                 @yield('content')
             </main>
 

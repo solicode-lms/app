@@ -207,18 +207,27 @@
                                         <div class="space-y-2 rounded-lg border p-3 text-xs"
                                              style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
                                             <div class="flex flex-wrap items-center justify-between gap-2">
-                                                <div class="flex items-center gap-1.5 text-sm font-semibold" style="color: var(--aui-text);">
-                                                    <i class="fas fa-tasks" style="color: var(--aui-brand);"></i>
-                                                    <span x-text="currentCachedItem()?.tache_display_title || currentCachedItem()?.tache_titre || '—'"></span>
+                                                <div class="flex min-w-0 items-center gap-2 text-sm font-semibold" style="color: var(--aui-text);">
+                                                    <template x-if="currentCachedItem()?.tache_number !== null && currentCachedItem()?.tache_number !== undefined">
+                                                        <span class="inline-flex h-5 min-w-[1.5rem] shrink-0 items-center justify-center rounded-md border px-1 text-[11px] font-semibold aui-tabular"
+                                                              style="border-color: var(--aui-border); background-color: var(--aui-surface); color: var(--aui-text-secondary);"
+                                                              x-text="currentCachedItem().tache_number"></span>
+                                                    </template>
                                                     <template x-if="currentCachedItem()?.chapitre_url">
                                                         <a :href="currentCachedItem().chapitre_url"
                                                            target="_blank"
                                                            rel="noopener"
-                                                           class="ml-1 transition-opacity hover:opacity-80"
-                                                           style="color: var(--aui-brand);"
-                                                           title="{{ __('Consulter le chapitre') }}">
-                                                            <i class="fas fa-external-link-alt text-xs"></i>
+                                                           data-aui-tache-tutorial-link
+                                                           class="group inline hover:underline"
+                                                           style="color: var(--aui-text);"
+                                                           title="{{ __('Ouvrir le tutoriel dans un nouvel onglet') }}">
+                                                            <span x-text="currentCachedItem()?.tache_display_title || currentCachedItem()?.tache_titre || '—'"></span>
+                                                            <i class="fas fa-external-link-alt ml-1.5 text-[10px] opacity-65 transition-opacity group-hover:opacity-100"
+                                                               style="color: var(--aui-brand);"></i>
                                                         </a>
+                                                    </template>
+                                                    <template x-if="!currentCachedItem()?.chapitre_url">
+                                                        <span x-text="currentCachedItem()?.tache_display_title || currentCachedItem()?.tache_titre || '—'"></span>
                                                     </template>
                                                 </div>
                                                 <div class="flex flex-wrap items-center gap-1.5">
@@ -255,8 +264,8 @@
                                                         <span>—</span>
                                                     </template>
                                                     <template x-for="eq in (currentCachedItem()?.equipes_apprenant || [])" :key="eq.id">
-                                                        <span class="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium text-white"
-                                                              :style="{ backgroundColor: eq.color || 'var(--aui-text-muted)' }"
+                                                        <span class="aui-syscolor-badge text-[10px]"
+                                                              :data-syscolor="eq.color_slug || $store.activeUi.sysColorSlug(eq.color)"
                                                               x-text="eq.nom"></span>
                                                     </template>
                                                 </span>

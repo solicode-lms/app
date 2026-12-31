@@ -65,35 +65,60 @@
                         </td>
 
                         <td class="min-w-[240px] whitespace-normal align-top">
-                            <div class="font-semibold" style="color: var(--aui-text);" x-text="item.tache_display_title || item.tache_titre || '—'"></div>
-                            <div class="mt-0.5 text-xs" style="color: var(--aui-text-muted);">
-                                — {{ ucfirst(__('PkgRealisationTache::realisationTache.projet_title')) }} :
-                                <span x-text="item.projet_titre || '—'"></span>
+                            <div class="flex items-start gap-2">
+                                <template x-if="item.tache_number !== null && item.tache_number !== undefined">
+                                    <span class="mt-0.5 inline-flex h-5 min-w-[1.5rem] shrink-0 items-center justify-center rounded-md border px-1 text-[11px] font-semibold aui-tabular"
+                                          style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle); color: var(--aui-text-secondary);"
+                                          x-text="item.tache_number"></span>
+                                </template>
+                                <div class="min-w-0 flex-1 font-semibold leading-snug">
+                                    <template x-if="item.chapitre_url">
+                                        <a :href="item.chapitre_url"
+                                           target="_blank"
+                                           rel="noopener"
+                                           data-aui-tache-tutorial-link
+                                           class="group inline hover:underline"
+                                           style="color: var(--aui-text);"
+                                           title="{{ __('Ouvrir le tutoriel dans un nouvel onglet') }}">
+                                            <span x-text="item.tache_display_title || item.tache_titre || '—'"></span>
+                                            <i class="fas fa-external-link-alt ml-1.5 text-[10px] opacity-60 transition-opacity group-hover:opacity-100"
+                                               style="color: var(--aui-brand);"></i>
+                                        </a>
+                                    </template>
+                                    <template x-if="!item.chapitre_url">
+                                        <span style="color: var(--aui-text);" x-text="item.tache_display_title || item.tache_titre || '—'"></span>
+                                    </template>
+                                </div>
                             </div>
-                            <div class="text-xs" style="color: var(--aui-text-muted);">
-                                — {{ ucfirst(__('PkgRealisationTache::realisationTache.nom_prenom_apprenant')) }} :
-                                <span x-text="item.apprenant_nom || '—'"></span>
+                            <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs" style="color: var(--aui-text-muted);">
+                                <span>
+                                    <i class="fas fa-user mr-1 text-[10px] opacity-75"></i>
+                                    <span x-text="item.apprenant_nom || '—'"></span>
+                                </span>
+                                <span class="opacity-40">·</span>
+                                <span>
+                                    <i class="fas fa-project-diagram mr-1 text-[10px] opacity-75"></i>
+                                    <span x-text="item.projet_titre || '—'"></span>
+                                </span>
                             </div>
-                            <div class="mt-1 flex flex-wrap items-center gap-1.5 text-xs" style="color: var(--aui-text-muted);">
-                                <span>— {{ ucfirst(__('PkgRealisationTache::etatRealisationTache.singular')) }} :</span>
-                                <span class="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium text-white"
-                                      :style="{ backgroundColor: item.etat_color || 'var(--aui-text-muted)' }"
+                            <div class="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs" style="color: var(--aui-text-muted);">
+                                <span class="aui-syscolor-badge text-[11px]"
+                                      :data-syscolor="item.etat_color_slug || $store.activeUi.sysColorSlug(item.etat_color)"
                                       x-text="item.etat_nom || '—'"></span>
                                 <template x-if="item.is_rattrapage">
                                     <span class="aui-badge aui-badge-warning text-[10px]" title="{{ __('Prototype passé par un rattrapage') }}">
                                         <i class="fas fa-redo-alt mr-1 text-[9px]"></i>{{ __('Rattrapage') }}
                                     </span>
                                 </template>
+                                <template x-if="item.tache_date_fin">
+                                    <span class="aui-badge text-[10px]"
+                                          :class="item.tache_deadline_is_late ? 'aui-badge-danger' : 'aui-badge-neutral'"
+                                          :title="item.tache_date_fin">
+                                        <i class="far fa-calendar-alt mr-1 text-[9px]"></i>
+                                        <span x-text="item.tache_deadline_human || item.tache_date_fin"></span>
+                                    </span>
+                                </template>
                             </div>
-                            <template x-if="item.tache_date_fin">
-                                <div class="mt-1 text-xs" style="color: var(--aui-text-muted);">
-                                    — {{ ucfirst(__('PkgRealisationTache::realisationTache.deadline')) }} :
-                                    <span :class="item.tache_deadline_is_late ? 'font-semibold' : ''"
-                                          :style="item.tache_deadline_is_late ? { color: 'var(--aui-status-danger-text)' } : {}"
-                                          :title="item.tache_date_fin"
-                                          x-text="item.tache_deadline_human || item.tache_date_fin"></span>
-                                </div>
-                            </template>
                         </td>
 
                         <td class="min-w-[180px] whitespace-normal align-top">

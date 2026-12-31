@@ -80,7 +80,7 @@ class ConsolePilotageService
         $aideRows = $this->decorateAideRows($user, $aideMetric->payload['rows'] ?? []);
         $absentsRows = $this->decorateAbsentsRows($user, $absentsMetric->payload['rows'] ?? []);
 
-        [$activiteRows, $encadrementRows, $validationRows, $aideRows] = $this->enrichClassroomAvatars(
+        [$activiteRows, $encadrementRows, $validationRows, $aideRows, $studentTasks] = $this->enrichClassroomAvatars(
             $activiteRows,
             $encadrementRows,
             $validationRows,
@@ -114,6 +114,7 @@ class ConsolePilotageService
             'absents' => [
                 'rows' => $absentsRows,
             ],
+            'student_tasks' => $studentTasks,
         ];
     }
 
@@ -178,17 +179,58 @@ class ConsolePilotageService
      */
     protected function decorateActiviteRows(User $user, array $rows): array
     {
-        return array_map(function (array $row) use ($user): array {
+        $canEditRt = $this->authorizer->canCrud($user, 'edit', 'realisationTache');
+        $canDiscuss = $this->authorizer->canAccessRoute($user, 'discussions.workspace');
+
+        return array_map(function (array $row) use ($user, $canEditRt, $canDiscuss): array {
             $tasks = is_array($row['in_progress_taches'] ?? null) ? $row['in_progress_taches'] : [];
+            $firstTask = is_array($tasks[0] ?? null) ? $tasks[0] : null;
             $autoriserUrl = null;
+            $decoratedTasks = [];
+
             foreach ($tasks as $t) {
-                if (($t['etat_code'] ?? '') === WorkflowTacheEnum::IN_PROGRESS->value && empty($t['is_parallel_allowed']) && !empty($t['id'])) {
-                    $autoriserUrl = $this->safeRoute($user, 'realisationTaches.autoriserParallele', ['id' => (int) $t['id']], ['owner_formateur_id' => $t['formateur_id'] ?? null]);
-                    if ($autoriserUrl) {
-                        break;
+                if (!is_array($t)) {
+                    continue;
+                }
+                $tid = (int) ($t['id'] ?? 0);
+                $tAuthCtx = ['owner_formateur_id' => $t['formateur_id'] ?? null];
+                $tAutoriserUrl = null;
+                if (($t['etat_code'] ?? '') === WorkflowTacheEnum::IN_PROGRESS->value && empty($t['is_parallel_allowed']) && $tid > 0) {
+                    $tAutoriserUrl = $this->safeRoute($user, 'realisationTaches.autoriserParallele', ['id' => $tid], $tAuthCtx);
+                    if ($autoriserUrl === null && $tAutoriserUrl !== null) {
+                        $autoriserUrl = $tAutoriserUrl;
                     }
                 }
+
+                $decoratedTasks[] = [
+                    'realisation_tache_id' => $tid > 0 ? $tid : null,
+                    'tache_id' => $t['tache_id'] ?? null,
+                    'tache_titre' => (string) ($t['titre'] ?? $t['tache_titre'] ?? ('Tâche #' . $tid)),
+                    'parcours_code' => (string) ($t['parcours_code'] ?? ''),
+                    'etat_code' => (string) ($t['etat_code'] ?? ''),
+                    'etat_nom' => (string) ($t['etat_nom'] ?? 'En cours'),
+                    'is_parallel_allowed' => !empty($t['is_parallel_allowed']),
+                    'has_raised_hand' => false,
+                    'aide_source' => null,
+                    'actions' => [
+                        'realisation_tache_id' => $tid > 0 ? $tid : null,
+                        'can_edit' => $canEditRt && $tid > 0,
+                        'can_discuss' => $canDiscuss && $tid > 0,
+                        'discussable_type' => RealisationTache::class,
+                        'valider_url' => $tid > 0
+                            ? $this->safeRoute($user, 'realisationTaches.validerDepuisWidget', ['id' => $tid], $tAuthCtx)
+                            : null,
+                        'autoriser_parallele_url' => ($row['statut_code'] ?? '') === 'MULTIPLE' ? $tAutoriserUrl : null,
+                        'marquer_traite_url' => null,
+                        'en_cours_url' => null,
+                    ],
+                ];
             }
+
+            $rtId = ($row['entity_type'] ?? '') === 'realisation_tache' && !empty($row['entity_id'])
+                ? (int) $row['entity_id']
+                : (!empty($firstTask['id']) ? (int) $firstTask['id'] : null);
+            $authCtx = ['owner_formateur_id' => $firstTask['formateur_id'] ?? null];
 
             $tachesScope = array_filter([
                 'RealisationProjet.Affectation_projet_id' => $row['affectation_projet_id'] ?? null,
@@ -213,16 +255,21 @@ class ConsolePilotageService
                 ], static fn ($v) => $v !== null)
                 : [];
 
+            $row['decorated_in_progress_taches'] = $decoratedTasks;
             $row['actions'] = [
+                'realisation_tache_id' => $rtId,
+                'can_edit' => $canEditRt && $rtId !== null,
+                'can_discuss' => $canDiscuss && $rtId !== null,
+                'discussable_type' => RealisationTache::class,
+                'valider_url' => $rtId !== null
+                    ? $this->safeRoute($user, 'realisationTaches.validerDepuisWidget', ['id' => $rtId], $authCtx)
+                    : null,
                 'autoriser_parallele_url' => $row['statut_code'] === 'MULTIPLE' ? $autoriserUrl : null,
                 'taches_scope' => $tachesScope,
                 'taches_modal_url' => $this->safeRoute($user, 'realisationTaches.index', $tachesParams),
                 'taches_full_url' => $this->safeRoute($user, 'realisationTaches.index', $tachesParams),
                 'groupe_tache_scope' => $groupeTacheScope,
                 'groupe_tache_modal_url' => !empty($groupeTacheParams) ? $this->safeRoute($user, 'realisationTaches.index', $groupeTacheParams) : null,
-                'drawer_url' => ($row['entity_type'] ?? '') === 'realisation_tache' && !empty($row['entity_id'])
-                    ? route('consolePilotage.drawer.task', ['id' => (int) $row['entity_id']])
-                    : null,
             ];
 
             return $row;
@@ -288,14 +335,33 @@ class ConsolePilotageService
      */
     protected function decorateEncadrementRows(User $user, array $rows): array
     {
-        return array_map(function (array $row) use ($user): array {
+        $canEditRt = $this->authorizer->canCrud($user, 'edit', 'realisationTache');
+        $canDiscuss = $this->authorizer->canAccessRoute($user, 'discussions.workspace');
+
+        return array_map(function (array $row) use ($user, $canEditRt, $canDiscuss): array {
             $rtId = (int) ($row['realisation_tache_id'] ?? 0);
             $taId = $row['tache_affectation_id'] ?? null;
             $authCtx = ['owner_formateur_id' => $row['formateur_id'] ?? null];
             $etat = (string) ($row['etat_code'] ?? '');
             $isRunning = !empty($row['is_running']);
+            $tachesScope = array_filter([
+                'RealisationProjet.Affectation_projet_id' => $row['affectation_projet_id'] ?? null,
+                'RealisationProjet.Apprenant_id' => $row['apprenant_id'] ?? null,
+            ], static fn ($v) => $v !== null);
+            $tachesParams = array_filter([
+                'filter.realisationTache.RealisationProjet.Affectation_projet_id' => $row['affectation_projet_id'] ?? null,
+                'filter.realisationTache.RealisationProjet.Apprenant_id' => $row['apprenant_id'] ?? null,
+            ], static fn ($v) => $v !== null);
 
             $row['actions'] = [
+                'realisation_tache_id' => $rtId > 0 ? $rtId : null,
+                'can_edit' => $canEditRt && $rtId > 0,
+                'can_discuss' => $canDiscuss && $rtId > 0,
+                'discussable_type' => RealisationTache::class,
+                'valider_url' => $rtId > 0 ? $this->safeRoute($user, 'realisationTaches.validerDepuisWidget', ['id' => $rtId], $authCtx) : null,
+                'taches_scope' => $tachesScope,
+                'taches_modal_url' => !empty($tachesParams) ? $this->safeRoute($user, 'realisationTaches.index', $tachesParams) : null,
+                'taches_full_url' => !empty($tachesParams) ? $this->safeRoute($user, 'realisationTaches.index', $tachesParams) : null,
                 'choisir_lc_url' => (!$isRunning && !empty($taId) && $etat !== WorkflowTacheEnum::PAUSED->value)
                     ? $this->safeRoute($user, 'tacheAffectations.liveCodingAction', ['id' => (int) $taId], $authCtx)
                     : null,
@@ -308,7 +374,6 @@ class ConsolePilotageService
                 'non_valide_url' => ($isRunning && empty($row['is_presenter']) && ($row['mode'] ?? 'live_coding_n1') === 'live_coding_n1' && !in_array($etat, [WorkflowTacheEnum::APPROVED->value, WorkflowTacheEnum::VALIDE_INTERMEDIAIRE->value, WorkflowTacheEnum::NOT_VALIDATED->value, WorkflowTacheEnum::ABSENT->value], true))
                     ? $this->safeRoute($user, 'realisationTaches.mettreEnNonValideDepuisWidget', ['id' => $rtId], $authCtx)
                     : null,
-                'drawer_url' => $rtId > 0 ? route('consolePilotage.drawer.task', ['id' => $rtId]) : null,
             ];
 
             return $row;
@@ -321,13 +386,30 @@ class ConsolePilotageService
      */
     protected function decorateValidationRows(User $user, array $rows): array
     {
-        return array_map(function (array $row) use ($user): array {
+        $canEditRt = $this->authorizer->canCrud($user, 'edit', 'realisationTache');
+        $canDiscuss = $this->authorizer->canAccessRoute($user, 'discussions.workspace');
+
+        return array_map(function (array $row) use ($user, $canEditRt, $canDiscuss): array {
             $rtId = (int) ($row['realisation_tache_id'] ?? 0);
             $authCtx = ['owner_formateur_id' => $row['formateur_id'] ?? null];
+            $tachesScope = array_filter([
+                'RealisationProjet.Affectation_projet_id' => $row['affectation_projet_id'] ?? null,
+                'RealisationProjet.Apprenant_id' => $row['apprenant_id'] ?? null,
+            ], static fn ($v) => $v !== null);
+            $tachesParams = array_filter([
+                'filter.realisationTache.RealisationProjet.Affectation_projet_id' => $row['affectation_projet_id'] ?? null,
+                'filter.realisationTache.RealisationProjet.Apprenant_id' => $row['apprenant_id'] ?? null,
+            ], static fn ($v) => $v !== null);
 
             $row['actions'] = [
+                'realisation_tache_id' => $rtId > 0 ? $rtId : null,
+                'can_edit' => $canEditRt && $rtId > 0,
+                'can_discuss' => $canDiscuss && $rtId > 0,
+                'discussable_type' => RealisationTache::class,
                 'valider_url' => $this->safeRoute($user, 'realisationTaches.validerDepuisWidget', ['id' => $rtId], $authCtx),
-                'drawer_url' => $rtId > 0 ? route('consolePilotage.drawer.task', ['id' => $rtId]) : null,
+                'taches_scope' => $tachesScope,
+                'taches_modal_url' => !empty($tachesParams) ? $this->safeRoute($user, 'realisationTaches.index', $tachesParams) : null,
+                'taches_full_url' => !empty($tachesParams) ? $this->safeRoute($user, 'realisationTaches.index', $tachesParams) : null,
                 'group_scope' => array_filter([
                     'RealisationProjet.Affectation_projet_id' => $row['affectation_projet_id'] ?? null,
                     'tache_id' => $row['tache_id'] ?? null,
@@ -348,17 +430,35 @@ class ConsolePilotageService
      */
     protected function decorateAideRows(User $user, array $rows): array
     {
-        return array_map(function (array $row) use ($user): array {
+        $canEditRt = $this->authorizer->canCrud($user, 'edit', 'realisationTache');
+        $canDiscuss = $this->authorizer->canAccessRoute($user, 'discussions.workspace');
+
+        return array_map(function (array $row) use ($user, $canEditRt, $canDiscuss): array {
             $rtId = (int) ($row['realisation_tache_id'] ?? 0);
             $authCtx = ['owner_formateur_id' => $row['formateur_id'] ?? null];
             $etat = (string) ($row['etat_code'] ?? '');
+            $tachesScope = array_filter([
+                'RealisationProjet.Affectation_projet_id' => $row['affectation_projet_id'] ?? null,
+                'RealisationProjet.Apprenant_id' => $row['apprenant_id'] ?? null,
+            ], static fn ($v) => $v !== null);
+            $tachesParams = array_filter([
+                'filter.realisationTache.RealisationProjet.Affectation_projet_id' => $row['affectation_projet_id'] ?? null,
+                'filter.realisationTache.RealisationProjet.Apprenant_id' => $row['apprenant_id'] ?? null,
+            ], static fn ($v) => $v !== null);
 
             $row['actions'] = [
+                'realisation_tache_id' => $rtId > 0 ? $rtId : null,
+                'can_edit' => $canEditRt && $rtId > 0,
+                'can_discuss' => $canDiscuss && $rtId > 0,
+                'discussable_type' => RealisationTache::class,
+                'valider_url' => $rtId > 0 ? $this->safeRoute($user, 'realisationTaches.validerDepuisWidget', ['id' => $rtId], $authCtx) : null,
+                'taches_scope' => $tachesScope,
+                'taches_modal_url' => !empty($tachesParams) ? $this->safeRoute($user, 'realisationTaches.index', $tachesParams) : null,
+                'taches_full_url' => !empty($tachesParams) ? $this->safeRoute($user, 'realisationTaches.index', $tachesParams) : null,
                 'marquer_traite_url' => $this->safeRoute($user, 'realisationTaches.marquerAccompagne', ['id' => $rtId], $authCtx),
                 'en_cours_url' => !in_array($etat, [WorkflowTacheEnum::IN_PROGRESS->value, WorkflowTacheEnum::APPROVED->value, WorkflowTacheEnum::VALIDE_INTERMEDIAIRE->value], true)
                     ? $this->safeRoute($user, 'realisationTaches.mettreEnCoursDepuisWidget', ['id' => $rtId], $authCtx)
                     : null,
-                'drawer_url' => $rtId > 0 ? route('consolePilotage.drawer.task', ['id' => $rtId]) : null,
             ];
 
             return $row;
@@ -393,13 +493,14 @@ class ConsolePilotageService
 
     /**
      * Enrichit en mémoire chaque poste d'apprenant avec son double signal cumulatif
-     * (`statut_code` d'activité préservé + `has_raised_hand` / `is_live_coding_presenter` + `avatar_initials`).
+     * (`statut_code` d'activité préservé + `has_raised_hand` / `is_live_coding_presenter` + `avatar_initials`)
+     * et construit `student_tasks` (indexé par `apprenant_id`) pour le panneau droit split contextuel.
      *
      * @param  array<int, array<string, mixed>>  $activiteRows
      * @param  array<int, array<string, mixed>>  $encadrementRows
      * @param  array<int, array<string, mixed>>  $validationRows
      * @param  array<int, array<string, mixed>>  $aideRows
-     * @return array{0: array<int, array<string, mixed>>, 1: array<int, array<string, mixed>>, 2: array<int, array<string, mixed>>, 3: array<int, array<string, mixed>>}
+     * @return array{0: array<int, array<string, mixed>>, 1: array<int, array<string, mixed>>, 2: array<int, array<string, mixed>>, 3: array<int, array<string, mixed>>, 4: array<string, array<string, mixed>>}
      */
     protected function enrichClassroomAvatars(
         array $activiteRows,
@@ -407,49 +508,88 @@ class ConsolePilotageService
         array $validationRows,
         array $aideRows
     ): array {
-        $aideByApprenant = [];
+        $aideListByApprenant = [];
+        $aideByRtId = [];
         foreach ($aideRows as &$aide) {
             $aide['avatar_initials'] = $this->extractInitials((string) ($aide['apprenant_nom'] ?? ''));
             $aide['has_raised_hand'] = true;
             $aid = (int) ($aide['apprenant_id'] ?? 0);
-            if ($aid > 0 && !isset($aideByApprenant[$aid])) {
-                $aideByApprenant[$aid] = $aide;
+            $rtId = (int) ($aide['realisation_tache_id'] ?? 0);
+            if ($aid > 0) {
+                $aideListByApprenant[$aid][] = $aide;
+            }
+            if ($rtId > 0 && !isset($aideByRtId[$rtId])) {
+                $aideByRtId[$rtId] = $aide;
             }
         }
         unset($aide);
 
+        foreach ($aideRows as &$aide) {
+            $aid = (int) ($aide['apprenant_id'] ?? 0);
+            $aide['aide_count'] = $aid > 0 ? count($aideListByApprenant[$aid] ?? []) : 1;
+        }
+        unset($aide);
+
         $presenterByApprenant = [];
+        $encByApprenant = [];
         foreach ($encadrementRows as &$enc) {
             $enc['avatar_initials'] = $this->extractInitials((string) ($enc['apprenant_nom'] ?? ''));
             $eid = (int) ($enc['apprenant_id'] ?? 0);
-            $enc['has_raised_hand'] = $eid > 0 && isset($aideByApprenant[$eid]);
-            if ($eid > 0 && !empty($enc['is_presenter']) && !empty($enc['is_running'])) {
-                $presenterByApprenant[$eid] = true;
+            $enc['has_raised_hand'] = $eid > 0 && !empty($aideListByApprenant[$eid]);
+            if ($eid > 0) {
+                $encByApprenant[$eid][] = $enc;
+                if (!empty($enc['is_presenter']) && !empty($enc['is_running'])) {
+                    $presenterByApprenant[$eid] = true;
+                }
             }
         }
         unset($enc);
 
+        $valByApprenant = [];
         foreach ($validationRows as &$val) {
             $val['avatar_initials'] = $this->extractInitials((string) ($val['apprenant_nom'] ?? ''));
             $vid = (int) ($val['apprenant_id'] ?? 0);
-            $val['has_raised_hand'] = $vid > 0 && isset($aideByApprenant[$vid]);
+            $val['has_raised_hand'] = $vid > 0 && !empty($aideListByApprenant[$vid]);
+            if ($vid > 0) {
+                $valByApprenant[$vid][] = $val;
+            }
         }
         unset($val);
 
         $activiteByApprenant = [];
         foreach ($activiteRows as &$row) {
             $aid = (int) ($row['apprenant_id'] ?? 0);
-            $aideMatch = $aid > 0 ? ($aideByApprenant[$aid] ?? null) : null;
-            $hasRaisedHand = $aideMatch !== null;
+            $aideList = $aid > 0 ? ($aideListByApprenant[$aid] ?? []) : [];
+            $aideCount = count($aideList);
+            $aideMatch = $aideList[0] ?? null;
+            $hasRaisedHand = $aideCount > 0;
             $isPresenter = $aid > 0 && !empty($presenterByApprenant[$aid]);
 
             $row['avatar_initials'] = $this->extractInitials((string) ($row['apprenant_nom'] ?? ''));
             $row['has_raised_hand'] = $hasRaisedHand;
+            $row['aide_count'] = $aideCount;
             $row['aide_source'] = $hasRaisedHand ? (string) ($aideMatch['source'] ?? "Besoin d'aide") : null;
             $row['aide_tache_titre'] = $hasRaisedHand ? (string) ($aideMatch['tache_titre'] ?? '') : null;
             $row['aide_realisation_tache_id'] = $hasRaisedHand ? (int) ($aideMatch['realisation_tache_id'] ?? 0) : null;
             $row['is_live_coding_presenter'] = $isPresenter;
             $row['is_urgent'] = !empty($row['is_urgent']) || $hasRaisedHand;
+
+            // Enrichir chaque tâche en cours avec son propre état de besoin d'aide exact (zéro bouton Traité illogique)
+            $decoratedInProgress = is_array($row['decorated_in_progress_taches'] ?? null)
+                ? $row['decorated_in_progress_taches']
+                : [];
+            foreach ($decoratedInProgress as &$dTask) {
+                $dRtId = (int) ($dTask['realisation_tache_id'] ?? 0);
+                if ($dRtId > 0 && isset($aideByRtId[$dRtId])) {
+                    $matchedAide = $aideByRtId[$dRtId];
+                    $dTask['has_raised_hand'] = true;
+                    $dTask['aide_source'] = (string) ($matchedAide['source'] ?? "Besoin d'aide");
+                    $dTask['actions']['marquer_traite_url'] = $matchedAide['actions']['marquer_traite_url'] ?? null;
+                    $dTask['actions']['en_cours_url'] = $matchedAide['actions']['en_cours_url'] ?? null;
+                }
+            }
+            unset($dTask);
+            $row['decorated_in_progress_taches'] = $decoratedInProgress;
 
             $basePriority = (int) ($row['priority'] ?? 30);
             if ($hasRaisedHand) {
@@ -458,30 +598,40 @@ class ConsolePilotageService
                 $row['priority'] = max($basePriority, 110);
             }
 
-            if ($hasRaisedHand) {
-                $row['actions'] = array_merge($row['actions'] ?? [], [
-                    'marquer_traite_url' => $aideMatch['actions']['marquer_traite_url'] ?? null,
-                    'en_cours_url' => $aideMatch['actions']['en_cours_url'] ?? null,
-                    'drawer_url' => ($row['actions']['drawer_url'] ?? null) ?: ($aideMatch['actions']['drawer_url'] ?? null),
+            // Bouton `Traité` sur la carte Ma Classe UNIQUEMENT si 1 seule demande d'aide correspondant à la tâche de la carte
+            $existingActions = $row['actions'] ?? [];
+            $activeRtId = isset($existingActions['realisation_tache_id']) ? (int) $existingActions['realisation_tache_id'] : null;
+            $aideRtId = $aideMatch ? (int) ($aideMatch['realisation_tache_id'] ?? 0) : 0;
+            $cardCanDirectTreat = $aideCount === 1
+                && $aideMatch !== null
+                && ($activeRtId === null || $activeRtId === 0 || $activeRtId === $aideRtId);
+
+            if ($hasRaisedHand && $aideMatch !== null) {
+                $aideActions = $aideMatch['actions'] ?? [];
+                $resolvedRtId = $existingActions['realisation_tache_id'] ?? ($aideActions['realisation_tache_id'] ?? null);
+
+                $row['actions'] = array_merge($existingActions, [
+                    'realisation_tache_id' => $resolvedRtId,
+                    'can_edit' => !empty($existingActions['can_edit']) || !empty($aideActions['can_edit']),
+                    'can_discuss' => !empty($existingActions['can_discuss']) || !empty($aideActions['can_discuss']),
+                    'valider_url' => ($existingActions['valider_url'] ?? null) ?: ($aideActions['valider_url'] ?? null),
+                    'marquer_traite_url' => $cardCanDirectTreat ? ($aideActions['marquer_traite_url'] ?? null) : null,
+                    'en_cours_url' => $cardCanDirectTreat ? ($aideActions['en_cours_url'] ?? null) : null,
                 ]);
             }
 
             if ($aid > 0) {
-                $activiteByApprenant[$aid] = [
-                    'statut_code' => (string) ($row['statut_code'] ?? 'OK'),
-                    'parcours_code' => (string) ($row['parcours_code'] ?? 'N1'),
-                    'is_live_coding_presenter' => $isPresenter,
-                ];
+                $activiteByApprenant[$aid] = $row;
             }
         }
         unset($row);
 
-        // Compléter `aideRows` avec le statut d'activité de l'apprenant pour afficher le même avatar cumulatif dans l'onglet Mains levées
+        // Compléter `aideRows` avec le statut d'activité de l'apprenant pour afficher le même avatar cumulatif
         foreach ($aideRows as &$aide) {
             $aid = (int) ($aide['apprenant_id'] ?? 0);
             $act = $aid > 0 ? ($activiteByApprenant[$aid] ?? null) : null;
-            $aide['statut_code'] = $act['statut_code'] ?? 'OK';
-            $aide['parcours_code'] = $act['parcours_code'] ?? 'N1';
+            $aide['statut_code'] = (string) ($act['statut_code'] ?? 'OK');
+            $aide['parcours_code'] = (string) ($act['parcours_code'] ?? '');
             $aide['is_live_coding_presenter'] = (bool) ($act['is_live_coding_presenter'] ?? false);
         }
         unset($aide);
@@ -495,7 +645,128 @@ class ConsolePilotageService
             return strcasecmp((string) ($a['apprenant_nom'] ?? ''), (string) ($b['apprenant_nom'] ?? ''));
         });
 
-        return [$activiteRows, $encadrementRows, $validationRows, $aideRows];
+        // Index contextuel multi-tâches par apprenant pour le panneau droit split (0 requête SQL ajoutée)
+        $allStudentIds = array_unique(array_merge(
+            array_keys($activiteByApprenant),
+            array_keys($aideListByApprenant),
+            array_keys($encByApprenant),
+            array_keys($valByApprenant)
+        ));
+
+        $studentTasks = [];
+        foreach ($allStudentIds as $sid) {
+            $sid = (int) $sid;
+            if ($sid <= 0) {
+                continue;
+            }
+
+            $act = $activiteByApprenant[$sid] ?? null;
+            $sAide = $aideListByApprenant[$sid] ?? [];
+            $sEnc = $encByApprenant[$sid] ?? [];
+            $sVal = $valByApprenant[$sid] ?? [];
+            $sample = $act ?? ($sAide[0] ?? ($sEnc[0] ?? ($sVal[0] ?? null)));
+            if ($sample === null) {
+                continue;
+            }
+
+            $aideTaskItems = [];
+            $aideRtSeen = [];
+            foreach ($sAide as $aRow) {
+                $aRtId = (int) ($aRow['realisation_tache_id'] ?? 0);
+                if ($aRtId > 0) {
+                    $aideRtSeen[$aRtId] = true;
+                }
+                $aideTaskItems[] = [
+                    'key' => 'aide-' . ($aRow['id'] ?? $aRtId),
+                    'kind' => 'aide',
+                    'realisation_tache_id' => $aRtId > 0 ? $aRtId : null,
+                    'tache_titre' => (string) ($aRow['tache_titre'] ?? 'Tâche'),
+                    'parcours_code' => (string) ($aRow['parcours_code'] ?? ''),
+                    'etat_nom' => (string) ($aRow['source'] ?? "Besoin d'aide"),
+                    'has_raised_hand' => true,
+                    'actions' => $aRow['actions'] ?? [],
+                ];
+            }
+
+            $activiteTaskItems = $aideTaskItems;
+            foreach (($act['decorated_in_progress_taches'] ?? []) as $ipTask) {
+                $ipRtId = (int) ($ipTask['realisation_tache_id'] ?? 0);
+                if ($ipRtId > 0 && isset($aideRtSeen[$ipRtId])) {
+                    continue;
+                }
+                $activiteTaskItems[] = [
+                    'key' => 'ip-' . ($ipRtId ?: md5((string) ($ipTask['tache_titre'] ?? ''))),
+                    'kind' => 'en_cours',
+                    'realisation_tache_id' => $ipRtId > 0 ? $ipRtId : null,
+                    'tache_titre' => (string) ($ipTask['tache_titre'] ?? 'Tâche en cours'),
+                    'parcours_code' => (string) ($ipTask['parcours_code'] ?? ''),
+                    'etat_nom' => (string) ($ipTask['etat_nom'] ?? 'En cours'),
+                    'has_raised_hand' => false,
+                    'actions' => $ipTask['actions'] ?? [],
+                ];
+            }
+
+            $encTaskItems = [];
+            foreach ($sEnc as $eRow) {
+                $eRtId = (int) ($eRow['realisation_tache_id'] ?? 0);
+                $encTaskItems[] = [
+                    'key' => 'enc-' . ($eRow['id'] ?? $eRtId),
+                    'kind' => 'encadrement',
+                    'realisation_tache_id' => $eRtId > 0 ? $eRtId : null,
+                    'tache_titre' => (string) ($eRow['tache_titre'] ?? 'Tâche'),
+                    'parcours_code' => (string) ($eRow['parcours_code'] ?? ''),
+                    'etat_nom' => (string) ($eRow['etat_nom'] ?? ''),
+                    'is_presenter' => !empty($eRow['is_presenter']),
+                    'has_raised_hand' => !empty($eRow['has_raised_hand']),
+                    'actions' => $eRow['actions'] ?? [],
+                ];
+            }
+
+            $valTaskItems = [];
+            foreach ($sVal as $vRow) {
+                $vRtId = (int) ($vRow['realisation_tache_id'] ?? 0);
+                $valTaskItems[] = [
+                    'key' => 'val-' . ($vRow['id'] ?? $vRtId),
+                    'kind' => 'validation',
+                    'realisation_tache_id' => $vRtId > 0 ? $vRtId : null,
+                    'tache_titre' => (string) ($vRow['tache_titre'] ?? 'Tâche'),
+                    'parcours_code' => (string) ($vRow['parcours_code'] ?? ''),
+                    'etat_nom' => ((int) ($vRow['priorite'] ?? 2)) === 1 ? 'Live Coding · Tuto' : 'Tâche normale',
+                    'priorite' => (int) ($vRow['priorite'] ?? 2),
+                    'pairs_eligibles_count' => (int) ($vRow['pairs_eligibles_count'] ?? 0),
+                    'is_over_48h' => !empty($vRow['is_over_48h']),
+                    'has_raised_hand' => !empty($vRow['has_raised_hand']),
+                    'actions' => $vRow['actions'] ?? [],
+                ];
+            }
+
+            $studentTasks[(string) $sid] = [
+                'apprenant_id' => $sid,
+                'apprenant_nom' => (string) ($sample['apprenant_nom'] ?? 'Apprenant'),
+                'avatar_initials' => (string) ($sample['avatar_initials'] ?? $this->extractInitials((string) ($sample['apprenant_nom'] ?? ''))),
+                'parcours_code' => (string) ($act['parcours_code'] ?? ($sample['parcours_code'] ?? '')),
+                'statut_code' => (string) ($act['statut_code'] ?? 'OK'),
+                'groupe_nom' => (string) ($act['groupe_nom'] ?? ($sample['groupe_nom'] ?? '')),
+                'has_raised_hand' => !empty($sAide),
+                'is_live_coding_presenter' => !empty($presenterByApprenant[$sid]),
+                'taches_scope' => $sample['actions']['taches_scope'] ?? ['RealisationProjet.Apprenant_id' => $sid],
+                'taches_full_url' => $sample['actions']['taches_full_url'] ?? ($sample['actions']['taches_modal_url'] ?? null),
+                'counts' => [
+                    'aide' => count($aideTaskItems),
+                    'activite' => count($activiteTaskItems),
+                    'encadrement' => count($encTaskItems),
+                    'validation' => count($valTaskItems),
+                ],
+                'tasks' => [
+                    'aide' => $aideTaskItems,
+                    'activite' => $activiteTaskItems,
+                    'encadrement' => $encTaskItems,
+                    'validation' => $valTaskItems,
+                ],
+            ];
+        }
+
+        return [$activiteRows, $encadrementRows, $validationRows, $aideRows, $studentTasks];
     }
 
     protected function extractInitials(string $fullName): string
