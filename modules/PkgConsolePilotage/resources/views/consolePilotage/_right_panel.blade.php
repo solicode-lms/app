@@ -94,6 +94,12 @@
                                     </template>
                                     <span x-text="task.tache_titre"></span>
                                 </div>
+                                <template x-if="showProjectOnTasks() && cleanProjectLabel(task.projet_titre)">
+                                    <div class="mt-0.5 text-[11px] font-normal" style="color: var(--aui-text-muted);">
+                                        <i class="fas fa-folder-open mr-1 text-[10px]"></i>
+                                        <span x-text="cleanProjectLabel(task.projet_titre)"></span>
+                                    </div>
+                                </template>
                                 <div class="mt-1 flex flex-wrap items-center gap-1">
                                     <template x-if="task.is_aide || task.has_raised_hand">
                                         <span class="aui-badge aui-badge-danger">

@@ -78,6 +78,7 @@ class EncadrementStatsProvider implements StatMetricProviderInterface
                     'tache_id' => isset($lcItem['tache_id']) ? (int) $lcItem['tache_id'] : null,
                     'tache_ordre' => isset($lcItem['tache_ordre']) ? (int) $lcItem['tache_ordre'] : null,
                     'tache_titre' => (string) ($lcItem['tache_titre'] ?? ''),
+                    'projet_titre' => (string) ($lcItem['projet_titre'] ?? ''),
                     'apprenant_id' => isset($appRow['apprenant_id']) ? (int) $appRow['apprenant_id'] : null,
                     'apprenant_nom' => (string) ($appRow['apprenant_nom'] ?? 'Apprenant'),
                     'formateur_id' => isset($lcItem['formateur_id']) ? (int) $lcItem['formateur_id'] : null,

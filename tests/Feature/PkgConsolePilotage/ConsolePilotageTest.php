@@ -276,6 +276,8 @@ class ConsolePilotageTest extends TestCase
             $this->assertStringContainsString('console-encadrement-group-by', $html);
             $this->assertStringContainsString('groupedEncadrement()', $html);
             $this->assertStringContainsString('row.card_tasks', $html);
+            $this->assertStringContainsString('showProjectOnTasks()', $html);
+            $this->assertStringContainsString('cleanProjectLabel(', $html);
             $this->assertStringNotContainsString("OK: 'En travail'", $html);
             $this->assertStringNotContainsString("label: 'Actives'", $html);
 

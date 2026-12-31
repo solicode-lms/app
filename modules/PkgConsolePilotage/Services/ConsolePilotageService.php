@@ -215,6 +215,7 @@ class ConsolePilotageService
                     'tache_ordre' => isset($t['tache_ordre']) ? (int) $t['tache_ordre'] : null,
                     'formateur_id' => $t['formateur_id'] ?? null,
                     'tache_titre' => Tache::formatDisplayTitle($t['titre'] ?? $t['tache_titre'] ?? '') ?: ('Tâche #' . $tid),
+                    'projet_titre' => (string) ($t['projet_titre'] ?? ($row['projet_titre'] ?? '')),
                     'parcours_code' => (string) ($t['parcours_code'] ?? ''),
                     'etat_code' => (string) ($t['etat_code'] ?? ''),
                     'etat_nom' => (string) ($t['etat_nom'] ?? 'En cours'),
@@ -704,6 +705,7 @@ class ConsolePilotageService
                         'realisation_tache_id' => null,
                         'tache_ordre' => null,
                         'tache_titre' => 'Tâche',
+                        'projet_titre' => '',
                         'parcours_code' => '',
                         'etat_nom' => '',
                         'aide_source' => '',
@@ -732,6 +734,9 @@ class ConsolePilotageService
                 }
                 if (($cur['tache_titre'] === '' || $cur['tache_titre'] === 'Tâche' || $cur['tache_titre'] === 'Tâche en cours') && !empty($incoming['tache_titre'])) {
                     $cur['tache_titre'] = $incoming['tache_titre'];
+                }
+                if (($cur['projet_titre'] === '' || $cur['projet_titre'] === '-') && !empty($incoming['projet_titre']) && $incoming['projet_titre'] !== '-') {
+                    $cur['projet_titre'] = $incoming['projet_titre'];
                 }
                 if ($cur['parcours_code'] === '' && !empty($incoming['parcours_code'])) {
                     $cur['parcours_code'] = $incoming['parcours_code'];
@@ -763,6 +768,7 @@ class ConsolePilotageService
                     'realisation_tache_id' => $aRtId > 0 ? $aRtId : null,
                     'tache_ordre' => isset($aRow['tache_ordre']) ? (int) $aRow['tache_ordre'] : null,
                     'tache_titre' => (string) ($aRow['tache_titre'] ?? 'Tâche'),
+                    'projet_titre' => (string) ($aRow['projet_titre'] ?? ''),
                     'parcours_code' => (string) ($aRow['parcours_code'] ?? ''),
                     'etat_nom' => (string) ($aRow['source'] ?? "Besoin d'aide"),
                     'aide_source' => (string) ($aRow['source'] ?? "Besoin d'aide"),
@@ -782,6 +788,7 @@ class ConsolePilotageService
                     'realisation_tache_id' => $ipRtId > 0 ? $ipRtId : null,
                     'tache_ordre' => isset($ipTask['tache_ordre']) ? (int) $ipTask['tache_ordre'] : null,
                     'tache_titre' => (string) ($ipTask['tache_titre'] ?? 'Tâche en cours'),
+                    'projet_titre' => (string) ($ipTask['projet_titre'] ?? ($act['projet_titre'] ?? '')),
                     'parcours_code' => (string) ($ipTask['parcours_code'] ?? ''),
                     'etat_nom' => (string) ($ipTask['etat_nom'] ?? 'En cours'),
                     'is_en_cours' => true,
@@ -799,6 +806,7 @@ class ConsolePilotageService
                     'realisation_tache_id' => $eRtId > 0 ? $eRtId : null,
                     'tache_ordre' => isset($eRow['tache_ordre']) ? (int) $eRow['tache_ordre'] : null,
                     'tache_titre' => (string) ($eRow['tache_titre'] ?? 'Tâche'),
+                    'projet_titre' => (string) ($eRow['projet_titre'] ?? ''),
                     'parcours_code' => (string) ($eRow['parcours_code'] ?? ''),
                     'etat_nom' => (string) ($eRow['etat_nom'] ?? 'Encadrement'),
                     'is_encadrement' => true,
@@ -816,6 +824,7 @@ class ConsolePilotageService
                     'realisation_tache_id' => $vRtId > 0 ? $vRtId : null,
                     'tache_ordre' => isset($vRow['tache_ordre']) ? (int) $vRow['tache_ordre'] : null,
                     'tache_titre' => (string) ($vRow['tache_titre'] ?? 'Tâche'),
+                    'projet_titre' => (string) ($vRow['projet_titre'] ?? ''),
                     'parcours_code' => (string) ($vRow['parcours_code'] ?? ''),
                     'etat_nom' => (string) ($vRow['statut_nom'] ?? 'À valider'),
                     'is_validation' => true,
@@ -876,6 +885,7 @@ class ConsolePilotageService
                 'realisation_tache_id' => $t['realisation_tache_id'],
                 'tache_ordre' => $t['tache_ordre'],
                 'tache_titre' => $t['tache_titre'],
+                'projet_titre' => (string) ($t['projet_titre'] ?? ''),
                 'etat_nom' => $t['etat_nom'],
                 'is_problem' => !empty($t['is_problem']),
                 'is_aide' => !empty($t['is_aide']),

@@ -480,6 +480,15 @@ window.consolePilotageApp = function (cfg) {
             return clean;
         },
 
+        showProjectOnTasks() {
+            return String(this.filters?.projet_id || '').trim() === '';
+        },
+
+        cleanProjectLabel(titre) {
+            const clean = String(titre || '').trim();
+            return (clean && clean !== '-') ? clean : '';
+        },
+
         // Helpers options ActiveUI auiSelect
         selectOptionsFrom(list) {
             return (list || []).map((item) => ({
@@ -520,7 +529,7 @@ window.consolePilotageApp = function (cfg) {
                     if (['N1', 'N2', 'N3'].includes(this.activiteFilter) && (r.parcours_code !== this.activiteFilter || r.statut_code === 'ABSENT')) return false;
                     if (this.activiteFilter === 'ABSENT' && r.statut_code !== 'ABSENT') return false;
                 }
-                return this.matchesSearch([r.apprenant_nom, r.tache_titre, r.parcours_code, r.statut_code, r.aide_source, r.groupe_nom]);
+                return this.matchesSearch([r.apprenant_nom, r.tache_titre, r.projet_titre, r.parcours_code, r.statut_code, r.aide_source, r.groupe_nom]);
             });
         },
 
@@ -712,14 +721,14 @@ window.consolePilotageApp = function (cfg) {
 
         filteredAide() {
             return (this.snapshot.aide?.rows || []).filter((r) =>
-                this.matchesSearch([r.apprenant_nom, r.tache_titre, r.source])
+                this.matchesSearch([r.apprenant_nom, r.tache_titre, r.projet_titre, r.source])
             );
         },
 
         filteredEncadrement() {
             return (this.snapshot.encadrement?.rows || []).filter((r) => {
                 if (this.urgencyOnly && !(r.is_urgent || r.is_presenter || r.has_raised_hand)) return false;
-                return this.matchesSearch([r.apprenant_nom, r.tache_titre, r.etat_nom, r.groupe_nom, r.parcours_code]);
+                return this.matchesSearch([r.apprenant_nom, r.tache_titre, r.projet_titre, r.etat_nom, r.groupe_nom, r.parcours_code]);
             });
         },
 
@@ -2049,11 +2058,24 @@ window.consolePilotageApp = function (cfg) {
                                                                 <span class="aui-tabular mr-1 font-semibold" style="color: var(--aui-brand);" x-text="'#' + ct.tache_ordre"></span>
                                                             </template>
                                                             <span x-text="ct.tache_titre"></span>
+                                                            <template x-if="showProjectOnTasks() && cleanProjectLabel(ct.projet_titre || row.projet_titre)">
+                                                                <div class="mt-0.5 text-[11px] font-normal" style="color: var(--aui-text-muted);">
+                                                                    <i class="fas fa-folder-open mr-1 text-[10px]"></i>
+                                                                    <span x-text="cleanProjectLabel(ct.projet_titre || row.projet_titre)"></span>
+                                                                </div>
+                                                            </template>
                                                         </div>
                                                     </template>
                                                     <template x-if="(row.card_tasks || []).length === 0">
-                                                        <div class="aui-seat-task" style="color: var(--aui-text-muted);"
-                                                             x-text="row.tache_titre ? formatTaskLabel(row.tache_ordre, row.tache_titre) : (row.aide_tache_titre || (row.sans_tache_label ? ('Sans tâche · ' + row.sans_tache_label) : '—'))"></div>
+                                                        <div class="aui-seat-task" style="color: var(--aui-text-muted);">
+                                                            <div x-text="row.tache_titre ? formatTaskLabel(row.tache_ordre, row.tache_titre) : (row.aide_tache_titre || (row.sans_tache_label ? ('Sans tâche · ' + row.sans_tache_label) : '—'))"></div>
+                                                            <template x-if="showProjectOnTasks() && cleanProjectLabel(row.projet_titre)">
+                                                                <div class="mt-0.5 text-[11px] font-normal">
+                                                                    <i class="fas fa-folder-open mr-1 text-[10px]"></i>
+                                                                    <span x-text="cleanProjectLabel(row.projet_titre)"></span>
+                                                                </div>
+                                                            </template>
+                                                        </div>
                                                     </template>
                                                 </div>
                                             </template>
@@ -2185,6 +2207,12 @@ window.consolePilotageApp = function (cfg) {
                                                         </div>
                                                         <div class="text-[11px]" style="color: var(--aui-text-muted);"
                                                              x-text="row.tache_titre ? formatTaskLabel(row.tache_ordre, row.tache_titre) : (row.aide_tache_titre || (row.sans_tache_label ? ('Sans tâche · ' + row.sans_tache_label) : '—'))"></div>
+                                                        <template x-if="showProjectOnTasks() && cleanProjectLabel(row.projet_titre)">
+                                                            <div class="text-[10.5px]" style="color: var(--aui-text-muted);">
+                                                                <i class="fas fa-folder-open mr-1 text-[9.5px]"></i>
+                                                                <span x-text="cleanProjectLabel(row.projet_titre)"></span>
+                                                            </div>
+                                                        </template>
                                                     </div>
                                                 </div>
                                             </td>
@@ -2295,6 +2323,12 @@ window.consolePilotageApp = function (cfg) {
                                         <span class="aui-tabular mr-1 font-semibold" style="color: var(--aui-brand);" x-text="'#' + row.tache_ordre"></span>
                                     </template>
                                     <span x-text="row.tache_titre"></span>
+                                    <template x-if="showProjectOnTasks() && cleanProjectLabel(row.projet_titre)">
+                                        <div class="mt-0.5 text-[11px] font-normal" style="color: var(--aui-text-muted);">
+                                            <i class="fas fa-folder-open mr-1 text-[10px]"></i>
+                                            <span x-text="cleanProjectLabel(row.projet_titre)"></span>
+                                        </div>
+                                    </template>
                                 </div>
 
                                 {{-- Pied de cadre uniforme : État à gauche | Actions + Éditer + Tâches à droite --}}
@@ -2384,6 +2418,12 @@ window.consolePilotageApp = function (cfg) {
                                                 <div class="min-w-0">
                                                     <div class="font-semibold" x-text="row.apprenant_nom"></div>
                                                     <div class="text-[11px]" style="color: var(--aui-text-muted);" x-text="formatTaskLabel(row.tache_ordre, row.tache_titre)"></div>
+                                                <template x-if="showProjectOnTasks() && cleanProjectLabel(row.projet_titre)">
+                                                    <div class="text-[10.5px]" style="color: var(--aui-text-muted);">
+                                                        <i class="fas fa-folder-open mr-1 text-[9.5px]"></i>
+                                                        <span x-text="cleanProjectLabel(row.projet_titre)"></span>
+                                                    </div>
+                                                </template>
                                                 </div>
                                             </div>
                                         </td>
@@ -2471,6 +2511,12 @@ window.consolePilotageApp = function (cfg) {
                                 <div class="flex flex-wrap items-center gap-1.5 font-semibold">
                                     <span :class="parcoursBadgeClass(lc.parcours_code)" x-text="'Parcours-' + lc.parcours_code"></span>
                                     <span x-text="formatTaskLabel(lc.tache_ordre, lc.tache_titre)"></span>
+                                    <template x-if="showProjectOnTasks() && cleanProjectLabel(lc.projet_titre)">
+                                        <span class="aui-badge aui-badge-neutral font-normal">
+                                            <i class="fas fa-folder-open mr-1 text-[10px]"></i>
+                                            <span x-text="cleanProjectLabel(lc.projet_titre)"></span>
+                                        </span>
+                                    </template>
                                     <template x-if="lc.consult_class_modal_url">
                                         <button type="button"
                                                 class="aui-btn aui-btn-secondary aui-btn-xs aui-tooltip"
@@ -2622,6 +2668,12 @@ window.consolePilotageApp = function (cfg) {
                                                     <span class="aui-tabular mr-1 font-semibold" style="color: var(--aui-brand);" x-text="'#' + row.tache_ordre"></span>
                                                 </template>
                                                 <span x-text="row.tache_titre"></span>
+                                                <template x-if="showProjectOnTasks() && cleanProjectLabel(row.projet_titre)">
+                                                    <div class="mt-0.5 text-[11px] font-normal" style="color: var(--aui-text-muted);">
+                                                        <i class="fas fa-folder-open mr-1 text-[10px]"></i>
+                                                        <span x-text="cleanProjectLabel(row.projet_titre)"></span>
+                                                    </div>
+                                                </template>
                                             </div>
 
                                             {{-- Pied de cadre uniforme : État à gauche | Actions + Éditer + Tâches à droite --}}
@@ -2745,6 +2797,12 @@ window.consolePilotageApp = function (cfg) {
                                                             <span class="aui-badge" :class="toneBadgeClass(row.tone)" x-text="row.etat_nom"></span>
                                                         </div>
                                                         <div class="text-[11px]" style="color: var(--aui-text-muted);" x-text="formatTaskLabel(row.tache_ordre, row.tache_titre)"></div>
+                                                <template x-if="showProjectOnTasks() && cleanProjectLabel(row.projet_titre)">
+                                                    <div class="text-[10.5px]" style="color: var(--aui-text-muted);">
+                                                        <i class="fas fa-folder-open mr-1 text-[9.5px]"></i>
+                                                        <span x-text="cleanProjectLabel(row.projet_titre)"></span>
+                                                    </div>
+                                                </template>
                                                     </div>
                                                 </div>
                                             </td>
@@ -2859,6 +2917,12 @@ window.consolePilotageApp = function (cfg) {
                                         <span class="aui-tabular mr-1 font-semibold" style="color: var(--aui-brand);" x-text="'#' + row.tache_ordre"></span>
                                     </template>
                                     <span x-text="row.tache_titre"></span>
+                                    <template x-if="showProjectOnTasks() && cleanProjectLabel(row.projet_titre)">
+                                        <div class="mt-0.5 text-[11px] font-normal" style="color: var(--aui-text-muted);">
+                                            <i class="fas fa-folder-open mr-1 text-[10px]"></i>
+                                            <span x-text="cleanProjectLabel(row.projet_titre)"></span>
+                                        </div>
+                                    </template>
                                 </div>
 
                                 {{-- Pied de cadre uniforme : État à gauche | Bouton split unique + Éditer + Tâches à droite --}}
@@ -2972,6 +3036,12 @@ window.consolePilotageApp = function (cfg) {
                                                 <div class="min-w-0">
                                                     <div class="font-semibold" x-text="row.apprenant_nom"></div>
                                                     <div class="text-[11px]" style="color: var(--aui-text-muted);" x-text="formatTaskLabel(row.tache_ordre, row.tache_titre)"></div>
+                                                <template x-if="showProjectOnTasks() && cleanProjectLabel(row.projet_titre)">
+                                                    <div class="text-[10.5px]" style="color: var(--aui-text-muted);">
+                                                        <i class="fas fa-folder-open mr-1 text-[9.5px]"></i>
+                                                        <span x-text="cleanProjectLabel(row.projet_titre)"></span>
+                                                    </div>
+                                                </template>
                                                 </div>
                                             </div>
                                         </td>
