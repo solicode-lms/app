@@ -5,6 +5,7 @@ namespace Modules\PkgWidgets\Widgets\SuiviTaches;
 use Illuminate\Support\Carbon;
 use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgAutorisation\Models\User;
+use Modules\PkgRealisationTache\App\Enums\WorkflowTacheEnum;
 use Modules\PkgRealisationTache\Services\TacheAffectationService;
 use Modules\PkgWidgets\Enums\WidgetSectionEnum;
 use Modules\PkgWidgets\Enums\WidgetTypeEnum;
@@ -77,7 +78,7 @@ class EncadrementTacheEnCoursWidget extends AbstractWidget
     public function defaultCrudRoute(): ?string
     {
         return $this->safeRoute('realisationTaches.index', [
-            'filter.realisationTache.etatRealisationTache.WorkflowTache.Code' => 'IN_PROGRESS',
+            'filter.realisationTache.etatRealisationTache.WorkflowTache.Code' => WorkflowTacheEnum::IN_PROGRESS->value,
         ]);
     }
 
@@ -207,7 +208,7 @@ class EncadrementTacheEnCoursWidget extends AbstractWidget
             $alertRemainingSeconds = null;
             if (
                 !empty($lcItem['is_running'])
-                && ($lcItem['selected_statut_code'] ?? null) === 'READY_FOR_LIVE_CODING'
+                && ($lcItem['selected_statut_code'] ?? null) === WorkflowTacheEnum::READY_FOR_LIVE_CODING->value
                 && !empty($alertDeadlineIso)
             ) {
                 try {
@@ -253,31 +254,37 @@ class EncadrementTacheEnCoursWidget extends AbstractWidget
             ];
 
             foreach ($realisations as $appRow) {
-                $etatCode = $appRow['etat_code'] ?? 'IN_PROGRESS';
+                $etatCode = $appRow['etat_code'] ?? WorkflowTacheEnum::IN_PROGRESS->value;
                 $etatColor = match ($etatCode) {
-                    'IN_PROGRESS' => ['#007bff', '#ffffff'],
-                    'PAUSED' => ['#ffc107', '#212529'],
-                    'ABSENT' => ['#dc3545', '#ffffff'],
-                    'NOT_VALIDATED' => ['#fd7e14', '#ffffff'],
-                    'BESOIN_AIDE', 'EN_REMEDIATION' => ['#fd7e14', '#ffffff'],
-                    'APPROVED', 'VALIDE_INTERMEDIAIRE' => ['#28a745', '#ffffff'],
-                    'TO_APPROVE', 'EN_EVALUATION' => ['#17a2b8', '#ffffff'],
-                    'IN_LIVE_CODING', 'READY_FOR_LIVE_CODING', 'A_VALIDER_LIVE_CODING' => ['#6f42c1', '#ffffff'],
+                    WorkflowTacheEnum::IN_PROGRESS->value => ['#007bff', '#ffffff'],
+                    WorkflowTacheEnum::PAUSED->value => ['#ffc107', '#212529'],
+                    WorkflowTacheEnum::ABSENT->value => ['#dc3545', '#ffffff'],
+                    WorkflowTacheEnum::NOT_VALIDATED->value => ['#fd7e14', '#ffffff'],
+                    WorkflowTacheEnum::BESOIN_AIDE->value => ['#fd7e14', '#ffffff'],
+                    WorkflowTacheEnum::APPROVED->value, WorkflowTacheEnum::VALIDE_INTERMEDIAIRE->value => ['#28a745', '#ffffff'],
+                    WorkflowTacheEnum::TO_APPROVE->value, WorkflowTacheEnum::EN_EVALUATION->value => ['#17a2b8', '#ffffff'],
+                    WorkflowTacheEnum::IN_LIVE_CODING->value, WorkflowTacheEnum::READY_FOR_LIVE_CODING->value, WorkflowTacheEnum::A_VALIDER_LIVE_CODING->value => ['#6f42c1', '#ffffff'],
                     default => ['#6c757d', '#ffffff'],
                 };
 
                 $badges = [
                     ['type' => 'badge', 'value' => $appRow['etat_nom'] ?? $etatCode, 'bg' => $etatColor[0], 'color' => $etatColor[1]],
                 ];
-                if (!empty($appRow['is_presenter']) || in_array($etatCode, ['IN_LIVE_CODING', 'READY_FOR_LIVE_CODING', 'A_VALIDER_LIVE_CODING'], true)) {
-                    $badges[] = ['type' => 'badge', 'value' => __('Présentateur LC'), 'bg' => '#6f42c1', 'color' => '#ffffff'];
-                } elseif (!empty($lcItem['is_running']) && in_array($etatCode, ['IN_PROGRESS', 'TO_APPROVE', 'EN_EVALUATION', 'PAUSED', 'BESOIN_AIDE', 'EN_REMEDIATION'], true)) {
+                if (!empty($appRow['is_presenter']) || in_array($etatCode, WorkflowTacheEnum::liveCodingValues(), true)) {
+                    $badges[] = ['type' => 'badge', 'value' => __('Présentateur Live Coding'), 'bg' => '#6f42c1', 'color' => '#ffffff'];
+                } elseif (!empty($lcItem['is_running']) && in_array($etatCode, [
+                    WorkflowTacheEnum::IN_PROGRESS->value,
+                    WorkflowTacheEnum::TO_APPROVE->value,
+                    WorkflowTacheEnum::EN_EVALUATION->value,
+                    WorkflowTacheEnum::PAUSED->value,
+                    WorkflowTacheEnum::BESOIN_AIDE->value,
+                ], true)) {
                     $badges[] = ['type' => 'badge', 'value' => __('Suit le Live Coding'), 'bg' => '#0dcaf0', 'color' => '#212529'];
                 }
-                if ($etatCode === 'PAUSED') {
+                if ($etatCode === WorkflowTacheEnum::PAUSED->value) {
                     $badges[] = ['type' => 'badge', 'value' => __('Exclu du seuil attendu'), 'bg' => '#fff3cd', 'color' => '#664d03'];
                 }
-                if ($etatCode === 'IN_PROGRESS') {
+                if ($etatCode === WorkflowTacheEnum::IN_PROGRESS->value) {
                     $badges[] = ['type' => 'badge', 'value' => __('Début : :d', ['d' => $appRow['date_debut_label']]), 'bg' => '#17a2b8', 'color' => '#ffffff'];
                 }
                 $badges[] = ['type' => 'badge', 'value' => __('Tâches : :t', ['t' => $appRow['taches_validees_projet']]), 'bg' => '#6c757d', 'color' => '#ffffff'];
@@ -286,11 +293,11 @@ class EncadrementTacheEnCoursWidget extends AbstractWidget
                 }
 
                 $situationKey = match ($etatCode) {
-                    'IN_LIVE_CODING', 'READY_FOR_LIVE_CODING', 'A_VALIDER_LIVE_CODING' => 'live_coding',
-                    'IN_PROGRESS' => 'in_progress',
-                    'PAUSED' => 'paused',
-                    'TO_APPROVE', 'EN_EVALUATION' => 'submitted',
-                    'BESOIN_AIDE', 'EN_REMEDIATION', 'REVISION_NECESSAIRE' => 'besoin_aide',
+                    WorkflowTacheEnum::IN_LIVE_CODING->value, WorkflowTacheEnum::READY_FOR_LIVE_CODING->value, WorkflowTacheEnum::A_VALIDER_LIVE_CODING->value => 'live_coding',
+                    WorkflowTacheEnum::IN_PROGRESS->value => 'in_progress',
+                    WorkflowTacheEnum::PAUSED->value => 'paused',
+                    WorkflowTacheEnum::TO_APPROVE->value, WorkflowTacheEnum::EN_EVALUATION->value => 'submitted',
+                    WorkflowTacheEnum::BESOIN_AIDE->value, WorkflowTacheEnum::REVISION_NECESSAIRE->value => 'besoin_aide',
                     default => 'other',
                 };
                 if (isset($situationCounts[$situationKey])) {
@@ -327,11 +334,19 @@ class EncadrementTacheEnCoursWidget extends AbstractWidget
                 if (
                     $liveCodingActionUrl !== null
                     && empty($lcItem['is_running'])
-                    && in_array($etatCode, ['TO_APPROVE', 'EN_EVALUATION', 'APPROVED', 'VALIDE_INTERMEDIAIRE', 'IN_PROGRESS', 'PAUSED', 'BESOIN_AIDE'], true)
+                    && in_array($etatCode, [
+                        WorkflowTacheEnum::TO_APPROVE->value,
+                        WorkflowTacheEnum::EN_EVALUATION->value,
+                        WorkflowTacheEnum::APPROVED->value,
+                        WorkflowTacheEnum::VALIDE_INTERMEDIAIRE->value,
+                        WorkflowTacheEnum::IN_PROGRESS->value,
+                        WorkflowTacheEnum::PAUSED->value,
+                        WorkflowTacheEnum::BESOIN_AIDE->value,
+                    ], true)
                 ) {
                     $actions[] = [
                         'type' => 'action',
-                        'label' => __('Choisir LC'),
+                        'label' => __('Choisir Live Coding'),
                         'icon' => 'fas fa-video',
                         'title' => __('Désigner cet apprenant pour présenter le Live Coding'),
                         'class' => 'aui-btn aui-btn-xs aui-btn-primary-soft',
@@ -343,7 +358,7 @@ class EncadrementTacheEnCoursWidget extends AbstractWidget
                     ];
                 }
 
-                if ($etatCode === 'IN_PROGRESS') {
+                if ($etatCode === WorkflowTacheEnum::IN_PROGRESS->value) {
                     $pauseUrl = $this->safeAuthorizedRoute(
                         $user,
                         'realisationTaches.mettreEnPauseDepuisWidget',
@@ -387,7 +402,12 @@ class EncadrementTacheEnCoursWidget extends AbstractWidget
                 if (
                     ($lcItem['mode'] ?? 'live_coding_n1') === 'live_coding_n1'
                     && !empty($lcItem['is_running'])
-                    && !in_array($etatCode, ['APPROVED', 'VALIDE_INTERMEDIAIRE', 'NOT_VALIDATED', 'ABSENT'], true)
+                    && !in_array($etatCode, [
+                        WorkflowTacheEnum::APPROVED->value,
+                        WorkflowTacheEnum::VALIDE_INTERMEDIAIRE->value,
+                        WorkflowTacheEnum::NOT_VALIDATED->value,
+                        WorkflowTacheEnum::ABSENT->value,
+                    ], true)
                 ) {
                     $nonValideUrl = $this->safeAuthorizedRoute(
                         $user,

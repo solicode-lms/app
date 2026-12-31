@@ -4,6 +4,7 @@
 namespace Modules\PkgApprentissage\Models;
 use Modules\PkgApprentissage\Models\Base\BaseRealisationUaProjet;
 use Modules\PkgApprentissage\Models\RealisationUaPrototype;
+use Modules\PkgRealisationTache\App\Enums\WorkflowTacheEnum;
 
 class RealisationUaProjet extends BaseRealisationUaProjet
 {
@@ -42,7 +43,8 @@ class RealisationUaProjet extends BaseRealisationUaProjet
             // Récupération de l’ordre de référence de IN_PROGRESS
             static $ordreInProgress = null;
             if (is_null($ordreInProgress)) {
-                $ordreInProgress = \Modules\PkgRealisationTache\Models\WorkflowTache::where('code', 'IN_PROGRESS')->value('ordre');
+                $ordreInProgress = \Modules\PkgRealisationTache\Models\WorkflowTache::where('code', WorkflowTacheEnum::IN_PROGRESS->value)->value('ordre')
+                    ?? WorkflowTacheEnum::IN_PROGRESS->defaultOrdre();
             }
 
             // Affecter date_debut si ordre ≥ IN_PROGRESS
@@ -50,8 +52,8 @@ class RealisationUaProjet extends BaseRealisationUaProjet
                 $model->date_debut = now();
             }
 
-            // Affecter date_fin si code = DONE
-            if (is_null($model->date_fin) && $workflow->code === 'APPROVED') {
+            // Affecter date_fin si code = APPROVED
+            if (is_null($model->date_fin) && $workflow->code === WorkflowTacheEnum::APPROVED->value) {
                 $model->date_fin = now();
             }
 

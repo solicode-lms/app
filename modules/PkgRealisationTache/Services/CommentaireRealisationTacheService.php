@@ -9,6 +9,7 @@ use Modules\Core\Services\UserPackageParametreService;
 use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgAutorisation\Models\User;
 use Modules\PkgNotification\Services\NotificationService;
+use Modules\PkgRealisationTache\App\Enums\WorkflowTacheEnum;
 use Modules\PkgRealisationTache\Models\CommentaireRealisationTache;
 use Modules\PkgRealisationTache\Models\RealisationTache;
 use Modules\PkgRealisationTache\Services\Base\BaseCommentaireRealisationTacheService;
@@ -87,10 +88,10 @@ class CommentaireRealisationTacheService extends BaseCommentaireRealisationTache
         $workflowCode = $realisationTache->etatRealisationTache?->workflowTache?->code;
 
         return !in_array($workflowCode, [
-            'REVISION_NECESSAIRE',
-            'APPROVED',
-            'NOT_VALIDATED',
-            'VALIDE_INTERMEDIAIRE',
+            WorkflowTacheEnum::REVISION_NECESSAIRE->value,
+            WorkflowTacheEnum::APPROVED->value,
+            WorkflowTacheEnum::NOT_VALIDATED->value,
+            WorkflowTacheEnum::VALIDE_INTERMEDIAIRE->value,
         ], true);
     }
 
@@ -140,7 +141,7 @@ class CommentaireRealisationTacheService extends BaseCommentaireRealisationTache
             'changed' => true,
             'realisation_tache' => $resolvedRt,
             'etat_realisation_tache_id' => (int) $etatRevision->id,
-            'workflow_code' => 'REVISION_NECESSAIRE',
+            'workflow_code' => WorkflowTacheEnum::REVISION_NECESSAIRE->value,
         ];
     }
     /**

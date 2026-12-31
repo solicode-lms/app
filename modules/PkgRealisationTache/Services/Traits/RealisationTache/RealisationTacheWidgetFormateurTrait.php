@@ -8,6 +8,7 @@ use Modules\Core\App\Exceptions\BlException;
 use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgNotification\Enums\NotificationType;
 use Modules\PkgNotification\Services\NotificationService;
+use Modules\PkgRealisationTache\App\Enums\WorkflowTacheEnum;
 use Modules\PkgRealisationTache\Models\HistoriqueRealisationTache;
 use Modules\PkgRealisationTache\Models\RealisationTache;
 use Modules\PkgRealisationTache\Models\TacheAffectation;
@@ -32,14 +33,14 @@ trait RealisationTacheWidgetFormateurTrait
         $this->assertUserCanActOnTask($rt, $user, true);
 
         $currentCode = optional($rt->etatRealisationTache?->workflowTache)->code;
-        if ($currentCode === 'PAUSED') {
+        if ($currentCode === WorkflowTacheEnum::PAUSED->value) {
             return $rt;
         }
-        if (in_array($currentCode, ['APPROVED', 'VALIDE_INTERMEDIAIRE'], true)) {
+        if (in_array($currentCode, WorkflowTacheEnum::validatedValues(), true)) {
             throw new BlException(__("Impossible de mettre en pause une tâche déjà validée."));
         }
 
-        $etatPaused = $this->resolveEtatByWorkflowCode($rt, 'PAUSED');
+        $etatPaused = $this->resolveEtatByWorkflowCode($rt, WorkflowTacheEnum::PAUSED->value);
 
         DB::transaction(function () use ($rt, $etatPaused, $user) {
             $this->update($rt->id, [
@@ -91,14 +92,14 @@ trait RealisationTacheWidgetFormateurTrait
         $this->assertUserCanActOnTask($rt, $user, true);
 
         $currentCode = optional($rt->etatRealisationTache?->workflowTache)->code;
-        if ($currentCode === 'NOT_VALIDATED') {
+        if ($currentCode === WorkflowTacheEnum::NOT_VALIDATED->value) {
             return $rt;
         }
-        if (in_array($currentCode, ['APPROVED', 'VALIDE_INTERMEDIAIRE'], true)) {
+        if (in_array($currentCode, WorkflowTacheEnum::validatedValues(), true)) {
             throw new BlException(__("Impossible de mettre en Non valide une tâche déjà validée."));
         }
 
-        $etatNotValidated = $this->resolveEtatByWorkflowCode($rt, 'NOT_VALIDATED');
+        $etatNotValidated = $this->resolveEtatByWorkflowCode($rt, WorkflowTacheEnum::NOT_VALIDATED->value);
 
         DB::transaction(function () use ($rt, $etatNotValidated, $user) {
             $payload = [
@@ -163,7 +164,7 @@ trait RealisationTacheWidgetFormateurTrait
 
         $siblings = $ta->realisationTaches->filter(function (RealisationTache $rt) {
             $code = optional($rt->etatRealisationTache?->workflowTache)->code;
-            return in_array($code, ['TO_APPROVE', 'EN_EVALUATION'], true);
+            return in_array($code, WorkflowTacheEnum::validationQueueValues(), true);
         });
 
         if ($siblings->isEmpty()) {
@@ -171,7 +172,7 @@ trait RealisationTacheWidgetFormateurTrait
         }
 
         $firstRt = $siblings->first();
-        $etatIntermediaire = $this->resolveEtatByWorkflowCode($firstRt, 'VALIDE_INTERMEDIAIRE');
+        $etatIntermediaire = $this->resolveEtatByWorkflowCode($firstRt, WorkflowTacheEnum::VALIDE_INTERMEDIAIRE->value);
         $updatedCount = 0;
 
         DB::transaction(function () use ($siblings, $etatIntermediaire, $user, &$updatedCount) {
@@ -207,9 +208,9 @@ trait RealisationTacheWidgetFormateurTrait
         int $tacheId,
         int $groupeId,
         $user,
-        string $targetCode = 'VALIDE_INTERMEDIAIRE'
+        string $targetCode = WorkflowTacheEnum::VALIDE_INTERMEDIAIRE->value
     ): int {
-        if (!in_array($targetCode, ['APPROVED', 'VALIDE_INTERMEDIAIRE'], true)) {
+        if (!in_array($targetCode, WorkflowTacheEnum::validatedValues(), true)) {
             throw new BlException(__("État cible invalide pour les pairs."));
         }
         $this->assertUserCanActOnFormateurScope(null, $user, true);
@@ -222,7 +223,7 @@ trait RealisationTacheWidgetFormateurTrait
             ])
             ->where('tache_id', $tacheId)
             ->whereHas('realisationProjet.affectationProjet', fn ($q) => $q->where('groupe_id', $groupeId))
-            ->whereHas('etatRealisationTache.workflowTache', fn ($q) => $q->whereIn('code', ['TO_APPROVE', 'EN_EVALUATION']))
+            ->whereHas('etatRealisationTache.workflowTache', fn ($q) => $q->whereIn('code', WorkflowTacheEnum::validationQueueValues()))
             ->get();
 
         if ($candidates->isEmpty()) {
@@ -282,11 +283,11 @@ trait RealisationTacheWidgetFormateurTrait
     public function validerTacheDepuisWidget(
         int $realisationTacheId,
         $user,
-        string $targetCode = 'APPROVED',
+        string $targetCode = WorkflowTacheEnum::APPROVED->value,
         bool $avecPairs = false,
-        string $pairsTargetCode = 'VALIDE_INTERMEDIAIRE'
+        string $pairsTargetCode = WorkflowTacheEnum::VALIDE_INTERMEDIAIRE->value
     ): array {
-        if (!in_array($targetCode, ['APPROVED', 'VALIDE_INTERMEDIAIRE'], true)) {
+        if (!in_array($targetCode, WorkflowTacheEnum::validatedValues(), true)) {
             throw new BlException(__("État cible de validation invalide."));
         }
 

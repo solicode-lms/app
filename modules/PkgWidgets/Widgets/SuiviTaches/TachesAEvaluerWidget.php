@@ -8,6 +8,7 @@ use Modules\PkgWidgets\Widgets\WidgetDataResult;
 use Modules\PkgWidgets\Widgets\WidgetFilterContext;
 use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgAutorisation\Models\User;
+use Modules\PkgRealisationTache\App\Enums\WorkflowTacheEnum;
 use Modules\PkgRealisationTache\Services\RealisationTacheService;
 use Modules\PkgWidgets\Enums\WidgetSectionEnum;
 use Modules\PkgWidgets\Enums\WidgetTypeEnum;
@@ -138,7 +139,7 @@ class TachesAEvaluerWidget extends AbstractWidget
                 ? ['type' => 'badge', 'value' => __('Live Coding · Tuto'), 'bg' => '#6f42c1', 'color' => '#ffffff']
                 : ['type' => 'badge', 'value' => __('Tâche normale'), 'bg' => '#17a2b8', 'color' => '#ffffff'];
 
-            $statutBadge = $item['statut_code'] === 'EN_EVALUATION'
+            $statutBadge = $item['statut_code'] === WorkflowTacheEnum::EN_EVALUATION->value
                 ? ['type' => 'badge', 'value' => $item['statut_nom'] ?? 'En évaluation', 'bg' => '#6f42c1', 'color' => '#ffffff']
                 : ['type' => 'badge', 'value' => $item['statut_nom'] ?? 'À évaluer', 'bg' => '#17a2b8', 'color' => '#ffffff'];
 
@@ -214,32 +215,32 @@ class TachesAEvaluerWidget extends AbstractWidget
                         'icon' => 'fas fa-layer-group',
                         'class' => 'aui-btn aui-btn-xs aui-btn-success-soft',
                         'url' => $validerUrl,
-                        'payload' => ['target_code' => 'VALIDE_INTERMEDIAIRE', 'avec_pairs' => true, 'pairs_target_code' => 'VALIDE_INTERMEDIAIRE'],
+                        'payload' => ['target_code' => WorkflowTacheEnum::VALIDE_INTERMEDIAIRE->value, 'avec_pairs' => true, 'pairs_target_code' => WorkflowTacheEnum::VALIDE_INTERMEDIAIRE->value],
                     ];
                     $dropdownItems = [
                         [
                             'label' => __('Valider'),
                             'icon' => 'fas fa-check-circle',
                             'url' => $validerUrl,
-                            'payload' => ['target_code' => 'APPROVED', 'avec_pairs' => false],
+                            'payload' => ['target_code' => WorkflowTacheEnum::APPROVED->value, 'avec_pairs' => false],
                         ],
                         [
                             'label' => __('Validation intermédiaire'),
                             'icon' => 'fas fa-check',
                             'url' => $validerUrl,
-                            'payload' => ['target_code' => 'VALIDE_INTERMEDIAIRE', 'avec_pairs' => false],
+                            'payload' => ['target_code' => WorkflowTacheEnum::VALIDE_INTERMEDIAIRE->value, 'avec_pairs' => false],
                         ],
                         [
                             'label' => __('Valider + Pairs en Validé (:c)', ['c' => $pairsCount]),
                             'icon' => 'fas fa-check-double',
                             'url' => $validerUrl,
-                            'payload' => ['target_code' => 'APPROVED', 'avec_pairs' => true, 'pairs_target_code' => 'APPROVED'],
+                            'payload' => ['target_code' => WorkflowTacheEnum::APPROVED->value, 'avec_pairs' => true, 'pairs_target_code' => WorkflowTacheEnum::APPROVED->value],
                         ],
                         [
                             'label' => __('Valider + Pairs en Validation intermédiaire (:c)', ['c' => $pairsCount]),
                             'icon' => 'fas fa-forward',
                             'url' => $validerUrl,
-                            'payload' => ['target_code' => 'APPROVED', 'avec_pairs' => true, 'pairs_target_code' => 'VALIDE_INTERMEDIAIRE'],
+                            'payload' => ['target_code' => WorkflowTacheEnum::APPROVED->value, 'avec_pairs' => true, 'pairs_target_code' => WorkflowTacheEnum::VALIDE_INTERMEDIAIRE->value],
                         ],
                     ];
                 } else {
@@ -248,14 +249,14 @@ class TachesAEvaluerWidget extends AbstractWidget
                         'icon' => 'fas fa-check',
                         'class' => 'aui-btn aui-btn-xs aui-btn-success-soft',
                         'url' => $validerUrl,
-                        'payload' => ['target_code' => 'VALIDE_INTERMEDIAIRE', 'avec_pairs' => false],
+                        'payload' => ['target_code' => WorkflowTacheEnum::VALIDE_INTERMEDIAIRE->value, 'avec_pairs' => false],
                     ];
                     $dropdownItems = [
                         [
                             'label' => __('Valider'),
                             'icon' => 'fas fa-check-circle',
                             'url' => $validerUrl,
-                            'payload' => ['target_code' => 'APPROVED', 'avec_pairs' => false],
+                            'payload' => ['target_code' => WorkflowTacheEnum::APPROVED->value, 'avec_pairs' => false],
                         ],
                     ];
                 }

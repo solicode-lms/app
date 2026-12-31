@@ -7,6 +7,7 @@ use Modules\PkgApprentissage\Services\RealisationChapitreService;
 use Modules\PkgApprentissage\Services\RealisationUaService;
 use Modules\PkgCreationTache\Models\Tache;
 use Modules\PkgRealisationProjets\Models\RealisationProjet;
+use Modules\PkgRealisationTache\App\Enums\WorkflowTacheEnum;
 use Modules\PkgRealisationTache\Models\EtatRealisationTache;
 use Modules\PkgRealisationTache\Models\RealisationTache;
 use Modules\PkgRealisationTache\Services\RealisationTacheService;
@@ -91,7 +92,7 @@ trait RealisationTacheChapitreUaTrait
 
             if ($chapitresValides >= $totalChapitres) {
                 $etatApprovedId = EtatRealisationTache::whereHas('workflowTache', function ($q) {
-                    $q->where('code', 'APPROVED');
+                    $q->where('code', WorkflowTacheEnum::APPROVED->value);
                 })->value('id');
 
                 if ($etatApprovedId) {

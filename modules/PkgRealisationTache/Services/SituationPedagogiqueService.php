@@ -3,6 +3,7 @@
 namespace Modules\PkgRealisationTache\Services;
 
 use Illuminate\Database\Eloquent\Builder;
+use Modules\PkgRealisationTache\App\Enums\WorkflowTacheEnum;
 use Modules\PkgRealisationTache\Models\RealisationTache;
 
 /**
@@ -28,29 +29,29 @@ class SituationPedagogiqueService
      */
     public const SITUATION_WORKFLOW_MAP = [
         self::SITUATION_TRAVAIL => [
-            'IN_PROGRESS', 
-            'REVISION_NECESSAIRE', 
-            'BESOIN_AIDE', 
-            'IN_LIVE_CODING', 
+            WorkflowTacheEnum::IN_PROGRESS->value,
+            WorkflowTacheEnum::REVISION_NECESSAIRE->value,
+            WorkflowTacheEnum::BESOIN_AIDE->value,
+            WorkflowTacheEnum::IN_LIVE_CODING->value,
         ],
         self::SITUATION_BLOCAGE => [
-            'BESOIN_AIDE', 
-            'REVISION_NECESSAIRE', 
-            'LATE', 
+            WorkflowTacheEnum::BESOIN_AIDE->value,
+            WorkflowTacheEnum::REVISION_NECESSAIRE->value,
+            WorkflowTacheEnum::LATE->value,
         ],
         self::SITUATION_ATTENTE => [
-            'TO_APPROVE', 
-            'READY_FOR_LIVE_CODING', 
-            'A_VALIDER_LIVE_CODING'
+            WorkflowTacheEnum::TO_APPROVE->value,
+            WorkflowTacheEnum::READY_FOR_LIVE_CODING->value,
+            WorkflowTacheEnum::A_VALIDER_LIVE_CODING->value,
         ],
         self::SITUATION_TERMINEE => [
-            'APPROVED',
-            'NOT_VALIDATED', 
-            'VALIDE_INTERMEDIAIRE',
+            WorkflowTacheEnum::APPROVED->value,
+            WorkflowTacheEnum::NOT_VALIDATED->value,
+            WorkflowTacheEnum::VALIDE_INTERMEDIAIRE->value,
         ],
         self::SITUATION_PAUSE_ABSENCE => [
-            'PAUSED',
-            'ABSENT',
+            WorkflowTacheEnum::PAUSED->value,
+            WorkflowTacheEnum::ABSENT->value,
         ],
     ];
 

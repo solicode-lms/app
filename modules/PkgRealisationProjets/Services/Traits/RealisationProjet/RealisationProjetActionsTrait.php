@@ -8,6 +8,7 @@ use Modules\PkgApprentissage\Services\RealisationUaPrototypeService;
 use Modules\PkgCreationProjet\Models\MobilisationUa;
 use Modules\PkgApprentissage\Models\RealisationUaPrototype;
 use Modules\PkgApprentissage\Models\RealisationUaProjet;
+use Modules\PkgRealisationTache\App\Enums\WorkflowTacheEnum;
 use Modules\PkgRealisationTache\Services\RealisationTacheService;
 use Modules\PkgApprentissage\Models\RealisationUa;
 use Modules\PkgRealisationProjets\Models\RealisationProjet;
@@ -73,19 +74,19 @@ trait RealisationProjetActionsTrait
 
         $nouvelEtatCode = null;
 
-        // ✅ DONE : toutes les tâches sont DONE
-        if (collect($codesTaches)->every(fn($code) => $code === 'APPROVED')) {
+        // ✅ DONE : toutes les tâches sont APPROVED
+        if (collect($codesTaches)->every(fn($code) => $code === WorkflowTacheEnum::APPROVED->value)) {
             $nouvelEtatCode = 'DONE';
 
-            // ✅ TO_APPROVE : toutes les tâches sont TO_APPROVE ou DONE
-        } elseif (collect($codesTaches)->every(fn($code) => in_array($code, ['TO_APPROVE', 'APPROVED']))) {
+            // ✅ TO_APPROVE : toutes les tâches sont TO_APPROVE ou APPROVED
+        } elseif (collect($codesTaches)->every(fn($code) => in_array($code, [WorkflowTacheEnum::TO_APPROVE->value, WorkflowTacheEnum::APPROVED->value], true))) {
             $nouvelEtatCode = 'TO_APPROVE';
 
             // ✅ PAUSED : toutes les tâches sont PAUSED
-        } elseif (collect($codesTaches)->every(fn($code) => $code === 'PAUSED')) {
+        } elseif (collect($codesTaches)->every(fn($code) => $code === WorkflowTacheEnum::PAUSED->value)) {
             $nouvelEtatCode = 'PAUSED';
 
-        } elseif (collect($codesTaches)->every(fn($code) => $code === 'TODO')) {
+        } elseif (collect($codesTaches)->every(fn($code) => $code === WorkflowTacheEnum::TODO->value)) {
             $nouvelEtatCode = 'TODO';
 
             // ✅ IN_PROGRESS : au moins une tâche est IN_PROGRESS

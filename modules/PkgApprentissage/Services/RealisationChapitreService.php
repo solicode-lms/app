@@ -14,6 +14,7 @@ use Modules\PkgCompetences\Models\Chapitre;
 use Modules\PkgCompetences\Models\MicroCompetence;
 use Modules\PkgCompetences\Services\ChapitreService;
 use Modules\PkgCompetences\Services\MicroCompetenceService;
+use Modules\PkgRealisationTache\App\Enums\WorkflowTacheEnum;
 use Modules\PkgRealisationTache\Models\EtatRealisationTache;
 use Modules\PkgRealisationTache\Models\RealisationTache;
 use Modules\PkgRealisationTache\Services\EtatRealisationTacheService;
@@ -219,13 +220,13 @@ class RealisationChapitreService extends BaseRealisationChapitreService
         }
 
         $mapping = [
-            'TODO' => 'TODO',
-            'IN_PROGRESS' => 'IN_PROGRESS',
-            'PAUSED' => 'EN_PAUSE',
-            'READY_FOR_LIVE_CODING' => 'READY_FOR_LIVE_CODING',
-            'IN_LIVE_CODING' => 'IN_LIVE_CODING',
-            'TO_APPROVE' => 'TO_APPROVE',
-            'DONE' => 'APPROVED',
+            'TODO' => WorkflowTacheEnum::TODO->value,
+            'IN_PROGRESS' => WorkflowTacheEnum::IN_PROGRESS->value,
+            'PAUSED' => WorkflowTacheEnum::PAUSED->value,
+            'READY_FOR_LIVE_CODING' => WorkflowTacheEnum::READY_FOR_LIVE_CODING->value,
+            'IN_LIVE_CODING' => WorkflowTacheEnum::IN_LIVE_CODING->value,
+            'TO_APPROVE' => WorkflowTacheEnum::TO_APPROVE->value,
+            'DONE' => WorkflowTacheEnum::APPROVED->value,
         ];
 
         $codeTache = $mapping[$etatChapitre->code] ?? null;
@@ -244,16 +245,16 @@ class RealisationChapitreService extends BaseRealisationChapitreService
         }
 
         $mapping = [
-            'TODO' => 'TODO',
-            'IN_PROGRESS' => 'IN_PROGRESS',
-            'PAUSED' => 'PAUSED',
-            'REVISION_NECESSAIRE' => 'IN_PROGRESS',
-            'READY_FOR_LIVE_CODING' => 'READY_FOR_LIVE_CODING',
-            'IN_LIVE_CODING' => 'IN_LIVE_CODING',
-            'TO_APPROVE' => 'TO_APPROVE',
-            'NOT_VALIDATED' => 'TODO',
-            'LATE' => 'IN_PROGRESS',
-            'APPROVED' => 'DONE',
+            WorkflowTacheEnum::TODO->value => 'TODO',
+            WorkflowTacheEnum::IN_PROGRESS->value => 'IN_PROGRESS',
+            WorkflowTacheEnum::PAUSED->value => 'PAUSED',
+            WorkflowTacheEnum::REVISION_NECESSAIRE->value => 'IN_PROGRESS',
+            WorkflowTacheEnum::READY_FOR_LIVE_CODING->value => 'READY_FOR_LIVE_CODING',
+            WorkflowTacheEnum::IN_LIVE_CODING->value => 'IN_LIVE_CODING',
+            WorkflowTacheEnum::TO_APPROVE->value => 'TO_APPROVE',
+            WorkflowTacheEnum::NOT_VALIDATED->value => 'TODO',
+            WorkflowTacheEnum::LATE->value => 'IN_PROGRESS',
+            WorkflowTacheEnum::APPROVED->value => 'DONE',
         ];
 
         $codeChapitre = $mapping[$etatTache->workflowTache->code] ?? null;

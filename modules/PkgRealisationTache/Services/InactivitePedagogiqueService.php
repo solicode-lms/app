@@ -11,6 +11,7 @@ use Modules\PkgApprenants\Models\Apprenant;
 use Modules\PkgApprenants\Services\ApprenantService;
 use Modules\PkgFormation\Models\Formateur;
 use Modules\PkgFormation\Services\FormateurService;
+use Modules\PkgRealisationTache\App\Enums\WorkflowTacheEnum;
 use Modules\PkgRealisationTache\Models\RealisationTache;
 use Modules\PkgRealisationTache\Models\HistoriqueRealisationTache;
 use Modules\PkgRealisationProjets\Models\RealisationProjet;
@@ -298,13 +299,19 @@ class InactivitePedagogiqueService
 
         // Priorité 1 : Tâche en cours de travail ou absence
         $tache = $baseTaskQuery()->whereHas('etatRealisationTache.workflowTache', function ($q) {
-            $q->whereIn('code', ['IN_PROGRESS', 'REVISION_NECESSAIRE', 'BESOIN_AIDE', 'PAUSED', 'ABSENT']);
+            $q->whereIn('code', [
+                WorkflowTacheEnum::IN_PROGRESS->value,
+                WorkflowTacheEnum::REVISION_NECESSAIRE->value,
+                WorkflowTacheEnum::BESOIN_AIDE->value,
+                WorkflowTacheEnum::PAUSED->value,
+                WorkflowTacheEnum::ABSENT->value,
+            ]);
         })->first();
 
         // Priorité 2 : Première tâche TODO à faire
         if (!$tache) {
             $tache = $baseTaskQuery()->whereHas('etatRealisationTache.workflowTache', function ($q) {
-                $q->where('code', 'TODO');
+                $q->where('code', WorkflowTacheEnum::TODO->value);
             })->join('taches', 'realisation_taches.tache_id', '=', 'taches.id')
               ->orderBy('taches.ordre', 'asc')
               ->select('realisation_taches.*')->first();
@@ -359,13 +366,19 @@ class InactivitePedagogiqueService
             ])
             ->get();
 
-        $activeCodes = ['IN_PROGRESS', 'REVISION_NECESSAIRE', 'BESOIN_AIDE', 'PAUSED', 'ABSENT'];
+        $activeCodes = [
+            WorkflowTacheEnum::IN_PROGRESS->value,
+            WorkflowTacheEnum::REVISION_NECESSAIRE->value,
+            WorkflowTacheEnum::BESOIN_AIDE->value,
+            WorkflowTacheEnum::PAUSED->value,
+            WorkflowTacheEnum::ABSENT->value,
+        ];
         $bestByApprenant = [];
 
         foreach ($rows as $row) {
             $aid = (int) $row->apprenant_id;
             $code = (string) ($row->wt_code ?? '');
-            $tier = in_array($code, $activeCodes, true) ? 1 : ($code === 'TODO' ? 2 : 3);
+            $tier = in_array($code, $activeCodes, true) ? 1 : ($code === WorkflowTacheEnum::TODO->value ? 2 : 3);
             $ordre = $tier === 2 ? (int) ($row->tache_ordre ?? PHP_INT_MAX) : 0;
             $ts = $row->rt_updated_at ? strtotime((string) $row->rt_updated_at) : 0;
 

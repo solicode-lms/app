@@ -4,6 +4,7 @@ namespace Modules\PkgWidgets\Widgets\SuiviTaches;
 
 use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgAutorisation\Models\User;
+use Modules\PkgRealisationTache\App\Enums\WorkflowTacheEnum;
 use Modules\PkgRealisationTache\Services\TacheAffectationService;
 use Modules\PkgWidgets\Enums\WidgetSectionEnum;
 use Modules\PkgWidgets\Enums\WidgetTypeEnum;
@@ -133,18 +134,26 @@ class LiveCodingTutorielWidget extends AbstractWidget
             foreach ($realisations as $r) {
                 $isPresenter = (!empty($selectedRtId) && (int) ($r['realisation_tache_id'] ?? 0) === (int) $selectedRtId)
                     || !empty($r['is_presenter'])
-                    || in_array($r['etat_code'] ?? '', ['IN_LIVE_CODING', 'READY_FOR_LIVE_CODING', 'A_VALIDER_LIVE_CODING'], true);
+                    || in_array($r['etat_code'] ?? '', WorkflowTacheEnum::liveCodingValues(), true);
 
                 if ($isPresenter && $presenterRow === null) {
                     $presenterRow = $r;
                     continue;
                 }
 
-                if (in_array($r['etat_code'] ?? '', ['IN_PROGRESS', 'TO_APPROVE', 'EN_EVALUATION', 'PAUSED', 'BESOIN_AIDE', 'EN_REMEDIATION', 'REVISION_NECESSAIRE', 'TODO'], true)) {
+                if (in_array($r['etat_code'] ?? '', [
+                    WorkflowTacheEnum::IN_PROGRESS->value,
+                    WorkflowTacheEnum::TO_APPROVE->value,
+                    WorkflowTacheEnum::EN_EVALUATION->value,
+                    WorkflowTacheEnum::PAUSED->value,
+                    WorkflowTacheEnum::BESOIN_AIDE->value,
+                    WorkflowTacheEnum::REVISION_NECESSAIRE->value,
+                    WorkflowTacheEnum::TODO->value,
+                ], true)) {
                     $followers[] = [
                         'apprenant_id' => $r['apprenant_id'] ?? null,
                         'apprenant_nom' => $r['apprenant_nom'] ?? 'Apprenant',
-                        'etat_code' => $r['etat_code'] ?? 'TODO',
+                        'etat_code' => $r['etat_code'] ?? WorkflowTacheEnum::TODO->value,
                         'etat_nom' => $r['etat_nom'] ?? '—',
                         'is_self' => $apprenantId !== null && (int) ($r['apprenant_id'] ?? 0) === (int) $apprenantId,
                     ];
@@ -167,11 +176,11 @@ class LiveCodingTutorielWidget extends AbstractWidget
                 'owner_apprenant_user_id' => $presenterUserId,
                 'owner_formateur_id' => $item['formateur_id'] ?? null,
             ];
-            $changerEtatUrl = ($isSelfPresenter && !empty($selectedRtId) && in_array($selectedCode, ['READY_FOR_LIVE_CODING', 'IN_LIVE_CODING'], true))
+            $changerEtatUrl = ($isSelfPresenter && !empty($selectedRtId) && in_array($selectedCode, WorkflowTacheEnum::liveCodingActiveValues(), true))
                 ? $this->safeAuthorizedRoute($user, 'realisationTaches.changerEtatDepuisWidget', ['id' => $selectedRtId], $learnerAuthCtx)
                 : null;
-            $commencerUrl = ($changerEtatUrl !== null && $selectedCode === 'READY_FOR_LIVE_CODING') ? $changerEtatUrl : null;
-            $terminerUrl = ($changerEtatUrl !== null && $selectedCode === 'IN_LIVE_CODING') ? $changerEtatUrl : null;
+            $commencerUrl = ($changerEtatUrl !== null && $selectedCode === WorkflowTacheEnum::READY_FOR_LIVE_CODING->value) ? $changerEtatUrl : null;
+            $terminerUrl = ($changerEtatUrl !== null && $selectedCode === WorkflowTacheEnum::IN_LIVE_CODING->value) ? $changerEtatUrl : null;
 
             $sessions[] = [
                 'tache_affectation_id' => $item['tache_affectation_id'],

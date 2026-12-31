@@ -3,6 +3,7 @@
 namespace Modules\PkgRealisationTache\Services;
 
 use Illuminate\Support\Facades\DB;
+use Modules\PkgRealisationTache\App\Enums\WorkflowTacheEnum;
 use Modules\PkgRealisationTache\Models\LiveCoding;
 use Modules\PkgRealisationTache\Models\RealisationTache;
 use Modules\PkgRealisationTache\Services\Base\BaseLiveCodingService;
@@ -29,7 +30,7 @@ class LiveCodingService extends BaseLiveCodingService
 
         $nbExistants = LiveCoding::where('realisation_tache_id', $realisationTache->id)->count();
         $tentative = $nbExistants + 1;
-        $estValide = ($etatWorkflowCode === 'APPROVED');
+        $estValide = ($etatWorkflowCode === WorkflowTacheEnum::APPROVED->value);
 
         $liveCoding = LiveCoding::create([
             'reference' => 'LC-RT' . $realisationTache->id . '-' . $tentative . '-' . substr(uniqid(), -4),

@@ -2,6 +2,7 @@
 
 namespace Modules\PkgRealisationTache\Services\Traits\RealisationTache;
 
+use Modules\PkgRealisationTache\App\Enums\WorkflowTacheEnum;
 use Modules\PkgRealisationTache\Models\RealisationTache;
 use Modules\PkgRealisationProjets\Models\RealisationProjet;
 use Modules\PkgApprentissage\Services\RealisationUaService;
@@ -69,7 +70,7 @@ trait RealisationTacheCreationHookTrait
         // 2. Règle métier : Si le chapitre lié est déjà validé (DONE) pour l'apprenant
         if ($this->shouldSkipCreationIfChapitreDone($data)) {
             $etatApproved = \Modules\PkgRealisationTache\Models\EtatRealisationTache::whereHas('workflowTache', function ($q) {
-                $q->where('code', 'APPROVED');
+                $q->where('code', WorkflowTacheEnum::APPROVED->value);
             })->first();
 
             if ($etatApproved) {

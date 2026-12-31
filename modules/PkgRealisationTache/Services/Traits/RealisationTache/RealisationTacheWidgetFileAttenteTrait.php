@@ -5,6 +5,7 @@ namespace Modules\PkgRealisationTache\Services\Traits\RealisationTache;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Schema;
+use Modules\PkgRealisationTache\App\Enums\WorkflowTacheEnum;
 use Modules\PkgRealisationTache\Models\RealisationTache;
 use Modules\PkgTableauBord\Services\ParametrePedagogiqueService;
 
@@ -124,8 +125,8 @@ trait RealisationTacheWidgetFileAttenteTrait
         foreach ($affectations as $aff) {
             /** @var Collection<int, RealisationTache> $taches */
             $taches = $tachesByAff->get((int) $aff->id, collect());
-            $attenteAff = $taches->filter(static fn ($t) => optional($t->etatRealisationTache?->workflowTache)->code === 'READY_FOR_LIVE_CODING')->values();
-            $coursAff = $taches->filter(static fn ($t) => optional($t->etatRealisationTache?->workflowTache)->code === 'IN_LIVE_CODING')->values();
+            $attenteAff = $taches->filter(static fn ($t) => optional($t->etatRealisationTache?->workflowTache)->code === WorkflowTacheEnum::READY_FOR_LIVE_CODING->value)->values();
+            $coursAff = $taches->filter(static fn ($t) => optional($t->etatRealisationTache?->workflowTache)->code === WorkflowTacheEnum::IN_LIVE_CODING->value)->values();
 
             $delaisAff = $taches->pluck('cache_delai_attente_minutes')
                 ->filter(static fn ($v) => $v !== null)

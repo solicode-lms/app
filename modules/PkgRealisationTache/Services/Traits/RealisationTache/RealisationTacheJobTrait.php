@@ -8,6 +8,7 @@ use Modules\PkgApprentissage\Services\RealisationChapitreService;
 use Modules\PkgApprentissage\Services\RealisationUaService;
 use Modules\PkgRealisationProjets\Models\RealisationProjet;
 use Modules\PkgRealisationProjets\Services\RealisationProjetService;
+use Modules\PkgRealisationTache\App\Enums\WorkflowTacheEnum;
 use Modules\PkgRealisationTache\Models\RealisationTache;
 use Modules\PkgRealisationTache\Services\TacheAffectationService;
 use Modules\PkgRealisationTache\Models\TacheAffectation;
@@ -102,29 +103,33 @@ trait RealisationTacheJobTrait
 
                 // Sprint 1 : Indicateur 01 (T_amorçage) - Enregistrement date première soumission
                 $etatWorkflowCode = optional($realisationTache->etatRealisationTache?->workflowTache)->code;
-                if (in_array($etatWorkflowCode, ['TO_APPROVE', 'READY_FOR_LIVE_CODING'])) {
+                if (in_array($etatWorkflowCode, [WorkflowTacheEnum::TO_APPROVE->value, WorkflowTacheEnum::READY_FOR_LIVE_CODING->value], true)) {
                     $realisationProjetService->mettreAJourDatePremiereSoumission($realisationTache->realisationProjet);
                 }
 
                 // Sprint 2 : Indicateur 02 (R_gating) - Enregistrement évaluation prototype (phaseEvaluation = N2)
                 $isPrototype = $realisationTache->isPrototype();
 
-                if ($isPrototype && in_array($etatWorkflowCode, ['APPROVED', 'NOT_VALIDATED', 'BESOIN_AIDE', 'EN_REMEDIATION'])) {
+                if ($isPrototype && in_array($etatWorkflowCode, [
+                    WorkflowTacheEnum::APPROVED->value,
+                    WorkflowTacheEnum::NOT_VALIDATED->value,
+                    WorkflowTacheEnum::BESOIN_AIDE->value,
+                ], true)) {
                     app(\Modules\PkgRealisationTache\Services\LiveCodingService::class)
                         ->enregistrerTentativeLiveCoding($realisationTache, $etatWorkflowCode);
                 }
 
                     // Sprint 3 : Indicateur 03 (F_révision) - Enregistrement structuré de la demande de révision
-                    if ($etatWorkflowCode === 'REVISION_NECESSAIRE') {
+                    if ($etatWorkflowCode === WorkflowTacheEnum::REVISION_NECESSAIRE->value) {
                         app(\Modules\PkgRealisationTache\Services\RevisionTacheService::class)
                             ->enregistrerDemandeRevision($realisationTache);
                     }
 
                     // Sprint 5 : Indicateur 05 (T_file) - Horodatage entrée file FIFO & prise en charge Live Coding (Prototype N2 uniquement)
                     if ($isPrototype) {
-                        if ($etatWorkflowCode === 'READY_FOR_LIVE_CODING') {
+                        if ($etatWorkflowCode === WorkflowTacheEnum::READY_FOR_LIVE_CODING->value) {
                             $this->enregistrerEntreeFileLiveCoding($realisationTache);
-                        } elseif ($etatWorkflowCode === 'IN_LIVE_CODING') {
+                        } elseif ($etatWorkflowCode === WorkflowTacheEnum::IN_LIVE_CODING->value) {
                             $this->enregistrerPriseEnChargeLiveCoding($realisationTache);
                         }
                     }

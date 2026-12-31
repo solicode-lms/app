@@ -17,6 +17,7 @@ use Modules\PkgAutorisation\Models\User;
 use Modules\PkgCreationProjet\Services\LivrableService;
 use Modules\PkgCreationTache\Models\Tache;
 use Modules\PkgRealisationProjets\Services\RealisationProjetService;
+use Modules\PkgRealisationTache\App\Enums\WorkflowTacheEnum;
 use Modules\PkgRealisationTache\Controllers\Base\BaseRealisationTacheController;
 use Modules\PkgRealisationTache\Models\CommentaireRealisationTache;
 use Modules\PkgRealisationTache\Models\EtatRealisationTache;
@@ -407,18 +408,22 @@ class RealisationTacheController extends BaseRealisationTacheController
     public function changerEtatDepuisWidget(Request $request, int $id): JsonResponse
     {
         $validated = $request->validate([
-            'etat_code' => 'required|string|in:IN_PROGRESS,PAUSED,TODO,IN_LIVE_CODING,A_VALIDER_LIVE_CODING',
+            'etat_code' => [
+                'required',
+                'string',
+                'in:' . implode(',', \Modules\PkgRealisationTache\Services\RealisationTacheService::ETATS_APPRENANT_WIDGET_AUTORISES),
+            ],
         ]);
 
         try {
             $rt = $this->realisationTacheService->changerEtatDepuisWidget($id, $validated['etat_code'], Auth::user());
             $workflowCode = optional($rt->etatRealisationTache?->workflowTache)->code;
             $label = match ($workflowCode) {
-                'IN_PROGRESS' => __('En cours'),
-                'PAUSED' => __('En pause'),
-                'TODO' => __('À faire'),
-                'IN_LIVE_CODING' => __('En Live Coding'),
-                'A_VALIDER_LIVE_CODING' => __('En validation Live coding'),
+                WorkflowTacheEnum::IN_PROGRESS->value => __('En cours'),
+                WorkflowTacheEnum::PAUSED->value => __('En pause'),
+                WorkflowTacheEnum::TODO->value => __('À faire'),
+                WorkflowTacheEnum::IN_LIVE_CODING->value => __('En Live Coding'),
+                WorkflowTacheEnum::A_VALIDER_LIVE_CODING->value => __('En validation Live coding'),
                 default => (string) $workflowCode,
             };
 
@@ -722,19 +727,20 @@ class RealisationTacheController extends BaseRealisationTacheController
      */
     public function validerDepuisWidget(Request $request, int $id): JsonResponse
     {
+        $validatedValuesRule = 'in:' . implode(',', WorkflowTacheEnum::validatedValues());
         $validated = $request->validate([
-            'target_code' => ['nullable', 'string', 'in:APPROVED,VALIDE_INTERMEDIAIRE'],
+            'target_code' => ['nullable', 'string', $validatedValuesRule],
             'avec_pairs' => ['nullable', 'boolean'],
-            'pairs_target_code' => ['nullable', 'string', 'in:APPROVED,VALIDE_INTERMEDIAIRE'],
+            'pairs_target_code' => ['nullable', 'string', $validatedValuesRule],
         ]);
 
         try {
             $result = $this->realisationTacheService->validerTacheDepuisWidget(
                 $id,
                 Auth::user(),
-                $validated['target_code'] ?? 'APPROVED',
+                $validated['target_code'] ?? WorkflowTacheEnum::APPROVED->value,
                 (bool) ($validated['avec_pairs'] ?? false),
-                $validated['pairs_target_code'] ?? 'VALIDE_INTERMEDIAIRE'
+                $validated['pairs_target_code'] ?? WorkflowTacheEnum::VALIDE_INTERMEDIAIRE->value
             );
 
             return response()->json([

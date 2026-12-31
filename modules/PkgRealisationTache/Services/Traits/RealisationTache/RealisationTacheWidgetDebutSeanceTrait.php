@@ -9,6 +9,7 @@ use Modules\PkgAbsences\Services\PresenceService;
 use Modules\PkgAbsences\Services\SessionTimeCalculatorService;
 use Modules\PkgRealisationProjets\Models\AffectationProjet;
 use Modules\PkgRealisationProjets\Models\RealisationProjet;
+use Modules\PkgRealisationTache\App\Enums\WorkflowTacheEnum;
 use Modules\PkgRealisationTache\Models\HistoriqueRealisationTache;
 use Modules\PkgRealisationTache\Services\SeanceService;
 
@@ -42,7 +43,13 @@ trait RealisationTacheWidgetDebutSeanceTrait
                 $q->whereNull('date_fin')
                     ->orWhereDate('date_fin', '>=', Carbon::today()->toDateString())
                     ->orWhereHas('realisationProjets.realisationTaches.etatRealisationTache.workflowTache', function ($wq) {
-                        $wq->whereIn('code', ['IN_PROGRESS', 'IN_LIVE_CODING', 'READY_FOR_LIVE_CODING', 'TO_APPROVE', 'EN_EVALUATION']);
+                        $wq->whereIn('code', [
+                            WorkflowTacheEnum::IN_PROGRESS->value,
+                            WorkflowTacheEnum::IN_LIVE_CODING->value,
+                            WorkflowTacheEnum::READY_FOR_LIVE_CODING->value,
+                            WorkflowTacheEnum::TO_APPROVE->value,
+                            WorkflowTacheEnum::EN_EVALUATION->value,
+                        ]);
                     });
             });
         }
@@ -183,7 +190,11 @@ trait RealisationTacheWidgetDebutSeanceTrait
                     $parApprenant[$aid]['dernier_statut_nom'] = $statutNom;
                 }
 
-                if (in_array($code, ['IN_PROGRESS', 'IN_LIVE_CODING', 'READY_FOR_LIVE_CODING'], true)) {
+                if (in_array($code, [
+                    WorkflowTacheEnum::IN_PROGRESS->value,
+                    WorkflowTacheEnum::IN_LIVE_CODING->value,
+                    WorkflowTacheEnum::READY_FOR_LIVE_CODING->value,
+                ], true)) {
                     $parcours = $this->resolveParcoursNiveau((object) [
                         'chapitre_id' => $rt->chapitre_id,
                         'is_live_coding_task' => $rt->is_live_coding_task,
@@ -208,7 +219,7 @@ trait RealisationTacheWidgetDebutSeanceTrait
                         'is_live_coding_prototype' => $parcours['is_live_coding_prototype'],
                     ];
                 } else {
-                    if (!$parApprenant[$aid]['fallback_tache_id'] || ($code === 'ABSENT' && $parApprenant[$aid]['fallback_statut'] !== 'ABSENT')) {
+                    if (!$parApprenant[$aid]['fallback_tache_id'] || ($code === WorkflowTacheEnum::ABSENT->value && $parApprenant[$aid]['fallback_statut'] !== WorkflowTacheEnum::ABSENT->value)) {
                         $parApprenant[$aid]['fallback_tache_id'] = (int) $rt->id;
                         $parApprenant[$aid]['fallback_statut'] = $code;
                     }
@@ -227,18 +238,18 @@ trait RealisationTacheWidgetDebutSeanceTrait
 
         foreach ($parApprenant as $entry) {
             usort($entry['in_progress'], static function (array $a, array $b): int {
-                $rank = static fn (array $t): int => in_array($t['etat_code'] ?? '', ['IN_LIVE_CODING', 'READY_FOR_LIVE_CODING'], true) ? 0 : 1;
+                $rank = static fn (array $t): int => in_array($t['etat_code'] ?? '', WorkflowTacheEnum::liveCodingActiveValues(), true) ? 0 : 1;
                 return $rank($a) <=> $rank($b);
             });
 
             $count = count($entry['in_progress']);
             $regularCount = count(array_filter(
                 $entry['in_progress'],
-                static fn (array $t): bool => ($t['etat_code'] ?? '') === 'IN_PROGRESS' && empty($t['is_parallel_allowed'])
+                static fn (array $t): bool => ($t['etat_code'] ?? '') === WorkflowTacheEnum::IN_PROGRESS->value && empty($t['is_parallel_allowed'])
             ));
             $liveCodingCount = count(array_filter(
                 $entry['in_progress'],
-                static fn (array $t): bool => in_array($t['etat_code'] ?? '', ['IN_LIVE_CODING', 'READY_FOR_LIVE_CODING'], true)
+                static fn (array $t): bool => in_array($t['etat_code'] ?? '', WorkflowTacheEnum::liveCodingActiveValues(), true)
             ));
             $hasLiveCoding = $liveCodingCount > 0;
             $isZero = $count === 0;

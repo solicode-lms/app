@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Modules\Core\App\Exceptions\BlException;
+use Modules\PkgRealisationTache\App\Enums\WorkflowTacheEnum;
 use Modules\PkgRealisationTache\Models\HistoriqueRealisationTache;
 use Modules\PkgRealisationTache\Models\RealisationTache;
 use Modules\PkgRealisationTache\Services\TacheAffectationService;
@@ -17,9 +18,22 @@ use Modules\PkgRealisationTache\Services\TacheAffectationService;
  */
 trait RealisationTacheWidgetApprenantTrait
 {
-    public const ETATS_APPRENANT_W06_AUTORISES = ['IN_PROGRESS', 'PAUSED', 'TODO'];
-    public const ETATS_APPRENANT_LIVE_CODING_AUTORISES = ['IN_LIVE_CODING', 'A_VALIDER_LIVE_CODING'];
-    public const ETATS_APPRENANT_WIDGET_AUTORISES = ['IN_PROGRESS', 'PAUSED', 'TODO', 'IN_LIVE_CODING', 'A_VALIDER_LIVE_CODING'];
+    public const ETATS_APPRENANT_W06_AUTORISES = [
+        WorkflowTacheEnum::IN_PROGRESS->value,
+        WorkflowTacheEnum::PAUSED->value,
+        WorkflowTacheEnum::TODO->value,
+    ];
+    public const ETATS_APPRENANT_LIVE_CODING_AUTORISES = [
+        WorkflowTacheEnum::IN_LIVE_CODING->value,
+        WorkflowTacheEnum::A_VALIDER_LIVE_CODING->value,
+    ];
+    public const ETATS_APPRENANT_WIDGET_AUTORISES = [
+        WorkflowTacheEnum::IN_PROGRESS->value,
+        WorkflowTacheEnum::PAUSED->value,
+        WorkflowTacheEnum::TODO->value,
+        WorkflowTacheEnum::IN_LIVE_CODING->value,
+        WorkflowTacheEnum::A_VALIDER_LIVE_CODING->value,
+    ];
 
     /**
      * Retourne uniquement les tâches BESOIN_AIDE / EN_REMEDIATION non traitées
@@ -93,17 +107,17 @@ trait RealisationTacheWidgetApprenantTrait
                 if (!empty($openSuiviRtIds)) {
                     $q->whereIn('id', $openSuiviRtIds)
                         ->orWhere(static function ($sub) use ($anySuiviRtIds) {
-                            $sub->whereHas('etatRealisationTache.workflowTache', static fn ($wf) => $wf->whereIn('code', ['BESOIN_AIDE', 'EN_REMEDIATION']))
+                            $sub->whereHas('etatRealisationTache.workflowTache', static fn ($wf) => $wf->where('code', WorkflowTacheEnum::BESOIN_AIDE->value))
                                 ->when(!empty($anySuiviRtIds), static fn ($q2) => $q2->whereNotIn('id', $anySuiviRtIds));
                         });
                 } else {
-                    $q->whereHas('etatRealisationTache.workflowTache', static fn ($wf) => $wf->whereIn('code', ['BESOIN_AIDE', 'EN_REMEDIATION']))
+                    $q->whereHas('etatRealisationTache.workflowTache', static fn ($wf) => $wf->where('code', WorkflowTacheEnum::BESOIN_AIDE->value))
                         ->when(!empty($anySuiviRtIds), static fn ($q2) => $q2->whereNotIn('id', $anySuiviRtIds));
                 }
             })
             ->where(static function ($q) {
                 $q->whereNull('etat_realisation_tache_id')
-                    ->orWhereHas('etatRealisationTache.workflowTache', static fn ($wf) => $wf->whereNotIn('code', ['APPROVED', 'VALIDE_INTERMEDIAIRE']));
+                    ->orWhereHas('etatRealisationTache.workflowTache', static fn ($wf) => $wf->whereNotIn('code', WorkflowTacheEnum::validatedValues()));
             });
 
         if (!empty($scopeFilters['projet_ids'])) {
@@ -118,7 +132,7 @@ trait RealisationTacheWidgetApprenantTrait
 
         foreach ($records as $rt) {
             $etatCode = optional($rt->etatRealisationTache?->workflowTache)->code;
-            $isBesoinAide = in_array($etatCode, ['BESOIN_AIDE', 'EN_REMEDIATION'], true);
+            $isBesoinAide = $etatCode === WorkflowTacheEnum::BESOIN_AIDE->value;
             $hasOpenSuivi = isset($openSuiviMap[(int) $rt->id]);
 
             if ($isBesoinAide) {
@@ -200,43 +214,43 @@ trait RealisationTacheWidgetApprenantTrait
         $this->assertUserCanActOnTask($rt, $user, false);
 
         $currentCode = optional($rt->etatRealisationTache?->workflowTache)->code;
-        if (in_array($currentCode, ['APPROVED', 'VALIDE_INTERMEDIAIRE'], true)) {
+        if (in_array($currentCode, WorkflowTacheEnum::validatedValues(), true)) {
             throw new BlException(__('Impossible de modifier une tâche déjà validée.'));
         }
         if ($currentCode === $code) {
             return $rt;
         }
 
-        if ($code === 'IN_LIVE_CODING') {
-            if ($currentCode !== 'READY_FOR_LIVE_CODING' && !$rt->is_live_coding) {
+        if ($code === WorkflowTacheEnum::IN_LIVE_CODING->value) {
+            if ($currentCode !== WorkflowTacheEnum::READY_FOR_LIVE_CODING->value && !$rt->is_live_coding) {
                 throw new BlException(__("La tâche doit être à l'état Prêt pour Live Coding pour démarrer."));
             }
-            if ($currentCode !== 'READY_FOR_LIVE_CODING') {
+            if ($currentCode !== WorkflowTacheEnum::READY_FOR_LIVE_CODING->value) {
                 throw new BlException(__("La tâche doit être en attente de démarrage (Prêt pour Live Coding)."));
             }
-        } elseif ($code === 'A_VALIDER_LIVE_CODING') {
-            if ($currentCode !== 'IN_LIVE_CODING') {
+        } elseif ($code === WorkflowTacheEnum::A_VALIDER_LIVE_CODING->value) {
+            if ($currentCode !== WorkflowTacheEnum::IN_LIVE_CODING->value) {
                 throw new BlException(__("La tâche doit être en état En Live Coding pour être marquée terminée."));
             }
         }
 
         $etatCible = $this->resolveEtatByWorkflowCode($rt, $code);
         $payload = ['etat_realisation_tache_id' => $etatCible->id];
-        if ($code === 'IN_PROGRESS' && is_null($rt->dateDebut)) {
+        if ($code === WorkflowTacheEnum::IN_PROGRESS->value && is_null($rt->dateDebut)) {
             $payload['dateDebut'] = now();
         }
-        if ($code === 'IN_LIVE_CODING' && !$rt->is_live_coding) {
+        if ($code === WorkflowTacheEnum::IN_LIVE_CODING->value && !$rt->is_live_coding) {
             $payload['is_live_coding'] = true;
         }
 
         $this->update($rt->id, $payload);
 
         $changement = match ($code) {
-            'IN_PROGRESS' => "[Action rapide Widget] Passage à En cours depuis Besoin d'aide & Blocages.",
-            'PAUSED' => "[Action rapide Widget] Passage à En pause depuis Besoin d'aide & Blocages.",
-            'TODO' => "[Action rapide Widget] Passage à À faire depuis Besoin d'aide & Blocages.",
-            'IN_LIVE_CODING' => '[Live Coding Tutoriel] Démarrage du Live Coding (En Live Coding) par le présentateur.',
-            'A_VALIDER_LIVE_CODING' => '[Live Coding Tutoriel] Fin de présentation (À valider Live coding) par le présentateur.',
+            WorkflowTacheEnum::IN_PROGRESS->value => "[Action rapide Widget] Passage à En cours depuis Besoin d'aide & Blocages.",
+            WorkflowTacheEnum::PAUSED->value => "[Action rapide Widget] Passage à En pause depuis Besoin d'aide & Blocages.",
+            WorkflowTacheEnum::TODO->value => "[Action rapide Widget] Passage à À faire depuis Besoin d'aide & Blocages.",
+            WorkflowTacheEnum::IN_LIVE_CODING->value => '[Live Coding Tutoriel] Démarrage du Live Coding (En Live Coding) par le présentateur.',
+            WorkflowTacheEnum::A_VALIDER_LIVE_CODING->value => '[Live Coding Tutoriel] Fin de présentation (À valider Live coding) par le présentateur.',
             default => "[Action rapide Widget] Passage à {$code}.",
         };
 

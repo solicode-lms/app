@@ -17,6 +17,7 @@ use Modules\Core\Services\SysColorThemeResolver;
 use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgAutorisation\Models\User;
 use Modules\PkgCompetences\App\Enums\TypeChapitreEnum;
+use Modules\PkgRealisationTache\App\Enums\WorkflowTacheEnum;
 use Modules\PkgRealisationTache\Models\EtatRealisationTache;
 use Modules\PkgRealisationTache\Models\RealisationTache;
 use Modules\PkgRealisationTache\Services\Base\BaseRealisationTacheService;
@@ -647,7 +648,7 @@ class RealisationTacheService extends BaseRealisationTacheService
         $user = Auth::user();
         $isPrivileged = !$user || $user->hasAnyRole([Role::RESPONSABLE_FORMATION_ROLE, 'root', Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE]);
         if (!$isPrivileged && $user->hasRole(Role::APPRENANT_ROLE)) {
-            $allowedCodes = ['TODO', 'IN_PROGRESS', 'PAUSED', 'IN_LIVE_CODING', 'TO_APPROVE', 'BESOIN_AIDE'];
+            $allowedCodes = WorkflowTacheEnum::apprenantSelectableValues();
             if ($currentCode = $entity->etatRealisationTache?->workflowTache?->code) {
                 $allowedCodes[] = $currentCode;
             }
@@ -689,7 +690,7 @@ class RealisationTacheService extends BaseRealisationTacheService
 
         $revisionsGrouped = $previousTasksGrouped->map(
             static fn (Collection $group) => $group
-                ->filter(static fn (RealisationTache $rt) => $rt->etatRealisationTache?->workflowTache?->code === 'REVISION_NECESSAIRE')
+                ->filter(static fn (RealisationTache $rt) => $rt->etatRealisationTache?->workflowTache?->code === WorkflowTacheEnum::REVISION_NECESSAIRE->value)
                 ->values()
         )->filter(static fn (Collection $group) => $group->isNotEmpty());
 
@@ -1144,7 +1145,7 @@ class RealisationTacheService extends BaseRealisationTacheService
         }
         foreach ($etatsSources as $source) {
             foreach ($source as $meta) {
-                if (($meta['workflow_code'] ?? null) === 'IN_PROGRESS' && !empty($meta['nom'])) {
+                if (($meta['workflow_code'] ?? null) === WorkflowTacheEnum::IN_PROGRESS->value && !empty($meta['nom'])) {
                     $inProgressNames[] = mb_strtolower(trim((string) $meta['nom']));
                 }
             }
@@ -1207,7 +1208,7 @@ class RealisationTacheService extends BaseRealisationTacheService
             }
         }
 
-        $isCurrentlyInProgress = ($currentWorkflowCode === 'IN_PROGRESS');
+        $isCurrentlyInProgress = ($currentWorkflowCode === WorkflowTacheEnum::IN_PROGRESS->value);
         if ($isCurrentlyInProgress) {
             if ($activeStart === null) {
                 $fallback = $item->dateDebut ?? $item->updated_at;

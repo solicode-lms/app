@@ -2,6 +2,7 @@
 
 namespace Modules\PkgRealisationTache\Services\Traits\RealisationTache;
 
+use Modules\PkgRealisationTache\App\Enums\WorkflowTacheEnum;
 use Modules\PkgRealisationTache\Models\RealisationTache;
 
 /**
@@ -49,7 +50,7 @@ trait RealisationTacheCrudTrait
                 if (!isset($data['etat_realisation_tache_id'])) {
                     $formateurId = $tacheAffectation?->affectationProjet?->projet?->formateur_id;
                     $etatLiveCoding = \Modules\PkgRealisationTache\Models\EtatRealisationTache::whereHas('workflowTache', fn($q) =>
-                        $q->where('code', 'READY_FOR_LIVE_CODING')
+                        $q->where('code', WorkflowTacheEnum::READY_FOR_LIVE_CODING->value)
                     )->where('formateur_id', $formateurId)->first();
                     
                     if ($etatLiveCoding) {
@@ -102,7 +103,11 @@ trait RealisationTacheCrudTrait
             ($etat = \Modules\PkgRealisationTache\Models\EtatRealisationTache::find($data["etat_realisation_tache_id"]))
         ) {
             $etatCode = $etat->workflowTache?->code;
-            $etatsInterdits = ['IN_PROGRESS', 'TO_APPROVE', 'APPROVED'];
+            $etatsInterdits = [
+                WorkflowTacheEnum::IN_PROGRESS->value,
+                WorkflowTacheEnum::TO_APPROVE->value,
+                WorkflowTacheEnum::APPROVED->value,
+            ];
             $tache = $realisationTache->tache;
             $livrablesTache = $tache->livrables ?? collect();
             $livrablesManquantsTache = collect();
@@ -138,9 +143,12 @@ trait RealisationTacheCrudTrait
         if (!$isFormateur && !empty($data["etat_realisation_tache_id"])) {
             $etatFinalCible = \Modules\PkgRealisationTache\Models\EtatRealisationTache::find($data["etat_realisation_tache_id"]);
             $codeFinalCible = optional($etatFinalCible?->workflowTache)->code;
-            $isDemandeRemediationVolontaire = in_array($codeFinalCible, ['BESOIN_AIDE', 'EN_REMEDIATION'], true);
+            $isDemandeRemediationVolontaire = $codeFinalCible === WorkflowTacheEnum::BESOIN_AIDE->value;
             $isLiveCodingPresenterTransition = (bool) $realisationTache->is_live_coding
-                && in_array($codeFinalCible, ['IN_LIVE_CODING', 'A_VALIDER_LIVE_CODING'], true);
+                && in_array($codeFinalCible, [
+                    WorkflowTacheEnum::IN_LIVE_CODING->value,
+                    WorkflowTacheEnum::A_VALIDER_LIVE_CODING->value,
+                ], true);
 
             // Vérifier les permissions formateur de l'état cible (hors demande volontaire BESOIN_AIDE et transitions présentateur LC)
             if ($etatFinalCible) {
@@ -165,10 +173,10 @@ trait RealisationTacheCrudTrait
             // Vérification si l'état actuel existe et est modifiable uniquement par un formateur
             if ($realisationTache->etatRealisationTache) {
                 $etatActuelCode = optional($realisationTache->etatRealisationTache->workflowTache)->code;
-                $isTransitionDepuisAbsent = ($etatActuelCode === 'ABSENT');
-                $isSortieAutoriseeDepuisAbsent = $isTransitionDepuisAbsent && ($isAutoRedirectionVersRemediation || $codeFinalCible === 'IN_PROGRESS');
+                $isTransitionDepuisAbsent = ($etatActuelCode === WorkflowTacheEnum::ABSENT->value);
+                $isSortieAutoriseeDepuisAbsent = $isTransitionDepuisAbsent && ($isAutoRedirectionVersRemediation || $codeFinalCible === WorkflowTacheEnum::IN_PROGRESS->value);
                 $isSortieLiveCodingPresenter = $isLiveCodingPresenterTransition
-                    && in_array($etatActuelCode, ['READY_FOR_LIVE_CODING', 'IN_LIVE_CODING'], true);
+                    && in_array($etatActuelCode, WorkflowTacheEnum::liveCodingActiveValues(), true);
                 if (
                     $realisationTache->etatRealisationTache->is_editable_only_by_formateur
                     && $realisationTache->etatRealisationTache->id != $data["etat_realisation_tache_id"]
@@ -214,9 +222,9 @@ trait RealisationTacheCrudTrait
         if ($isPrototypeN2 && isset($data['etat_realisation_tache_id']) && $data['etat_realisation_tache_id'] != $realisationTache->etat_realisation_tache_id) {
             $nouvelEtat = \Modules\PkgRealisationTache\Models\EtatRealisationTache::find($data['etat_realisation_tache_id']);
             $nouveauWfCode = optional($nouvelEtat?->workflowTache)->code;
-            if ($nouveauWfCode === 'READY_FOR_LIVE_CODING') {
+            if ($nouveauWfCode === WorkflowTacheEnum::READY_FOR_LIVE_CODING->value) {
                 $data['cache_date_entree_file'] = now();
-            } elseif ($nouveauWfCode === 'IN_LIVE_CODING') {
+            } elseif ($nouveauWfCode === WorkflowTacheEnum::IN_LIVE_CODING->value) {
                 $data['cache_date_debut_live_coding'] = now();
                 $dateEntree = $realisationTache->cache_date_entree_file ?? $realisationTache->updated_at ?? now();
                 $data['cache_delai_attente_minutes'] = max(0, (int) \Carbon\Carbon::parse($dateEntree)->diffInMinutes(now()));
@@ -295,7 +303,7 @@ trait RealisationTacheCrudTrait
             $tacheTitre = (string) ($realisationTache->tache?->titre ?? __('Tâche'));
             $notifService = app(\Modules\PkgNotification\Services\NotificationService::class);
 
-            if ($etatChanged && in_array($wfCode, ['BESOIN_AIDE', 'EN_REMEDIATION'], true)) {
+            if ($etatChanged && $wfCode === WorkflowTacheEnum::BESOIN_AIDE->value) {
                 $trainerUserId = $realisationTache->realisationProjet?->affectationProjet?->projet?->formateur?->user_id
                     ?? $nouvelEtat?->formateur?->user_id;
                 $apprenantNom = $apprenant
@@ -318,11 +326,11 @@ trait RealisationTacheCrudTrait
             if ($apprenantUserId) {
                 $taskLink = \Modules\PkgNotification\Services\NotificationService::realisationTacheLink((int) $realisationTache->id);
 
-                if ($liveCodingSelected || in_array($wfCode, ['READY_FOR_LIVE_CODING', 'IN_LIVE_CODING'], true)) {
+                if ($liveCodingSelected || in_array($wfCode, WorkflowTacheEnum::liveCodingActiveValues(), true)) {
                     $notifService->notifyLearnerSafe(
                         (int) $apprenantUserId,
                         __('Passage en Live Coding : :titre', ['titre' => $tacheTitre]),
-                        $wfCode === 'IN_LIVE_CODING'
+                        $wfCode === WorkflowTacheEnum::IN_LIVE_CODING->value
                             ? __('Votre passage en Live Coding a démarré sur la tâche « :titre ».', ['titre' => $tacheTitre])
                             : __('Vous êtes appelé(e) pour passer en Live Coding sur la tâche « :titre ».', ['titre' => $tacheTitre]),
                         ['lien' => $taskLink, 'realisationTache' => (int) $realisationTache->id],
@@ -331,7 +339,7 @@ trait RealisationTacheCrudTrait
                         true,
                         "live_coding:{$realisationTache->id}"
                     );
-                } elseif ($wfCode === 'NOT_VALIDATED') {
+                } elseif ($wfCode === WorkflowTacheEnum::NOT_VALIDATED->value) {
                     $notifService->notifyLearnerSafe(
                         (int) $apprenantUserId,
                         __('Tâche non validée : :titre', ['titre' => $tacheTitre]),
@@ -340,9 +348,9 @@ trait RealisationTacheCrudTrait
                         \Modules\PkgNotification\Enums\NotificationType::TACHE_REJETEE->value,
                         \Modules\PkgNotification\Services\NotificationService::PRIORITY_HIGH,
                         true,
-                        "etat_alerte:{$realisationTache->id}:NOT_VALIDATED"
+                        'etat_alerte:' . $realisationTache->id . ':' . WorkflowTacheEnum::NOT_VALIDATED->value
                     );
-                } elseif ($wfCode === 'REVISION_NECESSAIRE') {
+                } elseif ($wfCode === WorkflowTacheEnum::REVISION_NECESSAIRE->value) {
                     $notifService->notifyLearnerSafe(
                         (int) $apprenantUserId,
                         __('Révision demandée : :titre', ['titre' => $tacheTitre]),
@@ -351,13 +359,13 @@ trait RealisationTacheCrudTrait
                         \Modules\PkgNotification\Enums\NotificationType::REVISION_TACHE->value,
                         \Modules\PkgNotification\Services\NotificationService::PRIORITY_HIGH,
                         true,
-                        "etat_alerte:{$realisationTache->id}:REVISION_NECESSAIRE"
+                        'etat_alerte:' . $realisationTache->id . ':' . WorkflowTacheEnum::REVISION_NECESSAIRE->value
                     );
                 }
             }
 
             if ($etatChanged) {
-                if ($wfCode === 'IN_PROGRESS') {
+                if ($wfCode === WorkflowTacheEnum::IN_PROGRESS->value) {
                     $this->propagerEtatAbsentPourTacheSuivante($realisationTache);
                 }
 
@@ -371,7 +379,7 @@ trait RealisationTacheCrudTrait
                     if ($ta) {
                         $taService = app(\Modules\PkgRealisationTache\Services\TacheAffectationService::class);
                         $taService->mettreAjourTacheProgression($ta);
-                        if (!in_array($wfCode, ['READY_FOR_LIVE_CODING', 'IN_LIVE_CODING', 'A_VALIDER_LIVE_CODING'], true)) {
+                        if (!in_array($wfCode, WorkflowTacheEnum::liveCodingValues(), true)) {
                             $ta->load(['tache', 'affectationProjet.projet', 'realisationTaches.etatRealisationTache.workflowTache']);
                             $taService->lancerLiveCodingSiEligible($ta);
                         }

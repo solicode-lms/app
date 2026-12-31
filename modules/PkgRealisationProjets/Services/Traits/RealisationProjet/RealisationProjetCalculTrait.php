@@ -3,6 +3,7 @@
 namespace Modules\PkgRealisationProjets\Services\Traits\RealisationProjet;
 
 use Modules\PkgRealisationProjets\Models\RealisationProjet;
+use Modules\PkgRealisationTache\App\Enums\WorkflowTacheEnum;
 
 trait RealisationProjetCalculTrait
 {
@@ -38,10 +39,13 @@ trait RealisationProjetCalculTrait
         $total = $realisationTaches->count();
 
         // États d'exécution (entre IN_PROGRESS et LIVE_CODING inclus)
-        $executionCodes = ['NOT_VALIDATED', 'APPROVED'];
+        $executionCodes = [
+            WorkflowTacheEnum::NOT_VALIDATED->value,
+            WorkflowTacheEnum::APPROVED->value,
+        ];
 
         // États de validation (approuvés uniquement)
-        $validationCodes = ['APPROVED'];
+        $validationCodes = [WorkflowTacheEnum::APPROVED->value];
 
         $executionCount = $realisationTaches->filter(function ($tache) use ($executionCodes) {
             return in_array(optional($tache->etatRealisationTache->workflowTache)->code, $executionCodes);

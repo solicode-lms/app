@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 use Modules\PkgCreationTache\Models\Tache;
 use Modules\PkgRealisationProjets\Models\RealisationProjet;
+use Modules\PkgRealisationTache\App\Enums\WorkflowTacheEnum;
 use Modules\PkgRealisationTache\Models\EtatRealisationTache;
 use Modules\PkgRealisationTache\Models\HistoriqueRealisationTache;
 use Modules\PkgRealisationTache\Models\RealisationTache;
@@ -37,7 +38,7 @@ trait RealisationTacheAbsenceTrait
         $codeEtatDemande = optional($etatDemande?->workflowTache)->code;
 
         // 1. Interdiction formelle : un apprenant ne peut jamais marquer une tâche comme ABSENT
-        if (!$isFormateur && $codeEtatDemande === 'ABSENT') {
+        if (!$isFormateur && $codeEtatDemande === WorkflowTacheEnum::ABSENT->value) {
             throw ValidationException::withMessages([
                 'etat_realisation_tache_id' => __('Seul un formateur peut marquer une tâche comme absente.')
             ]);
@@ -103,10 +104,15 @@ trait RealisationTacheAbsenceTrait
                 $rtPrec = $rtsPrecedentes->get($tId);
                 if ($rtPrec) {
                     $wfCodePrec = optional($rtPrec->etatRealisationTache?->workflowTache)->code;
-                    if ($wfCodePrec === 'ABSENT') {
+                    if ($wfCodePrec === WorkflowTacheEnum::ABSENT->value) {
                         $estAbsentSurPrecedente = true;
                         break;
-                    } elseif (in_array($wfCodePrec, ['APPROVED', 'VALIDEE', 'VALIDE_INTERMEDIAIRE', 'IN_PROGRESS', 'TO_APPROVE'])) {
+                    } elseif (in_array($wfCodePrec, [
+                        WorkflowTacheEnum::APPROVED->value,
+                        WorkflowTacheEnum::VALIDE_INTERMEDIAIRE->value,
+                        WorkflowTacheEnum::IN_PROGRESS->value,
+                        WorkflowTacheEnum::TO_APPROVE->value,
+                    ], true)) {
                         break;
                     }
                 }
@@ -119,7 +125,7 @@ trait RealisationTacheAbsenceTrait
 
                 if ($rtActuelle) {
                     $codeActuel = optional($rtActuelle->etatRealisationTache?->workflowTache)->code;
-                    if ($codeActuel !== 'ABSENT' && !in_array($codeActuel, ['APPROVED', 'VALIDEE', 'VALIDE_INTERMEDIAIRE', 'NOT_VALIDATED'])) {
+                    if ($codeActuel !== WorkflowTacheEnum::ABSENT->value && !in_array($codeActuel, WorkflowTacheEnum::finalValues(), true)) {
                         $rtActuelle->update([
                             'etat_realisation_tache_id' => $etatAbsent->id,
                         ]);
@@ -143,7 +149,7 @@ trait RealisationTacheAbsenceTrait
     protected function resolveEtatAbsentPourFormateur(?int $formateurId): ?EtatRealisationTache
     {
         return EtatRealisationTache::withoutGlobalScopes()
-            ->whereHas('workflowTache', fn ($q) => $q->where('code', 'ABSENT'))
+            ->whereHas('workflowTache', fn ($q) => $q->where('code', WorkflowTacheEnum::ABSENT->value))
             ->where(function ($q) use ($formateurId) {
                 if ($formateurId) {
                     $q->where('formateur_id', $formateurId)->orWhereNull('formateur_id');
@@ -164,10 +170,10 @@ trait RealisationTacheAbsenceTrait
     public function marquerTachesEnCoursAbsentesPourApprenantEtFormateur(
         int $apprenantId,
         int $formateurId,
-        array $workflowCodes = ['IN_PROGRESS'],
+        array $workflowCodes = [WorkflowTacheEnum::IN_PROGRESS->value],
         ?int $userIdActeur = null
     ): array {
-        $codesCibles = array_values(array_diff($workflowCodes, ['ABSENT']));
+        $codesCibles = array_values(array_diff($workflowCodes, [WorkflowTacheEnum::ABSENT->value]));
         if (empty($codesCibles)) {
             return [];
         }
@@ -241,7 +247,7 @@ trait RealisationTacheAbsenceTrait
                 ])
                 ->find($rtId);
 
-            if (!$rt || optional($rt->etatRealisationTache?->workflowTache)->code !== 'ABSENT') {
+            if (!$rt || optional($rt->etatRealisationTache?->workflowTache)->code !== WorkflowTacheEnum::ABSENT->value) {
                 continue;
             }
 

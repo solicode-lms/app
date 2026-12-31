@@ -9,6 +9,7 @@ use Modules\PkgAbsences\Models\Presence;
 use Modules\PkgAbsences\Models\PresenceTacheAbsence;
 use Modules\PkgNotification\Enums\NotificationType;
 use Modules\PkgNotification\Services\NotificationService;
+use Modules\PkgRealisationTache\App\Enums\WorkflowTacheEnum;
 use Modules\PkgRealisationTache\Services\RealisationTacheService;
 
 /**
@@ -63,7 +64,7 @@ trait PresenceTacheSyncTrait
         if (!$wasAbsent && $presence->est_present === false) {
             $workflowCodes = method_exists($this, 'getWorkflowCodesTachesABasculerSurAbsence')
                 ? $this->getWorkflowCodesTachesABasculerSurAbsence()
-                : ['IN_PROGRESS'];
+                : [WorkflowTacheEnum::IN_PROGRESS->value];
 
             $snapshots = app(RealisationTacheService::class)->marquerTachesEnCoursAbsentesPourApprenantEtFormateur(
                 (int) $presence->apprenant_id,

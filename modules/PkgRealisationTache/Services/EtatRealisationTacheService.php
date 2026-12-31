@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Modules\PkgAutorisation\Models\Role;
+use Modules\PkgRealisationTache\App\Enums\WorkflowTacheEnum;
 use Modules\PkgRealisationTache\Models\WorkflowTache;
 use Modules\PkgRealisationTache\Services\Base\BaseEtatRealisationTacheService;
 
@@ -19,32 +20,32 @@ class EtatRealisationTacheService extends BaseEtatRealisationTacheService
     protected array $index_with_relations = ['sysColor', 'workflowTache', 'formateur'];
 
     // ✅ Définir ici la whitelist des états autorisés pour un apprenant
-    protected array $workflowTacheAutorisesApprenant = [
-        'TODO',
-        'IN_PROGRESS',
-        'PAUSED',
-        'IN_LIVE_CODING',
-        'TO_APPROVE',
-        'BESOIN_AIDE',
-    ];
+    protected function getWorkflowTacheAutorisesApprenant(): array
+    {
+        return WorkflowTacheEnum::apprenantSelectableValues();
+    }
 
     /**
      * Override de all() avec filtrage selon le rôle
      */
     public function getAllForSelect($etatRealisationTache): Collection
     {
+        $allowedCodes = $this->getWorkflowTacheAutorisesApprenant();
 
         if ($etatRealisationTache) {
-            $this->workflowTacheAutorisesApprenant[] = $etatRealisationTache?->workflowTache?->code;
+            $currentCode = $etatRealisationTache->resolveWorkflowCode();
+            if ($currentCode !== null) {
+                $allowedCodes[] = $currentCode;
+            }
         }
 
-        return $this->model->withScope(function () {
+        return $this->model->withScope(function () use ($allowedCodes) {
 
             $query = $this->newQuery();
             // Si rôle Apprenant → appliquer le filtre sur WorkflowTache
             if (Auth::check() && Auth::user()->hasRole(Role::APPRENANT_ROLE)) {
-                $query->whereHas('workflowTache', function ($q) {
-                    $q->whereIn('code', $this->workflowTacheAutorisesApprenant);
+                $query->whereHas('workflowTache', function ($q) use ($allowedCodes) {
+                    $q->whereIn('code', $allowedCodes);
                 });
             }
             $query->orderBy('ordre');
@@ -94,7 +95,7 @@ class EtatRealisationTacheService extends BaseEtatRealisationTacheService
         $etatTodo = $this->model
             ->where('formateur_id', $formateurId)
             ->whereHas('workflowTache', function ($q) {
-                $q->where('code', 'TODO');
+                $q->where('code', WorkflowTacheEnum::TODO->value);
             })
             ->first();
 
@@ -106,7 +107,7 @@ class EtatRealisationTacheService extends BaseEtatRealisationTacheService
             $etatTodo = $this->model
                 ->where('formateur_id', $formateurId)
                 ->whereHas('workflowTache', function ($q) {
-                    $q->where('code', 'TODO');
+                    $q->where('code', WorkflowTacheEnum::TODO->value);
                 })
                 ->first();
         }
@@ -127,7 +128,7 @@ class EtatRealisationTacheService extends BaseEtatRealisationTacheService
         $etatDone = $this->model
             ->where('formateur_id', $formateurId)
             ->whereHas('workflowTache', function ($q) {
-                $q->where('code', 'APPROVED');
+                $q->where('code', WorkflowTacheEnum::APPROVED->value);
             })
             ->first();
 
@@ -143,7 +144,7 @@ class EtatRealisationTacheService extends BaseEtatRealisationTacheService
             $etatDone = $this->model
                 ->where('formateur_id', $formateurId)
                 ->whereHas('workflowTache', function ($q) {
-                    $q->where('code', 'APPROVED');
+                    $q->where('code', WorkflowTacheEnum::APPROVED->value);
                 })
                 ->first();
         }
@@ -258,11 +259,12 @@ class EtatRealisationTacheService extends BaseEtatRealisationTacheService
      */
     public function isEtatFinal($etat): bool
     {
-        if (!$etat || !$etat->workflowTache) {
+        $enum = $etat?->resolveWorkflowEnum();
+        if (!$enum) {
             return false;
         }
 
-        return in_array($etat->workflowTache->code, ['APPROVED', 'NOT_VALIDATED', 'VALIDE_INTERMEDIAIRE']);
+        return $enum->isFinal();
     }
 
 

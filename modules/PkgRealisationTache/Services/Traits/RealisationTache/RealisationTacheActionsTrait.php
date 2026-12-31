@@ -5,6 +5,7 @@ namespace Modules\PkgRealisationTache\Services\Traits\RealisationTache;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 use Modules\PkgAutorisation\Models\Role;
+use Modules\PkgRealisationTache\App\Enums\WorkflowTacheEnum;
 use Modules\PkgRealisationTache\Models\EtatRealisationTache;
 use Modules\PkgRealisationTache\Models\RealisationTache;
 use Modules\PkgRealisationTache\Services\WorkflowTacheService;
@@ -75,9 +76,9 @@ trait RealisationTacheActionsTrait
         }
 
         $workflowsBloquants = [
-            'IN_PROGRESS',
-            'TO_APPROVE',
-            'APPROVED',
+            WorkflowTacheEnum::IN_PROGRESS->value,
+            WorkflowTacheEnum::TO_APPROVE->value,
+            WorkflowTacheEnum::APPROVED->value,
         ];
 
         return in_array($workflowCode, $workflowsBloquants, true);
@@ -101,7 +102,13 @@ trait RealisationTacheActionsTrait
             return;
         }
 
-        $etatsFinaux = ['APPROVED', 'TO_APPROVE', 'READY_FOR_LIVE_CODING', 'NOT_VALIDATED', 'VALIDE_INTERMEDIAIRE'];
+        $etatsFinaux = [
+            WorkflowTacheEnum::APPROVED->value,
+            WorkflowTacheEnum::TO_APPROVE->value,
+            WorkflowTacheEnum::READY_FOR_LIVE_CODING->value,
+            WorkflowTacheEnum::NOT_VALIDATED->value,
+            WorkflowTacheEnum::VALIDE_INTERMEDIAIRE->value,
+        ];
 
         $tachesBloquantes = RealisationTache::where('realisation_projet_id', $projetId)
             ->whereHas('tache', function ($query) use ($prioriteActuelle) {
@@ -168,12 +175,12 @@ trait RealisationTacheActionsTrait
         }
 
         // Ne pas modifier si la tâche est déjà en révision
-        if ($record->etatRealisationTache?->workflowTache->code === 'REVISION_NECESSAIRE') {
+        if ($record->etatRealisationTache?->workflowTache->code === WorkflowTacheEnum::REVISION_NECESSAIRE->value) {
             return;
         }
 
         // Ne pas modifier si la tâche est déjà dans un état final
-        if (in_array($record->etatRealisationTache?->workflowTache->code, ['APPROVED', 'NOT_VALIDATED', 'VALIDE_INTERMEDIAIRE'])) {
+        if (in_array($record->etatRealisationTache?->workflowTache->code, WorkflowTacheEnum::finalValues(), true)) {
             return;
         }
 

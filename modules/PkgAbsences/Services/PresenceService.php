@@ -16,6 +16,7 @@ use Modules\PkgAbsences\Services\Traits\Presence\PresenceTacheSyncTrait;
 use Modules\PkgAbsences\Services\Traits\Presence\PresenceWidgetStatsTrait;
 use Modules\PkgApprenants\Models\Apprenant;
 use Modules\PkgAutorisation\Models\Role;
+use Modules\PkgRealisationTache\App\Enums\WorkflowTacheEnum;
 
 /**
  * Service de gestion des présences et absences — architecture V3 stateless (`Base3Service`).
@@ -37,7 +38,7 @@ class PresenceService extends BasePresenceService
      *
      * @var string[]
      */
-    protected array $workflowCodesTachesABasculerSurAbsence = ['IN_PROGRESS'];
+    protected array $workflowCodesTachesABasculerSurAbsence = [WorkflowTacheEnum::IN_PROGRESS->value];
 
     protected array $index_with_relations = [
         'apprenant',

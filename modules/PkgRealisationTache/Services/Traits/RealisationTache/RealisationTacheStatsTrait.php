@@ -4,6 +4,7 @@ namespace Modules\PkgRealisationTache\Services\Traits\RealisationTache;
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Modules\PkgRealisationTache\App\Enums\WorkflowTacheEnum;
 
 /**
  * Trait de requêtes agrégées `RealisationTache` consommées par `PkgStatistiques`.
@@ -53,32 +54,32 @@ trait RealisationTacheStatsTrait
 
         foreach ($rtRows as $row) {
             $totalTaches++;
-            $code = (string) ($row->wf_code ?? 'TODO');
-            if ($code === 'IN_PROGRESS') {
+            $code = (string) ($row->wf_code ?? WorkflowTacheEnum::TODO->value);
+            if ($code === WorkflowTacheEnum::IN_PROGRESS->value) {
                 $inProgress++;
                 if (empty($row->is_parallel_allowed)) {
                     $regularInProgress++;
                 }
             }
-            if ($code === 'BESOIN_AIDE') {
+            if ($code === WorkflowTacheEnum::BESOIN_AIDE->value) {
                 $besoinAide++;
             }
-            if ($code === 'REVISION_NECESSAIRE') {
+            if ($code === WorkflowTacheEnum::REVISION_NECESSAIRE->value) {
                 $revision++;
             }
-            if (in_array($code, ['APPROVED', 'VALIDE_INTERMEDIAIRE'], true)) {
+            if (in_array($code, WorkflowTacheEnum::validatedValues(), true)) {
                 $validees++;
             } else {
                 $restantes++;
             }
-            if (in_array($code, ['IN_LIVE_CODING', 'READY_FOR_LIVE_CODING'], true) || !empty($row->is_live_coding)) {
+            if (in_array($code, WorkflowTacheEnum::liveCodingActiveValues(), true) || !empty($row->is_live_coding)) {
                 if (($row->pe_code ?? '') === 'N2' || ($row->pp_code ?? '') === 'PROTOTYPE') {
                     $pendingLcN2++;
                 } else {
                     $isPresenterN1 = true;
                 }
             }
-            if (($row->pp_code ?? '') === 'PRESENTATION' && in_array($code, ['READY_FOR_LIVE_CODING', 'TO_APPROVE', 'EN_EVALUATION'], true)) {
+            if (($row->pp_code ?? '') === 'PRESENTATION' && in_array($code, WorkflowTacheEnum::presentationPendingValues(), true)) {
                 $pendingPres++;
             }
         }
@@ -137,13 +138,23 @@ trait RealisationTacheStatsTrait
             ? 'AVG(CASE WHEN rt.cache_delai_attente_minutes IS NOT NULL THEN rt.cache_delai_attente_minutes END) as avg_wait'
             : 'NULL as avg_wait';
 
+        $validatedSql = WorkflowTacheEnum::toSqlInList([
+            WorkflowTacheEnum::APPROVED,
+            WorkflowTacheEnum::VALIDE_INTERMEDIAIRE,
+        ]);
+        $rattrapageSql = WorkflowTacheEnum::toSqlInList([
+            WorkflowTacheEnum::NOT_VALIDATED,
+            WorkflowTacheEnum::REVISION_NECESSAIRE,
+        ]);
+        $besoinAideCode = WorkflowTacheEnum::BESOIN_AIDE->value;
+
         $grouped = $base->select([
             'g.id as groupe_id',
             'g.code as groupe_code',
             DB::raw('COUNT(rt.id) as total_rt'),
-            DB::raw("SUM(CASE WHEN wt.code IN ('APPROVED', 'VALIDE_INTERMEDIAIRE') THEN 1 ELSE 0 END) as validated_cnt"),
-            DB::raw("SUM(CASE WHEN wt.code IN ('NOT_VALIDATED', 'REVISION_NECESSAIRE') THEN 1 ELSE 0 END) as rattrapage_cnt"),
-            DB::raw("SUM(CASE WHEN wt.code = 'BESOIN_AIDE' THEN 1 ELSE 0 END) as aide_cnt"),
+            DB::raw("SUM(CASE WHEN wt.code IN ({$validatedSql}) THEN 1 ELSE 0 END) as validated_cnt"),
+            DB::raw("SUM(CASE WHEN wt.code IN ({$rattrapageSql}) THEN 1 ELSE 0 END) as rattrapage_cnt"),
+            DB::raw("SUM(CASE WHEN wt.code = '{$besoinAideCode}' THEN 1 ELSE 0 END) as aide_cnt"),
             DB::raw($waitSelect),
         ])
             ->groupBy('g.id', 'g.code')

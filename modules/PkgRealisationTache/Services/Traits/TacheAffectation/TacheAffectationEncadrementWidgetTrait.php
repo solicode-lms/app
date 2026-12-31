@@ -13,6 +13,7 @@ use Modules\PkgAutorisation\Models\User;
 use Modules\PkgNotification\Enums\NotificationType;
 use Modules\PkgNotification\Services\NotificationService;
 use Modules\PkgRealisationProjets\Models\AffectationProjet;
+use Modules\PkgRealisationTache\App\Enums\WorkflowTacheEnum;
 use Modules\PkgRealisationTache\Models\HistoriqueRealisationTache;
 use Modules\PkgRealisationTache\Models\RealisationTache;
 use Modules\PkgRealisationTache\Services\RealisationTacheService;
@@ -91,12 +92,17 @@ trait TacheAffectationEncadrementWidgetTrait
             return [];
         }
 
+        $validatedSql = WorkflowTacheEnum::toSqlInList([
+            WorkflowTacheEnum::APPROVED,
+            WorkflowTacheEnum::VALIDE_INTERMEDIAIRE,
+        ]);
+
         $rows = DB::table('realisation_taches as rt')
             ->leftJoin('etat_realisation_taches as ert', 'ert.id', '=', 'rt.etat_realisation_tache_id')
             ->leftJoin('workflow_taches as wt', 'wt.id', '=', 'ert.workflow_tache_id')
             ->whereIn('rt.realisation_projet_id', $ids)
             ->groupBy('rt.realisation_projet_id')
-            ->selectRaw("rt.realisation_projet_id as rp_id, COUNT(*) as total_cnt, SUM(CASE WHEN wt.code IN ('APPROVED', 'VALIDE_INTERMEDIAIRE') THEN 1 ELSE 0 END) as valides_cnt")
+            ->selectRaw("rt.realisation_projet_id as rp_id, COUNT(*) as total_cnt, SUM(CASE WHEN wt.code IN ({$validatedSql}) THEN 1 ELSE 0 END) as valides_cnt")
             ->get();
 
         $map = [];
@@ -167,15 +173,15 @@ trait TacheAffectationEncadrementWidgetTrait
             $item['parcours_code'] = 'N1';
             $item['in_live_coding_count'] = count(array_filter(
                 $realisations,
-                static fn (array $r): bool => in_array($r['etat_code'] ?? '', ['IN_LIVE_CODING', 'READY_FOR_LIVE_CODING', 'A_VALIDER_LIVE_CODING'], true)
+                static fn (array $r): bool => in_array($r['etat_code'] ?? '', WorkflowTacheEnum::liveCodingValues(), true)
             ));
             $item['in_progress_count'] = count(array_filter(
                 $realisations,
-                static fn (array $r): bool => ($r['etat_code'] ?? '') === 'IN_PROGRESS'
+                static fn (array $r): bool => ($r['etat_code'] ?? '') === WorkflowTacheEnum::IN_PROGRESS->value
             ));
             $item['paused_count'] = count(array_filter(
                 $realisations,
-                static fn (array $r): bool => ($r['etat_code'] ?? '') === 'PAUSED'
+                static fn (array $r): bool => ($r['etat_code'] ?? '') === WorkflowTacheEnum::PAUSED->value
             ));
 
             return $item;
@@ -214,7 +220,7 @@ trait TacheAffectationEncadrementWidgetTrait
             ];
         }
 
-        $activeCodes = ['IN_LIVE_CODING', 'READY_FOR_LIVE_CODING', 'A_VALIDER_LIVE_CODING', 'IN_PROGRESS', 'PAUSED'];
+        $activeCodes = WorkflowTacheEnum::encadrementActiveValues();
         $candidateTas = $this->model->newQuery()
             ->with([
                 'tache:id,ordre,titre,chapitre_id,phase_evaluation_id,phase_projet_id,seuil_live_coding,is_live_coding_task',
@@ -251,11 +257,11 @@ trait TacheAffectationEncadrementWidgetTrait
                 $pausedCount = 0;
                 foreach ($rtRows as $r) {
                     $c = $r->etat_code ?? '';
-                    if (in_array($c, ['IN_LIVE_CODING', 'READY_FOR_LIVE_CODING', 'A_VALIDER_LIVE_CODING'], true)) {
+                    if (in_array($c, WorkflowTacheEnum::liveCodingValues(), true)) {
                         $lcCount++;
-                    } elseif ($c === 'IN_PROGRESS') {
+                    } elseif ($c === WorkflowTacheEnum::IN_PROGRESS->value) {
                         $ipCount++;
-                    } elseif ($c === 'PAUSED') {
+                    } elseif ($c === WorkflowTacheEnum::PAUSED->value) {
                         $pausedCount++;
                     }
                 }
@@ -303,8 +309,8 @@ trait TacheAffectationEncadrementWidgetTrait
         $projetTacheCounts = $this->loadProjetTacheCountsByRpIds($selectedRpIds);
 
         $realisationTacheService = app(RealisationTacheService::class);
-        $etatsExclus = ['PAUSED', 'NOT_VALIDATED', 'ABSENT'];
-        $etatsRealises = ['TO_APPROVE', 'EN_EVALUATION', 'APPROVED', 'READY_FOR_LIVE_CODING', 'IN_LIVE_CODING', 'A_VALIDER_LIVE_CODING', 'VALIDE_INTERMEDIAIRE'];
+        $etatsExclus = WorkflowTacheEnum::excludedFromProgressionValues();
+        $etatsRealises = WorkflowTacheEnum::completedForProgressionValues();
 
         foreach ($selectedEntriesList as $entry) {
             $ta = $entry['ta'];
@@ -313,7 +319,7 @@ trait TacheAffectationEncadrementWidgetTrait
             $realiseesCount = 0;
 
             foreach ($rtRows as $rt) {
-                $code = $rt->etat_code ?? 'TODO';
+                $code = $rt->etat_code ?? WorkflowTacheEnum::TODO->value;
                 if (!in_array($code, $etatsExclus, true)) {
                     $activesCount++;
                     if (in_array($code, $etatsRealises, true)) {
@@ -327,7 +333,7 @@ trait TacheAffectationEncadrementWidgetTrait
 
             $realisationsTache = [];
             foreach ($rtRows as $rt) {
-                $code = $rt->etat_code ?? 'TODO';
+                $code = $rt->etat_code ?? WorkflowTacheEnum::TODO->value;
                 $etatNom = $rt->etat_nom ?? $code;
                 $aid = $rt->apprenant_id ? (int) $rt->apprenant_id : null;
                 $rtId = (int) $rt->id;
@@ -344,11 +350,11 @@ trait TacheAffectationEncadrementWidgetTrait
                     : null;
 
                 $etatOrder = match ($code) {
-                    'IN_LIVE_CODING', 'READY_FOR_LIVE_CODING', 'A_VALIDER_LIVE_CODING' => 0,
-                    'IN_PROGRESS' => 1,
-                    'TO_APPROVE', 'EN_EVALUATION' => 2,
-                    'PAUSED', 'BESOIN_AIDE', 'REVISION_NECESSAIRE' => 3,
-                    'TODO', 'ABSENT' => 4,
+                    WorkflowTacheEnum::IN_LIVE_CODING->value, WorkflowTacheEnum::READY_FOR_LIVE_CODING->value, WorkflowTacheEnum::A_VALIDER_LIVE_CODING->value => 0,
+                    WorkflowTacheEnum::IN_PROGRESS->value => 1,
+                    WorkflowTacheEnum::TO_APPROVE->value, WorkflowTacheEnum::EN_EVALUATION->value => 2,
+                    WorkflowTacheEnum::PAUSED->value, WorkflowTacheEnum::BESOIN_AIDE->value, WorkflowTacheEnum::REVISION_NECESSAIRE->value => 3,
+                    WorkflowTacheEnum::TODO->value, WorkflowTacheEnum::ABSENT->value => 4,
                     default => 5,
                 };
 
@@ -360,7 +366,7 @@ trait TacheAffectationEncadrementWidgetTrait
                     'etat_code' => $code,
                     'etat_nom' => $etatNom,
                     'etat_order' => $etatOrder,
-                    'is_presenter' => (bool) $rt->is_live_coding || in_array($code, ['IN_LIVE_CODING', 'READY_FOR_LIVE_CODING', 'A_VALIDER_LIVE_CODING'], true),
+                    'is_presenter' => (bool) $rt->is_live_coding || in_array($code, WorkflowTacheEnum::liveCodingValues(), true),
                     'date_debut_ts' => $debutCarbon?->timestamp ?? PHP_INT_MAX,
                     'date_debut_label' => $debutCarbon ? $debutCarbon->format('d/m H:i') : '—',
                     'taches_validees_projet' => $validesProjetTaches . ' / ' . $totalProjetTaches,
@@ -562,7 +568,7 @@ trait TacheAffectationEncadrementWidgetTrait
         $isLaunched = $ta->realisationTaches()
             ->where(function ($q) {
                 $q->where('is_live_coding', true)
-                    ->orWhereHas('etatRealisationTache.workflowTache', fn ($wf) => $wf->whereIn('code', ['READY_FOR_LIVE_CODING', 'IN_LIVE_CODING', 'A_VALIDER_LIVE_CODING']));
+                    ->orWhereHas('etatRealisationTache.workflowTache', fn ($wf) => $wf->whereIn('code', WorkflowTacheEnum::liveCodingValues()));
             })
             ->exists();
         $selectedApprenant = is_array($ta->apprenant_live_coding_cache)
@@ -670,7 +676,7 @@ trait TacheAffectationEncadrementWidgetTrait
                 ->select(['rt.id', 'wt.code as wf_code', 'a.nom as app_nom', 'a.prenom as app_prenom'])
                 ->first();
 
-            if (!$rtRow || ($rtRow->wf_code ?? null) !== 'READY_FOR_LIVE_CODING') {
+            if (!$rtRow || ($rtRow->wf_code ?? null) !== WorkflowTacheEnum::READY_FOR_LIVE_CODING->value) {
                 continue;
             }
 
@@ -801,7 +807,7 @@ trait TacheAffectationEncadrementWidgetTrait
                 ->leftJoin('phase_evaluations as pe', 'pe.id', '=', 't.phase_evaluation_id')
                 ->leftJoin('phase_projets as pp', 'pp.id', '=', 't.phase_projet_id')
                 ->where('a.actif', true)
-                ->whereIn('wt.code', ['READY_FOR_LIVE_CODING', 'TO_APPROVE', 'EN_EVALUATION', 'A_VALIDER_LIVE_CODING'])
+                ->whereIn('wt.code', WorkflowTacheEnum::liveCodingN2PendingValues())
                 ->where(function ($q) {
                     $q->where('pe.code', 'N2')->orWhere('pp.code', 'PROTOTYPE');
                 });
@@ -822,7 +828,7 @@ trait TacheAffectationEncadrementWidgetTrait
                 ->join('workflow_taches as wt', 'wt.id', '=', 'ert.workflow_tache_id')
                 ->where('a.actif', true)
                 ->where('pp.code', 'PRESENTATION')
-                ->whereIn('wt.code', ['READY_FOR_LIVE_CODING', 'TO_APPROVE', 'EN_EVALUATION']);
+                ->whereIn('wt.code', WorkflowTacheEnum::presentationPendingValues());
             $applyScope($qP);
             $pendingPres += (int) $qP->distinct()->count('rt.id');
         }

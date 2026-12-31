@@ -13,6 +13,7 @@ use Modules\PkgFormation\Services\AnneeFormationService;
 use Modules\PkgNotification\Enums\NotificationType;
 use Modules\PkgNotification\Services\NotificationService;
 use Modules\PkgRealisationProjets\Models\AffectationProjet;
+use Modules\PkgRealisationTache\App\Enums\WorkflowTacheEnum;
 use Modules\PkgRealisationTache\Models\EtatRealisationTache;
 use Modules\PkgRealisationTache\Models\HistoriqueRealisationTache;
 use Modules\PkgRealisationTache\Models\RealisationTache;
@@ -117,8 +118,8 @@ class TacheAffectationService extends BaseTacheAffectationService
             return;
         }
 
-        $etatsExclus = ['PAUSED', 'NOT_VALIDATED', 'ABSENT'];
-        $etatCodesRealises = ['TO_APPROVE', 'EN_EVALUATION', 'APPROVED', 'READY_FOR_LIVE_CODING', 'IN_LIVE_CODING', 'A_VALIDER_LIVE_CODING', 'VALIDE_INTERMEDIAIRE'];
+        $etatsExclus = WorkflowTacheEnum::excludedFromProgressionValues();
+        $etatCodesRealises = WorkflowTacheEnum::completedForProgressionValues();
 
         $tachesActives = $realisationTaches->filter(function ($tache) use ($etatsExclus) {
             return !in_array(optional($tache->etatRealisationTache?->workflowTache)->code, $etatsExclus, true);
@@ -157,7 +158,7 @@ class TacheAffectationService extends BaseTacheAffectationService
 
         $alreadySelected = $tacheAffectation->realisationTaches->contains(function (RealisationTache $rt): bool {
             $code = optional($rt->etatRealisationTache?->workflowTache)->code;
-            return (bool) $rt->is_live_coding || in_array($code, ['READY_FOR_LIVE_CODING', 'IN_LIVE_CODING', 'A_VALIDER_LIVE_CODING'], true);
+            return (bool) $rt->is_live_coding || in_array($code, WorkflowTacheEnum::liveCodingValues(), true);
         });
         if ($alreadySelected) {
             return;
@@ -203,14 +204,19 @@ class TacheAffectationService extends BaseTacheAffectationService
             return null;
         }
 
-        $priorityCodes = ['TO_APPROVE', 'EN_EVALUATION', 'APPROVED', 'VALIDE_INTERMEDIAIRE'];
+        $priorityCodes = [
+            WorkflowTacheEnum::TO_APPROVE->value,
+            WorkflowTacheEnum::EN_EVALUATION->value,
+            WorkflowTacheEnum::APPROVED->value,
+            WorkflowTacheEnum::VALIDE_INTERMEDIAIRE->value,
+        ];
         $tachesEligibles = $rts->filter(
             fn (RealisationTache $rt): bool => in_array(optional($rt->etatRealisationTache?->workflowTache)->code, $priorityCodes, true)
         );
 
         if ($tachesEligibles->isEmpty() && $allowActiveFallback) {
             $tachesEligibles = $rts->filter(
-                fn (RealisationTache $rt): bool => optional($rt->etatRealisationTache?->workflowTache)->code === 'IN_PROGRESS'
+                fn (RealisationTache $rt): bool => optional($rt->etatRealisationTache?->workflowTache)->code === WorkflowTacheEnum::IN_PROGRESS->value
             );
         }
 
@@ -218,7 +224,11 @@ class TacheAffectationService extends BaseTacheAffectationService
             $tachesEligibles = $rts->filter(
                 fn (RealisationTache $rt): bool => in_array(
                     optional($rt->etatRealisationTache?->workflowTache)->code,
-                    ['BESOIN_AIDE', 'EN_REMEDIATION', 'PAUSED', 'TODO'],
+                    [
+                        WorkflowTacheEnum::BESOIN_AIDE->value,
+                        WorkflowTacheEnum::PAUSED->value,
+                        WorkflowTacheEnum::TODO->value,
+                    ],
                     true
                 )
             );
@@ -251,10 +261,10 @@ class TacheAffectationService extends BaseTacheAffectationService
     {
         $formateurId = $tacheAffectation->affectationProjet?->projet?->formateur_id;
 
-        $etatLiveCoding = EtatRealisationTache::whereHas('workflowTache', fn ($q) => $q->where('code', 'READY_FOR_LIVE_CODING'))
+        $etatLiveCoding = EtatRealisationTache::whereHas('workflowTache', fn ($q) => $q->where('code', WorkflowTacheEnum::READY_FOR_LIVE_CODING->value))
             ->where('formateur_id', $formateurId)
             ->first()
-            ?? EtatRealisationTache::whereHas('workflowTache', fn ($q) => $q->where('code', 'READY_FOR_LIVE_CODING'))
+            ?? EtatRealisationTache::whereHas('workflowTache', fn ($q) => $q->where('code', WorkflowTacheEnum::READY_FOR_LIVE_CODING->value))
                 ->first();
 
         if (!$etatLiveCoding) {
@@ -390,8 +400,8 @@ class TacheAffectationService extends BaseTacheAffectationService
 
         $rtsByTaId = $this->loadRealisationTacheSummariesByTaIds($tacheAffectations->pluck('id')->all());
 
-        $etatsExclus = ['PAUSED', 'NOT_VALIDATED', 'ABSENT'];
-        $etatsRealises = ['TO_APPROVE', 'EN_EVALUATION', 'APPROVED', 'READY_FOR_LIVE_CODING', 'IN_LIVE_CODING', 'A_VALIDER_LIVE_CODING', 'VALIDE_INTERMEDIAIRE'];
+        $etatsExclus = WorkflowTacheEnum::excludedFromProgressionValues();
+        $etatsRealises = WorkflowTacheEnum::completedForProgressionValues();
         $items = [];
         $activeCount = 0;
         $seuilAtteintCount = 0;
@@ -413,7 +423,7 @@ class TacheAffectationService extends BaseTacheAffectationService
             $hasLiveCoding = false;
 
             foreach ($rtRows as $rtRow) {
-                $code = $rtRow->etat_code ?? 'TODO';
+                $code = $rtRow->etat_code ?? WorkflowTacheEnum::TODO->value;
                 if (!in_array($code, $etatsExclus, true)) {
                     $activesCount++;
                     if (in_array($code, $etatsRealises, true)) {
@@ -423,7 +433,7 @@ class TacheAffectationService extends BaseTacheAffectationService
                 if ($rtRow->is_live_coding) {
                     $hasLiveCoding = true;
                 }
-                if ($selectedRt === null && in_array($code, ['READY_FOR_LIVE_CODING', 'IN_LIVE_CODING', 'A_VALIDER_LIVE_CODING'], true)) {
+                if ($selectedRt === null && in_array($code, WorkflowTacheEnum::liveCodingValues(), true)) {
                     $selectedRt = $rtRow;
                 }
             }
@@ -445,7 +455,7 @@ class TacheAffectationService extends BaseTacheAffectationService
             $isCollectifValide = !empty($ta->date_fin_live_coding_collectif)
                 || (!in_array((int) $ta->affectation_projet_id, array_map('intval', $affIdsAvecTaDate), true)
                     && !empty($ta->affectationProjet?->date_fin_live_coding_collectif));
-            $isRunning = !$isCollectifValide && in_array($selectedCode, ['READY_FOR_LIVE_CODING', 'IN_LIVE_CODING', 'A_VALIDER_LIVE_CODING'], true);
+            $isRunning = !$isCollectifValide && in_array($selectedCode, WorkflowTacheEnum::liveCodingValues(), true);
             $estTerminee = $activesCount === 0 || $realiseesCount >= $activesCount;
 
             if ((!$includeRunning && $isRunning) || (!$isRunning && ($hasLiveCoding || $estTerminee || $isCollectifValide))) {
@@ -554,7 +564,7 @@ class TacheAffectationService extends BaseTacheAffectationService
             $apprenantsEnCours = [];
             $realisationsTache = [];
             foreach ($rtRows as $rt) {
-                $code = $rt->etat_code ?? 'TODO';
+                $code = $rt->etat_code ?? WorkflowTacheEnum::TODO->value;
                 $etatNom = $rt->etat_nom ?? $code;
                 $aid = $rt->apprenant_id ? (int) $rt->apprenant_id : null;
                 $rtId = (int) $rt->id;
@@ -571,27 +581,26 @@ class TacheAffectationService extends BaseTacheAffectationService
                     : null;
 
                 $etatOrder = match ($code) {
-                    'READY_FOR_LIVE_CODING', 'IN_LIVE_CODING', 'A_VALIDER_LIVE_CODING' => 0,
-                    'IN_PROGRESS' => 1,
-                    'TO_APPROVE', 'EN_EVALUATION' => 2,
-                    'PAUSED', 'BESOIN_AIDE', 'EN_REMEDIATION', 'REVISION_NECESSAIRE' => 3,
-                    'TODO', 'ABSENT' => 4,
+                    WorkflowTacheEnum::READY_FOR_LIVE_CODING->value, WorkflowTacheEnum::IN_LIVE_CODING->value, WorkflowTacheEnum::A_VALIDER_LIVE_CODING->value => 0,
+                    WorkflowTacheEnum::IN_PROGRESS->value => 1,
+                    WorkflowTacheEnum::TO_APPROVE->value, WorkflowTacheEnum::EN_EVALUATION->value => 2,
+                    WorkflowTacheEnum::PAUSED->value, WorkflowTacheEnum::BESOIN_AIDE->value, WorkflowTacheEnum::REVISION_NECESSAIRE->value => 3,
+                    WorkflowTacheEnum::TODO->value, WorkflowTacheEnum::ABSENT->value => 4,
                     default => 5,
                 };
 
                 $includeInRowList = true;
                 if ($isRunning) {
                     $includeInRowList = $rt->is_live_coding || in_array($code, [
-                        'IN_LIVE_CODING',
-                        'READY_FOR_LIVE_CODING',
-                        'A_VALIDER_LIVE_CODING',
-                        'IN_PROGRESS',
-                        'PAUSED',
-                        'TO_APPROVE',
-                        'EN_EVALUATION',
-                        'BESOIN_AIDE',
-                        'EN_REMEDIATION',
-                        'REVISION_NECESSAIRE',
+                        WorkflowTacheEnum::IN_LIVE_CODING->value,
+                        WorkflowTacheEnum::READY_FOR_LIVE_CODING->value,
+                        WorkflowTacheEnum::A_VALIDER_LIVE_CODING->value,
+                        WorkflowTacheEnum::IN_PROGRESS->value,
+                        WorkflowTacheEnum::PAUSED->value,
+                        WorkflowTacheEnum::TO_APPROVE->value,
+                        WorkflowTacheEnum::EN_EVALUATION->value,
+                        WorkflowTacheEnum::BESOIN_AIDE->value,
+                        WorkflowTacheEnum::REVISION_NECESSAIRE->value,
                     ], true);
                 }
 
@@ -603,7 +612,7 @@ class TacheAffectationService extends BaseTacheAffectationService
                     'etat_code' => $code,
                     'etat_nom' => $etatNom,
                     'etat_order' => $etatOrder,
-                    'is_presenter' => (bool) $rt->is_live_coding || in_array($code, ['IN_LIVE_CODING', 'READY_FOR_LIVE_CODING', 'A_VALIDER_LIVE_CODING'], true),
+                    'is_presenter' => (bool) $rt->is_live_coding || in_array($code, WorkflowTacheEnum::liveCodingValues(), true),
                     'date_debut_ts' => $debutCarbon?->timestamp ?? PHP_INT_MAX,
                     'date_debut_label' => $debutCarbon ? $debutCarbon->format('d/m H:i') : '—',
                     'taches_validees_projet' => $validesProjetTaches . ' / ' . $totalProjetTaches,
@@ -613,7 +622,7 @@ class TacheAffectationService extends BaseTacheAffectationService
                 if ($includeInRowList) {
                     $realisationsTache[] = $rowItem;
                 }
-                if ($code === 'IN_PROGRESS') {
+                if ($code === WorkflowTacheEnum::IN_PROGRESS->value) {
                     $apprenantsEnCours[] = $rowItem;
                 }
             }
@@ -636,7 +645,7 @@ class TacheAffectationService extends BaseTacheAffectationService
             $lcAlertSentAt = !empty($lcCache['trainer_delay_alert_sent_at'])
                 ? (string) $lcCache['trainer_delay_alert_sent_at']
                 : null;
-            if ($isRunning && $selectedCode === 'READY_FOR_LIVE_CODING' && !empty($lcCache['date'])) {
+            if ($isRunning && $selectedCode === WorkflowTacheEnum::READY_FOR_LIVE_CODING->value && !empty($lcCache['date'])) {
                 try {
                     $lcAlertDeadlineIso = Carbon::parse($lcCache['date'])
                         ->addMinutes($lcAlertDelayMinutes)

@@ -10,6 +10,7 @@ use Illuminate\Support\Str;
 use Modules\Core\App\Exceptions\BlException;
 use Modules\PkgNotification\Enums\NotificationType;
 use Modules\PkgNotification\Services\NotificationService;
+use Modules\PkgRealisationTache\App\Enums\WorkflowTacheEnum;
 use Modules\PkgRealisationTache\Models\HistoriqueRealisationTache;
 use Modules\PkgRealisationTache\Models\RealisationTache;
 
@@ -147,14 +148,14 @@ trait RealisationTacheWidgetAccompagnementTrait
         $this->assertUserCanActOnTask($rt, $user, true, ['edit-realisationTache', 'edit-suiviAccompagnement']);
 
         $currentCode = optional($rt->etatRealisationTache?->workflowTache)->code;
-        if (in_array($currentCode, ['APPROVED', 'VALIDE_INTERMEDIAIRE'], true)) {
+        if (in_array($currentCode, WorkflowTacheEnum::validatedValues(), true)) {
             throw new BlException(__('Impossible de repasser en cours une tâche déjà validée.'));
         }
-        if ($currentCode === 'IN_PROGRESS') {
+        if ($currentCode === WorkflowTacheEnum::IN_PROGRESS->value) {
             return $rt;
         }
 
-        $etatInProgress = $this->resolveEtatByWorkflowCode($rt, 'IN_PROGRESS');
+        $etatInProgress = $this->resolveEtatByWorkflowCode($rt, WorkflowTacheEnum::IN_PROGRESS->value);
         $payload = ['etat_realisation_tache_id' => $etatInProgress->id];
         if (is_null($rt->dateDebut)) {
             $payload['dateDebut'] = now();

@@ -10,6 +10,7 @@ use Modules\Core\App\Exceptions\BlException;
 use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgNotification\Enums\NotificationType;
 use Modules\PkgNotification\Services\NotificationService;
+use Modules\PkgRealisationTache\App\Enums\WorkflowTacheEnum;
 use Modules\PkgRealisationTache\Models\EtatRealisationTache;
 use Modules\PkgRealisationTache\Models\HistoriqueRealisationTache;
 use Modules\PkgRealisationTache\Models\RealisationTache;
@@ -39,15 +40,15 @@ trait RealisationTacheWidgetPilotageTrait
         $this->assertUserCanActOnTask($rt, $user, false);
 
         $currentCode = optional($rt->etatRealisationTache?->workflowTache)->code;
-        if (in_array($currentCode, ['BESOIN_AIDE', 'EN_REMEDIATION'], true)) {
+        if ($currentCode === WorkflowTacheEnum::BESOIN_AIDE->value) {
             $this->synchroniserRemediationApresUpdate($rt);
             return $rt;
         }
-        if (in_array($currentCode, ['APPROVED', 'VALIDE_INTERMEDIAIRE'], true)) {
+        if (in_array($currentCode, WorkflowTacheEnum::validatedValues(), true)) {
             throw new BlException(__("Impossible de demander de l'aide sur une tâche déjà validée."));
         }
 
-        $etatBesoinAide = $this->resolveEtatByWorkflowCode($rt, 'BESOIN_AIDE');
+        $etatBesoinAide = $this->resolveEtatByWorkflowCode($rt, WorkflowTacheEnum::BESOIN_AIDE->value);
         $this->update($rt->id, ['etat_realisation_tache_id' => $etatBesoinAide->id]);
 
         HistoriqueRealisationTache::create([
@@ -79,11 +80,11 @@ trait RealisationTacheWidgetPilotageTrait
         $this->assertUserCanActOnTask($rt, $user, false);
 
         $currentCode = optional($rt->etatRealisationTache?->workflowTache)->code;
-        if (!in_array($currentCode, ['BESOIN_AIDE', 'EN_REMEDIATION'], true)) {
+        if ($currentCode !== WorkflowTacheEnum::BESOIN_AIDE->value) {
             throw new BlException(__("Cette tâche n'est pas à l'état Besoin d'aide."));
         }
 
-        $etatInProgress = $this->resolveEtatByWorkflowCode($rt, 'IN_PROGRESS');
+        $etatInProgress = $this->resolveEtatByWorkflowCode($rt, WorkflowTacheEnum::IN_PROGRESS->value);
         $this->update($rt->id, ['etat_realisation_tache_id' => $etatInProgress->id]);
 
         return $rt->fresh(['etatRealisationTache.workflowTache']);
@@ -100,11 +101,11 @@ trait RealisationTacheWidgetPilotageTrait
         $this->assertUserCanActOnTask($rt, $user, false);
 
         $currentCode = optional($rt->etatRealisationTache?->workflowTache)->code;
-        if ($currentCode !== 'ABSENT') {
+        if ($currentCode !== WorkflowTacheEnum::ABSENT->value) {
             throw new BlException(__("Cette tâche n'est pas à l'état ABSENT."));
         }
 
-        $etatInProgress = $this->resolveEtatByWorkflowCode($rt, 'IN_PROGRESS');
+        $etatInProgress = $this->resolveEtatByWorkflowCode($rt, WorkflowTacheEnum::IN_PROGRESS->value);
         $this->update($rt->id, ['etat_realisation_tache_id' => $etatInProgress->id]);
 
         return $rt->fresh(['etatRealisationTache.workflowTache']);
@@ -121,11 +122,11 @@ trait RealisationTacheWidgetPilotageTrait
         $this->assertUserCanActOnTask($rt, $user, true);
 
         $currentCode = optional($rt->etatRealisationTache?->workflowTache)->code;
-        if ($currentCode === 'EN_EVALUATION') {
+        if ($currentCode === WorkflowTacheEnum::EN_EVALUATION->value) {
             return $rt;
         }
 
-        $etatEnEval = $this->resolveEtatByWorkflowCode($rt, 'EN_EVALUATION');
+        $etatEnEval = $this->resolveEtatByWorkflowCode($rt, WorkflowTacheEnum::EN_EVALUATION->value);
         $this->update($rt->id, ['etat_realisation_tache_id' => $etatEnEval->id]);
 
         return $rt->fresh(['etatRealisationTache.workflowTache']);
@@ -147,8 +148,8 @@ trait RealisationTacheWidgetPilotageTrait
             throw new BlException(__("Aucune affectation de tâche associée pour ce Live Coding."));
         }
 
-        $etatApproved = $this->resolveEtatByWorkflowCode($rt, 'APPROVED');
-        $etatIntermediaire = $this->resolveEtatByWorkflowCode($rt, 'VALIDE_INTERMEDIAIRE');
+        $etatApproved = $this->resolveEtatByWorkflowCode($rt, WorkflowTacheEnum::APPROVED->value);
+        $etatIntermediaire = $this->resolveEtatByWorkflowCode($rt, WorkflowTacheEnum::VALIDE_INTERMEDIAIRE->value);
         $now = now();
         $validesIntermediaires = 0;
 
@@ -167,7 +168,13 @@ trait RealisationTacheWidgetPilotageTrait
 
             foreach ($siblings as $sibling) {
                 $code = optional($sibling->etatRealisationTache?->workflowTache)->code;
-                if (in_array($code, ['TO_APPROVE', 'EN_EVALUATION', 'READY_FOR_LIVE_CODING', 'IN_LIVE_CODING', 'A_VALIDER_LIVE_CODING'], true)) {
+                if (in_array($code, [
+                    WorkflowTacheEnum::TO_APPROVE->value,
+                    WorkflowTacheEnum::EN_EVALUATION->value,
+                    WorkflowTacheEnum::READY_FOR_LIVE_CODING->value,
+                    WorkflowTacheEnum::IN_LIVE_CODING->value,
+                    WorkflowTacheEnum::A_VALIDER_LIVE_CODING->value,
+                ], true)) {
                     $this->update($sibling->id, [
                         'etat_realisation_tache_id' => $etatIntermediaire->id,
                     ]);
@@ -204,7 +211,11 @@ trait RealisationTacheWidgetPilotageTrait
     public function synchroniserRemediationPostLiveCoding(?int $formateurId = null): int
     {
         $promotedCount = 0;
-        $etatsEligiblesAuto = ['IN_PROGRESS', 'PAUSED', 'REVISION_NECESSAIRE'];
+        $etatsEligiblesAuto = [
+            WorkflowTacheEnum::IN_PROGRESS->value,
+            WorkflowTacheEnum::PAUSED->value,
+            WorkflowTacheEnum::REVISION_NECESSAIRE->value,
+        ];
 
         if (!Schema::hasColumn('tache_affectations', 'date_fin_live_coding_collectif')) {
             return 0;
@@ -244,7 +255,7 @@ trait RealisationTacheWidgetPilotageTrait
         $count = 0;
 
         foreach ($tachesStagnantes as $rt) {
-            $etatBesoinAide = $this->resolveEtatByWorkflowCode($rt, 'BESOIN_AIDE');
+            $etatBesoinAide = $this->resolveEtatByWorkflowCode($rt, WorkflowTacheEnum::BESOIN_AIDE->value);
             $rt->forceFill(['etat_realisation_tache_id' => $etatBesoinAide->id])->saveQuietly();
             $cause = __('Dépassement du délai de :min min après validation du Live Coding collectif sans passage à l’étape suivante.', ['min' => $seuilMinutes]);
             $this->synchroniserRemediationApresUpdate($rt, $cause);

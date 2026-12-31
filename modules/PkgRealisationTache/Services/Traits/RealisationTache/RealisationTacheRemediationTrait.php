@@ -4,6 +4,7 @@ namespace Modules\PkgRealisationTache\Services\Traits\RealisationTache;
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Modules\PkgRealisationTache\App\Enums\WorkflowTacheEnum;
 use Modules\PkgRealisationTache\Models\EtatRealisationTache;
 use Modules\PkgRealisationTache\Models\HistoriqueRealisationTache;
 use Modules\PkgRealisationTache\Models\RealisationTache;
@@ -42,7 +43,7 @@ trait RealisationTacheRemediationTrait
         $hasEstTraite = Schema::hasColumn($table, 'est_traite');
         $hasTraiteLe = Schema::hasColumn($table, 'traite_le');
 
-        if (in_array($wfCode, ['VALIDEE', 'APPROVED', 'VALIDE_INTERMEDIAIRE'], true)) {
+        if (in_array($wfCode, WorkflowTacheEnum::validatedValues(), true)) {
             $update = [
                 'est_resolu' => 1,
                 'updated_at' => now(),
@@ -61,7 +62,7 @@ trait RealisationTacheRemediationTrait
                 $query->where('est_resolu', 0);
             }
             $query->update($update);
-        } elseif (in_array($wfCode, ['BESOIN_AIDE', 'EN_REMEDIATION'], true)) {
+        } elseif ($wfCode === WorkflowTacheEnum::BESOIN_AIDE->value) {
             $resolvedDiagnostic = $customDiagnostic ?: $this->resolveCausePourSuivi($realisationTache);
             $existsSuivi = DB::table($table)
                 ->where('realisation_tache_id', $realisationTache->id)

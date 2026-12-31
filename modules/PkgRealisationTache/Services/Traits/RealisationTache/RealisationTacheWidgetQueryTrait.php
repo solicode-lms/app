@@ -6,6 +6,7 @@ use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use Modules\PkgRealisationTache\App\Enums\WorkflowTacheEnum;
 use Modules\PkgRealisationTache\Models\RealisationTache;
 
 /**
@@ -32,7 +33,7 @@ trait RealisationTacheWidgetQueryTrait
                 'realisationProjet.affectationProjet.groupe',
             ])
             ->whereHas('etatRealisationTache.workflowTache', function ($q) {
-                $q->whereIn('code', ['TO_APPROVE', 'EN_EVALUATION']);
+                $q->whereIn('code', WorkflowTacheEnum::validationQueueValues());
             });
 
         if ($formateurId !== null) {
@@ -76,9 +77,9 @@ trait RealisationTacheWidgetQueryTrait
 
         foreach ($records as $rt) {
             $code = optional($rt->etatRealisationTache?->workflowTache)->code;
-            if ($code === 'TO_APPROVE') {
+            if ($code === WorkflowTacheEnum::TO_APPROVE->value) {
                 $toApproveCount++;
-            } elseif ($code === 'EN_EVALUATION') {
+            } elseif ($code === WorkflowTacheEnum::EN_EVALUATION->value) {
                 $enEvaluationCount++;
             } else {
                 continue;
@@ -101,7 +102,7 @@ trait RealisationTacheWidgetQueryTrait
 
             $hasLiveCoding = (bool) $rt->is_live_coding || $rt->liveCodings->isNotEmpty();
             $isPostLiveCodingCollectif = $affectation?->date_fin_live_coding_collectif !== null;
-            $priorite = (($code === 'TO_APPROVE' && $hasLiveCoding) || $isPostLiveCodingCollectif) ? 1 : 2;
+            $priorite = (($code === WorkflowTacheEnum::TO_APPROVE->value && $hasLiveCoding) || $isPostLiveCodingCollectif) ? 1 : 2;
             if ($priorite === 1) {
                 $p1Count++;
             } else {
@@ -226,17 +227,17 @@ trait RealisationTacheWidgetQueryTrait
                 if (!empty($openSuiviRtIds)) {
                     $q->whereIn('id', $openSuiviRtIds)
                         ->orWhere(function ($sub) use ($anySuiviRtIds) {
-                            $sub->whereHas('etatRealisationTache.workflowTache', fn ($wf) => $wf->where('code', 'BESOIN_AIDE'))
+                            $sub->whereHas('etatRealisationTache.workflowTache', fn ($wf) => $wf->where('code', WorkflowTacheEnum::BESOIN_AIDE->value))
                                 ->when(!empty($anySuiviRtIds), fn ($q2) => $q2->whereNotIn('id', $anySuiviRtIds));
                         });
                 } else {
-                    $q->whereHas('etatRealisationTache.workflowTache', fn ($wf) => $wf->where('code', 'BESOIN_AIDE'))
+                    $q->whereHas('etatRealisationTache.workflowTache', fn ($wf) => $wf->where('code', WorkflowTacheEnum::BESOIN_AIDE->value))
                         ->when(!empty($anySuiviRtIds), fn ($q2) => $q2->whereNotIn('id', $anySuiviRtIds));
                 }
             })
             ->where(function ($q) {
                 $q->whereNull('etat_realisation_tache_id')
-                    ->orWhereHas('etatRealisationTache.workflowTache', fn ($wf) => $wf->whereNotIn('code', ['APPROVED', 'VALIDE_INTERMEDIAIRE']));
+                    ->orWhereHas('etatRealisationTache.workflowTache', fn ($wf) => $wf->whereNotIn('code', WorkflowTacheEnum::validatedValues()));
             })
             ->orderByDesc('updated_at')
             ->orderByDesc('id');

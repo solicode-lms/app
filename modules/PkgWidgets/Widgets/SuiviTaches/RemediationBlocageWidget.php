@@ -4,6 +4,7 @@ namespace Modules\PkgWidgets\Widgets\SuiviTaches;
 
 use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgAutorisation\Models\User;
+use Modules\PkgRealisationTache\App\Enums\WorkflowTacheEnum;
 use Modules\PkgRealisationTache\Models\RealisationTache;
 use Modules\PkgRealisationTache\Services\RealisationTacheService;
 use Modules\PkgWidgets\Enums\WidgetSectionEnum;
@@ -142,11 +143,11 @@ class RemediationBlocageWidget extends AbstractWidget
 
         $etatBadgeColor = static function (?string $etatCode): array {
             return match ($etatCode) {
-                'BESOIN_AIDE' => ['#fd7e14', '#ffffff'],
-                'IN_PROGRESS' => ['#007bff', '#ffffff'],
-                'ABSENT' => ['#dc3545', '#ffffff'],
-                'PAUSED' => ['#ffc107', '#212529'],
-                'REVISION_NECESSAIRE' => ['#6f42c1', '#ffffff'],
+                WorkflowTacheEnum::BESOIN_AIDE->value => ['#fd7e14', '#ffffff'],
+                WorkflowTacheEnum::IN_PROGRESS->value => ['#007bff', '#ffffff'],
+                WorkflowTacheEnum::ABSENT->value => ['#dc3545', '#ffffff'],
+                WorkflowTacheEnum::PAUSED->value => ['#ffc107', '#212529'],
+                WorkflowTacheEnum::REVISION_NECESSAIRE->value => ['#6f42c1', '#ffffff'],
                 default => ['#6c757d', '#ffffff'],
             };
         };
@@ -216,7 +217,11 @@ class RemediationBlocageWidget extends AbstractWidget
                 ];
             }
 
-            if ($etatCode && !in_array($etatCode, ['IN_PROGRESS', 'APPROVED', 'VALIDE_INTERMEDIAIRE'], true)) {
+            if ($etatCode && !in_array($etatCode, [
+                WorkflowTacheEnum::IN_PROGRESS->value,
+                WorkflowTacheEnum::APPROVED->value,
+                WorkflowTacheEnum::VALIDE_INTERMEDIAIRE->value,
+            ], true)) {
                 $enCoursUrl = $this->safeAuthorizedRoute($user, 'realisationTaches.mettreEnCoursDepuisWidget', ['id' => $item['realisation_tache_id']], $authCtx);
                 if ($enCoursUrl !== null) {
                     $actionItems[] = [
@@ -325,11 +330,11 @@ class RemediationBlocageWidget extends AbstractWidget
 
         $etatBadgeColor = static function (?string $etatCode): array {
             return match ($etatCode) {
-                'BESOIN_AIDE' => ['#fd7e14', '#ffffff'],
-                'IN_PROGRESS' => ['#007bff', '#ffffff'],
-                'PAUSED' => ['#ffc107', '#212529'],
-                'TODO' => ['#6c757d', '#ffffff'],
-                'REVISION_NECESSAIRE' => ['#6f42c1', '#ffffff'],
+                WorkflowTacheEnum::BESOIN_AIDE->value => ['#fd7e14', '#ffffff'],
+                WorkflowTacheEnum::IN_PROGRESS->value => ['#007bff', '#ffffff'],
+                WorkflowTacheEnum::PAUSED->value => ['#ffc107', '#212529'],
+                WorkflowTacheEnum::TODO->value => ['#6c757d', '#ffffff'],
+                WorkflowTacheEnum::REVISION_NECESSAIRE->value => ['#6f42c1', '#ffffff'],
                 default => ['#6c757d', '#ffffff'],
             };
         };
@@ -356,7 +361,7 @@ class RemediationBlocageWidget extends AbstractWidget
             $badges = [
                 [
                     'type' => 'badge',
-                    'value' => $etatCode === 'BESOIN_AIDE' ? __("Besoin d'aide") : ($item['etat_nom'] ?: (string) $etatCode),
+                    'value' => $etatCode === WorkflowTacheEnum::BESOIN_AIDE->value ? __("Besoin d'aide") : ($item['etat_nom'] ?: (string) $etatCode),
                     'bg' => $etatBg,
                     'color' => $etatText,
                 ],
@@ -403,29 +408,29 @@ class RemediationBlocageWidget extends AbstractWidget
             $actionItems = [];
             if ($actionUrl !== null) {
                 $candidates = [
-                    'IN_PROGRESS' => [
+                    WorkflowTacheEnum::IN_PROGRESS->value => [
                         'label' => __('En cours'),
                         'icon' => 'fas fa-play',
                         'class' => 'aui-btn aui-btn-xs aui-btn-primary',
                         'url' => $actionUrl,
                         'method' => 'POST',
-                        'payload' => ['etat_code' => 'IN_PROGRESS'],
+                        'payload' => ['etat_code' => WorkflowTacheEnum::IN_PROGRESS->value],
                     ],
-                    'PAUSED' => [
+                    WorkflowTacheEnum::PAUSED->value => [
                         'label' => __('En pause'),
                         'icon' => 'fas fa-pause',
                         'class' => 'aui-btn aui-btn-xs aui-btn-warning-soft',
                         'url' => $actionUrl,
                         'method' => 'POST',
-                        'payload' => ['etat_code' => 'PAUSED'],
+                        'payload' => ['etat_code' => WorkflowTacheEnum::PAUSED->value],
                     ],
-                    'TODO' => [
+                    WorkflowTacheEnum::TODO->value => [
                         'label' => __('À faire'),
                         'icon' => 'fas fa-list',
                         'class' => 'aui-btn aui-btn-xs aui-btn-secondary',
                         'url' => $actionUrl,
                         'method' => 'POST',
-                        'payload' => ['etat_code' => 'TODO'],
+                        'payload' => ['etat_code' => WorkflowTacheEnum::TODO->value],
                     ],
                 ];
                 if ($etatCode && isset($candidates[$etatCode])) {

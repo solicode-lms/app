@@ -4,6 +4,7 @@ namespace Modules\PkgWidgets\Widgets\SuiviTaches;
 
 use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgAutorisation\Models\User;
+use Modules\PkgRealisationTache\App\Enums\WorkflowTacheEnum;
 use Modules\PkgRealisationTache\Services\RealisationTacheService;
 use Modules\PkgWidgets\Enums\WidgetSectionEnum;
 use Modules\PkgWidgets\Enums\WidgetTypeEnum;
@@ -76,7 +77,7 @@ class ActiviteGroupeSeanceWidget extends AbstractWidget
     public function defaultCrudRoute(): ?string
     {
         return $this->safeRoute('realisationTaches.index', [
-            'filter.realisationTache.etatRealisationTache.WorkflowTache.Code' => 'IN_PROGRESS',
+            'filter.realisationTache.etatRealisationTache.WorkflowTache.Code' => WorkflowTacheEnum::IN_PROGRESS->value,
         ]);
     }
 
@@ -172,7 +173,7 @@ class ActiviteGroupeSeanceWidget extends AbstractWidget
             'contextKey' => 'realisationTache.index',
             'filter.realisationTache.RealisationProjet.Affectation_projet_id' => $item['affectation_projet_id'] ?? null,
             'filter.realisationTache.RealisationProjet.Apprenant_id' => $apprenantId,
-            'filter.realisationTache.etatRealisationTache.WorkflowTache.Code' => 'IN_PROGRESS',
+            'filter.realisationTache.etatRealisationTache.WorkflowTache.Code' => WorkflowTacheEnum::IN_PROGRESS->value,
         ], static fn ($v) => $v !== null);
         if (empty($tachesEnCoursParams['filter.realisationTache.RealisationProjet.Affectation_projet_id']) && !empty($item['groupe_id'])) {
             $tachesEnCoursParams['filter.realisationTache.RealisationProjet.AffectationProjet.Groupe_id'] = $item['groupe_id'];
@@ -194,7 +195,7 @@ class ActiviteGroupeSeanceWidget extends AbstractWidget
 
         if (!empty($item['in_progress_taches']) && is_array($item['in_progress_taches'])) {
             $item['in_progress_taches'] = array_map(function (array $task) use ($user): array {
-                $task['autoriser_parallele_url'] = (($task['etat_code'] ?? '') === 'IN_PROGRESS' && empty($task['is_parallel_allowed']) && !empty($task['id']))
+                $task['autoriser_parallele_url'] = (($task['etat_code'] ?? '') === WorkflowTacheEnum::IN_PROGRESS->value && empty($task['is_parallel_allowed']) && !empty($task['id']))
                     ? $this->safeAuthorizedRoute(
                         $user,
                         'realisationTaches.autoriserParallele',

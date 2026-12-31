@@ -7,6 +7,7 @@ use Modules\PkgWidgets\Widgets\AbstractRealisationTacheWidget;
 use Modules\Core\Services\SysColorService;
 use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgAutorisation\Models\User;
+use Modules\PkgRealisationTache\App\Enums\WorkflowTacheEnum;
 use Modules\PkgRealisationTache\Models\RealisationTache;
 use Modules\PkgWidgets\Enums\WidgetSectionEnum;
 use Modules\PkgWidgets\Enums\WidgetTypeEnum;
@@ -56,7 +57,7 @@ class TachesEnCoursWidget extends AbstractRealisationTacheWidget
 
     protected function resolve(User $user, ?WidgetUtilisateur $preference = null): array
     {
-        $query = $this->baseScopedQuery($user, 'IN_PROGRESS')
+        $query = $this->baseScopedQuery($user, WorkflowTacheEnum::IN_PROGRESS->value)
             ->with([
                 'tache.projet',
                 'etatRealisationTache.sysColor',

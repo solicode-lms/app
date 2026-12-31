@@ -6,6 +6,7 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Modules\PkgCreationProjet\Models\EquipeProjet;
+use Modules\PkgRealisationTache\App\Enums\WorkflowTacheEnum;
 use Modules\PkgRealisationTache\Models\RealisationTache;
 use Modules\PkgRealisationTache\Services\SituationPedagogiqueService;
 use Modules\PkgRealisationTache\Services\WorkflowTacheService;
@@ -51,7 +52,7 @@ trait RealisationTacheGetterTrait
 
         $revisionsGrouped = $projetIds->isNotEmpty()
             ? RealisationTache::query()
-                ->whereHas('etatRealisationTache.workflowTache', static fn ($q) => $q->where('code', 'REVISION_NECESSAIRE'))
+                ->whereHas('etatRealisationTache.workflowTache', static fn ($q) => $q->where('code', WorkflowTacheEnum::REVISION_NECESSAIRE->value))
                 ->whereIn('realisation_projet_id', $projetIds)
                 ->with(['tache', 'etatRealisationTache.workflowTache'])
                 ->get()
@@ -117,7 +118,7 @@ trait RealisationTacheGetterTrait
             ->where('realisation_projet_id', $projectId)
             ->where('id', '<>', $realisationTacheId)
             ->whereHas('etatRealisationTache.workflowTache', function (Builder $q) {
-                $q->where('code', 'REVISION_NECESSAIRE');
+                $q->where('code', WorkflowTacheEnum::REVISION_NECESSAIRE->value);
             })
             ->whereHas('tache', function (Builder $q) use ($priorityOrdre) {
                 $q->where('priorite', '<', $priorityOrdre);

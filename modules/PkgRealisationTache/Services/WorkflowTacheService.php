@@ -3,6 +3,7 @@
 namespace Modules\PkgRealisationTache\Services;
 
 use Modules\PkgFormation\Models\Formateur;
+use Modules\PkgRealisationTache\App\Enums\WorkflowTacheEnum;
 use Modules\PkgRealisationTache\Models\EtatRealisationTache;
 use Modules\PkgRealisationTache\Models\WorkflowTache;
 use Modules\PkgRealisationTache\Services\Base\BaseWorkflowTacheService;
@@ -22,12 +23,12 @@ class WorkflowTacheService extends BaseWorkflowTacheService
     public function getOrCreateWorkflowRevision(): WorkflowTache
     {
         return WorkflowTache::firstOrCreate(
-            ['code' => 'REVISION_NECESSAIRE'],
+            ['code' => WorkflowTacheEnum::REVISION_NECESSAIRE->value],
             [
-                'titre' => 'Révision nécessaire',
-                'description' => 'La tâche a été révisée par le formateur.',
+                'titre' => WorkflowTacheEnum::REVISION_NECESSAIRE->label(),
+                'description' => WorkflowTacheEnum::REVISION_NECESSAIRE->description(),
                 'sys_color_id' => 4,
-                'reference' => 'REVISION_NECESSAIRE',
+                'reference' => WorkflowTacheEnum::REVISION_NECESSAIRE->value,
             ]
         );
     }

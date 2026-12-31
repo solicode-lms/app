@@ -7,6 +7,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Modules\PkgAbsences\Models\Presence;
+use Modules\PkgRealisationTache\App\Enums\WorkflowTacheEnum;
 use Modules\PkgTableauBord\Services\ParametrePedagogiqueService;
 
 trait RealisationProjetWidgetAmorcagePresenceTrait
@@ -112,7 +113,7 @@ trait RealisationProjetWidgetAmorcagePresenceTrait
             ->join('etat_realisation_taches as ert', 'ert.id', '=', 'rt.etat_realisation_tache_id')
             ->join('workflow_taches as wt', 'wt.id', '=', 'ert.workflow_tache_id')
             ->whereIn('rt.realisation_projet_id', $ids)
-            ->where('wt.code', '!=', 'TODO')
+            ->where('wt.code', '!=', WorkflowTacheEnum::TODO->value)
             ->selectRaw('rt.realisation_projet_id, MIN(rt.updated_at) as first_at')
             ->groupBy('rt.realisation_projet_id')
             ->get();

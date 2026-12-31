@@ -5,6 +5,7 @@ namespace Modules\PkgApprentissage\Services\Traits\RealisationUa;
 use Modules\PkgApprentissage\Models\EtatRealisationUa;
 use Modules\PkgApprentissage\Models\RealisationUa;
 use Modules\PkgApprentissage\Services\RealisationMicroCompetenceService;
+use Modules\PkgRealisationTache\App\Enums\WorkflowTacheEnum;
 
 trait RealisationUaProgressionTrait
 {
@@ -53,7 +54,7 @@ trait RealisationUaProgressionTrait
                 $hasImitationValide = $items->contains(function ($rc) {
                     if ($rc->chapitre && $rc->chapitre->is_imitation_ua) {
                         return ($rc->etatRealisationChapitre && $rc->etatRealisationChapitre->code === 'DONE')
-                            || (isset($rc->realisation_tache_id) && optional($rc->realisationTache?->etatRealisationTache?->workflowTache)->code === 'APPROVED');
+                            || (isset($rc->realisation_tache_id) && optional($rc->realisationTache?->etatRealisationTache?->workflowTache)->code === WorkflowTacheEnum::APPROVED->value);
                     }
 
                     return false;
@@ -142,7 +143,7 @@ trait RealisationUaProgressionTrait
 
     private function isNonValide($item): bool
     {
-        $etatsInvalides = ['NOT_VALIDATED'];
+        $etatsInvalides = [WorkflowTacheEnum::NOT_VALIDATED->value];
 
         if (isset($item->realisation_tache_id)) {
             $etat = $item->realisationTache?->etatRealisationTache?->workflowTache?->code;
@@ -155,7 +156,12 @@ trait RealisationUaProgressionTrait
 
     private function isActiveProgress($item): bool
     {
-        $etatsTacheInProgress = ['READY_FOR_LIVE_CODING', 'IN_LIVE_CODING', 'TO_APPROVE', 'APPROVED'];
+        $etatsTacheInProgress = [
+            WorkflowTacheEnum::READY_FOR_LIVE_CODING->value,
+            WorkflowTacheEnum::IN_LIVE_CODING->value,
+            WorkflowTacheEnum::TO_APPROVE->value,
+            WorkflowTacheEnum::APPROVED->value,
+        ];
 
         if (isset($item->realisation_tache_id)) {
             $etat = $item->realisationTache?->etatRealisationTache?->workflowTache?->code;
@@ -168,7 +174,11 @@ trait RealisationUaProgressionTrait
 
     private function isActive($item): bool
     {
-        $etatsInactifs = ['TODO', 'IN_PROGRESS', 'REVISION_NECESSAIRE'];
+        $etatsInactifs = [
+            WorkflowTacheEnum::TODO->value,
+            WorkflowTacheEnum::IN_PROGRESS->value,
+            WorkflowTacheEnum::REVISION_NECESSAIRE->value,
+        ];
 
         if (isset($item->realisationTache)) {
             $etat = optional($item->realisationTache?->etatRealisationTache?->workflowTache)->code;
@@ -200,10 +210,10 @@ trait RealisationUaProgressionTrait
 
         $allChapitresDone = $chapitres->every(fn ($c) => optional($c->etatRealisationChapitre)->code === 'DONE');
         $allPrototypesDone = $prototypes->isNotEmpty() && $prototypes->every(
-            fn ($p) => $p->realisationTache?->etatRealisationTache?->workflowTache?->code === 'APPROVED'
+            fn ($p) => $p->realisationTache?->etatRealisationTache?->workflowTache?->code === WorkflowTacheEnum::APPROVED->value
         );
         $allProjetsDone = $projets->isNotEmpty() && $projets->every(
-            fn ($p) => $p->realisationTache?->etatRealisationTache?->workflowTache?->code === 'APPROVED'
+            fn ($p) => $p->realisationTache?->etatRealisationTache?->workflowTache?->code === WorkflowTacheEnum::APPROVED->value
         );
 
         if ($allChapitresDone && $allPrototypesDone && $allProjetsDone) {
