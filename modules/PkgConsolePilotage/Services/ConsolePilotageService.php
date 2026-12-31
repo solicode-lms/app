@@ -676,6 +676,9 @@ class ConsolePilotageService
         ));
 
         $studentTasks = [];
+        $cardTasksByStudent = [];
+        $countsByStudent = [];
+
         foreach ($allStudentIds as $sid) {
             $sid = (int) $sid;
             if ($sid <= 0) {
@@ -691,81 +694,196 @@ class ConsolePilotageService
                 continue;
             }
 
-            $aideTaskItems = [];
-            $aideRtSeen = [];
+            // Déduplication stricte par `realisation_tache_id` : une même tâche (ex. En cours + Encadrement,
+            // ou Encadrement + À valider) n'apparaît qu'une seule fois avec tous ses badges et actions fusionnés.
+            $unifiedByKey = [];
+            $upsertTask = function (string $key, array $incoming) use (&$unifiedByKey): void {
+                if (!isset($unifiedByKey[$key])) {
+                    $unifiedByKey[$key] = array_merge([
+                        'key' => $key,
+                        'realisation_tache_id' => null,
+                        'tache_ordre' => null,
+                        'tache_titre' => 'Tâche',
+                        'parcours_code' => '',
+                        'etat_nom' => '',
+                        'aide_source' => '',
+                        'is_problem' => false,
+                        'is_aide' => false,
+                        'has_raised_hand' => false,
+                        'is_multiple' => false,
+                        'is_en_cours' => false,
+                        'is_encadrement' => false,
+                        'is_presenter' => false,
+                        'is_validation' => false,
+                        'priorite' => 2,
+                        'pairs_eligibles_count' => 0,
+                        'is_over_48h' => false,
+                        'actions' => [],
+                    ], $incoming);
+
+                    return;
+                }
+
+                $cur = $unifiedByKey[$key];
+                $cur['realisation_tache_id'] = $cur['realisation_tache_id'] ?: ($incoming['realisation_tache_id'] ?? null);
+                if ($cur['tache_ordre'] === null && isset($incoming['tache_ordre'])) {
+                    $cur['tache_ordre'] = $incoming['tache_ordre'];
+                }
+                if (($cur['tache_titre'] === '' || $cur['tache_titre'] === 'Tâche' || $cur['tache_titre'] === 'Tâche en cours') && !empty($incoming['tache_titre'])) {
+                    $cur['tache_titre'] = $incoming['tache_titre'];
+                }
+                if ($cur['parcours_code'] === '' && !empty($incoming['parcours_code'])) {
+                    $cur['parcours_code'] = $incoming['parcours_code'];
+                }
+                if ($cur['etat_nom'] === '' && !empty($incoming['etat_nom'])) {
+                    $cur['etat_nom'] = $incoming['etat_nom'];
+                }
+                if ($cur['aide_source'] === '' && !empty($incoming['aide_source'])) {
+                    $cur['aide_source'] = $incoming['aide_source'];
+                }
+                foreach (['is_problem', 'is_aide', 'has_raised_hand', 'is_multiple', 'is_en_cours', 'is_encadrement', 'is_presenter', 'is_validation', 'is_over_48h'] as $flag) {
+                    $cur[$flag] = !empty($cur[$flag]) || !empty($incoming[$flag]);
+                }
+                if (isset($incoming['priorite'])) {
+                    $cur['priorite'] = min((int) $cur['priorite'], (int) $incoming['priorite']);
+                }
+                if (isset($incoming['pairs_eligibles_count'])) {
+                    $cur['pairs_eligibles_count'] = max((int) $cur['pairs_eligibles_count'], (int) $incoming['pairs_eligibles_count']);
+                }
+                $cur['actions'] = $this->mergeTaskActions($cur['actions'] ?? [], $incoming['actions'] ?? []);
+                $unifiedByKey[$key] = $cur;
+            };
+
+            // 1. Tâches en problème / Besoin d'aide
             foreach ($sAide as $aRow) {
                 $aRtId = (int) ($aRow['realisation_tache_id'] ?? 0);
-                if ($aRtId > 0) {
-                    $aideRtSeen[$aRtId] = true;
-                }
-                $aideTaskItems[] = [
-                    'key' => 'aide-' . ($aRow['id'] ?? $aRtId),
-                    'kind' => 'aide',
+                $key = $aRtId > 0 ? ('rt-' . $aRtId) : ('aide-' . ($aRow['id'] ?? md5((string) ($aRow['tache_titre'] ?? ''))));
+                $upsertTask($key, [
                     'realisation_tache_id' => $aRtId > 0 ? $aRtId : null,
                     'tache_ordre' => isset($aRow['tache_ordre']) ? (int) $aRow['tache_ordre'] : null,
                     'tache_titre' => (string) ($aRow['tache_titre'] ?? 'Tâche'),
                     'parcours_code' => (string) ($aRow['parcours_code'] ?? ''),
                     'etat_nom' => (string) ($aRow['source'] ?? "Besoin d'aide"),
+                    'aide_source' => (string) ($aRow['source'] ?? "Besoin d'aide"),
+                    'is_problem' => true,
+                    'is_aide' => true,
                     'has_raised_hand' => true,
                     'actions' => $aRow['actions'] ?? [],
-                ];
+                ]);
             }
 
-            $activiteTaskItems = $aideTaskItems;
+            // 2. Tâches en cours (IN_PROGRESS — y compris doublons MULTIPLE marqués en problème)
             foreach (($act['decorated_in_progress_taches'] ?? []) as $ipTask) {
                 $ipRtId = (int) ($ipTask['realisation_tache_id'] ?? 0);
-                if ($ipRtId > 0 && isset($aideRtSeen[$ipRtId])) {
-                    continue;
-                }
-                $activiteTaskItems[] = [
-                    'key' => 'ip-' . ($ipRtId ?: md5((string) ($ipTask['tache_titre'] ?? ''))),
-                    'kind' => 'en_cours',
+                $key = $ipRtId > 0 ? ('rt-' . $ipRtId) : ('ip-' . md5((string) ($ipTask['tache_titre'] ?? '')));
+                $isMult = !empty($ipTask['is_multiple']);
+                $upsertTask($key, [
                     'realisation_tache_id' => $ipRtId > 0 ? $ipRtId : null,
                     'tache_ordre' => isset($ipTask['tache_ordre']) ? (int) $ipTask['tache_ordre'] : null,
                     'tache_titre' => (string) ($ipTask['tache_titre'] ?? 'Tâche en cours'),
                     'parcours_code' => (string) ($ipTask['parcours_code'] ?? ''),
                     'etat_nom' => (string) ($ipTask['etat_nom'] ?? 'En cours'),
-                    'is_multiple' => !empty($ipTask['is_multiple']),
-                    'has_raised_hand' => false,
+                    'is_en_cours' => true,
+                    'is_multiple' => $isMult,
+                    'is_problem' => $isMult,
                     'actions' => $ipTask['actions'] ?? [],
-                ];
+                ]);
             }
 
-            $encTaskItems = [];
+            // 3. Tâches en Encadrement (fusionnée si même realisation_tache_id qu'une tâche en cours ou aide)
             foreach ($sEnc as $eRow) {
                 $eRtId = (int) ($eRow['realisation_tache_id'] ?? 0);
-                $encTaskItems[] = [
-                    'key' => 'enc-' . ($eRow['id'] ?? $eRtId),
-                    'kind' => 'encadrement',
+                $key = $eRtId > 0 ? ('rt-' . $eRtId) : ('enc-' . ($eRow['id'] ?? md5((string) ($eRow['tache_titre'] ?? ''))));
+                $upsertTask($key, [
                     'realisation_tache_id' => $eRtId > 0 ? $eRtId : null,
                     'tache_ordre' => isset($eRow['tache_ordre']) ? (int) $eRow['tache_ordre'] : null,
                     'tache_titre' => (string) ($eRow['tache_titre'] ?? 'Tâche'),
                     'parcours_code' => (string) ($eRow['parcours_code'] ?? ''),
-                    'etat_nom' => (string) ($eRow['etat_nom'] ?? ''),
+                    'etat_nom' => (string) ($eRow['etat_nom'] ?? 'Encadrement'),
+                    'is_encadrement' => true,
                     'is_presenter' => !empty($eRow['is_presenter']),
                     'has_raised_hand' => !empty($eRow['has_raised_hand']),
                     'actions' => $eRow['actions'] ?? [],
-                ];
+                ]);
             }
 
-            $valTaskItems = [];
+            // 4. Tâches à valider (fusionnée si même realisation_tache_id qu'une tâche d'encadrement)
             foreach ($sVal as $vRow) {
                 $vRtId = (int) ($vRow['realisation_tache_id'] ?? 0);
-                $valTaskItems[] = [
-                    'key' => 'val-' . ($vRow['id'] ?? $vRtId),
-                    'kind' => 'validation',
+                $key = $vRtId > 0 ? ('rt-' . $vRtId) : ('val-' . ($vRow['id'] ?? md5((string) ($vRow['tache_titre'] ?? ''))));
+                $upsertTask($key, [
                     'realisation_tache_id' => $vRtId > 0 ? $vRtId : null,
                     'tache_ordre' => isset($vRow['tache_ordre']) ? (int) $vRow['tache_ordre'] : null,
                     'tache_titre' => (string) ($vRow['tache_titre'] ?? 'Tâche'),
                     'parcours_code' => (string) ($vRow['parcours_code'] ?? ''),
-                    'etat_nom' => ((int) ($vRow['priorite'] ?? 2)) === 1 ? 'Live Coding · Tuto' : 'Tâche normale',
+                    'etat_nom' => ((int) ($vRow['priorite'] ?? 2)) === 1 ? 'Live Coding · Tuto' : 'À valider',
+                    'is_validation' => true,
                     'priorite' => (int) ($vRow['priorite'] ?? 2),
                     'pairs_eligibles_count' => (int) ($vRow['pairs_eligibles_count'] ?? 0),
                     'is_over_48h' => !empty($vRow['is_over_48h']),
                     'has_raised_hand' => !empty($vRow['has_raised_hand']),
                     'actions' => $vRow['actions'] ?? [],
-                ];
+                ]);
             }
+
+            // Trier la liste unifiée par priorité métier : Problème/Aide -> En cours -> Encadrement -> À valider
+            $allTaskItems = array_values($unifiedByKey);
+            foreach ($allTaskItems as &$tItem) {
+                $tItem['kind'] = !empty($tItem['is_aide'])
+                    ? 'aide'
+                    : (!empty($tItem['is_en_cours'])
+                        ? 'en_cours'
+                        : (!empty($tItem['is_encadrement']) ? 'encadrement' : 'validation'));
+            }
+            unset($tItem);
+
+            usort($allTaskItems, static function (array $a, array $b): int {
+                $rank = static function (array $t): int {
+                    if (!empty($t['is_aide'])) return 10;
+                    if (!empty($t['is_multiple'])) return 15;
+                    if (!empty($t['is_presenter'])) return 20;
+                    if (!empty($t['is_en_cours'])) return 30;
+                    if (!empty($t['is_encadrement'])) return 40;
+                    if (!empty($t['is_over_48h'])) return 45;
+                    return 50;
+                };
+                $cmp = $rank($a) <=> $rank($b);
+                if ($cmp !== 0) {
+                    return $cmp;
+                }
+
+                return ((int) ($a['tache_ordre'] ?? 9999)) <=> ((int) ($b['tache_ordre'] ?? 9999));
+            });
+
+            $aideTaskItems = array_values(array_filter($allTaskItems, static fn (array $t): bool => !empty($t['is_problem'])));
+            $enCoursTaskItems = array_values(array_filter($allTaskItems, static fn (array $t): bool => !empty($t['is_en_cours'])));
+            $encTaskItems = array_values(array_filter($allTaskItems, static fn (array $t): bool => !empty($t['is_encadrement'])));
+            $valTaskItems = array_values(array_filter($allTaskItems, static fn (array $t): bool => !empty($t['is_validation'])));
+
+            $counts = [
+                'all' => count($allTaskItems),
+                'aide' => count($aideTaskItems),
+                'en_cours' => count($enCoursTaskItems),
+                'encadrement' => count($encTaskItems),
+                'validation' => count($valTaskItems),
+            ];
+            $countsByStudent[$sid] = $counts;
+
+            $cardTasksByStudent[$sid] = array_map(static fn (array $t): array => [
+                'key' => $t['key'],
+                'realisation_tache_id' => $t['realisation_tache_id'],
+                'tache_ordre' => $t['tache_ordre'],
+                'tache_titre' => $t['tache_titre'],
+                'etat_nom' => $t['etat_nom'],
+                'is_problem' => !empty($t['is_problem']),
+                'is_aide' => !empty($t['is_aide']),
+                'is_multiple' => !empty($t['is_multiple']),
+                'is_en_cours' => !empty($t['is_en_cours']),
+                'is_encadrement' => !empty($t['is_encadrement']),
+                'is_presenter' => !empty($t['is_presenter']),
+                'is_validation' => !empty($t['is_validation']),
+                'is_over_48h' => !empty($t['is_over_48h']),
+            ], $allTaskItems);
 
             $studentTasks[(string) $sid] = [
                 'apprenant_id' => $sid,
@@ -778,22 +896,50 @@ class ConsolePilotageService
                 'is_live_coding_presenter' => !empty($presenterByApprenant[$sid]),
                 'taches_scope' => $sample['actions']['taches_scope'] ?? ['RealisationProjet.Apprenant_id' => $sid],
                 'taches_full_url' => $sample['actions']['taches_full_url'] ?? ($sample['actions']['taches_modal_url'] ?? null),
-                'counts' => [
-                    'aide' => count($aideTaskItems),
-                    'activite' => count($activiteTaskItems),
-                    'encadrement' => count($encTaskItems),
-                    'validation' => count($valTaskItems),
-                ],
+                'counts' => $counts,
                 'tasks' => [
+                    'all' => $allTaskItems,
                     'aide' => $aideTaskItems,
-                    'activite' => $activiteTaskItems,
+                    'en_cours' => $enCoursTaskItems,
                     'encadrement' => $encTaskItems,
                     'validation' => $valTaskItems,
                 ],
             ];
         }
 
+        // Enrichir chaque ligne `Ma Classe` avec la liste complète dédupliquée des tâches de l'apprenant
+        foreach ($activiteRows as &$row) {
+            $aid = (int) ($row['apprenant_id'] ?? 0);
+            $c = $countsByStudent[$aid] ?? ['all' => 0, 'aide' => 0, 'en_cours' => 0, 'encadrement' => 0, 'validation' => 0];
+            $row['card_tasks'] = $cardTasksByStudent[$aid] ?? [];
+            $row['validation_count'] = $c['validation'];
+            $row['encadrement_count'] = $c['encadrement'];
+            $row['all_tasks_count'] = $c['all'];
+        }
+        unset($row);
+
         return [$activiteRows, $encadrementRows, $validationRows, $aideRows, $studentTasks];
+    }
+
+    /**
+     * Fusionne deux cartes d'actions rapides sans écraser une URL déjà résolue par `null`.
+     *
+     * @param  array<string, mixed>  $base
+     * @param  array<string, mixed>  $extra
+     * @return array<string, mixed>
+     */
+    protected function mergeTaskActions(array $base, array $extra): array
+    {
+        $merged = $base;
+        foreach ($extra as $key => $value) {
+            $hasValue = $value !== null && $value !== '' && $value !== [];
+            $curEmpty = !isset($merged[$key]) || $merged[$key] === null || $merged[$key] === '' || $merged[$key] === false || $merged[$key] === [];
+            if ($hasValue && $curEmpty) {
+                $merged[$key] = $value;
+            }
+        }
+
+        return $merged;
     }
 
     protected function extractInitials(string $fullName): string

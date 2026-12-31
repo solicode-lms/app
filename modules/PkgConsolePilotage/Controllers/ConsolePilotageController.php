@@ -152,7 +152,8 @@ class ConsolePilotageController extends Admin3Controller
             'urgences_only' => ['nullable', 'boolean'],
             'right_panel_hidden' => ['nullable', 'boolean'],
             'activite_view' => ['nullable', 'string', 'in:classe,table'],
-            'activite_group_by' => ['nullable', 'string', 'in:tutoriel,parcours,situation,groupe,none'],
+            'activite_group_by' => ['nullable', 'string', 'in:tutoriel,etat,parcours,situation,groupe,none'],
+            'encadrement_group_by' => ['nullable', 'string', 'in:etat,tutoriel,parcours,groupe,none'],
             'tab_views' => ['nullable', 'array'],
             'tab_views.activite' => ['nullable', 'string', 'in:classe,table'],
             'tab_views.aide' => ['nullable', 'string', 'in:classe,table'],
@@ -174,6 +175,9 @@ class ConsolePilotageController extends Admin3Controller
         }
         if (array_key_exists('activite_group_by', $validated) && $validated['activite_group_by'] !== null) {
             $updates['activite_group_by'] = (string) $validated['activite_group_by'];
+        }
+        if (array_key_exists('encadrement_group_by', $validated) && $validated['encadrement_group_by'] !== null) {
+            $updates['encadrement_group_by'] = (string) $validated['encadrement_group_by'];
         }
 
         $nextTabViews = $currentNormalized['tab_views'];
@@ -234,13 +238,15 @@ class ConsolePilotageController extends Admin3Controller
         }
 
         $savedGroupBy = (string) ($saved['activite_group_by'] ?? 'tutoriel');
+        $savedEncGroupBy = (string) ($saved['encadrement_group_by'] ?? 'etat');
 
         return [
             'urgences_only' => (bool) ($saved['urgences_only'] ?? false),
             'right_panel_hidden' => (bool) ($saved['right_panel_hidden'] ?? false),
             'activite_view' => $tabViews['activite'],
             'tab_views' => $tabViews,
-            'activite_group_by' => in_array($savedGroupBy, ['tutoriel', 'parcours', 'situation', 'groupe', 'none'], true) ? $savedGroupBy : 'tutoriel',
+            'activite_group_by' => in_array($savedGroupBy, ['tutoriel', 'etat', 'parcours', 'situation', 'groupe', 'none'], true) ? $savedGroupBy : 'tutoriel',
+            'encadrement_group_by' => in_array($savedEncGroupBy, ['etat', 'tutoriel', 'parcours', 'groupe', 'none'], true) ? $savedEncGroupBy : 'etat',
         ];
     }
 

@@ -1,10 +1,10 @@
-{{-- ZONE 3 : Panneau Droit Split Intégré (100 % dédié aux tâches contextuelles de l'apprenant sélectionné, non recouvrant) --}}
+{{-- ZONE 3 : Panneau Droit Split Intégré (100 % dédié aux tâches contextuelles de l'apprenant sélectionné, sans scroll interne) --}}
 <aside id="console-right-panel"
-       class="flex flex-col gap-3 lg:col-span-4"
+       class="flex flex-col gap-3 lg:sticky lg:top-14 lg:col-span-4 lg:self-start"
        x-show="isRightPanelVisible()"
        x-cloak>
     <template x-if="selectedStudent()">
-        <section id="console-student-tasks-panel" class="aui-card flex flex-col overflow-hidden">
+        <section id="console-student-tasks-panel" class="aui-card flex flex-col overflow-visible">
 
             {{-- En-tête : Identité & bouton Fermer --}}
             <div class="flex items-center justify-between gap-2 border-b px-3 py-2"
@@ -73,49 +73,60 @@
                 </div>
             </div>
 
-            {{-- Liste scrollable des tâches contextuelles --}}
-            <div class="max-h-[calc(100vh-17.5rem)] space-y-2 overflow-y-auto p-3 text-xs">
+            {{-- Liste des tâches dédupliquées (En problème / En cours / Encadrement / À valider — zéro doublon) --}}
+            <div class="space-y-2 p-3 text-xs">
                 <template x-if="selectedStudentTasks().length === 0">
                     <div class="rounded-lg border border-dashed px-3 py-6 text-center text-xs"
                          style="border-color: var(--aui-border); color: var(--aui-text-muted);">
-                        {{ __('Aucune tâche active dans ce contexte pour cet apprenant.') }}
+                        {{ __('Aucune tâche dans ce contexte pour cet apprenant.') }}
                     </div>
                 </template>
 
                 <template x-for="task in selectedStudentTasks()" :key="task.key">
                     <article class="space-y-2 rounded-lg border p-2.5 transition"
-                             :class="task.has_raised_hand ? 'aui-seat--raised' : ''"
+                             :class="task.is_aide || task.has_raised_hand ? 'aui-seat--raised' : (task.is_presenter ? 'aui-seat--presenter' : (task.is_multiple ? 'aui-seat--warning' : ''))"
                              style="border-color: var(--aui-border); background-color: var(--aui-surface);">
                         <div class="flex items-start justify-between gap-2">
                             <div class="min-w-0 flex-1">
-                                <div class="font-semibold leading-snug" style="color: var(--aui-text);">
+                                <div class="font-semibold leading-snug whitespace-normal break-words" style="color: var(--aui-text);">
                                     <template x-if="task.tache_ordre !== null && task.tache_ordre !== undefined">
                                         <span class="aui-tabular mr-1 font-bold" style="color: var(--aui-brand);" x-text="'#' + task.tache_ordre"></span>
                                     </template>
                                     <span x-text="task.tache_titre"></span>
                                 </div>
                                 <div class="mt-1 flex flex-wrap items-center gap-1">
-                                    <template x-if="task.has_raised_hand">
+                                    <template x-if="task.is_aide || task.has_raised_hand">
                                         <span class="aui-badge aui-badge-danger">
                                             <i class="fas fa-hand-paper text-[9px]"></i>
-                                            <span x-text="task.etat_nom || 'Besoin d\'aide'"></span>
+                                            <span x-text="task.aide_source || 'Besoin d\'aide'"></span>
                                         </span>
                                     </template>
-                                    <template x-if="!task.has_raised_hand && task.etat_nom">
+                                    <template x-if="!task.is_aide && task.is_multiple">
+                                        <span class="aui-badge aui-badge-amber">{{ __('Doublon') }}</span>
+                                    </template>
+                                    <template x-if="!task.is_aide && !task.is_multiple && task.is_en_cours">
+                                        <span class="aui-badge aui-badge-success">{{ __('En cours') }}</span>
+                                    </template>
+                                    <template x-if="task.is_encadrement">
+                                        <span class="aui-badge aui-badge-brand"
+                                              x-text="task.is_presenter ? '{{ __('Live Coding') }}' : '{{ __('Encadrement') }}'"></span>
+                                    </template>
+                                    <template x-if="!task.is_aide && !task.is_en_cours && !task.is_validation && task.etat_nom">
+                                        <span class="aui-badge aui-badge-neutral" x-text="task.etat_nom"></span>
+                                    </template>
+                                    <template x-if="task.is_validation">
                                         <span class="aui-badge"
-                                              :class="task.kind === 'validation'
-                                                  ? (task.priorite === 1 ? 'aui-badge-brand' : 'aui-badge-info')
-                                                  : (task.is_presenter ? 'aui-badge-brand' : 'aui-badge-neutral')"
-                                              x-text="task.etat_nom"></span>
+                                              :class="task.priorite === 1 ? 'aui-badge-brand' : 'aui-badge-info'"
+                                              x-text="task.priorite === 1 ? 'À valider · Live Coding' : 'À valider'"></span>
                                     </template>
                                     <template x-if="task.parcours_code">
                                         <span :class="parcoursBadgeClass(task.parcours_code)" x-text="'Parcours-' + task.parcours_code"></span>
                                     </template>
-                                    <template x-if="task.kind === 'validation' && Number(task.pairs_eligibles_count || 0) > 0">
+                                    <template x-if="task.is_validation && Number(task.pairs_eligibles_count || 0) > 0">
                                         <span class="aui-badge aui-badge-success aui-tabular"
                                               x-text="'Pairs : ' + task.pairs_eligibles_count"></span>
                                     </template>
-                                    <template x-if="task.kind === 'validation' && task.is_over_48h">
+                                    <template x-if="task.is_validation && task.is_over_48h">
                                         <span class="aui-badge aui-badge-danger">&gt; 48h</span>
                                     </template>
                                 </div>
@@ -135,16 +146,16 @@
                             </div>
                         </div>
 
-                        {{-- Actions métier strictement logiques selon l'état exact de CETTE tâche --}}
+                        {{-- Actions métier strictement logiques et fusionnées selon l'état exact de CETTE tâche --}}
                         <div class="flex flex-wrap items-center gap-1.5 pt-0.5"
-                             x-show="(task.has_raised_hand && (task.actions?.marquer_traite_url || task.actions?.en_cours_url))
+                             x-show="((task.is_aide || task.has_raised_hand) && (task.actions?.marquer_traite_url || task.actions?.en_cours_url || task.actions?.suivis_full_url))
                                  || task.actions?.pause_url
                                  || task.actions?.autoriser_parallele_url
-                                 || (task.kind === 'encadrement' && (task.actions?.choisir_lc_url || task.actions?.valider_lc_url || task.actions?.non_valide_url))
-                                 || (task.kind === 'validation' && task.actions?.valider_url)">
+                                 || (task.is_encadrement && (task.actions?.choisir_lc_url || task.actions?.valider_lc_url || task.actions?.non_valide_url))
+                                 || (task.is_validation && task.actions?.valider_url)">
 
                             {{-- 1. Besoin d'aide : Traité (remet automatiquement BESOIN_AIDE -> En cours) --}}
-                            <template x-if="task.has_raised_hand && task.actions?.marquer_traite_url">
+                            <template x-if="(task.is_aide || task.has_raised_hand) && task.actions?.marquer_traite_url">
                                 <button type="button"
                                         class="aui-btn aui-btn-success-soft aui-btn-xs aui-tooltip"
                                         data-aui-tooltip="{{ __('Clôturer l\'aide et remettre en cours') }}"
@@ -156,7 +167,7 @@
                             </template>
 
                             {{-- En cours : remettre explicitement la tâche en IN_PROGRESS --}}
-                            <template x-if="task.has_raised_hand && task.actions?.en_cours_url">
+                            <template x-if="(task.is_aide || task.has_raised_hand) && task.actions?.en_cours_url">
                                 <button type="button"
                                         class="aui-btn aui-btn-secondary aui-btn-xs aui-tooltip"
                                         data-aui-tooltip="{{ __('Mettre la tâche en cours') }}"
@@ -168,7 +179,7 @@
                             </template>
 
                             {{-- Consulter les accompagnements de cette tâche --}}
-                            <template x-if="task.has_raised_hand && task.actions?.suivis_full_url">
+                            <template x-if="(task.is_aide || task.has_raised_hand) && task.actions?.suivis_full_url">
                                 <button type="button"
                                         class="aui-btn aui-btn-secondary aui-btn-xs aui-tooltip"
                                         data-aui-tooltip="{{ __('Consulter les accompagnements de cette tâche') }}"
@@ -178,7 +189,7 @@
                                 </button>
                             </template>
 
-                            {{-- 2. Doublon MULTIPLE (ou Encadrement IN_PROGRESS) : Mettre en pause / Autoriser Parallèle --}}
+                            {{-- 2. Doublon MULTIPLE ou Encadrement IN_PROGRESS : Mettre en pause / Autoriser Parallèle --}}
                             <template x-if="task.actions?.pause_url">
                                 <button type="button"
                                         class="aui-btn aui-btn-warning-soft aui-btn-xs aui-tooltip"
@@ -201,8 +212,8 @@
                                 </button>
                             </template>
 
-                            {{-- 3. Encadrement / Live Coding --}}
-                            <template x-if="task.kind === 'encadrement' && task.actions?.choisir_lc_url">
+                            {{-- 3. Encadrement / Live Coding (fusionné même si la tâche est aussi En cours ou À valider) --}}
+                            <template x-if="task.is_encadrement && task.actions?.choisir_lc_url">
                                 <button type="button"
                                         class="aui-btn aui-btn-secondary aui-btn-xs aui-tooltip"
                                         data-aui-tooltip="{{ __('Faire présenter cet apprenant en Live Coding') }}"
@@ -213,7 +224,7 @@
                                 </button>
                             </template>
 
-                            <template x-if="task.kind === 'encadrement' && task.actions?.valider_lc_url">
+                            <template x-if="task.is_encadrement && task.actions?.valider_lc_url">
                                 <button type="button"
                                         class="aui-btn aui-btn-success-soft aui-btn-xs aui-tooltip"
                                         data-aui-tooltip="{{ __('Valider le Live Coding et ses pairs') }}"
@@ -224,7 +235,7 @@
                                 </button>
                             </template>
 
-                            <template x-if="task.kind === 'encadrement' && task.actions?.non_valide_url">
+                            <template x-if="task.is_encadrement && task.actions?.non_valide_url">
                                 <button type="button"
                                         class="aui-btn aui-btn-danger-soft aui-btn-xs aui-tooltip"
                                         data-aui-tooltip="{{ __('Marquer cette tâche comme Non valide') }}"
@@ -236,7 +247,7 @@
                             </template>
 
                             {{-- 4. Validation : Un seul bouton split unifié (Val. interm. + Pairs par défaut + chevron tous choix) --}}
-                            <template x-if="task.kind === 'validation' && task.actions?.valider_url">
+                            <template x-if="task.is_validation && task.actions?.valider_url">
                                 <div class="relative inline-flex" @click.stop>
                                     <button type="button"
                                             class="aui-btn aui-btn-success-soft aui-btn-xs aui-tooltip rounded-r-none"

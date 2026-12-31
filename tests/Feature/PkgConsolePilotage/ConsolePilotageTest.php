@@ -149,7 +149,8 @@ class ConsolePilotageTest extends TestCase
                 ->postJson(route('consolePilotage.savePreferences'), [
                     'urgences_only' => true,
                     'right_panel_hidden' => true,
-                    'activite_group_by' => 'parcours',
+                    'activite_group_by' => 'etat',
+                    'encadrement_group_by' => 'tutoriel',
                     'tab_views' => [
                         'activite' => 'classe',
                         'aide' => 'classe',
@@ -165,12 +166,14 @@ class ConsolePilotageTest extends TestCase
                 ->assertJsonPath('preferences.tab_views.activite', 'classe')
                 ->assertJsonPath('preferences.tab_views.encadrement', 'table')
                 ->assertJsonPath('preferences.tab_views.validation', 'table')
-                ->assertJsonPath('preferences.activite_group_by', 'parcours');
+                ->assertJsonPath('preferences.activite_group_by', 'etat')
+                ->assertJsonPath('preferences.encadrement_group_by', 'tutoriel');
 
             $this->assertTrue((bool) $prefService->getParametre($formateurUser->id, ConsolePilotageController::PREF_PACKAGE, 'urgences_only'));
             $this->assertTrue((bool) $prefService->getParametre($formateurUser->id, ConsolePilotageController::PREF_PACKAGE, 'right_panel_hidden'));
             $this->assertSame('classe', $prefService->getParametre($formateurUser->id, ConsolePilotageController::PREF_PACKAGE, 'activite_view'));
-            $this->assertSame('parcours', $prefService->getParametre($formateurUser->id, ConsolePilotageController::PREF_PACKAGE, 'activite_group_by'));
+            $this->assertSame('etat', $prefService->getParametre($formateurUser->id, ConsolePilotageController::PREF_PACKAGE, 'activite_group_by'));
+            $this->assertSame('tutoriel', $prefService->getParametre($formateurUser->id, ConsolePilotageController::PREF_PACKAGE, 'encadrement_group_by'));
             $savedTabViews = $prefService->getParametre($formateurUser->id, ConsolePilotageController::PREF_PACKAGE, 'tab_views');
             $this->assertSame('classe', $savedTabViews['activite'] ?? null);
             $this->assertSame('table', $savedTabViews['validation'] ?? null);
@@ -182,7 +185,8 @@ class ConsolePilotageTest extends TestCase
             $this->assertStringContainsString('"urgences_only":true', $html);
             $this->assertStringContainsString('"right_panel_hidden":true', $html);
             $this->assertStringContainsString('"tab_views":{"activite":"classe","aide":"classe","encadrement":"table","validation":"table","assiduite":"classe"}', $html);
-            $this->assertStringContainsString('"activite_group_by":"parcours"', $html);
+            $this->assertStringContainsString('"activite_group_by":"etat"', $html);
+            $this->assertStringContainsString('"encadrement_group_by":"tutoriel"', $html);
         } finally {
             if (empty($previous)) {
                 $prefService->clearParametres($formateurUser->id, ConsolePilotageController::PREF_PACKAGE);
@@ -266,12 +270,17 @@ class ConsolePilotageTest extends TestCase
             $this->assertStringContainsString('auiSelect(', $html);
             $this->assertStringContainsString('console-filter-projet', $html);
             $this->assertStringContainsString('console-group-by', $html);
+            $this->assertStringContainsString('console-encadrement-group-by', $html);
+            $this->assertStringContainsString('groupedEncadrement()', $html);
+            $this->assertStringContainsString('row.card_tasks', $html);
+            $this->assertStringNotContainsString("OK: 'En travail'", $html);
+            $this->assertStringNotContainsString("label: 'Actives'", $html);
 
-            // 5 onglets underline (Besoin d'aide auto-masqué si 0, Encadrement, Validation, Assiduité après Validation) + Cadres/Liste par onglet
-            $this->assertStringContainsString('Ma Classe', $html);
+            // 5 onglets underline (Ma Classe et Encadrement toujours libellés ; Besoin d'aide auto-masqué si 0) + Cadres/Liste par onglet
+            $this->assertStringContainsString('<span>Ma Classe</span>', $html);
             $this->assertStringContainsString("Besoin d&#039;aide", $html);
             $this->assertStringContainsString('x-show="tabCountAide() > 0"', $html);
-            $this->assertStringContainsString('<span x-show="!isRightPanelVisible()">Encadrement</span>', $html);
+            $this->assertStringContainsString('<span>Encadrement</span>', $html);
             $this->assertStringContainsString('<span x-show="!isRightPanelVisible()">Validation</span>', $html);
             $this->assertStringContainsString('<span x-show="!isRightPanelVisible()">Absences</span>', $html);
             $this->assertStringContainsString('currentTabView()', $html);
@@ -297,7 +306,9 @@ class ConsolePilotageTest extends TestCase
             $this->assertStringContainsString('isRightPanelVisible()', $html);
             $this->assertStringContainsString('x-show="!isRightPanelVisible()"', $html);
             $this->assertStringContainsString('console-boot-skeleton', $html);
-            $this->assertStringContainsString('aui-card flex flex-col overflow-hidden lg:col-span-12', $html);
+            $this->assertStringContainsString('aui-card flex flex-col overflow-visible lg:col-span-12', $html);
+            $this->assertStringContainsString('sticky top-14 flex flex-wrap items-stretch overflow-visible', $html);
+            $this->assertStringContainsString('aui-console-table-wrap', $html);
             $this->assertStringContainsString('lg:col-span-12', $html);
 
             $this->actingAs($formateurUser)
@@ -321,5 +332,123 @@ class ConsolePilotageTest extends TestCase
                 );
             }
         }
+    }
+
+    public function test_student_tasks_deduplicates_same_task_and_exposes_all_distinct_tasks_on_card(): void
+    {
+        $service = app(\Modules\PkgConsolePilotage\Services\ConsolePilotageService::class);
+        $method = new \ReflectionMethod($service, 'enrichClassroomAvatars');
+        $method->setAccessible(true);
+
+        $activiteRows = [[
+            'id' => 1,
+            'apprenant_id' => 77,
+            'apprenant_nom' => 'Amina Test',
+            'statut_code' => 'OK',
+            'parcours_code' => 'N1',
+            'groupe_nom' => 'DW101',
+            'tache_ordre' => 8,
+            'tache_titre' => 'Tuto UML',
+            'decorated_in_progress_taches' => [[
+                'realisation_tache_id' => 101,
+                'tache_ordre' => 8,
+                'tache_titre' => 'Tuto UML',
+                'parcours_code' => 'N1',
+                'etat_nom' => 'En cours',
+                'is_multiple' => false,
+                'actions' => ['realisation_tache_id' => 101, 'can_edit' => true],
+            ]],
+            'actions' => ['realisation_tache_id' => 101, 'can_edit' => true],
+        ]];
+
+        // Même tâche (#101) en Encadrement -> doit être fusionnée (affichée 1 seule fois)
+        $encadrementRows = [[
+            'id' => 101,
+            'realisation_tache_id' => 101,
+            'apprenant_id' => 77,
+            'apprenant_nom' => 'Amina Test',
+            'tache_ordre' => 8,
+            'tache_titre' => 'Tuto UML',
+            'parcours_code' => 'N1',
+            'etat_nom' => 'En cours',
+            'is_presenter' => false,
+            'actions' => [
+                'realisation_tache_id' => 101,
+                'can_edit' => true,
+                'choisir_lc_url' => '/fake/presenter/101',
+                'pause_url' => '/fake/pause/101',
+            ],
+        ]];
+
+        // Tâche distincte (#102) en Validation
+        $validationRows = [[
+            'id' => 102,
+            'realisation_tache_id' => 102,
+            'apprenant_id' => 77,
+            'apprenant_nom' => 'Amina Test',
+            'tache_ordre' => 7,
+            'tache_titre' => 'Maquette Figma',
+            'parcours_code' => 'N1',
+            'priorite' => 2,
+            'pairs_eligibles_count' => 2,
+            'is_over_48h' => false,
+            'actions' => [
+                'realisation_tache_id' => 102,
+                'can_edit' => true,
+                'valider_url' => '/fake/valider/102',
+            ],
+        ]];
+
+        // Tâche distincte (#103) en Besoin d'aide (problème)
+        $aideRows = [[
+            'id' => 103,
+            'realisation_tache_id' => 103,
+            'apprenant_id' => 77,
+            'apprenant_nom' => 'Amina Test',
+            'tache_ordre' => 6,
+            'tache_titre' => 'Installation Docker',
+            'source' => 'Blocage technique',
+            'actions' => [
+                'realisation_tache_id' => 103,
+                'can_edit' => true,
+                'marquer_traite_url' => '/fake/traite/103',
+            ],
+        ]];
+
+        [$outActivite, , , , $studentTasks] = $method->invoke(
+            $service,
+            $activiteRows,
+            $encadrementRows,
+            $validationRows,
+            $aideRows
+        );
+
+        $student = $studentTasks['77'];
+        // 3 tâches uniques (#103 Aide, #101 En cours+Encadrement fusionnée, #102 À valider) et non 4
+        $this->assertSame(3, $student['counts']['all']);
+        $this->assertSame(1, $student['counts']['aide']);
+        $this->assertSame(1, $student['counts']['en_cours']);
+        $this->assertSame(1, $student['counts']['encadrement']);
+        $this->assertSame(1, $student['counts']['validation']);
+
+        // Ordre de priorité : Aide (#103) -> En cours + Encadrement (#101) -> À valider (#102)
+        $all = $student['tasks']['all'];
+        $this->assertSame(103, $all[0]['realisation_tache_id']);
+        $this->assertTrue($all[0]['is_aide']);
+
+        $this->assertSame(101, $all[1]['realisation_tache_id']);
+        $this->assertTrue($all[1]['is_en_cours']);
+        $this->assertTrue($all[1]['is_encadrement']);
+        $this->assertSame('/fake/presenter/101', $all[1]['actions']['choisir_lc_url']);
+        $this->assertSame('/fake/pause/101', $all[1]['actions']['pause_url']);
+
+        $this->assertSame(102, $all[2]['realisation_tache_id']);
+        $this->assertTrue($all[2]['is_validation']);
+        $this->assertSame('/fake/valider/102', $all[2]['actions']['valider_url']);
+
+        // Cadre Ma Classe expose exactement les 3 tâches dédupliquées
+        $this->assertCount(3, $outActivite[0]['card_tasks']);
+        $this->assertSame(1, $outActivite[0]['validation_count']);
+        $this->assertSame(1, $outActivite[0]['encadrement_count']);
     }
 }
