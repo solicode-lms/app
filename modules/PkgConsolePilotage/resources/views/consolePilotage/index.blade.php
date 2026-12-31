@@ -67,7 +67,7 @@
 
     $encadrementGroupByOptions = [
         ['value' => 'etat', 'label' => __('Par état'), 'description' => __('Regroupe les apprenants par état de la tâche')],
-        ['value' => 'tutoriel', 'label' => __('Tutoriel / Tâche'), 'description' => __('Regroupe par activité en suivi')],
+        ['value' => 'tutoriel', 'label' => __('Tutoriel / Tâche'), 'description' => __('Regroupe par activité en tutorat')],
         ['value' => 'parcours', 'label' => __('Parcours (N1/N2/N3)'), 'description' => __('Imiter, Adapter, Transposer')],
         ['value' => 'groupe', 'label' => __('Cohorte / Groupe'), 'description' => __('Classement par groupe')],
         ['value' => 'none', 'label' => __('Aucun (Liste complète)'), 'description' => __('Affichage continu sans séparation')],
@@ -756,7 +756,7 @@ window.consolePilotageApp = function (cfg) {
             const mode = this.encadrementGroupBy || 'etat';
 
             if (mode === 'none') {
-                return [makeGroup({ key: 'enc-all', label: 'Tous les apprenants en suivi', badge: 'En suivi', badgeClass: 'aui-badge-brand' }, rows)];
+                return [makeGroup({ key: 'enc-all', label: 'Tous les apprenants en tutorat', badge: 'En tutorat', badgeClass: 'aui-badge-brand' }, rows)];
             }
 
             if (mode === 'etat') {
@@ -837,7 +837,7 @@ window.consolePilotageApp = function (cfg) {
                     .map((b) => makeGroup({ key: b.key, label: b.label, badge: 'Groupe', badgeClass: 'aui-badge-brand' }, b.list));
             }
 
-            return [makeGroup({ key: 'enc-all', label: 'En suivi', badge: 'En suivi', badgeClass: 'aui-badge-brand' }, rows)];
+            return [makeGroup({ key: 'enc-all', label: 'En tutorat', badge: 'En tutorat', badgeClass: 'aui-badge-brand' }, rows)];
         },
 
         filteredValidation(ignoreSubFilter = false) {
@@ -1044,7 +1044,7 @@ window.consolePilotageApp = function (cfg) {
                 all: 'Toutes',
                 aide: 'Problème / Aide',
                 en_cours: 'Tâche en cours',
-                encadrement: 'En suivi',
+                encadrement: 'En tutorat',
                 validation: 'À valider',
             }[this.resolvedStudentTaskContext()] || 'Tâches';
         },
@@ -1056,7 +1056,7 @@ window.consolePilotageApp = function (cfg) {
             const categoryDefs = [
                 { key: 'aide', label: 'Problème', icon: 'fas fa-hand-paper', iconStyle: { color: 'var(--aui-status-danger)' }, count: Number(counts.aide || 0) },
                 { key: 'en_cours', label: 'En cours', icon: 'fas fa-laptop-code', iconStyle: {}, count: Number(counts.en_cours || 0) },
-                { key: 'encadrement', label: 'En suivi', icon: 'fas fa-chalkboard-teacher', iconStyle: {}, count: Number(counts.encadrement || 0) },
+                { key: 'encadrement', label: 'En tutorat', icon: 'fas fa-chalkboard-teacher', iconStyle: {}, count: Number(counts.encadrement || 0) },
                 { key: 'validation', label: 'À valider', icon: 'fas fa-check-double', iconStyle: {}, count: Number(counts.validation || 0) },
             ].filter((d) => d.count > 0);
 
@@ -1711,9 +1711,9 @@ window.consolePilotageApp = function (cfg) {
                         :class="{ 'is-active': activeTab === 'encadrement' }"
                         :aria-selected="activeTab === 'encadrement'"
                         @click="setActiveTab('encadrement')"
-                        data-aui-tooltip="{{ __('En suivi — Apprenants en cours ou en révision nécessaire') }}">
+                        data-aui-tooltip="{{ __('En tutorat — Apprenants en cours ou en révision nécessaire') }}">
                     <i class="fas fa-chalkboard-teacher text-xs"></i>
-                    <span>{{ __('En suivi') }}</span>
+                    <span>{{ __('En tutorat') }}</span>
                     <span class="aui-badge aui-tabular {{ $ssrEncCount > 0 ? 'aui-badge-amber' : 'aui-badge-neutral' }}"
                           :class="tabBadgeClassEncadrement()"
                           x-text="tabCountEncadrement()">{{ $ssrEncCount }}</span>
@@ -2060,7 +2060,7 @@ window.consolePilotageApp = function (cfg) {
                                                                 <span class="aui-badge aui-badge-success mr-1 align-middle text-[10px]">{{ __('En cours') }}</span>
                                                             </template>
                                                             <template x-if="ct.is_encadrement">
-                                                                <span class="aui-badge aui-badge-brand mr-1 align-middle text-[10px]" x-text="ct.is_presenter ? 'Live Coding' : 'En suivi'"></span>
+                                                                <span class="aui-badge aui-badge-brand mr-1 align-middle text-[10px]" x-text="ct.is_presenter ? 'Live Coding' : 'En tutorat'"></span>
                                                             </template>
                                                             <template x-if="ct.is_validation">
                                                                 <span class="aui-badge mr-1 align-middle text-[10px]" :class="ct.is_over_48h ? 'aui-badge-danger' : 'aui-badge-info'">{{ __('À valider') }}</span>

@@ -115,7 +115,7 @@
                                     </template>
                                     <template x-if="task.is_encadrement">
                                         <span class="aui-badge aui-badge-brand"
-                                              x-text="task.is_presenter ? '{{ __('Live Coding') }}' : '{{ __('En suivi') }}'"></span>
+                                              x-text="task.is_presenter ? '{{ __('Live Coding') }}' : '{{ __('En tutorat') }}'"></span>
                                     </template>
                                     <template x-if="!task.is_aide && !task.is_en_cours && !task.is_validation && task.etat_nom">
                                         <span class="aui-badge aui-badge-neutral" x-text="task.etat_nom"></span>

@@ -798,8 +798,20 @@ class ConsolePilotageService
                 ]);
             }
 
-            // 3. Tâches en Encadrement (fusionnée si même realisation_tache_id qu'une tâche en cours ou aide)
+            // 3. Tâches en tutorat actif uniquement (En cours, Révision nécessaire ou Présentateur Live Coding)
             foreach ($sEnc as $eRow) {
+                $encEtatCode = strtoupper((string) ($eRow['etat_code'] ?? ''));
+                $isPresenter = !empty($eRow['is_presenter']);
+                $isActiveSuivi = $isPresenter || in_array($encEtatCode, [
+                    WorkflowTacheEnum::IN_PROGRESS->value,
+                    WorkflowTacheEnum::REVISION_NECESSAIRE->value,
+                    WorkflowTacheEnum::IN_LIVE_CODING->value,
+                    WorkflowTacheEnum::A_VALIDER_LIVE_CODING->value,
+                ], true);
+                if (!$isActiveSuivi) {
+                    continue;
+                }
+
                 $eRtId = (int) ($eRow['realisation_tache_id'] ?? 0);
                 $key = $eRtId > 0 ? ('rt-' . $eRtId) : ('enc-' . ($eRow['id'] ?? md5((string) ($eRow['tache_titre'] ?? ''))));
                 $upsertTask($key, [
@@ -808,9 +820,9 @@ class ConsolePilotageService
                     'tache_titre' => (string) ($eRow['tache_titre'] ?? 'Tâche'),
                     'projet_titre' => (string) ($eRow['projet_titre'] ?? ''),
                     'parcours_code' => (string) ($eRow['parcours_code'] ?? ''),
-                    'etat_nom' => (string) ($eRow['etat_nom'] ?? 'En suivi'),
+                    'etat_nom' => (string) ($eRow['etat_nom'] ?? 'En tutorat'),
                     'is_encadrement' => true,
-                    'is_presenter' => !empty($eRow['is_presenter']),
+                    'is_presenter' => $isPresenter,
                     'has_raised_hand' => !empty($eRow['has_raised_hand']),
                     'actions' => $eRow['actions'] ?? [],
                 ]);

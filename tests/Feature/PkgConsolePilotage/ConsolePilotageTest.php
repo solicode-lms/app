@@ -281,11 +281,11 @@ class ConsolePilotageTest extends TestCase
             $this->assertStringNotContainsString("OK: 'En travail'", $html);
             $this->assertStringNotContainsString("label: 'Actives'", $html);
 
-            // 5 onglets underline (Ma Classe et En suivi toujours libellés ; Besoin d'aide auto-masqué si 0) + Cadres/Liste par onglet
+            // 5 onglets underline (Ma Classe et En tutorat toujours libellés ; Besoin d'aide auto-masqué si 0) + Cadres/Liste par onglet
             $this->assertStringContainsString('<span>Ma Classe</span>', $html);
             $this->assertStringContainsString("Besoin d&#039;aide", $html);
             $this->assertStringContainsString('x-show="tabCountAide() > 0"', $html);
-            $this->assertStringContainsString('<span>En suivi</span>', $html);
+            $this->assertStringContainsString('<span>En tutorat</span>', $html);
             $this->assertStringContainsString('REVISION_NECESSAIRE', $html);
             $this->assertStringContainsString('<span x-show="!isRightPanelVisible()">Validation</span>', $html);
             $this->assertStringContainsString('<span x-show="!isRightPanelVisible()">Absences</span>', $html);
@@ -367,24 +367,41 @@ class ConsolePilotageTest extends TestCase
             'actions' => ['realisation_tache_id' => 101, 'can_edit' => true],
         ]];
 
-        // Même tâche (#101) en Encadrement -> doit être fusionnée (affichée 1 seule fois)
-        $encadrementRows = [[
-            'id' => 101,
-            'realisation_tache_id' => 101,
-            'apprenant_id' => 77,
-            'apprenant_nom' => 'Amina Test',
-            'tache_ordre' => 8,
-            'tache_titre' => 'Tuto UML',
-            'parcours_code' => 'N1',
-            'etat_nom' => 'En cours',
-            'is_presenter' => false,
-            'actions' => [
+        // Même tâche (#101) en tutorat actif (IN_PROGRESS) -> fusionnée (affichée 1 seule fois avec badge En tutorat)
+        // + tâche (#104) déjà validée (APPROVED) dans le suivi -> ne doit PAS afficher le badge En tutorat dans le cadre
+        $encadrementRows = [
+            [
+                'id' => 101,
                 'realisation_tache_id' => 101,
-                'can_edit' => true,
-                'choisir_lc_url' => '/fake/presenter/101',
-                'pause_url' => '/fake/pause/101',
+                'apprenant_id' => 77,
+                'apprenant_nom' => 'Amina Test',
+                'tache_ordre' => 8,
+                'tache_titre' => 'Tuto UML',
+                'parcours_code' => 'N1',
+                'etat_code' => 'IN_PROGRESS',
+                'etat_nom' => 'En cours',
+                'is_presenter' => false,
+                'actions' => [
+                    'realisation_tache_id' => 101,
+                    'can_edit' => true,
+                    'choisir_lc_url' => '/fake/presenter/101',
+                    'pause_url' => '/fake/pause/101',
+                ],
             ],
-        ]];
+            [
+                'id' => 104,
+                'realisation_tache_id' => 104,
+                'apprenant_id' => 77,
+                'apprenant_nom' => 'Amina Test',
+                'tache_ordre' => 5,
+                'tache_titre' => 'Ancien Tuto Validé',
+                'parcours_code' => 'N1',
+                'etat_code' => 'APPROVED',
+                'etat_nom' => 'Validée',
+                'is_presenter' => false,
+                'actions' => ['realisation_tache_id' => 104, 'can_edit' => true],
+            ],
+        ];
 
         // Tâche distincte (#102) en Validation
         $validationRows = [[
