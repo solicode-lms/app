@@ -167,7 +167,7 @@ class ConsolePilotageTest extends TestCase
             $html = $res->getContent();
             $this->assertStringContainsString('"urgences_only":true', $html);
             $this->assertStringContainsString('"right_panel_hidden":true', $html);
-            $this->assertStringContainsString('"tab_views":{"activite":"classe","aide":"classe","encadrement":"table","validation":"table"}', $html);
+            $this->assertStringContainsString('"tab_views":{"activite":"classe","aide":"classe","encadrement":"table","validation":"table","assiduite":"classe"}', $html);
             $this->assertStringContainsString('"activite_group_by":"parcours"', $html);
         } finally {
             if (empty($previous)) {
@@ -232,6 +232,12 @@ class ConsolePilotageTest extends TestCase
             $this->assertStringContainsString('selectedStudentTasks()', $html);
             $this->assertStringContainsString('isActionBusy(', $html);
             $this->assertStringContainsString('fa-spinner fa-spin', $html);
+            $this->assertStringContainsString('data-aui-tooltip', $html);
+            $this->assertStringContainsString('Autoriser Parallèle', $html);
+            $this->assertStringContainsString('Mettre en pause', $html);
+            $this->assertStringContainsString('openBulkEditForVisibleList(', $html);
+            $this->assertStringContainsString('gapp:open-bulk-edit', $html);
+            $this->assertStringNotContainsString('rp-ip-val-', $html);
             $this->assertStringContainsString('openEditRealisationTache(', $html);
             $this->assertStringContainsString('console-crud-realisation-tache', $html);
             $this->assertStringContainsString('console-crud-suivi-accompagnement', $html);
@@ -245,15 +251,16 @@ class ConsolePilotageTest extends TestCase
             $this->assertStringContainsString('console-filter-projet', $html);
             $this->assertStringContainsString('console-group-by', $html);
 
-            // 4 onglets underline (Besoin d'aide auto-masqué si 0, Encadrement, Validation) + Cadres/Liste par onglet
+            // 5 onglets underline (Besoin d'aide auto-masqué si 0, Encadrement, Validation, Assiduité après Validation) + Cadres/Liste par onglet
             $this->assertStringContainsString('Ma Classe', $html);
             $this->assertStringContainsString("Besoin d&#039;aide", $html);
             $this->assertStringContainsString('x-show="tabCountAide() > 0"', $html);
             $this->assertStringContainsString('<span>Encadrement</span>', $html);
             $this->assertStringContainsString('<span>Validation</span>', $html);
+            $this->assertStringContainsString('<span>Assiduité</span>', $html);
+            $this->assertStringContainsString('x-show="tabCountAssiduiteSeances() > 0"', $html);
             $this->assertStringContainsString('currentTabView()', $html);
             $this->assertStringContainsString('setCurrentTabView(', $html);
-            $this->assertStringContainsString('Assiduité du jour', $html);
             $this->assertStringContainsString('tabCountActivite()', $html);
             $this->assertStringContainsString('tabCountAide()', $html);
             $this->assertStringContainsString('tabLabelEncadrement()', $html);
@@ -273,7 +280,6 @@ class ConsolePilotageTest extends TestCase
             $this->assertStringContainsString('Cohorte', $html);
             $this->assertStringContainsString('isRightPanelVisible()', $html);
             $this->assertStringContainsString('x-show="!isRightPanelVisible()"', $html);
-            $this->assertStringContainsString('toggleRightPanel()', $html);
             $this->assertStringContainsString('lg:col-span-12', $html);
 
             $this->actingAs($formateurUser)

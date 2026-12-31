@@ -170,6 +170,7 @@ trait RealisationTacheWidgetAccompagnementTrait
                 $resolver->bump($domain, $groupeId);
             }
         }
+        app(\Modules\PkgStatistiques\Services\StatEngine::class)->resetRequestMemo();
     }
 
     /**

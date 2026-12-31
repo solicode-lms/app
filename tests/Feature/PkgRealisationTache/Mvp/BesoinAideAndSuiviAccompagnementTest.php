@@ -506,4 +506,45 @@ class BesoinAideAndSuiviAccompagnementTest extends TestCase
         $this->assertSame(0, $resW06->payload['count']);
         $this->assertSame(1, $resW06->payload['treated_count']);
     }
+
+    public function test_marquer_traite_depuis_besoin_aide_remet_en_cours_et_invalide_console_immediatement(): void
+    {
+        $ctx = $this->createContext();
+        [$rt] = $ctx['rts1'];
+        foreach (['edit-suiviAccompagnement', 'edit-realisationTache'] as $perm) {
+            \Modules\PkgAutorisation\Models\Permission::firstOrCreate(
+                ['name' => $perm, 'guard_name' => 'web'],
+                ['reference' => $perm]
+            );
+        }
+        $ctx['formateurUser']->givePermissionTo(['edit-suiviAccompagnement', 'edit-realisationTache']);
+
+        $this->actingAs($ctx['app1User'])
+            ->postJson(route('realisationTaches.demanderAideRemediation', ['id' => $rt->id]))
+            ->assertOk()
+            ->assertJsonPath('workflow_code', 'BESOIN_AIDE');
+
+        // Charger le snapshot Console (alimente le cache CACHE_COURT 60s de BlocageStatsProvider)
+        $before = $this->actingAs($ctx['formateurUser'])
+            ->getJson(route('consolePilotage.data', ['groupe_id' => $ctx['groupe']->id]))
+            ->assertOk();
+        $this->assertCount(1, $before->json('aide.rows'));
+
+        // Cliquer Traité alors que la tâche est encore en BESOIN_AIDE :
+        // 1) clôture le suivi, 2) remet automatiquement la tâche en IN_PROGRESS, 3) invalide immédiatement le cache Console
+        $treatRes = $this->actingAs($ctx['formateurUser'])
+            ->postJson(route('realisationTaches.marquerAccompagne', ['id' => $rt->id]));
+        $this->assertSame(200, $treatRes->status(), $treatRes->getContent());
+        $treatRes->assertJsonPath('est_traite', true)
+            ->assertJsonPath('workflow_code', 'IN_PROGRESS');
+
+        $rtFresh = $rt->fresh('etatRealisationTache.workflowTache');
+        $this->assertSame('IN_PROGRESS', $rtFresh->etatRealisationTache->workflowTache->code);
+
+        $after = $this->actingAs($ctx['formateurUser'])
+            ->getJson(route('consolePilotage.data', ['groupe_id' => $ctx['groupe']->id]))
+            ->assertOk();
+        $this->assertCount(0, $after->json('aide.rows'));
+        $this->assertNotSame((string) $before->json('version'), (string) $after->json('version'));
+    }
 }

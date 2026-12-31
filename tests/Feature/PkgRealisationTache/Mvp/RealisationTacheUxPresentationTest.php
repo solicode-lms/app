@@ -187,44 +187,83 @@ class RealisationTacheUxPresentationTest extends TestCase
             $this->assertSame('Tuto Séquence', $serialized['type_chapitre_label']);
             $this->assertSame($chapitre->lien, $serialized['chapitre_url']);
         }
+
+        // Vérification HTTP : le rendu complet de l'écran compile proprement avec fil d'Ariane Topbar,
+        // sélecteurs rapides stats, barre de filtres Gapp Native et actions primary_kebab
+        $response = $this->actingAs($formUser)->get(route('realisationTaches.index'));
+        $response->assertOk();
+        $response->assertSee('data-aui-topbar-breadcrumb', false);
+        $response->assertSee('data-aui-unified-header', false);
+        $response->assertSee('aui-filter-bar', false);
+        $response->assertSee('data-gapp-active-chips', false);
+        $response->assertSee('data-gapp-row-actions="primary_kebab"', false);
+        $response->assertSee('data-aui-row-kebab', false);
+        $response->assertSee('Évaluer', false);
     }
 
-    public function test_realisation_tache_views_expose_tutorial_title_link_dedicated_filter_button_and_activeui_primitives(): void
+    public function test_realisation_tache_views_expose_gapp_native_filters_five_columns_pills_and_kebab_actions(): void
     {
+        $yamlSource = file_get_contents(base_path('gapp/entities/PkgRealisationTache/RealisationTache.yaml'));
+        $indexSource = file_get_contents(base_path('modules/PkgRealisationTache/resources/views/realisationTache/custom/_index.blade.php'));
         $tableSource = file_get_contents(base_path('modules/PkgRealisationTache/resources/views/realisationTache/custom/_table.blade.php'));
         $kanbanSource = file_get_contents(base_path('modules/PkgRealisationTache/resources/views/realisationTache/custom/_kanban.blade.php'));
         $evalSource = file_get_contents(base_path('modules/PkgRealisationTache/resources/views/realisationTache/custom/_table_evaluation.blade.php'));
         $fieldsSource = file_get_contents(base_path('modules/PkgRealisationTache/resources/views/realisationTache/custom/_fields.blade.php'));
         $componentsCss = file_get_contents(resource_path('css/design-system/components.css'));
 
+        $this->assertNotFalse($yamlSource);
+        $this->assertNotFalse($indexSource);
         $this->assertNotFalse($tableSource);
         $this->assertNotFalse($kanbanSource);
         $this->assertNotFalse($evalSource);
         $this->assertNotFalse($fieldsSource);
         $this->assertNotFalse($componentsCss);
 
-        // Tableau : lien tutoriel sur le titre, bouton dédié filtre réalisations tâche, barre .aui-progress,
-        // séparation de lignes .aui-table-rich + is-selected, liste livrables fluide sans cadre et zéro "Sans Live Coding"
+        // YAML SSOT : directives Gapp Native filters & standard_actions déclarées
+        $this->assertStringContainsString('filters:', $yamlSource);
+        $this->assertStringContainsString('standard_actions:', $yamlSource);
+        $this->assertStringContainsString('primary_actions:', $yamlSource);
+        $this->assertStringContainsString('row_style: primary_kebab', $yamlSource);
+
+        // Index : en-tête unifié + fil d'Ariane Topbar + stats conservées + filtres Gapp Native (zéro md:col-span-3) + chips actifs + pas de filtre Type
+        $this->assertStringContainsString('data-aui-topbar-breadcrumb', $indexSource);
+        $this->assertStringContainsString('data-aui-unified-header', $indexSource);
+        $this->assertStringContainsString('<x-ui.crud-stats />', $indexSource);
+        $this->assertStringContainsString('aui-filter-bar', $indexSource);
+        $this->assertStringContainsString('aui-filter-size-', $indexSource);
+        $this->assertStringNotContainsString('md:col-span-3', $indexSource);
+        $this->assertStringContainsString('data-gapp-active-chips', $indexSource);
+        $this->assertStringContainsString('removeFilterChip(chip.key)', $indexSource);
+        $this->assertStringNotContainsString('type_chapitre', $indexSource);
+
+        // Tableau 5 colonnes : .aui-table-rich, Progression classe pour tous les rôles, pilules livrables,
+        // masquage anti-répétition Projet/Apprenant, bouton principal + <x-ui.row-kebab>
         $this->assertStringContainsString('aui-table-rich', $tableSource);
         $this->assertStringContainsString("'is-selected': selectedIds.includes(item.id)", $tableSource);
-        $this->assertStringContainsString('data-aui-livrables-flat-list', $tableSource);
-        $livrablesSection = substr($tableSource, (int) strpos($tableSource, 'data-aui-livrables-flat-list'));
-        $this->assertStringNotContainsString("borderColor: 'var(--aui-status-warning-border)'", $livrablesSection);
-        $this->assertStringNotContainsString('rounded-md border px-2.5', $livrablesSection);
+        $this->assertStringContainsString('data-aui-col-progression-classe', $tableSource);
+        $this->assertStringContainsString('data-aui-context-footer', $tableSource);
+        $this->assertStringContainsString('data-aui-livrables-pills', $tableSource);
+        $this->assertStringContainsString('aui-deliverable-pill', $tableSource);
+        $this->assertStringContainsString('data-gapp-row-actions="primary_kebab"', $tableSource);
+        $this->assertStringContainsString('data-gapp-primary-action="edit"', $tableSource);
+        $this->assertStringContainsString('<x-ui.row-kebab>', $tableSource);
         $this->assertStringContainsString('data-aui-tache-tutorial-link', $tableSource);
         $this->assertStringContainsString('data-aui-filter-tache-btn', $tableSource);
         $this->assertStringContainsString('aui-progress', $tableSource);
         $this->assertStringNotContainsString('Sans Live Coding', $tableSource);
 
-        // CSS ActiveUI : primitive .aui-table-rich présente
+        // CSS ActiveUI : primitives .aui-table-rich, .aui-filter-bar, .aui-filter-chip, .aui-deliverable-pill, .aui-kebab-menu
         $this->assertStringContainsString('.aui-table-rich tbody td', $componentsCss);
-        $this->assertStringContainsString('.aui-table-rich tbody tr:nth-child(even) td', $componentsCss);
+        $this->assertStringContainsString('.aui-filter-bar-inline', $componentsCss);
+        $this->assertStringContainsString('.aui-filter-chip', $componentsCss);
+        $this->assertStringContainsString('.aui-deliverable-pill', $componentsCss);
+        $this->assertStringContainsString('.aui-kebab-menu', $componentsCss);
 
         // Kanban & Édition : titre lien tutoriel direct
         $this->assertStringContainsString('data-aui-tache-tutorial-link', $kanbanSource);
         $this->assertStringContainsString('data-aui-tache-tutorial-link', $fieldsSource);
 
-        // Évaluation : badge ActiveUI .aui-syscolor-badge + .aui-table-rich (zéro backgroundColor brut + text-white)
+        // Évaluation : badge ActiveUI .aui-syscolor-badge + .aui-table-rich
         $this->assertStringContainsString('aui-table-rich', $evalSource);
         $this->assertStringContainsString('data-aui-tache-tutorial-link', $evalSource);
         $this->assertStringContainsString('aui-syscolor-badge', $evalSource);

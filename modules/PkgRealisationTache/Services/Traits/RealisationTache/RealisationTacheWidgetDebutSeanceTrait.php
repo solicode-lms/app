@@ -94,6 +94,7 @@ trait RealisationTacheWidgetDebutSeanceTrait
         $rpIds = $rpRows->pluck('rp_id')->map(static fn ($id): int => (int) $id)->all();
         $rtRowsByRpId = [];
         if (!empty($rpIds)) {
+            $hasParallelAllowed = \Illuminate\Support\Facades\Schema::hasColumn('realisation_taches', 'is_parallel_allowed');
             $rtRows = DB::table('realisation_taches as rt')
                 ->leftJoin('taches as t', 't.id', '=', 'rt.tache_id')
                 ->leftJoin('chapitres as ch', 'ch.id', '=', 't.chapitre_id')
@@ -106,7 +107,7 @@ trait RealisationTacheWidgetDebutSeanceTrait
                     'rt.id',
                     'rt.tache_id',
                     'rt.realisation_projet_id',
-                    'rt.is_parallel_allowed',
+                    $hasParallelAllowed ? 'rt.is_parallel_allowed' : DB::raw('0 as is_parallel_allowed'),
                     'rt.updated_at',
                     't.titre as tache_titre',
                     't.chapitre_id',

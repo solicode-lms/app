@@ -16,6 +16,44 @@ entity:
       immutableOnUpdate: false
       autoAssignOnCreate: false
   sections: true
+  filters:
+    layout: inline
+    search_size: md
+    default_size: md
+    show_reset: true
+    show_active_chips: true
+    sizes:
+      RealisationProjet.AffectationProjet.Groupe.Filiere_id: sm
+      RealisationProjet.AffectationProjet.Groupe_id: sm
+      RealisationProjet.Affectation_projet_id: lg
+      tache.equipe_projet_id: sm
+      etat_realisation_tache_id: sm
+      etatRealisationTache.WorkflowTache.Code: sm
+      RealisationProjet.Apprenant_id: md
+      tache_id: md
+  standard_actions:
+    create: true
+    view: true
+    edit: true
+    delete: true
+    row_style: primary_kebab
+    primary_actions:
+      - key: edit
+        label: Évaluer
+        variant: soft
+        icon: null
+        roles:
+          - formateur
+          - evaluateur
+          - admin-formateur
+          - responsable-formation
+          - root
+      - key: edit
+        label: Ouvrir
+        variant: soft
+        icon: null
+        roles:
+          - apprenant
 attributes:
   id:
     col_span: 6

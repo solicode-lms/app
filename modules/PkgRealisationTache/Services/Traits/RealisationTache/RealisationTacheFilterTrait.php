@@ -218,7 +218,7 @@ trait RealisationTacheFilterTrait
             $filiereService = new FiliereService();
             $filieres = $isFormateur ? $formateurFilieres : $filiereService->all();
 
-            $this->fieldsFilterable[] = $this->generateRelationFilter(
+            $filterFiliere = $this->generateRelationFilter(
                 __('PkgFormation::filiere.plural'),
                 'RealisationProjet.AffectationProjet.Groupe.Filiere_id',
                 Filiere::class,
@@ -229,6 +229,8 @@ trait RealisationTacheFilterTrait
                 route('groupes.getData'),
                 'filiere_id'
             );
+            $filterFiliere['size'] = 'sm';
+            $this->fieldsFilterable[] = $filterFiliere;
         }
 
         // Groupe
@@ -236,7 +238,7 @@ trait RealisationTacheFilterTrait
             $groupeService = new GroupeService();
             $groupesList = $isFormateur ? $formateurGroupes : $groupeService->all();
 
-            $this->fieldsFilterable[] = $this->generateRelationFilter(
+            $filterGroupe = $this->generateRelationFilter(
                 __('PkgApprenants::groupe.plural'),
                 'RealisationProjet.AffectationProjet.Groupe_id',
                 Groupe::class,
@@ -247,6 +249,8 @@ trait RealisationTacheFilterTrait
                 route('affectationProjets.getData'),
                 'groupe_id'
             );
+            $filterGroupe['size'] = 'sm';
+            $this->fieldsFilterable[] = $filterGroupe;
         }
 
         // AffectationProjet
@@ -257,7 +261,7 @@ trait RealisationTacheFilterTrait
             default => AffectationProjet::all(),
         };
 
-        $this->fieldsFilterable[] = $this->generateRelationFilter(
+        $filterAffectationProjet = $this->generateRelationFilter(
             __('PkgRealisationProjets::affectationProjet.plural'),
             'RealisationProjet.Affectation_projet_id',
             AffectationProjet::class,
@@ -268,6 +272,8 @@ trait RealisationTacheFilterTrait
             route('taches.getData'),
             'projet.affectationProjets.id'
         );
+        $filterAffectationProjet['size'] = 'lg';
+        $this->fieldsFilterable[] = $filterAffectationProjet;
 
         // --- FILTRE EQUIPE PROJET ---
         $affectationProjetId = $activeFilters['RealisationProjet.Affectation_projet_id'] ?? null;
@@ -288,6 +294,7 @@ trait RealisationTacheFilterTrait
             'equipe_projet_id'
         );
         $filterEquipe['hidden'] = $equipeProjets->isEmpty();
+        $filterEquipe['size'] = 'sm';
         $this->fieldsFilterable[] = $filterEquipe;
 
         // --- ETAT REALISATION TACHE (formateur du projet / session) OU WORKFLOW ECOLE (mutuellement exclusifs) ---
@@ -313,6 +320,7 @@ trait RealisationTacheFilterTrait
             $etatsFormateur
         );
         $filterEtatFormateur['hidden'] = ($resolvedEtatFormateurId === null);
+        $filterEtatFormateur['size'] = 'sm';
         $this->fieldsFilterable[] = $filterEtatFormateur;
 
         // --- WORKFLOW TACHE (état général de l'école, affiché uniquement quand aucun formateur n'est connu) ---
@@ -338,6 +346,7 @@ trait RealisationTacheFilterTrait
                 return $option;
             })->values()->all(),
             'hidden' => ($resolvedEtatFormateurId !== null),
+            'size' => 'sm',
         ];
         $this->fieldsFilterable[] = $filterWorkflowEcole;
 
@@ -359,7 +368,7 @@ trait RealisationTacheFilterTrait
             }
         }
 
-        $this->fieldsFilterable[] = $this->generateRelationFilter(
+        $filterApprenant = $this->generateRelationFilter(
             __('PkgApprenants::apprenant.plural'),
             'RealisationProjet.Apprenant_id',
             Apprenant::class,
@@ -367,6 +376,8 @@ trait RealisationTacheFilterTrait
             'id',
             $apprenants
         );
+        $filterApprenant['size'] = 'md';
+        $this->fieldsFilterable[] = $filterApprenant;
 
         // Tâches (triées par ordre croissant)
         $tacheService = new TacheService();
@@ -396,12 +407,14 @@ trait RealisationTacheFilterTrait
             ->sortBy(static fn ($tache): array => [(int) ($tache->ordre ?? PHP_INT_MAX), (int) $tache->id])
             ->values();
 
-        $this->fieldsFilterable[] = $this->generateManyToOneFilter(
+        $filterTache = $this->generateManyToOneFilter(
             __('PkgCreationTache::tache.plural'),
             'tache_id',
             Tache::class,
             'titre',
             $taches
         );
+        $filterTache['size'] = 'md';
+        $this->fieldsFilterable[] = $filterTache;
     }
 }

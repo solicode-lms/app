@@ -44,9 +44,10 @@ trait RealisationTacheStatsTrait
             $rtQuery->whereIn('ap.projet_id', $projetIds);
         }
 
+        $hasParallelAllowed = \Illuminate\Support\Facades\Schema::hasColumn('realisation_taches', 'is_parallel_allowed');
         $rtRows = $rtQuery->select([
             'rt.is_live_coding',
-            'rt.is_parallel_allowed',
+            $hasParallelAllowed ? 'rt.is_parallel_allowed' : DB::raw('0 as is_parallel_allowed'),
             'wt.code as wf_code',
             'pe.code as pe_code',
             'pp.code as pp_code',

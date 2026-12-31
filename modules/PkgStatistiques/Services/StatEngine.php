@@ -70,13 +70,13 @@ class StatEngine
             ? $scope->withForceRefresh(true)
             : $scope;
 
-        $memoKey = $metricKey . ':' . $effectiveScope->fingerprint();
-        if (!$effectiveForce && isset($this->requestMemo[$memoKey])) {
-            return $this->requestMemo[$memoKey];
-        }
-
         $regime = $provider->regime();
         if ($regime === StatRegimeEnum::JIT) {
+            $memoKey = $metricKey . ':' . $effectiveScope->fingerprint();
+            if (!$effectiveForce && isset($this->requestMemo[$memoKey])) {
+                return $this->requestMemo[$memoKey];
+            }
+
             $payload = $provider->compute($effectiveScope);
             $result = new StatMetricResult(
                 key: $metricKey,
@@ -95,7 +95,11 @@ class StatEngine
             $provider->domains(),
             $effectiveScope->groupeIds
         );
-        $cacheKey = 'stat:' . $metricKey . ':' . $effectiveScope->fingerprint() . ':v' . $versionToken;
+        $memoKey = $metricKey . ':' . $effectiveScope->fingerprint() . ':v' . $versionToken;
+        if (!$effectiveForce && isset($this->requestMemo[$memoKey])) {
+            return $this->requestMemo[$memoKey];
+        }
+        $cacheKey = 'stat:' . $memoKey;
 
         if (!$effectiveForce) {
             try {

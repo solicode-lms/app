@@ -1,5 +1,15 @@
 @extends('PkgRealisationTache::realisationTache._index')
 
+@if(!($isMany ?? false))
+@section('topbar_title')
+    <nav class="flex min-w-0 items-center gap-1.5 text-sm" aria-label="{{ __('Fil d’Ariane') }}" data-aui-topbar-breadcrumb>
+        <span class="truncate" style="color: var(--aui-text-muted);">{{ __('PkgRealisationTache::PkgRealisationTache.name') }}</span>
+        <span class="text-xs opacity-50" style="color: var(--aui-text-muted);">/</span>
+        <span class="truncate font-semibold" style="color: var(--aui-text);">{{ $realisationTache_title ?? __('PkgRealisationTache::realisationTache.plural') }}</span>
+    </nav>
+@endsection
+@endif
+
 @section('realisationTache-index')
 @php
     $isMany = $isMany ?? false;
@@ -144,6 +154,17 @@
         'viewTypes' => $resolvedViewTypes,
         'viewType' => $defaultViewType,
         'initialFilters' => $resolvedInitialFilters,
+        'filterChipLabels' => [
+            'RealisationProjet.AffectationProjet.Groupe.Filiere_id' => __('Filière'),
+            'RealisationProjet.AffectationProjet.Groupe_id' => __('Groupe'),
+            'RealisationProjet.Affectation_projet_id' => __('Projet'),
+            'realisation_projet_id' => __('Projet'),
+            'tache.equipe_projet_id' => __('Équipe'),
+            'etat_realisation_tache_id' => __('Statut'),
+            'etatRealisationTache.WorkflowTache.Code' => __('Statut'),
+            'RealisationProjet.Apprenant_id' => __('Apprenant'),
+            'tache_id' => __('Tâche'),
+        ],
         'ownedDefaults' => $ownedDefaults ?? [],
         'lockedFields' => $lockedFields,
         'permissions' => $realisationTachePermissions,
@@ -182,6 +203,26 @@
         $gridConfig['permissions'] = $realisationTache_permissions ?? $gridConfig['permissions'];
         $gridConfig['initialPermissionsByItem'] = $realisationTaches_permissionsByItem ?? $gridConfig['initialPermissionsByItem'];
     }
+    $filterLayoutConfig = [
+        'layout' => 'inline',
+        'search_size' => 'md',
+        'default_size' => 'md',
+        'show_reset' => true,
+        'show_active_chips' => true,
+        'sizes' => [
+            'RealisationProjet.AffectationProjet.Groupe.Filiere_id' => 'sm',
+            'RealisationProjet.AffectationProjet.Groupe_id' => 'sm',
+            'RealisationProjet.Affectation_projet_id' => 'lg',
+            'tache.equipe_projet_id' => 'sm',
+            'etat_realisation_tache_id' => 'sm',
+            'etatRealisationTache.WorkflowTache.Code' => 'sm',
+            'RealisationProjet.Apprenant_id' => 'md',
+            'tache_id' => 'md',
+        ],
+        'allowed_sizes' => ['xs', 'sm', 'md', 'lg', 'xl', 'auto'],
+    ];
+    $visibleFilterCount = collect($resolvedFilters)->filter(fn ($f) => empty($f['hidden']))->count();
+    $autoFilterDefaultSize = $visibleFilterCount <= 2 ? 'lg' : ($visibleFilterCount <= 4 ? 'md' : 'sm');
 @endphp
 
 <div id="{{ $channelSlug }}-crud"
@@ -189,118 +230,142 @@
      x-data='dataGrid(@json($gridConfig))'
      x-init='initRealisationTacheKanbanGuard($data, @json($kanbanGuardConfig)); initRealisationTacheStateFilterSync($data, @json($stateFilterSyncConfig))'>
     @if(!$isMany)
-        <x-ui.crud-header
-            id="{{ $channelSlug }}-crud-header"
-            icon="fas fa-laptop-code"
-            title="{{ $realisationTache_title ?? __('PkgRealisationTache::realisationTache.plural') }}"
-            :breadcrumbs="[
-                ['label' => $package, 'url' => '#'],
-                ['label' => $titre]
-            ]"
-        />
+        {{-- En-tête unifié en 1 ligne (Titre + Compteur à gauche · Modes d'affichage + Exporter + Ajouter à droite) --}}
+        <div id="{{ $channelSlug }}-crud-header"
+             data-aui-unified-header
+             class="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex min-w-0 items-center gap-2.5">
+                <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border text-sm"
+                     style="background-color: var(--aui-brand-soft); border-color: var(--aui-brand-soft-border); color: var(--aui-brand-soft-text);">
+                    <i class="fas fa-laptop-code"></i>
+                </div>
+                <div class="flex min-w-0 items-center gap-2">
+                    <h1 class="truncate text-lg font-semibold tracking-tight" style="color: var(--aui-text);">
+                        {{ $realisationTache_title ?? __('PkgRealisationTache::realisationTache.plural') }}
+                    </h1>
+                    <span class="aui-badge aui-badge-neutral aui-tabular text-xs font-semibold"
+                          data-aui-header-total
+                          x-text="meta.total ?? 0"></span>
+                </div>
+            </div>
+
+            <div class="flex shrink-0 flex-wrap items-center gap-2 crud-action">
+                <template x-if="viewTypes.length > 1">
+                    <div class="aui-segmented" role="group" aria-label="{{ __('Modes d’affichage') }}">
+                        <template x-for="vt in viewTypes" :key="vt.type">
+                            <button type="button"
+                                    class="aui-segmented-btn"
+                                    :class="{
+                                        'is-active': viewType === vt.type,
+                                        'opacity-45 cursor-not-allowed': vt.type === 'kanban' && !(typeof canUseKanban === 'function' ? canUseKanban() : true)
+                                    }"
+                                    :disabled="vt.type === 'kanban' && !(typeof canUseKanban === 'function' ? canUseKanban() : true)"
+                                    :aria-pressed="viewType === vt.type ? 'true' : 'false'"
+                                    :title="vt.type === 'kanban' && !(typeof canUseKanban === 'function' ? canUseKanban() : true) ? '{{ __('Sélectionnez une tâche ou un apprenant dans les filtres pour activer le Kanban') }}' : vt.label"
+                                    :aria-label="vt.type === 'kanban' && !(typeof canUseKanban === 'function' ? canUseKanban() : true) ? '{{ __('Sélectionnez une tâche ou un apprenant dans les filtres pour activer le Kanban') }}' : vt.label"
+                                    @click="setViewType(vt.type)">
+                                <i :class="vt.icon"></i>
+                                <span class="hidden sm:inline" x-text="vt.label.replace(/^Vue\s+/i, '')"></span>
+                            </button>
+                        </template>
+                    </div>
+                </template>
+
+                @canany(['import-realisationTache', 'export-realisationTache'])
+                    <div class="relative" x-data="{ open: false }" @click.outside="open = false">
+                        <button type="button"
+                                id="{{ $channelSlug }}-exportDropdown"
+                                class="aui-btn aui-btn-secondary aui-btn-sm"
+                                @click="open = !open"
+                                :aria-expanded="open ? 'true' : 'false'"
+                                title="{{ __('Importer / Exporter') }}">
+                            <i class="fas fa-download text-xs"></i>
+                            <span class="hidden sm:inline">{{ __('Exporter') }}</span>
+                            <i class="fas fa-chevron-down text-[10px] opacity-70"></i>
+                        </button>
+                        <div x-show="open"
+                             x-cloak
+                             x-transition.opacity.duration.120ms
+                             class="absolute right-0 z-30 mt-1.5 w-48 overflow-hidden rounded-lg border py-1"
+                             style="background-color: var(--aui-surface); border-color: var(--aui-border-strong); box-shadow: var(--aui-shadow-md);">
+                            @can('export-realisationTache')
+                                <a href="{{ route('realisationTaches.export', ['format' => 'xlsx']) }}"
+                                   class="flex items-center gap-2 px-3 py-2 text-xs transition-colors hover:bg-[var(--aui-surface-hover)]"
+                                   style="color: var(--aui-text);">
+                                    <i class="fas fa-file-excel" style="color: var(--aui-status-success-text);"></i>
+                                    <span>{{ __('Exporter') }} (XLSX)</span>
+                                </a>
+                                <a href="{{ route('realisationTaches.export', ['format' => 'csv']) }}"
+                                   class="flex items-center gap-2 px-3 py-2 text-xs transition-colors hover:bg-[var(--aui-surface-hover)]"
+                                   style="color: var(--aui-text);">
+                                    <i class="fas fa-file-csv" style="color: var(--aui-brand);"></i>
+                                    <span>{{ __('Exporter') }} (CSV)</span>
+                                </a>
+                            @endcan
+                            @can('import-realisationTache')
+                                <form action="{{ route('realisationTaches.import') }}"
+                                      method="post"
+                                      enctype="multipart/form-data"
+                                      id="{{ $channelSlug }}-importForm">
+                                    @csrf
+                                    <label for="{{ $channelSlug }}-uploadImport"
+                                           class="flex cursor-pointer items-center gap-2 px-3 py-2 text-xs transition-colors hover:bg-[var(--aui-surface-hover)]"
+                                           style="color: var(--aui-text);">
+                                        <i class="fas fa-file-upload" style="color: var(--aui-brand);"></i>
+                                        <span>{{ __('Importer') }}</span>
+                                    </label>
+                                    <input type="file"
+                                           id="{{ $channelSlug }}-uploadImport"
+                                           name="file"
+                                           class="hidden"
+                                           onchange="document.getElementById('{{ $channelSlug }}-importForm').submit()" />
+                                </form>
+                            @endcan
+                        </div>
+                    </div>
+                @endcanany
+
+                @can('create-realisationTache')
+                    <a href="{{ route('realisationTaches.create') }}"
+                       @click.prevent="openCreate()"
+                       title="{{ __('Core::msg.add') }}"
+                       class="aui-btn aui-btn-primary aui-btn-sm">
+                        <i class="fas fa-plus"></i>
+                        <span>{{ __('Core::msg.add') }}</span>
+                    </a>
+                @endcan
+            </div>
+        </div>
     @endif
 
     <section id="{{ $channelSlug }}-crud-table" class="{{ $isMany ? '' : 'crud-table' }}">
         <div class="aui-card {{ $isMany ? 'shadow-none' : '' }}" id="{{ $channelSlug }}-card-crud">
-            {{-- Ligne 1 : Stats + Actions CRUD principales --}}
+            {{-- Sélecteurs rapides statistiques (<x-ui.crud-stats /> conservé) --}}
             <div class="aui-card-header flex-wrap">
                 <div class="min-w-0 flex-1">
                     <x-ui.crud-stats />
                 </div>
 
-                <div class="flex shrink-0 flex-wrap items-center gap-2 crud-action">
-                    @can('create-realisationTache')
-                        <a href="{{ route('realisationTaches.create') }}"
-                           @click.prevent="openCreate()"
-                           title="{{ __('Core::msg.add') }}"
-                           class="aui-btn aui-btn-primary aui-btn-sm">
-                            <i class="fas fa-plus"></i>
-                            <span>{{ __('Core::msg.add') }}</span>
-                        </a>
-                    @endcan
-
-                    @if(!$isMany)
-                        @canany(['import-realisationTache', 'export-realisationTache'])
-                            <div class="relative" x-data="{ open: false }" @click.outside="open = false">
-                                <button type="button"
-                                        id="{{ $channelSlug }}-exportDropdown"
-                                        class="aui-btn aui-btn-secondary aui-btn-sm"
-                                        @click="open = !open"
-                                        :aria-expanded="open ? 'true' : 'false'"
-                                        title="{{ __('Importer / Exporter') }}">
-                                    <i class="fas fa-download"></i>
-                                    <i class="fas fa-chevron-down text-[10px] opacity-70"></i>
-                                </button>
-                                <div x-show="open"
-                                     x-cloak
-                                     x-transition.opacity.duration.120ms
-                                     class="absolute right-0 z-30 mt-1.5 w-48 overflow-hidden rounded-lg border py-1"
-                                     style="background-color: var(--aui-surface); border-color: var(--aui-border-strong); box-shadow: var(--aui-shadow-md);">
-                                    @can('export-realisationTache')
-                                        <a href="{{ route('realisationTaches.export', ['format' => 'xlsx']) }}"
-                                           class="flex items-center gap-2 px-3 py-2 text-xs transition-colors hover:bg-[var(--aui-surface-hover)]"
-                                           style="color: var(--aui-text);">
-                                            <i class="fas fa-file-excel" style="color: var(--aui-status-success-text);"></i>
-                                            <span>{{ __('Exporter') }} (XLSX)</span>
-                                        </a>
-                                        <a href="{{ route('realisationTaches.export', ['format' => 'csv']) }}"
-                                           class="flex items-center gap-2 px-3 py-2 text-xs transition-colors hover:bg-[var(--aui-surface-hover)]"
-                                           style="color: var(--aui-text);">
-                                            <i class="fas fa-file-csv" style="color: var(--aui-brand);"></i>
-                                            <span>{{ __('Exporter') }} (CSV)</span>
-                                        </a>
-                                    @endcan
-                                    @can('import-realisationTache')
-                                        <form action="{{ route('realisationTaches.import') }}"
-                                              method="post"
-                                              enctype="multipart/form-data"
-                                              id="{{ $channelSlug }}-importForm">
-                                            @csrf
-                                            <label for="{{ $channelSlug }}-uploadImport"
-                                                   class="flex cursor-pointer items-center gap-2 px-3 py-2 text-xs transition-colors hover:bg-[var(--aui-surface-hover)]"
-                                                   style="color: var(--aui-text);">
-                                                <i class="fas fa-file-upload" style="color: var(--aui-brand);"></i>
-                                                <span>{{ __('Importer') }}</span>
-                                            </label>
-                                            <input type="file"
-                                                   id="{{ $channelSlug }}-uploadImport"
-                                                   name="file"
-                                                   class="hidden"
-                                                   onchange="document.getElementById('{{ $channelSlug }}-importForm').submit()" />
-                                        </form>
-                                    @endcan
-                                </div>
-                            </div>
-                        @endcanany
-
-                        <template x-if="viewTypes.length > 1">
-                            <div class="aui-segmented" role="group" aria-label="{{ __('Modes d’affichage') }}">
-                                <template x-for="vt in viewTypes" :key="vt.type">
-                                    <button type="button"
-                                            class="aui-segmented-btn"
-                                            :class="{
-                                                'is-active': viewType === vt.type,
-                                                'opacity-45 cursor-not-allowed': vt.type === 'kanban' && !(typeof canUseKanban === 'function' ? canUseKanban() : true)
-                                            }"
-                                            :disabled="vt.type === 'kanban' && !(typeof canUseKanban === 'function' ? canUseKanban() : true)"
-                                            :aria-pressed="viewType === vt.type ? 'true' : 'false'"
-                                            :title="vt.type === 'kanban' && !(typeof canUseKanban === 'function' ? canUseKanban() : true) ? '{{ __('Sélectionnez une tâche ou un apprenant dans les filtres pour activer le Kanban') }}' : vt.label"
-                                            :aria-label="vt.type === 'kanban' && !(typeof canUseKanban === 'function' ? canUseKanban() : true) ? '{{ __('Sélectionnez une tâche ou un apprenant dans les filtres pour activer le Kanban') }}' : vt.label"
-                                            @click="setViewType(vt.type)">
-                                        <i :class="vt.icon"></i>
-                                        <span class="hidden sm:inline" x-text="vt.label.replace(/^Vue\s+/i, '')"></span>
-                                    </button>
-                                </template>
-                            </div>
-                        </template>
-                    @endif
-                </div>
+                @if($isMany)
+                    <div class="flex shrink-0 flex-wrap items-center gap-2 crud-action">
+                        @can('create-realisationTache')
+                            <a href="{{ route('realisationTaches.create') }}"
+                               @click.prevent="openCreate()"
+                               title="{{ __('Core::msg.add') }}"
+                               class="aui-btn aui-btn-primary aui-btn-sm">
+                                <i class="fas fa-plus"></i>
+                                <span>{{ __('Core::msg.add') }}</span>
+                            </a>
+                        @endcan
+                    </div>
+                @endif
             </div>
 
-            {{-- Barre de recherche & filtres dynamiques stateless --}}
+            {{-- Barre de recherche & filtres Gapp Native (entity.filters) --}}
             <div class="border-b px-4 py-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
-                <div class="grid grid-cols-1 items-center gap-2.5 md:grid-cols-12">
-                    <div class="{{ count($resolvedFilters) > 0 ? ($isMany ? 'md:col-span-5' : 'md:col-span-4') : 'md:col-span-6 md:col-start-4' }}">
+                <div class="aui-filter-bar aui-filter-bar-{{ $filterLayoutConfig['layout'] }}"
+                     data-gapp-filter-layout="{{ $filterLayoutConfig['layout'] }}">
+                    <div class="aui-filter-item aui-filter-search aui-filter-size-{{ $filterLayoutConfig['search_size'] }}">
                         <div class="relative flex items-center">
                             <span class="pointer-events-none absolute left-2.5 text-xs" style="color: var(--aui-text-muted);">
                                 <i class="fas fa-search"></i>
@@ -312,7 +377,7 @@
                                 @keydown.escape="clearSearch()"
                                 id="{{ $channelSlug }}-search"
                                 class="aui-input aui-input-sm crud-search-input pl-8 pr-8"
-                                placeholder="{{ __('Core::msg.search') }} ..."
+                                placeholder="{{ __('Rechercher une tâche...') }}"
                                 autocomplete="off"
                             >
                             <button
@@ -338,12 +403,20 @@
                                 || collect($filter['options'] ?? [])->contains(fn ($opt) => !empty($opt['color']));
                             $selectId = 'filter_' . str_replace('.', '_', $fieldKey);
                             $currentFilterVal = (string) ($initialFilterValues[$fieldKey] ?? request()->input("filters.{$fieldKey}", request()->query($fieldKey, '')));
+                            $candidateSize = strtolower((string) ($filterLayoutConfig['sizes'][$fieldKey] ?? ($filter['size'] ?? ($filterLayoutConfig['default_size'] ?: $autoFilterDefaultSize))));
+                            $resolvedFilterSize = in_array($candidateSize, $filterLayoutConfig['allowed_sizes'], true)
+                                ? $candidateSize
+                                : $autoFilterDefaultSize;
+                            $chipLabel = $gridConfig['filterChipLabels'][$fieldKey] ?? $placeholder;
                         @endphp
-                        <div class="md:col-span-3{{ $isHiddenFilter ? ' hidden' : '' }}" data-gapp-filter-container="{{ $fieldKey }}">
+                        <div class="aui-filter-item aui-filter-size-{{ $resolvedFilterSize }}{{ $isHiddenFilter ? ' hidden' : '' }}"
+                             data-gapp-filter-container="{{ $fieldKey }}"
+                             data-gapp-filter-size="{{ $resolvedFilterSize }}">
                             <select id="{{ $selectId }}"
                                     class="aui-select aui-select-sm select2{{ $hasColorOptions ? ' select2Color' : '' }}"
                                     data-gapp-filter="{{ $fieldKey }}"
                                     data-placeholder="{{ $placeholder }}"
+                                    data-chip-label="{{ $chipLabel }}"
                                     @if(!empty($filter['targetDynamicDropdown']))
                                         data-target-dropdown="{{ $filter['targetDynamicDropdown'] }}"
                                         data-target-api-url="{{ $filter['targetDynamicDropdownApiUrl'] ?? '' }}"
@@ -356,7 +429,48 @@
                             </select>
                         </div>
                     @endforeach
+
+                    @if($filterLayoutConfig['show_reset'])
+                        <div class="aui-filter-reset">
+                            <button type="button"
+                                    class="aui-btn aui-btn-secondary aui-btn-sm"
+                                    :disabled="!hasActiveFilters && !(search && search.length > 0)"
+                                    @click="resetFilters()"
+                                    title="{{ __('Réinitialiser les filtres') }}">
+                                <i class="fas fa-undo text-[11px]"></i>
+                                <span>{{ __('Réinitialiser') }}</span>
+                            </button>
+                        </div>
+                    @endif
                 </div>
+
+                @if($filterLayoutConfig['show_active_chips'] && !$isMany)
+                    <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t pt-2.5"
+                         style="border-color: var(--aui-border);"
+                         data-gapp-active-chips
+                         x-show="activeFilterChips.length > 0"
+                         x-cloak>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <template x-for="chip in activeFilterChips" :key="chip.key">
+                                <span class="aui-filter-chip">
+                                    <span class="aui-filter-chip-label" x-text="chip.label + ' :'"></span>
+                                    <strong class="aui-filter-chip-value" x-text="chip.valueLabel"></strong>
+                                    <button type="button"
+                                            class="aui-filter-chip-remove"
+                                            @click="removeFilterChip(chip.key)"
+                                            :aria-label="'{{ __('Retirer le filtre') }} ' + chip.label"
+                                            title="{{ __('Retirer ce filtre') }}">
+                                        <i class="fas fa-times"></i>
+                                    </button>
+                                </span>
+                            </template>
+                            <span class="ml-1 text-xs aui-tabular" style="color: var(--aui-text-muted);">
+                                <strong style="color: var(--aui-text-secondary);" x-text="meta.total ?? 0"></strong>
+                                <span>{{ __('résultat(s) trouvé(s)') }}</span>
+                            </span>
+                        </div>
+                    </div>
+                @endif
             </div>
 
             <div x-show="viewType === 'table'">
@@ -950,6 +1064,13 @@ window.initRealisationTacheStateFilterSync = function (grid, cfg = {}) {
         if (event.detail?.channel === grid.channel) {
             lastResolvedKey = null;
             setTimeout(() => syncStateFilter(false), 0);
+        }
+    });
+
+    window.addEventListener('gapp:filter-chip-removed', (event) => {
+        if (event.detail?.channel === grid.channel) {
+            lastResolvedKey = null;
+            setTimeout(() => syncStateFilter(true), 0);
         }
     });
 };
