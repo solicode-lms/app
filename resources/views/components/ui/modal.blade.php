@@ -73,9 +73,14 @@
                                class="truncate text-xs"
                                style="color: var(--aui-text-muted);">{{ $subtitle }}</p>
                         </div>
-                        <button type="button" @click="close()" class="aui-btn aui-btn-ghost aui-btn-icon-sm" aria-label="Fermer">
-                            <i class="fas fa-times"></i>
-                        </button>
+                        <div class="flex shrink-0 items-center gap-1">
+                            @isset($headerActions)
+                                {{ $headerActions }}
+                            @endisset
+                            <button type="button" @click="close()" class="aui-btn aui-btn-ghost aui-btn-icon-sm" aria-label="Fermer">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
                     </div>
 
                     <div x-show="isLoading" x-cloak class="aui-modal-loading-pill" aria-live="polite">
