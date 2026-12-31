@@ -4,6 +4,8 @@ namespace Tests\Feature\PkgConsolePilotage;
 
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Route;
+use Modules\Core\Menus\MenuRegistry;
+use Modules\Core\Services\MenuItemService;
 use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgAutorisation\Models\User;
 use Tests\TestCase;
@@ -72,5 +74,45 @@ class ConsolePilotageTest extends TestCase
         $html = Blade::render('<x-ui.drawer name="test-drawer" title="Test Drawer"><p>Contenu</p></x-ui.drawer>');
         $this->assertStringContainsString('data-aui-modal-name="test-drawer"', $html);
         $this->assertStringContainsString('Contenu', $html);
+    }
+
+    public function test_console_pilotage_is_in_formateur_menu_and_hidden_for_apprenant(): void
+    {
+        $formateurMenu = collect(MenuRegistry::formateurMenu());
+        $entry = $formateurMenu->firstWhere('reference', 'menu:formateur:console-pilotage');
+        $this->assertNotNull($entry);
+        $this->assertSame('Console de Pilotage', $entry['label']);
+        $this->assertSame('consolePilotage.index', $entry['route_name']);
+        $this->assertSame('admin/console-pilotage*', $entry['url_pattern']);
+
+        $apprenantMenu = collect(MenuRegistry::apprenantMenu());
+        $this->assertNull($apprenantMenu->firstWhere('route_name', 'consolePilotage.index'));
+
+        $formateurRole = Role::where('name', Role::FORMATEUR_ROLE)->first();
+        $formateurUser = User::whereHas('roles', fn ($q) => $q->where('name', Role::FORMATEUR_ROLE))->first();
+        if (!$formateurRole || !$formateurUser) {
+            $this->markTestSkipped('Rôle ou utilisateur formateur indisponible en base.');
+        }
+
+        $menuService = app(MenuItemService::class);
+        $menuService->syncFromCode($formateurRole);
+
+        $this->actingAs($formateurUser);
+        $tree = $menuService->getSidebarTreeForUser($formateurUser);
+        $labels = collect($tree)->flatMap(fn (array $section) => collect($section['items'])->pluck('label'))->all();
+        $urls = collect($tree)->flatMap(fn (array $section) => collect($section['items'])->pluck('url'))->all();
+
+        $this->assertContains('Console de Pilotage', $labels);
+        $this->assertContains(route('consolePilotage.index'), $urls);
+
+        $apprenantUser = User::whereHas('roles', fn ($q) => $q->where('name', Role::APPRENANT_ROLE))
+            ->whereDoesntHave('roles', fn ($q) => $q->whereIn('name', [Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE, 'admin', 'root']))
+            ->first();
+        if ($apprenantUser) {
+            $this->actingAs($apprenantUser);
+            $apprenantTree = $menuService->getSidebarTreeForUser($apprenantUser);
+            $apprenantUrls = collect($apprenantTree)->flatMap(fn (array $section) => collect($section['items'])->pluck('url'))->all();
+            $this->assertNotContains(route('consolePilotage.index'), $apprenantUrls);
+        }
     }
 }

@@ -16,6 +16,7 @@ Toutes déclarées en `generation: embedded_crud` et `hidden_in_menu: true` *(le
 - **`3` zones permanentes sans redondance :** Barre de contexte + `⚡ Urgences` + fraîcheur (`Zone 1`), Poste Central `3` onglets enrichis (`Activité Séance`, `Encadrement & Live Coding`, `Validation` — `Zone 2`), Colonne Accompagnement `Besoin d'aide` + `Absents du jour` (`Zone 3`). Zéro grande carte KPI et zéro ruban intermédiaire.
 - **`2` overlays :** Tiroir droit `<x-ui.drawer>` (`console-task-drawer`) pour éditer/valider une `RealisationTache` + Discussion, et Modale XL `<x-ui.modal size="xl">` (`console-app-modal`, `embedded=1`) pour embarquer les sous-vues applicatives (`Tâches`, `Appel`, `Historique accompagnements`, `Classe`).
 - **Sécurité & Invalidation :** accès réservé à l'équipe pédagogique *(Apprenant refusé `403`)*, toutes les actions filtrées par `WidgetActionAuthorizer`, fraîcheur via `StatVersionResolver`.
+- **Navigation :** entrée `menu:formateur:console-pilotage` (`ordre: 12`, juste sous `Tableau de bord`) déclarée dans `Modules\Core\Menus\MenuRegistry::formateurMenu()` et synchronisée dans `menu_items`.
 
 ## 4. Endpoints (`Routes/ConsolePilotageRoute.custom.php`)
 - `GET /admin/console-pilotage` (`consolePilotage.index`)
