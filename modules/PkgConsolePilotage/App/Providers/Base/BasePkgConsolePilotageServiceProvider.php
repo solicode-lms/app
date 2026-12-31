@@ -22,7 +22,7 @@ class BasePkgConsolePilotageServiceProvider extends ServiceProvider
                 $fullClass = $namespace . $className;
 
                 if (class_exists($fullClass)) {
-                    $this->app->singleton($fullClass, static fn () => new $fullClass());
+                    $this->app->singleton($fullClass);
                 }
             }
         }
