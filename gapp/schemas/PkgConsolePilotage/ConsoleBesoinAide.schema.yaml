@@ -1,0 +1,39 @@
+# Schéma projection statistique (`storage_driver: stat` — ignoré par `gapp sync`)
+entity: ConsoleBesoinAide
+module: PkgConsolePilotage
+table: console_besoin_aides
+storage_driver: stat
+stat_provider: stats.blocage.ouverts
+is_pivot: false
+columns:
+  id:
+    reference: ConsoleBesoinAide_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  apprenant_nom:
+    reference: ConsoleBesoinAide_apprenant_nom
+    type: String
+    nullable: false
+    field_order: 2
+  tache_titre:
+    reference: ConsoleBesoinAide_tache_titre
+    type: String
+    nullable: true
+    field_order: 3
+  source:
+    reference: ConsoleBesoinAide_source
+    type: String
+    nullable: true
+    field_order: 4
+  etat_code:
+    reference: ConsoleBesoinAide_etat_code
+    type: String
+    nullable: true
+    field_order: 5
+  priority_score:
+    reference: ConsoleBesoinAide_priority_score
+    type: Integer
+    nullable: true
+    field_order: 6

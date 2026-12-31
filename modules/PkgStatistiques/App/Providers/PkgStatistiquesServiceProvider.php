@@ -54,6 +54,7 @@ class PkgStatistiquesServiceProvider extends BasePkgStatistiquesServiceProvider
             \Modules\PkgStatistiques\Services\Providers\ApprenantDashboardStatsProvider::class,
             \Modules\PkgStatistiques\Services\Providers\CoordReferentielStatsProvider::class,
             \Modules\PkgStatistiques\Services\Providers\AssiduiteStatsProvider::class,
+            \Modules\PkgStatistiques\Services\Providers\AbsentsJourStatsProvider::class,
             \Modules\PkgStatistiques\Services\Providers\CentrePilotageStatsProvider::class,
             \Modules\PkgStatistiques\Services\Providers\GatingRechercheStatsProvider::class,
         ];

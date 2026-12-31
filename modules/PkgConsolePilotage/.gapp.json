@@ -1,0 +1,35 @@
+{
+  "module": "PkgConsolePilotage",
+  "models": {
+    "ConsoleActiviteSeance": {
+      "version": "0.5.0",
+      "mode": "stat",
+      "updated_at": "2026-12-31T14:26:23.411Z",
+      "generation_mode": "embedded_crud"
+    },
+    "ConsoleEncadrementTuto": {
+      "version": "0.5.0",
+      "mode": "stat",
+      "updated_at": "2026-12-31T14:26:24.287Z",
+      "generation_mode": "embedded_crud"
+    },
+    "ConsoleValidationFile": {
+      "version": "0.5.0",
+      "mode": "stat",
+      "updated_at": "2026-12-31T14:26:25.155Z",
+      "generation_mode": "embedded_crud"
+    },
+    "ConsoleBesoinAide": {
+      "version": "0.5.0",
+      "mode": "stat",
+      "updated_at": "2026-12-31T14:26:25.989Z",
+      "generation_mode": "embedded_crud"
+    },
+    "ConsoleAbsentsJour": {
+      "version": "0.5.0",
+      "mode": "stat",
+      "updated_at": "2026-12-31T14:26:26.826Z",
+      "generation_mode": "embedded_crud"
+    }
+  }
+}

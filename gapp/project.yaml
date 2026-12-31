@@ -146,6 +146,9 @@ modules:
   PkgStatistiques:
     name: PkgStatistiques
     tables: []
+  PkgConsolePilotage:
+    name: PkgConsolePilotage
+    tables: []
   PkgQcm:
     name: PkgQcm
     tables:

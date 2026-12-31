@@ -379,12 +379,13 @@ directives:
     title_fr: Mode d'ouverture du formulaire
     type: String
     is_implemented: true
-    description: Affichage du formulaire en modal ou plein écran (modal, fullscreen).
+    description: Affichage du formulaire en modal, tiroir latéral droit ou plein écran (modal, drawer, fullscreen).
     default_value: modal
-    example_value: fullscreen
+    example_value: drawer
     value_ui: chips_single
     value_options:
       - modal
+      - drawer
       - fullscreen
     strict_values: true
     legacy_keys:
@@ -771,13 +772,14 @@ directives:
     title_fr: Moteur de stockage
     type: String
     is_implemented: true
-    description: 'Stockage de l''entité : sql (Eloquent MySQL par défaut) ou yaml (YamlBase3Service sans table SQL).'
+    description: 'Stockage de l''entité : sql (Eloquent MySQL par défaut), yaml (YamlBase3Service sans table SQL) ou stat (StatBase3Service lecture seule sur PkgStatistiques).'
     default_value: sql
     example_value: yaml
     value_ui: chips_single
     value_options:
       - sql
       - yaml
+      - stat
     strict_values: true
   - id: entity.storage_file
     slug: storage_file
@@ -791,3 +793,15 @@ directives:
     example_value: modules/PkgBlog/Database/data/tags.yaml
     value_ui: combobox
     value_pattern: ^(?!.*\.\.)[A-Za-z0-9_./-]+\.ya?ml$
+  - id: entity.stat_provider
+    slug: stat_provider
+    scope: entity
+    category: entity.generation
+    title_fr: Clé StatProvider source
+    type: String
+    is_implemented: true
+    description: Clé canonique du StatProvider PkgStatistiques utilisée lorsque storage_driver vaut stat.
+    default_value: null
+    example_value: stats.engagement.seance
+    value_ui: combobox
+    value_pattern: ^[a-z0-9_.-]+$

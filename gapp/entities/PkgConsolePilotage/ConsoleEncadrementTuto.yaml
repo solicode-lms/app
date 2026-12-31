@@ -1,0 +1,31 @@
+entity:
+  generation: embedded_crud
+  storage_driver: stat
+  stat_provider: stats.encadrement.tuto
+  icon: 'fas fa-video'
+  hidden_in_menu: true
+  record_title_field: apprenant_nom
+attributes:
+  id:
+    hidden_on: [create, edit]
+    display_order: 1
+  apprenant_nom:
+    table_visible: true
+    sortable: true
+    searchable: true
+    display_order: 2
+  etat_code:
+    table_visible: true
+    filterable: true
+    display_order: 3
+  tache_titre:
+    table_visible: true
+    searchable: true
+    display_order: 4
+  date_debut_label:
+    table_visible: true
+    display_order: 5
+  priority_score:
+    table_visible: false
+    sortable: true
+    display_order: 6

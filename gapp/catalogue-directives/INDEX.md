@@ -36,7 +36,7 @@
 - `reorderable` [Non impl.] (Json) — Active le drag-and-drop des lignes sur une colonne de position.
 - `soft_deletes_ui` [Non impl.] (Boolean) — Ajoute le filtre Corbeille et les actions de restauration.
 - `table_column_groups` [Implémenté] (Json) — Regroupe plusieurs attributs dans une seule colonne de tableau avec rendu partiel.
-- `form_mode` [Implémenté] (String) — Affichage du formulaire en modal ou plein écran (modal, fullscreen).
+- `form_mode` [Implémenté] (String) — Affichage du formulaire en modal, tiroir latéral droit ou plein écran (modal, drawer, fullscreen).
 - `form_layout` [Non impl.] (String) — Organisation en vue simple (single), sections, tabs ou wizard.
 - `grid_columns` [Non impl.] (Integer) — Nombre de colonnes CSS de la grille du formulaire (ex. 12).
 - `sections` [Implémenté] (Json) — Déclare les blocs visuels regroupant les champs.
@@ -62,8 +62,9 @@
 - `mixins` [Implémenté] (Json) — Liste des fragments de directives YAML (gapp/mixins/<nom>.yaml) fusionnés dans l'entité avant génération.
 - `generation` [Implémenté] (String) — Mode de génération de l'entité (full_crud, embedded_crud, business_only, none).
 - `creation_order` [Implémenté] (Integer) — Ordre de génération des seeders et exports du modèle dans son package.
-- `storage_driver` [Implémenté] (String) — Stockage de l'entité : sql (Eloquent MySQL par défaut) ou yaml (YamlBase3Service sans table SQL).
+- `storage_driver` [Implémenté] (String) — Stockage de l'entité : sql (Eloquent MySQL par défaut), yaml (YamlBase3Service sans table SQL) ou stat (StatBase3Service lecture seule sur PkgStatistiques).
 - `storage_file` [Implémenté] (String) — Chemin relatif du fichier ou dossier YAML utilisé lorsque storage_driver vaut yaml.
+- `stat_provider` [Implémenté] (String) — Clé canonique du StatProvider PkgStatistiques utilisée lorsque storage_driver vaut stat.
 
 ## Attribut (`attribute` — 72 directives, 31 implémentées)
 - `label` [Non impl.] (String) — Intitulé principal du champ dans le formulaire et la fiche détail.

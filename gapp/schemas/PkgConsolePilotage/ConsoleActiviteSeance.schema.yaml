@@ -1,0 +1,44 @@
+# Schéma projection statistique (`storage_driver: stat` — ignoré par `gapp sync`)
+entity: ConsoleActiviteSeance
+module: PkgConsolePilotage
+table: console_activite_seances
+storage_driver: stat
+stat_provider: stats.engagement.seance
+is_pivot: false
+columns:
+  id:
+    reference: ConsoleActiviteSeance_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  apprenant_nom:
+    reference: ConsoleActiviteSeance_apprenant_nom
+    type: String
+    nullable: false
+    field_order: 2
+  parcours_code:
+    reference: ConsoleActiviteSeance_parcours_code
+    type: String
+    nullable: true
+    field_order: 3
+  tache_titre:
+    reference: ConsoleActiviteSeance_tache_titre
+    type: String
+    nullable: true
+    field_order: 4
+  statut_code:
+    reference: ConsoleActiviteSeance_statut_code
+    type: String
+    nullable: true
+    field_order: 5
+  priority_score:
+    reference: ConsoleActiviteSeance_priority_score
+    type: Integer
+    nullable: true
+    field_order: 6
+  is_urgent:
+    reference: ConsoleActiviteSeance_is_urgent
+    type: Boolean
+    nullable: true
+    field_order: 7

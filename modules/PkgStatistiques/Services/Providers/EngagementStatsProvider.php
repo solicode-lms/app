@@ -47,18 +47,55 @@ class EngagementStatsProvider implements StatMetricProviderInterface
         $horsCadre = 0;
         $totalNonAbsents = 0;
 
+        $rows = [];
         foreach ($items as $item) {
             $isAbsent = !empty($item['est_absent_aujourdhui']);
+            $anomalie = (string) ($item['anomalie_type'] ?? 'OK');
+            $isOver30 = !empty($item['is_over_30min']);
+            $apprenantId = (int) ($item['apprenant_id'] ?? 0);
+
             if ($isAbsent) {
                 $absents++;
-                continue;
+            } else {
+                $totalNonAbsents++;
+                if ($anomalie === 'OK') {
+                    $enTravail++;
+                } elseif ($anomalie === 'MULTIPLE' || $isOver30) {
+                    $horsCadre++;
+                }
             }
-            $totalNonAbsents++;
-            $anomalie = (string) ($item['anomalie_type'] ?? 'OK');
-            if ($anomalie === 'OK') {
-                $enTravail++;
-            } elseif ($anomalie === 'MULTIPLE' || !empty($item['is_over_30min'])) {
-                $horsCadre++;
+
+            if ($apprenantId > 0) {
+                $inProgressTasks = is_array($item['in_progress_taches'] ?? null) ? $item['in_progress_taches'] : [];
+                $firstTask = is_array($inProgressTasks[0] ?? null) ? $inProgressTasks[0] : null;
+                $parcours = (string) ($firstTask['parcours_code'] ?? ($item['parcours_code'] ?? 'N1'));
+                $isUrgent = !$isAbsent && ($anomalie === 'MULTIPLE' || $isOver30);
+                $tone = $isAbsent
+                    ? 'neutral'
+                    : ($anomalie === 'MULTIPLE' ? 'danger' : ($isOver30 ? 'amber' : 'success'));
+                $priority = $isAbsent
+                    ? 10
+                    : ($anomalie === 'MULTIPLE' ? 100 : ($isOver30 ? 80 : 30));
+
+                $rows[] = [
+                    'id' => $apprenantId,
+                    'entity_type' => $firstTask && !empty($firstTask['id']) ? 'realisation_tache' : 'apprenant',
+                    'entity_id' => $firstTask && !empty($firstTask['id']) ? (int) $firstTask['id'] : $apprenantId,
+                    'apprenant_id' => $apprenantId,
+                    'apprenant_nom' => (string) ($item['apprenant_nom'] ?? 'Apprenant'),
+                    'groupe_id' => isset($item['groupe_id']) ? (int) $item['groupe_id'] : null,
+                    'affectation_projet_id' => isset($item['affectation_projet_id']) ? (int) $item['affectation_projet_id'] : null,
+                    'parcours_code' => $parcours,
+                    'statut_code' => $isAbsent ? 'ABSENT' : ($anomalie === 'MULTIPLE' ? 'MULTIPLE' : ($isOver30 ? 'SANS_TACHE_30' : 'OK')),
+                    'in_progress_count' => (int) ($item['in_progress_count'] ?? count($inProgressTasks)),
+                    'sans_tache_minutes' => isset($item['sans_tache_minutes']) ? (int) $item['sans_tache_minutes'] : null,
+                    'tache_titre' => (string) ($firstTask['tache_titre'] ?? ($firstTask['titre'] ?? '')),
+                    'in_progress_taches' => $inProgressTasks,
+                    'est_absent_aujourdhui' => $isAbsent,
+                    'priority_score' => $priority,
+                    'tone' => $tone,
+                    'is_urgent' => $isUrgent,
+                ];
             }
         }
 
@@ -72,6 +109,7 @@ class EngagementStatsProvider implements StatMetricProviderInterface
                 'over_30min_count' => (int) ($raw['over_30min_count'] ?? 0),
                 'multi_count' => (int) ($raw['multi_count'] ?? 0),
             ],
+            'rows' => $rows,
             'raw' => $raw,
         ];
     }

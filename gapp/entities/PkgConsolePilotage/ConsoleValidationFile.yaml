@@ -1,0 +1,36 @@
+entity:
+  generation: embedded_crud
+  storage_driver: stat
+  stat_provider: stats.validation.file
+  icon: 'fas fa-clipboard-check'
+  hidden_in_menu: true
+  record_title_field: apprenant_nom
+attributes:
+  id:
+    hidden_on: [create, edit]
+    display_order: 1
+  apprenant_nom:
+    table_visible: true
+    sortable: true
+    searchable: true
+    display_order: 2
+  tache_titre:
+    table_visible: true
+    searchable: true
+    display_order: 3
+  priorite:
+    table_visible: true
+    filterable: true
+    display_order: 4
+  pairs_eligibles_count:
+    table_visible: true
+    sortable: true
+    display_order: 5
+  is_over_48h:
+    table_visible: true
+    filterable: true
+    display_order: 6
+  priority_score:
+    table_visible: false
+    sortable: true
+    display_order: 7

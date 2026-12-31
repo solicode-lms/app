@@ -55,6 +55,46 @@ class EncadrementStatsProvider implements StatMetricProviderInterface
         $lcN1Progression = (is_array($primary) && isset($primary['progression'])) ? (float) $primary['progression'] : null;
         $lcN1Seuil = (is_array($primary) && isset($primary['seuil'])) ? (int) $primary['seuil'] : null;
 
+        $rows = [];
+        foreach ($items as $lcItem) {
+            $realisations = $lcItem['realisations_tache'] ?? ($lcItem['apprenants_en_cours'] ?? []);
+            foreach ($realisations as $appRow) {
+                $rtId = (int) ($appRow['realisation_tache_id'] ?? 0);
+                if ($rtId <= 0) {
+                    continue;
+                }
+                $etatCode = (string) ($appRow['etat_code'] ?? 'IN_PROGRESS');
+                $isPresenter = !empty($appRow['is_presenter'])
+                    || (!empty($lcItem['selected_realisation_tache_id']) && (int) $lcItem['selected_realisation_tache_id'] === $rtId);
+                $tone = $isPresenter ? 'brand' : ($etatCode === 'PAUSED' ? 'amber' : ($etatCode === 'BESOIN_AIDE' ? 'danger' : 'info'));
+
+                $rows[] = [
+                    'id' => $rtId,
+                    'entity_type' => 'realisation_tache',
+                    'entity_id' => $rtId,
+                    'realisation_tache_id' => $rtId,
+                    'tache_affectation_id' => isset($lcItem['tache_affectation_id']) ? (int) $lcItem['tache_affectation_id'] : null,
+                    'affectation_projet_id' => isset($lcItem['affectation_projet_id']) ? (int) $lcItem['affectation_projet_id'] : null,
+                    'tache_id' => isset($lcItem['tache_id']) ? (int) $lcItem['tache_id'] : null,
+                    'tache_titre' => (string) ($lcItem['tache_titre'] ?? ''),
+                    'apprenant_id' => isset($appRow['apprenant_id']) ? (int) $appRow['apprenant_id'] : null,
+                    'apprenant_nom' => (string) ($appRow['apprenant_nom'] ?? 'Apprenant'),
+                    'formateur_id' => isset($lcItem['formateur_id']) ? (int) $lcItem['formateur_id'] : null,
+                    'etat_code' => $etatCode,
+                    'etat_nom' => (string) ($appRow['etat_nom'] ?? $etatCode),
+                    'date_debut_label' => (string) ($appRow['date_debut_label'] ?? ''),
+                    'taches_validees_projet' => (string) ($appRow['taches_validees_projet'] ?? ''),
+                    'progression_competence_pct' => $appRow['progression_competence_pct'] ?? null,
+                    'is_presenter' => $isPresenter,
+                    'is_running' => !empty($lcItem['is_running']),
+                    'mode' => (string) ($lcItem['mode'] ?? 'live_coding_n1'),
+                    'priority_score' => $isPresenter ? 100 : ($etatCode === 'IN_PROGRESS' ? 70 : ($etatCode === 'BESOIN_AIDE' ? 90 : 40)),
+                    'tone' => $tone,
+                    'is_urgent' => $isPresenter || $etatCode === 'BESOIN_AIDE',
+                ];
+            }
+        }
+
         return [
             'summary' => [
                 'tuto_ordre' => $tutoOrdre,
@@ -71,6 +111,7 @@ class EncadrementStatsProvider implements StatMetricProviderInterface
                 'active_count' => (int) ($raw['active_count'] ?? count($items)),
                 'seuil_atteint_count' => (int) ($raw['seuil_atteint_count'] ?? 0),
             ],
+            'rows' => $rows,
             'raw' => $raw,
         ];
     }

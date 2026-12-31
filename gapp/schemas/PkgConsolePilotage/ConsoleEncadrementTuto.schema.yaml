@@ -1,0 +1,39 @@
+# Schéma projection statistique (`storage_driver: stat` — ignoré par `gapp sync`)
+entity: ConsoleEncadrementTuto
+module: PkgConsolePilotage
+table: console_encadrement_tutos
+storage_driver: stat
+stat_provider: stats.encadrement.tuto
+is_pivot: false
+columns:
+  id:
+    reference: ConsoleEncadrementTuto_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  apprenant_nom:
+    reference: ConsoleEncadrementTuto_apprenant_nom
+    type: String
+    nullable: false
+    field_order: 2
+  etat_code:
+    reference: ConsoleEncadrementTuto_etat_code
+    type: String
+    nullable: true
+    field_order: 3
+  tache_titre:
+    reference: ConsoleEncadrementTuto_tache_titre
+    type: String
+    nullable: true
+    field_order: 4
+  date_debut_label:
+    reference: ConsoleEncadrementTuto_date_debut_label
+    type: String
+    nullable: true
+    field_order: 5
+  priority_score:
+    reference: ConsoleEncadrementTuto_priority_score
+    type: Integer
+    nullable: true
+    field_order: 6
