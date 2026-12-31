@@ -146,7 +146,7 @@ trait RealisationTacheWidgetFileAttenteTrait
                         ? __('Apprenant en passage #:num', ['num' => $globalCoursIdx])
                         : trim(($appr?->prenom ?? '') . ' ' . ($appr?->nom ?? __('Apprenant'))),
                     'groupe_code' => $aff->groupe?->code ?? __('Groupe'),
-                    'tache_titre' => $cTask->tache?->titre ?? __('Prototype'),
+                    'tache_titre' => \Modules\PkgCreationTache\Models\Tache::formatDisplayTitle($cTask->tache?->titre) ?: __('Prototype'),
                     'duree_en_cours_formate' => ParametrePedagogiqueService::formatDureeMinutes($dureeMin),
                 ];
                 if (!$isAnonymized) {
@@ -169,7 +169,7 @@ trait RealisationTacheWidgetFileAttenteTrait
                         ? __('Apprenant #:num', ['num' => $globalFileIdx])
                         : trim(($appr?->prenom ?? '') . ' ' . ($appr?->nom ?? __('Apprenant'))),
                     'groupe_code' => $aff->groupe?->code ?? __('Groupe'),
-                    'tache_titre' => $t->tache?->titre ?? __('Prototype'),
+                    'tache_titre' => \Modules\PkgCreationTache\Models\Tache::formatDisplayTitle($t->tache?->titre) ?: __('Prototype'),
                     'rang' => $rang,
                     'minutes_attente' => $minAttente,
                     'temps_attente_formate' => ParametrePedagogiqueService::formatDureeMinutes($minAttente),
@@ -188,7 +188,7 @@ trait RealisationTacheWidgetFileAttenteTrait
                     'apprenant_nom' => $isAnonymized
                         ? __('Apprenant #:num', ['num' => $globalSoutenanceIdx])
                         : trim(($appr?->prenom ?? '') . ' ' . ($appr?->nom ?? __('Apprenant'))),
-                    'tache_titre' => $ht->tache?->titre ?? __('Prototype'),
+                    'tache_titre' => \Modules\PkgCreationTache\Models\Tache::formatDisplayTitle($ht->tache?->titre) ?: __('Prototype'),
                     'delai_formate' => ParametrePedagogiqueService::formatDureeMinutes((float) $ht->cache_delai_attente_minutes),
                     'decision' => $ht->etatRealisationTache?->nom ?? __('Évalué'),
                 ];

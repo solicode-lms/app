@@ -390,7 +390,7 @@ trait TacheAffectationEncadrementWidgetTrait
                 'tache_id' => $ta->tache_id,
                 'tache_ordre' => $ta->tache?->ordre !== null ? (int) $ta->tache->ordre : null,
                 'tuto_slug' => $this->resolveTutoSlug($ta->tache),
-                'tache_titre' => $ta->tache?->titre ?? 'Tâche en cours',
+                'tache_titre' => \Modules\PkgCreationTache\Models\Tache::formatDisplayTitle($ta->tache?->titre) ?: 'Tâche en cours',
                 'tuto_url' => $ta->tache?->chapitre?->lien ?: null,
                 'projet_id' => $ta->affectationProjet?->projet_id,
                 'projet_titre' => $ta->affectationProjet?->projet?->titre ?? '-',
@@ -748,11 +748,10 @@ trait TacheAffectationEncadrementWidgetTrait
             }
         }
 
-        $fallbackText = trim((string) ($chapitreNom ?: $tacheTitre));
+        $fallbackText = \Modules\PkgCreationTache\Models\Tache::formatDisplayTitle($chapitreNom ?: $tacheTitre);
         if ($fallbackText === '') {
             return null;
         }
-        $fallbackText = preg_replace('/^(tutoriel|tuto)\s*[:\-–]\s*/iu', '', $fallbackText) ?? $fallbackText;
         $slug = \Illuminate\Support\Str::slug($fallbackText);
 
         return $slug !== '' ? $slug : $fallbackText;

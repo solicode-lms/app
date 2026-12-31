@@ -524,14 +524,18 @@ class BesoinAideAndSuiviAccompagnementTest extends TestCase
             ->assertOk()
             ->assertJsonPath('workflow_code', 'BESOIN_AIDE');
 
+        // Simuler aussi un Live Coding collectif validé depuis > 2h sur cette TacheAffectation :
+        // vérifier que `synchroniserRemediationPostLiveCoding()` ne ré-écrase PAS le retour à IN_PROGRESS !
+        $ctx['ta1']->update(['date_fin_live_coding_collectif' => now()->subHours(2)]);
+
         // Charger le snapshot Console (alimente le cache CACHE_COURT 60s de BlocageStatsProvider)
         $before = $this->actingAs($ctx['formateurUser'])
             ->getJson(route('consolePilotage.data', ['groupe_id' => $ctx['groupe']->id]))
             ->assertOk();
         $this->assertCount(1, $before->json('aide.rows'));
 
-        // Cliquer Traité alors que la tâche est encore en BESOIN_AIDE :
-        // 1) clôture le suivi, 2) remet automatiquement la tâche en IN_PROGRESS, 3) invalide immédiatement le cache Console
+        // Cliquer Traité alors que la tâche est encore en BESOIN_AIDE (et post-Live Coding expiré) :
+        // 1) clôture le suivi, 2) remet automatiquement la tâche en IN_PROGRESS sans être annulé par le hook auto, 3) invalide immédiatement le cache Console
         $treatRes = $this->actingAs($ctx['formateurUser'])
             ->postJson(route('realisationTaches.marquerAccompagne', ['id' => $rt->id]));
         $this->assertSame(200, $treatRes->status(), $treatRes->getContent());
@@ -540,6 +544,8 @@ class BesoinAideAndSuiviAccompagnementTest extends TestCase
 
         $rtFresh = $rt->fresh('etatRealisationTache.workflowTache');
         $this->assertSame('IN_PROGRESS', $rtFresh->etatRealisationTache->workflowTache->code);
+        $suiviAfter = DB::table('suivi_accompagnements')->where('realisation_tache_id', $rt->id)->first();
+        $this->assertSame(1, (int) $suiviAfter->est_traite);
 
         $after = $this->actingAs($ctx['formateurUser'])
             ->getJson(route('consolePilotage.data', ['groupe_id' => $ctx['groupe']->id]))

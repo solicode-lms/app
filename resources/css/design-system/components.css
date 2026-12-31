@@ -1151,6 +1151,53 @@
     }
 
     /* ------------------------------------------------------------------------
+       Onglets de Modales & Formulaires (.aui-tabs, .aui-tab)
+       ------------------------------------------------------------------------ */
+    .aui-tabs {
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+        overflow-x: auto;
+        border-bottom: 1px solid var(--aui-border);
+        background-color: var(--aui-surface-subtle);
+    }
+
+    .aui-tab {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        padding: 0.6rem 0.9rem;
+        margin-bottom: -1px;
+        border-bottom: 2px solid transparent;
+        border-top-left-radius: var(--aui-radius-sm);
+        border-top-right-radius: var(--aui-radius-sm);
+        font-size: 0.8125rem;
+        font-weight: 500;
+        line-height: 1.25;
+        color: var(--aui-text-secondary);
+        white-space: nowrap;
+        cursor: pointer;
+        transition: color 140ms ease, border-color 140ms ease, background-color 140ms ease;
+    }
+
+    .aui-tab:hover {
+        color: var(--aui-text);
+        background-color: var(--aui-surface-hover);
+    }
+
+    .aui-tab:focus-visible {
+        outline: none;
+        box-shadow: inset 0 0 0 2px var(--aui-brand-ring);
+    }
+
+    .aui-tab.is-active {
+        color: var(--aui-brand);
+        border-bottom-color: var(--aui-brand);
+        background-color: transparent;
+        font-weight: 600;
+    }
+
+    /* ------------------------------------------------------------------------
        Toasts intelligents ActiveUI (.aui-toast, .aui-toast--expanded)
        ------------------------------------------------------------------------ */
     .aui-toast {

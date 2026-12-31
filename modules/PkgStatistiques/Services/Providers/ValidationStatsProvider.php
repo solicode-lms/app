@@ -56,6 +56,7 @@ class ValidationStatsProvider implements StatMetricProviderInterface
                 'entity_type' => 'realisation_tache',
                 'entity_id' => $rtId,
                 'realisation_tache_id' => $rtId,
+                'apprenant_id' => isset($item['apprenant_id']) ? (int) $item['apprenant_id'] : null,
                 'apprenant_nom' => (string) ($item['apprenant_nom'] ?? 'Apprenant'),
                 'tache_id' => isset($item['tache_id']) ? (int) $item['tache_id'] : null,
                 'tache_ordre' => $item['tache_ordre'] ?? null,

@@ -229,6 +229,11 @@ trait RealisationTacheWidgetPilotageTrait
             $taQuery->whereHas('affectationProjet.projet', fn ($q) => $q->where('formateur_id', $formateurId));
         }
 
+        $suiviTable = $this->getSuiviAccompagnementTable();
+        $alreadyTrackedRtIds = $suiviTable
+            ? DB::table($suiviTable)->distinct()->pluck('realisation_tache_id')->map(static fn ($id): int => (int) $id)->all()
+            : [];
+
         foreach ($taQuery->get() as $ta) {
             $affectation = $ta->affectationProjet;
             $seuilMinutes = (int) ($affectation?->seuil_blocage_minutes ?? 30);
@@ -238,9 +243,11 @@ trait RealisationTacheWidgetPilotageTrait
                 continue;
             }
 
+            // Ne jamais ré-écraser une tâche déjà prise en charge ou clôturée par le formateur (`suivi_accompagnements` existant)
             $tachesStagnantes = RealisationTache::query()
                 ->with(['etatRealisationTache.workflowTache', 'tache', 'realisationProjet.affectationProjet.projet'])
                 ->where('tache_affectation_id', $ta->id)
+                ->when(!empty($alreadyTrackedRtIds), fn ($q) => $q->whereNotIn('id', $alreadyTrackedRtIds))
                 ->whereHas('etatRealisationTache.workflowTache', fn ($q) => $q->whereIn('code', $etatsEligiblesAuto))
                 ->get();
 

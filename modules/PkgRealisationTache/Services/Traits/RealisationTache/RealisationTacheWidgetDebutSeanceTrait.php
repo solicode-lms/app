@@ -109,6 +109,7 @@ trait RealisationTacheWidgetDebutSeanceTrait
                     'rt.realisation_projet_id',
                     $hasParallelAllowed ? 'rt.is_parallel_allowed' : DB::raw('0 as is_parallel_allowed'),
                     'rt.updated_at',
+                    't.ordre as tache_ordre',
                     't.titre as tache_titre',
                     't.chapitre_id',
                     't.is_live_coding_task',
@@ -205,7 +206,8 @@ trait RealisationTacheWidgetDebutSeanceTrait
                     $parApprenant[$aid]['in_progress'][] = [
                         'id' => (int) $rt->id,
                         'tache_id' => (int) $rt->tache_id,
-                        'titre' => $rt->tache_titre ?? 'Tâche',
+                        'tache_ordre' => $rt->tache_ordre !== null ? (int) $rt->tache_ordre : null,
+                        'titre' => \Modules\PkgCreationTache\Models\Tache::formatDisplayTitle($rt->tache_titre ?? 'Tâche') ?: 'Tâche',
                         'tuto_url' => $rt->tuto_url ?: null,
                         'projet_id' => $projetId,
                         'affectation_projet_id' => $rp->affectation_projet_id,

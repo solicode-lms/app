@@ -373,6 +373,33 @@ export function dataGrid(config = {}) {
                 }
             });
 
+            window.addEventListener('gapp:filters-changed', (event) => {
+                if (event.detail?.channel !== this.channel) return;
+
+                const nextFilters = event.detail.filters || {};
+                const nextLabels = event.detail.filterLabels || {};
+                this.scope = {};
+                this.scopeLabels = {};
+                this.search = '';
+                this.filters = { ...this.initialFilters, ...nextFilters };
+                if (event.detail.viewType && this.viewTypes.some((vt) => vt.type === event.detail.viewType)) {
+                    this.viewType = event.detail.viewType;
+                }
+                this.page = 1;
+                this.selectedIds = [];
+                this.cancelInlineEdit();
+                Select2Adapter.syncFromForm(
+                    this.gridRootEl(),
+                    this.filters,
+                    'select.select2[data-gapp-filter]',
+                    nextLabels
+                );
+                this._filterChipVersion += 1;
+                this.items = [];
+                this.meta = { ...this.meta, total: 0, from: 0, to: 0, current_page: 1, last_page: 1 };
+                this.fetchItems(false);
+            });
+
             window.addEventListener('gapp:saved', async (event) => {
                 const detail = event.detail || {};
                 const relation = shouldRefreshFromChildEvent(detail, {

@@ -297,13 +297,10 @@
                             <template x-if="!isInlineEditing(item.id, 'etat_realisation_tache_id')">
                                 <div class="space-y-1.5 py-0.5">
                                     <div class="flex items-center gap-1.5">
-                                        <span class="aui-syscolor-badge inline-flex items-center gap-1.5"
+                                        <span class="aui-syscolor-badge"
                                               :data-syscolor="item.etat_color_slug || $store.activeUi.sysColorSlug(item.etat_color)"
-                                              :title="canInlineEdit(item, 'etat_realisation_tache_id') ? '{{ __('Double-cliquer pour modifier le statut') }}' : ''">
-                                            <span class="aui-syscolor-dot"
-                                                  :data-syscolor="item.etat_color_slug || $store.activeUi.sysColorSlug(item.etat_color)"></span>
-                                            <span x-text="item.etat_nom || '—'"></span>
-                                        </span>
+                                              :title="canInlineEdit(item, 'etat_realisation_tache_id') ? '{{ __('Double-cliquer pour modifier le statut') }}' : ''"
+                                              x-text="item.etat_nom || '—'"></span>
                                         <template x-if="canInlineEdit(item, 'etat_realisation_tache_id')">
                                             <button type="button"
                                                     class="aui-btn aui-btn-ghost aui-btn-icon-sm opacity-0 transition-opacity group-hover/etat:opacity-100 focus:opacity-100"

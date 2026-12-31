@@ -64,6 +64,7 @@ class BlocageStatsProvider implements StatMetricProviderInterface
                 'apprenant_id' => isset($item['apprenant_id']) ? (int) $item['apprenant_id'] : null,
                 'apprenant_nom' => (string) ($item['apprenant_nom'] ?? 'Apprenant'),
                 'tache_id' => isset($item['tache_id']) ? (int) $item['tache_id'] : null,
+                'tache_ordre' => isset($item['tache_ordre']) ? (int) $item['tache_ordre'] : null,
                 'tache_titre' => (string) ($item['tache_titre'] ?? ''),
                 'projet_titre' => (string) ($item['projet_titre'] ?? ''),
                 'affectation_projet_id' => isset($item['affectation_projet_id']) ? (int) $item['affectation_projet_id'] : null,

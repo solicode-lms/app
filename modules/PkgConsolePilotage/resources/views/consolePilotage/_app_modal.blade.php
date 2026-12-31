@@ -17,13 +17,21 @@
 
     <div data-aui-modal-body class="flex-1 overflow-y-auto p-4">
         @include('PkgRealisationTache::realisationTache._index', [
-            'isMany' => true,
+            'isMany' => false,
+            'embeddedInModal' => true,
             'channel' => 'console.realisationTache',
             'modalIdPrefix' => 'console-realisationTache',
             'includeModals' => false,
             'lockedFields' => [],
+            'filters' => $realisationTacheFilters ?? [],
             'taches' => $taches ?? collect(),
             'etatRealisationTaches' => $etatRealisationTaches ?? collect(),
+            'workflowTachesList' => $workflowTachesList ?? collect(),
+            'etatsByFormateurAndWorkflow' => $etatsByFormateurAndWorkflow ?? [],
+            'etatsByFormateur' => $etatsByFormateur ?? [],
+            'affectationFormateurMap' => $affectationFormateurMap ?? [],
+            'defaultFilterFormateurId' => $defaultFilterFormateurId ?? null,
+            'isEvaluateur' => $isEvaluateur ?? false,
             'realisationProjets' => $realisationProjets ?? collect(),
             'tacheAffectations' => $tacheAffectations ?? collect(),
             'livrables' => $livrables ?? collect(),
@@ -114,13 +122,15 @@
     </div>
 </x-ui.modal>
 
-{{-- Modales sœurs de niveau racine (Edit / Show) : empilement natif au-dessus des modales CRUD --}}
+{{-- Modales sœurs de niveau racine (Edit / Show / Livrables / Historique) : empilement natif au-dessus des modales CRUD --}}
 @include('PkgRealisationTache::realisationTache._fields', [
     'channel' => 'console.realisationTache',
     'modalIdPrefix' => 'console-realisationTache',
     'lockedFields' => [],
     'taches' => $taches ?? collect(),
     'etatRealisationTaches' => $etatRealisationTaches ?? collect(),
+    'etatsByFormateur' => $etatsByFormateur ?? [],
+    'isEvaluateur' => $isEvaluateur ?? false,
     'realisationProjets' => $realisationProjets ?? collect(),
     'tacheAffectations' => $tacheAffectations ?? collect(),
     'tachesMeta' => $tachesMeta ?? [],
@@ -129,6 +139,33 @@
 @include('PkgRealisationTache::realisationTache._show', [
     'channel' => 'console.realisationTache',
     'modalIdPrefix' => 'console-realisationTache',
+])
+@include('PkgRealisationTache::realisationTache.custom._livrables_modal', [
+    'channel' => 'console.realisationTache',
+    'channelSlug' => 'console-realisationtache',
+    'livrablesChannel' => 'console.realisationTache.livrablesRealisations',
+    'livrablesRealisationPermissions' => $livrablesRealisationPermissions ?? [],
+    'realisationTachePermissions' => $realisationTachePermissions ?? [],
+])
+@include('PkgRealisationProjets::livrablesRealisation._fields', [
+    'channel' => 'console.realisationTache.livrablesRealisations',
+    'modalIdPrefix' => 'console-realisationTache-livrablesRealisations',
+    'lockedFields' => ['realisation_projet_id', 'livrable_id'],
+    'editableFields' => [],
+    'livrables' => $livrables ?? collect(),
+    'realisationProjets' => $realisationProjets ?? collect(),
+])
+@include('PkgRealisationTache::historiqueRealisationTache._fields', [
+    'channel' => 'console.realisationTache.historiqueRealisationTaches',
+    'modalIdPrefix' => 'console-realisationTache-historiqueRealisationTaches',
+    'lockedFields' => ['realisation_tache_id'],
+    'editableFields' => [],
+    'realisationTaches' => $realisationTaches ?? collect(),
+    'users' => $users ?? collect(),
+])
+@include('PkgRealisationTache::historiqueRealisationTache._show', [
+    'channel' => 'console.realisationTache.historiqueRealisationTaches',
+    'modalIdPrefix' => 'console-realisationTache-historiqueRealisationTaches',
 ])
 
 @include('PkgTableauBord::suiviAccompagnement._fields', [

@@ -53,6 +53,7 @@ class TacheService extends BaseTacheService
 
         $data = parent::serializeItem($item);
 
+        $data['titre'] = \Modules\PkgCreationTache\Models\Tache::formatDisplayTitle($data['titre'] ?? $item->titre);
         $data['projet_total_notes'] = $item->projet?->total_notes;
         $data['phaseEvaluation_label'] = $item->phaseEvaluation ? (string) $item->phaseEvaluation : null;
         $data['chapitre_lien'] = $item->chapitre?->lien;

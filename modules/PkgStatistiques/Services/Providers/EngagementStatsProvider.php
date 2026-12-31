@@ -101,6 +101,7 @@ class EngagementStatsProvider implements StatMetricProviderInterface
                     'projet_titre' => (string) ($item['projet_titre'] ?? ($firstTask['projet_titre'] ?? '')),
                     'affectation_projet_id' => isset($item['affectation_projet_id']) ? (int) $item['affectation_projet_id'] : null,
                     'tache_id' => isset($firstTask['tache_id']) ? (int) $firstTask['tache_id'] : null,
+                    'tache_ordre' => isset($firstTask['tache_ordre']) ? (int) $firstTask['tache_ordre'] : null,
                     'tache_titre' => (string) ($firstTask['tache_titre'] ?? ($firstTask['titre'] ?? '')),
                     'tuto_url' => !empty($firstTask['tuto_url']) ? (string) $firstTask['tuto_url'] : null,
                     'parcours_code' => $parcours,

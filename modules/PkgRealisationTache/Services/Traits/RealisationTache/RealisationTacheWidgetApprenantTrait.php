@@ -161,7 +161,7 @@ trait RealisationTacheWidgetApprenantTrait
                     ? (int) $rt->realisationProjet->affectation_projet_id
                     : null,
                 'tache_ordre' => $rt->tache?->ordre !== null ? (int) $rt->tache->ordre : null,
-                'tache_titre' => (string) ($rt->tache?->titre ?? 'Tâche'),
+                'tache_titre' => \Modules\PkgCreationTache\Models\Tache::formatDisplayTitle($rt->tache?->titre) ?: 'Tâche',
                 'projet_titre' => (string) ($rt->realisationProjet?->affectationProjet?->projet?->titre ?? '-'),
                 'etat_code' => $etatCode,
                 'etat_nom' => (string) ($rt->etatRealisationTache?->nom ?? $etatCode ?? ''),

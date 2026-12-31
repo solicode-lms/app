@@ -35,6 +35,20 @@
     $initialFiliereOptions = $normalizeSelectOpts($filterOptions['filieres'] ?? []);
     $initialGroupeOptions = $normalizeSelectOpts($filterOptions['groupes'] ?? []);
     $initialProjetOptions = $normalizeSelectOpts($filterOptions['projets'] ?? []);
+    $showInitialFiliere = !empty($filterOptions['canFilterFiliere']) && !empty($initialFiliereOptions);
+    $showInitialGroupe = !empty($filterOptions['canFilterGroupe']) && !empty($initialGroupeOptions);
+    $showInitialProjet = !empty($filterOptions['canFilterProjet']) && !empty($initialProjetOptions);
+
+    $ssrActiviteRows = $snapshot['activite'] ?? [];
+    $ssrPresents = count(array_filter($ssrActiviteRows, static fn ($r) => ($r['statut_code'] ?? '') !== 'ABSENT'));
+    $ssrEnTravail = count(array_filter($ssrActiviteRows, static fn ($r) => ($r['statut_code'] ?? '') === 'OK'));
+    $ssrAideCount = count($snapshot['aide']['rows'] ?? []);
+    $ssrValCount = count($snapshot['validation'] ?? []);
+    $ssrAssiduiteSeances = count($snapshot['absents']['rows'] ?? []);
+    $ssrUrgencies = count(array_filter($ssrActiviteRows, static fn ($r) => !empty($r['has_raised_hand']) || !empty($r['is_urgent']) || in_array($r['statut_code'] ?? '', ['MULTIPLE', 'SANS_TACHE_30'], true)))
+        + count(array_filter($snapshot['validation'] ?? [], static fn ($r) => !empty($r['is_urgent']) || !empty($r['is_over_48h']) || (int) ($r['priorite'] ?? 2) === 1))
+        + count(array_filter($snapshot['absents']['rows'] ?? [], static fn ($r) => empty($r['est_cloturee'])));
+    $ssrEncCount = count($snapshot['encadrement']['rows'] ?? []);
 
     $groupByOptions = [
         ['value' => 'tutoriel', 'label' => __('Tutoriel / Tâche'), 'description' => __('Regroupe la salle par activité active')],
@@ -259,6 +273,7 @@ window.consolePilotageApp = function (cfg) {
         search: '',
         openDropdownId: null,
         busyActions: {},
+        alpineReady: false,
         loading: false,
         isStale: false,
         liveSyncEnabled: true,
@@ -275,6 +290,7 @@ window.consolePilotageApp = function (cfg) {
         },
 
         init() {
+            this.alpineReady = true;
             this._onVisibilityOrFocus = () => {
                 if (!document.hidden && this.liveSyncEnabled) {
                     this.pollLive();
@@ -315,10 +331,6 @@ window.consolePilotageApp = function (cfg) {
                 this.activeTab = 'activite';
                 return;
             }
-            if (tab === 'assiduite' && this.tabCountAssiduiteSeances() === 0) {
-                this.activeTab = 'activite';
-                return;
-            }
             this.activeTab = tab;
             this.studentTaskContextOverride = null;
             if (tab === 'assiduite') {
@@ -328,9 +340,6 @@ window.consolePilotageApp = function (cfg) {
 
         ensureVisibleTab() {
             if (this.activeTab === 'aide' && this.tabCountAide() === 0) {
-                this.activeTab = 'activite';
-            }
-            if (this.activeTab === 'assiduite' && this.tabCountAssiduiteSeances() === 0) {
                 this.activeTab = 'activite';
             }
             if (this.activiteFilter === 'aide' && this.activiteFilterCounts().aide === 0) {
@@ -421,6 +430,15 @@ window.consolePilotageApp = function (cfg) {
                     this.scheduleLivePoll(nextDelay);
                 }
             }
+        },
+
+        formatTaskLabel(ordre, titre) {
+            const clean = String(titre || '').trim();
+            if (!clean) return '—';
+            if (ordre !== null && ordre !== undefined && String(ordre).trim() !== '') {
+                return '#' + ordre + ' · ' + clean;
+            }
+            return clean;
         },
 
         // Helpers options ActiveUI auiSelect
@@ -536,7 +554,8 @@ window.consolePilotageApp = function (cfg) {
                     if (!byTask.has(key)) {
                         byTask.set(key, {
                             key,
-                            label: r.tache_titre || 'Activité en cours',
+                            label: this.formatTaskLabel(r.tache_ordre, r.tache_titre || 'Activité en cours'),
+                            ordre: r.tache_ordre ?? 9999,
                             parcours: r.parcours_code || '',
                             tutoUrl: r.tuto_url || null,
                             classScope: r.actions?.groupe_tache_scope || null,
@@ -756,15 +775,12 @@ window.consolePilotageApp = function (cfg) {
             return (this.snapshot.aide?.rows || []).length;
         },
 
-        tabLabelEncadrement() {
-            if (this.urgencyOnly) {
-                return String(this.filteredEncadrement().length);
-            }
-            const s = this.snapshot.badges?.encadrement || {};
-            if (s.lc_n1_running) return 'En cours';
-            if (s.lc_n1_ready) return 'Prêt';
-            if (s.tuto_ordre) return 'Tuto #' + s.tuto_ordre;
-            return String((this.snapshot.encadrement?.rows || []).length);
+        tabCountEncadrement() {
+            return this.filteredEncadrement().length;
+        },
+
+        tabBadgeClassEncadrement() {
+            return this.tabCountEncadrement() > 0 ? 'aui-badge-amber' : 'aui-badge-neutral';
         },
 
         tabCountValidation() {
@@ -1142,11 +1158,10 @@ window.consolePilotageApp = function (cfg) {
             window.Alpine?.store('activeUi')?.openModal('console-crud-realisation-tache', {
                 title: title || 'Réalisations Tâches',
             });
-            window.dispatchEvent(new CustomEvent('gapp:scope-changed', {
+            window.dispatchEvent(new CustomEvent('gapp:filters-changed', {
                 detail: {
                     channel: 'console.realisationTache',
-                    scope: scope || {},
-                    forceFetch: true,
+                    filters: scope || {},
                 },
             }));
         },
@@ -1163,15 +1178,15 @@ window.consolePilotageApp = function (cfg) {
             }));
         },
 
-        openSuiviAccompagnementsModal(fullUrl = '') {
+        openSuiviAccompagnementsModal(fullUrl = '', scope = {}, title = '') {
             this.crudModalFullUrls.suiviAccompagnement = fullUrl || '';
             window.Alpine?.store('activeUi')?.openModal('console-crud-suivi-accompagnement', {
-                title: "Suivis d'accompagnement",
+                title: title || "Suivis d'accompagnement",
             });
             window.dispatchEvent(new CustomEvent('gapp:scope-changed', {
                 detail: {
                     channel: 'console.suiviAccompagnement',
-                    scope: {},
+                    scope: scope || {},
                     forceFetch: true,
                 },
             }));
@@ -1219,7 +1234,7 @@ window.consolePilotageApp = function (cfg) {
         <div class="flex flex-wrap items-center gap-2">
             {{-- Filière (ActiveUI Select filtrable) --}}
             <div x-show="filterOptions.canFilterFiliere && (filterOptions.filieres || []).length > 0"
-                 x-cloak
+                 @if(!$showInitialFiliere) style="display: none;" @endif
                  class="w-40 sm:w-44">
                 <x-ui.select
                     id="console-filter-filiere"
@@ -1235,7 +1250,7 @@ window.consolePilotageApp = function (cfg) {
 
             {{-- Groupe / Cohorte (ActiveUI Select filtrable) --}}
             <div x-show="filterOptions.canFilterGroupe && (filterOptions.groupes || []).length > 0"
-                 x-cloak
+                 @if(!$showInitialGroupe) style="display: none;" @endif
                  class="w-40 sm:w-44">
                 <x-ui.select
                     id="console-filter-groupe"
@@ -1251,7 +1266,7 @@ window.consolePilotageApp = function (cfg) {
 
             {{-- Projet / Session (ActiveUI Select filtrable) --}}
             <div x-show="filterOptions.canFilterProjet && (filterOptions.projets || []).length > 0"
-                 x-cloak
+                 @if(!$showInitialProjet) style="display: none;" @endif
                  class="w-48 sm:w-56">
                 <x-ui.select
                     id="console-filter-projet"
@@ -1290,35 +1305,37 @@ window.consolePilotageApp = function (cfg) {
 
         <div class="flex flex-wrap items-center gap-1.5">
             <button type="button"
-                    class="aui-btn aui-btn-sm aui-tooltip"
+                    class="aui-btn aui-btn-sm aui-tooltip {{ !empty($initialUiPrefs['urgences_only']) ? 'aui-btn-danger-soft font-semibold' : 'aui-btn-secondary' }}"
                     :class="urgencyOnly ? 'aui-btn-danger-soft font-semibold' : 'aui-btn-secondary'"
                     data-aui-tooltip="{{ __('Afficher uniquement les urgences') }}"
                     @click="toggleUrgencyOnly()">
                 <i class="fas fa-bolt"></i>
                 <span>{{ __('Urgences') }}</span>
-                <span class="aui-badge aui-tabular"
+                <span class="aui-badge aui-tabular {{ $ssrUrgencies > 0 ? 'aui-badge-danger' : 'aui-badge-neutral' }}"
                       :class="totalUrgenciesCount() > 0 ? 'aui-badge-danger' : 'aui-badge-neutral'"
-                      x-text="totalUrgenciesCount()"></span>
+                      x-text="totalUrgenciesCount()">{{ $ssrUrgencies }}</span>
             </button>
 
             <button type="button"
                     @click="toggleLiveSync()"
                     class="aui-tooltip inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] aui-tabular transition"
+                    style="background-color: var(--aui-status-success-soft); border-color: var(--aui-status-success-border); color: var(--aui-status-success-text);"
                     :style="liveSyncEnabled
                         ? { backgroundColor: 'var(--aui-status-success-soft)', borderColor: 'var(--aui-status-success-border)', color: 'var(--aui-status-success-text)' }
                         : { backgroundColor: 'var(--aui-surface-subtle)', borderColor: 'var(--aui-border)', color: 'var(--aui-text-muted)' }"
                     :data-aui-tooltip="liveSyncEnabled ? '{{ __('Synchronisation en direct active (cliquer pour mettre en pause)') }}' : '{{ __('Synchronisation en pause (cliquer pour reprendre)') }}'">
-                <span class="h-2 w-2 rounded-full"
+                <span class="h-2 w-2 rounded-full animate-pulse"
                       :class="{ 'animate-pulse': liveSyncEnabled }"
+                      style="background-color: var(--aui-status-success);"
                       :style="{ backgroundColor: liveSyncEnabled ? 'var(--aui-status-success)' : 'var(--aui-status-neutral)' }"></span>
-                <span class="hidden sm:inline font-medium" x-text="liveSyncEnabled ? '{{ __('En direct') }}' : '{{ __('Pause') }}'"></span>
-                <strong x-text="snapshot.updated_time || '--:--'"></strong>
+                <span class="hidden sm:inline font-medium" x-text="liveSyncEnabled ? '{{ __('En direct') }}' : '{{ __('Pause') }}'">{{ __('En direct') }}</span>
+                <strong x-text="snapshot.updated_time || '--:--'">{{ $snapshot['updated_time'] ?? '--:--' }}</strong>
             </button>
 
             <button type="button"
                     :disabled="loading"
                     @click="forceRefresh()"
-                    class="aui-btn aui-btn-sm aui-tooltip"
+                    class="aui-btn aui-btn-sm aui-btn-secondary aui-btn-icon-sm aui-tooltip"
                     :class="isStale ? 'aui-btn-warning-soft font-semibold' : 'aui-btn-secondary aui-btn-icon-sm'"
                     :data-aui-tooltip="isStale ? '{{ __('Nouvelles données disponibles — Mettre à jour') }}' : '{{ __('Actualiser les données') }}'">
                 <i class="fas fa-sync-alt" :class="{ 'fa-spin': loading }"></i>
@@ -1327,144 +1344,99 @@ window.consolePilotageApp = function (cfg) {
         </div>
     </div>
 
-    {{-- CORPS : ZONE 2 (Poste Central 12/12 par défaut, 8/12 si apprenant sélectionné) + ZONE 3 (Panneau Droit Split 100 % Tâches apprenant) --}}
+    {{-- CORPS : ZONE 2 (100 % pleine largeur lg:col-span-12 dès 0 ms, passe à 8/12 uniquement au clic sur un apprenant) + ZONE 3 --}}
     <div class="grid grid-cols-1 gap-2.5 lg:grid-cols-12">
 
         {{-- ZONE 2 : Espace Classe & Poste Central --}}
-        <section class="aui-card flex flex-col overflow-hidden"
-                 :class="isRightPanelVisible() ? 'lg:col-span-8' : 'lg:col-span-12'">
+        <section class="aui-card flex flex-col overflow-hidden lg:col-span-12"
+                 :class="{ 'lg:col-span-8': isRightPanelVisible(), 'lg:col-span-12': !isRightPanelVisible() }">
 
-            {{-- BARRE 2 : 5 Onglets underline + Recherche + Éditer (N) + Cadres/Liste (masqué en mode split) --}}
-            <div class="flex flex-wrap items-center justify-between gap-2 border-b px-3"
-                 style="border-color: var(--aui-border); background-color: var(--aui-surface);">
-                <div class="flex items-stretch gap-0.5 overflow-x-auto" role="tablist">
-                    <button type="button"
-                            role="tab"
-                            class="aui-console-tab"
-                            :class="{ 'is-active': activeTab === 'activite' }"
-                            :aria-selected="activeTab === 'activite'"
-                            @click="setActiveTab('activite')">
-                        <i class="fas fa-users text-xs"></i>
-                        <span>{{ __('Ma Classe') }}</span>
-                        <span class="aui-badge aui-tabular"
-                              :class="tabBadgeClassActivite()"
-                              x-text="tabCountActivite()"></span>
-                    </button>
+            {{-- BARRE 2 : 100 % dédiée aux 5 Onglets underline (sans scroll : overflow-visible pour les infobulles ActiveUI) --}}
+            <div class="flex flex-wrap items-stretch overflow-visible border-b px-3"
+                 style="border-color: var(--aui-border); background-color: var(--aui-surface);"
+                 role="tablist">
+                <button type="button"
+                        role="tab"
+                        class="aui-console-tab aui-tooltip aui-tooltip-start is-active"
+                        :class="{ 'is-active': activeTab === 'activite' }"
+                        :aria-selected="activeTab === 'activite'"
+                        data-aui-tooltip="{{ __('Ma Classe') }}"
+                        @click="setActiveTab('activite')">
+                    <i class="fas fa-users text-xs"></i>
+                    <span x-show="!isRightPanelVisible()">{{ __('Ma Classe') }}</span>
+                    <span class="aui-badge aui-badge-neutral aui-tabular"
+                          :class="tabBadgeClassActivite()"
+                          x-text="tabCountActivite()">{{ $ssrEnTravail }}/{{ $ssrPresents }}</span>
+                </button>
 
-                    {{-- Masqué automatiquement quand 0 demande d'aide --}}
-                    <button type="button"
-                            role="tab"
-                            x-show="tabCountAide() > 0"
-                            x-cloak
-                            class="aui-console-tab"
-                            :class="{ 'is-active': activeTab === 'aide' }"
-                            :aria-selected="activeTab === 'aide'"
-                            @click="setActiveTab('aide')">
-                        <i class="fas fa-hand-paper text-xs" style="color: var(--aui-status-danger);"></i>
-                        <span>{{ __("Besoin d'aide") }}</span>
-                        <span class="aui-badge aui-badge-danger aui-tabular"
-                              x-text="tabCountAide()"></span>
-                    </button>
+                {{-- Masqué automatiquement quand 0 demande d'aide --}}
+                <button type="button"
+                        role="tab"
+                        x-show="tabCountAide() > 0"
+                        @if($ssrAideCount === 0) style="display: none;" @endif
+                        class="aui-console-tab aui-tooltip"
+                        :class="{ 'is-active': activeTab === 'aide' }"
+                        :aria-selected="activeTab === 'aide'"
+                        data-aui-tooltip="{{ __("Besoin d'aide") }}"
+                        @click="setActiveTab('aide')">
+                    <i class="fas fa-hand-paper text-xs" style="color: var(--aui-status-danger);"></i>
+                    <span x-show="!isRightPanelVisible()">{{ __("Besoin d'aide") }}</span>
+                    <span class="aui-badge aui-badge-danger aui-tabular"
+                          x-text="tabCountAide()">{{ $ssrAideCount }}</span>
+                </button>
 
-                    <button type="button"
-                            role="tab"
-                            class="aui-console-tab aui-tooltip"
-                            :class="{ 'is-active': activeTab === 'encadrement' }"
-                            :aria-selected="activeTab === 'encadrement'"
-                            @click="setActiveTab('encadrement')"
-                            data-aui-tooltip="{{ __('Activité en cours : tutoriel actif et Live Coding') }}">
-                        <i class="fas fa-chalkboard-teacher text-xs"></i>
-                        <span>{{ __('Encadrement') }}</span>
-                        <span class="aui-badge aui-badge-brand aui-tabular"
-                              x-text="tabLabelEncadrement()"></span>
-                    </button>
+                <button type="button"
+                        role="tab"
+                        class="aui-console-tab aui-tooltip"
+                        :class="{ 'is-active': activeTab === 'encadrement' }"
+                        :aria-selected="activeTab === 'encadrement'"
+                        @click="setActiveTab('encadrement')"
+                        data-aui-tooltip="{{ __('Encadrement — Activité en cours et Live Coding') }}">
+                    <i class="fas fa-chalkboard-teacher text-xs"></i>
+                    <span x-show="!isRightPanelVisible()">{{ __('Encadrement') }}</span>
+                    <span class="aui-badge aui-tabular {{ $ssrEncCount > 0 ? 'aui-badge-amber' : 'aui-badge-neutral' }}"
+                          :class="tabBadgeClassEncadrement()"
+                          x-text="tabCountEncadrement()">{{ $ssrEncCount }}</span>
+                </button>
 
-                    <button type="button"
-                            role="tab"
-                            class="aui-console-tab"
-                            :class="{ 'is-active': activeTab === 'validation' }"
-                            :aria-selected="activeTab === 'validation'"
-                            @click="setActiveTab('validation')">
-                        <i class="fas fa-check-double text-xs"></i>
-                        <span>Validation</span>
-                        <span class="aui-badge aui-tabular"
-                              :class="tabBadgeClassValidation()"
-                              x-text="tabCountValidation()"></span>
-                    </button>
+                <button type="button"
+                        role="tab"
+                        class="aui-console-tab aui-tooltip"
+                        :class="{ 'is-active': activeTab === 'validation' }"
+                        :aria-selected="activeTab === 'validation'"
+                        data-aui-tooltip="Validation"
+                        @click="setActiveTab('validation')">
+                    <i class="fas fa-check-double text-xs"></i>
+                    <span x-show="!isRightPanelVisible()">Validation</span>
+                    <span class="aui-badge aui-badge-neutral aui-tabular"
+                          :class="tabBadgeClassValidation()"
+                          x-text="tabCountValidation()">{{ $ssrValCount }}</span>
+                </button>
 
-                    {{-- Assiduité déplacée en onglet après Validation (masqué si aucune séance du jour) --}}
-                    <button type="button"
-                            role="tab"
-                            x-show="tabCountAssiduiteSeances() > 0"
-                            x-cloak
-                            class="aui-console-tab"
-                            :class="{ 'is-active': activeTab === 'assiduite' }"
-                            :aria-selected="activeTab === 'assiduite'"
-                            @click="setActiveTab('assiduite')">
-                        <i class="fas fa-user-clock text-xs" style="color: var(--aui-status-amber);"></i>
-                        <span>{{ __('Assiduité') }}</span>
-                        <span class="aui-badge aui-tabular"
-                              :class="assiduiteTabBadgeClass()"
-                              x-text="assiduiteAbsentsCount() > 0 ? (assiduiteAbsentsCount() + ' abs.') : tabCountAssiduiteSeances()"></span>
-                    </button>
-                </div>
-
-                <div class="flex items-center gap-1.5 py-1">
-                    <div class="relative">
-                        <i class="fas fa-search pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[10px]"
-                           style="color: var(--aui-text-muted);"></i>
-                        <input type="search"
-                               x-model="search"
-                               class="aui-input aui-input-sm pl-7"
-                               :class="isRightPanelVisible() ? 'w-32 sm:w-36' : 'w-36 sm:w-44'"
-                               placeholder="{{ __('Rechercher...') }}">
-                    </div>
-
-                    {{-- Action groupée sur la liste filtrée/affichée (modale native Gapp V3 Bulk Edit + Discussion) --}}
-                    <button type="button"
-                            x-show="canBulkEdit && activeTab !== 'assiduite' && visibleBulkTargets().ids.length > 0"
-                            x-cloak
-                            class="aui-btn aui-btn-soft aui-btn-sm aui-tooltip"
-                            :data-aui-tooltip="'Éditer ou discuter avec les ' + visibleBulkTargets().ids.length + ' tâche(s) affichée(s)'"
-                            @click="openBulkEditForVisibleList()">
-                        <i class="fas fa-pen text-[11px]"></i>
-                        <span>{{ __('Éditer') }}</span>
-                        <span class="aui-badge aui-badge-brand aui-tabular" x-text="visibleBulkTargets().ids.length"></span>
-                    </button>
-
-                    {{-- Sélecteur Cadres / Liste présent sur TOUS les onglets (masqué quand le panneau droit est ouvert) --}}
-                    <div class="aui-segmented"
-                         x-show="!isRightPanelVisible()"
-                         role="group"
-                         aria-label="{{ __('Mode d\'affichage') }}">
-                        <button type="button"
-                                class="aui-segmented-btn aui-tooltip"
-                                :class="{ 'is-active': currentTabView() === 'classe' }"
-                                @click="setCurrentTabView('classe')"
-                                data-aui-tooltip="{{ __('Affichage en cadres') }}">
-                            <i class="fas fa-th-large"></i>
-                            <span class="hidden sm:inline">{{ __('Cadres') }}</span>
-                        </button>
-                        <button type="button"
-                                class="aui-segmented-btn aui-tooltip"
-                                :class="{ 'is-active': currentTabView() === 'table' }"
-                                @click="setCurrentTabView('table')"
-                                data-aui-tooltip="{{ __('Affichage en liste') }}">
-                            <i class="fas fa-list"></i>
-                            <span class="hidden sm:inline">{{ __('Liste') }}</span>
-                        </button>
-                    </div>
-                </div>
+                {{-- Onglet Absences toujours visible juste après Validation --}}
+                <button type="button"
+                        role="tab"
+                        class="aui-console-tab aui-tooltip"
+                        :class="{ 'is-active': activeTab === 'assiduite' }"
+                        :aria-selected="activeTab === 'assiduite'"
+                        data-aui-tooltip="{{ __('Absences') }}"
+                        @click="setActiveTab('assiduite')">
+                    <i class="fas fa-user-clock text-xs" style="color: var(--aui-status-amber);"></i>
+                    <span x-show="!isRightPanelVisible()">{{ __('Absences') }}</span>
+                    <span class="aui-badge aui-tabular {{ $ssrAssiduiteSeances > 0 ? 'aui-badge-amber' : 'aui-badge-neutral' }}"
+                          :class="assiduiteTabBadgeClass()"
+                          x-text="assiduiteAbsentsCount() > 0 ? (assiduiteAbsentsCount() + ' abs.') : tabCountAssiduiteSeances()">{{ $ssrAssiduiteSeances }}</span>
+                </button>
             </div>
 
-            {{-- MICRO-LIGNE DE SOUS-FILTRES (uniquement sur Ma Classe, Validation ou mode Urgences actif) --}}
-            <div x-show="activeTab === 'activite' || activeTab === 'validation' || urgencyOnly"
-                 class="flex flex-wrap items-center justify-between gap-2 border-b px-3 py-1.5 text-xs"
+            {{-- BARRE D'OUTILS CONTEXTUELLE COMPACTE (Filtres à gauche | Recherche, Éditer, Grouper, Cadres/Liste à droite) --}}
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b px-3 py-1.5 text-xs"
                  style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
 
-                {{-- Pilules Ma Classe + sélecteur ActiveUI Grouper (masqué en mode split) --}}
-                <div x-show="activeTab === 'activite'" class="flex flex-1 flex-wrap items-center justify-between gap-2">
-                    <div class="flex flex-wrap items-center gap-1">
+                {{-- Zone gauche : sous-filtres de l'onglet actif --}}
+                <div class="flex flex-wrap items-center gap-1.5">
+                    {{-- Pilules Ma Classe --}}
+                    <div x-show="activeTab === 'activite'" class="flex flex-wrap items-center gap-1">
                         <button type="button" class="aui-stat-pill" :class="{ 'is-active': activiteFilter === 'all' }" @click="activiteFilter = 'all'">
                             <span>{{ __('Tous') }}</span>
                             <span class="aui-tabular font-semibold opacity-80" x-text="'(' + activiteFilterCounts().all + ')'"></span>
@@ -1501,56 +1473,149 @@ window.consolePilotageApp = function (cfg) {
                         </button>
                     </div>
 
-                    <div class="inline-flex items-center gap-1.5" x-show="!isRightPanelVisible()">
-                        <span class="text-[11px] font-medium" style="color: var(--aui-text-muted);">
-                            <i class="fas fa-layer-group mr-0.5"></i>{{ __('Grouper') }}
-                        </span>
-                        <div class="w-44">
-                            <x-ui.select
-                                id="console-group-by"
-                                size="sm"
-                                :clearable="false"
-                                :options="$groupByOptions"
-                                :value="$initialUiPrefs['activite_group_by'] ?? 'tutoriel'"
-                                :placeholder="__('Grouper par...')"
-                                :search-placeholder="__('Critère...')"
-                                x-effect="setValue(activiteGroupBy)"
-                                @aui-select-change="setActiviteGroupBy($event.detail.value)"
-                            />
-                        </div>
+                    {{-- Pilules Validation --}}
+                    <div x-show="activeTab === 'validation'" x-cloak class="flex flex-wrap items-center gap-1">
+                        @foreach([
+                            ['all', 'Toutes'],
+                            ['p1', 'Live Coding · Tuto'],
+                            ['p2', 'Tâche normale'],
+                            ['over48', '> 48h'],
+                        ] as [$key, $label])
+                            <button type="button"
+                                    class="aui-stat-pill"
+                                    :class="{ 'is-active': valFilter === '{{ $key }}' }"
+                                    @click="valFilter = '{{ $key }}'">
+                                {{ __($label) }}
+                            </button>
+                        @endforeach
+                    </div>
+
+                    {{-- Outil Historique pour Besoin d'aide --}}
+                    <div x-show="activeTab === 'aide'" x-cloak class="flex items-center gap-2">
+                        <span style="color: var(--aui-text-muted);"
+                              x-text="filteredAide().length + ' demande' + (filteredAide().length > 1 ? 's' : '') + ' en attente'"></span>
+                        <template x-if="snapshot.aide?.historique_modal_url">
+                            <button type="button"
+                                    class="aui-btn aui-btn-secondary aui-btn-xs aui-tooltip"
+                                    data-aui-tooltip="{{ __('Consulter l\'historique des accompagnements') }}"
+                                    @click="openSuiviAccompagnementsModal(snapshot.aide.historique_full_url)">
+                                <i class="fas fa-history"></i>
+                                <span>{{ __('Historique') }}</span>
+                            </button>
+                        </template>
+                    </div>
+
+                    {{-- Indicateur mode Urgences actif --}}
+                    <div x-show="urgencyOnly"
+                         x-cloak
+                         class="inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-semibold"
+                         style="background-color: var(--aui-status-danger-soft); border-color: var(--aui-status-danger-border); color: var(--aui-status-danger-text);">
+                        <i class="fas fa-bolt text-[10px]"></i>
+                        <span>{{ __('Urgences actives') }}</span>
+                        <button type="button" class="underline hover:opacity-80" @click="toggleUrgencyOnly()">{{ __('Tout afficher') }}</button>
                     </div>
                 </div>
 
-                {{-- Pilules Validation --}}
-                <div x-show="activeTab === 'validation'" x-cloak class="flex flex-wrap items-center gap-1">
-                    @foreach([
-                        ['all', 'Toutes'],
-                        ['p1', 'Live Coding · Tuto'],
-                        ['p2', 'Tâche normale'],
-                        ['over48', '> 48h'],
-                    ] as [$key, $label])
-                        <button type="button"
-                                class="aui-stat-pill"
-                                :class="{ 'is-active': valFilter === '{{ $key }}' }"
-                                @click="valFilter = '{{ $key }}'">
-                            {{ __($label) }}
-                        </button>
-                    @endforeach
-                </div>
+                {{-- Zone droite : Recherche, Éditer (N), Grouper et Cadres/Liste --}}
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <div class="relative">
+                        <i class="fas fa-search pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[10px]"
+                           style="color: var(--aui-text-muted);"></i>
+                        <input type="search"
+                               x-model="search"
+                               class="aui-input aui-input-sm pl-7"
+                               :class="isRightPanelVisible() ? 'w-32 sm:w-36' : 'w-36 sm:w-44'"
+                               placeholder="{{ __('Rechercher...') }}">
+                    </div>
 
-                {{-- Indicateur mode Urgences actif --}}
-                <div x-show="urgencyOnly"
-                     x-cloak
-                     class="inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-semibold"
-                     style="background-color: var(--aui-status-danger-soft); border-color: var(--aui-status-danger-border); color: var(--aui-status-danger-text);">
-                    <i class="fas fa-bolt text-[10px]"></i>
-                    <span>{{ __('Urgences actives') }}</span>
-                    <button type="button" class="underline hover:opacity-80" @click="toggleUrgencyOnly()">{{ __('Tout afficher') }}</button>
+                    {{-- Action groupée sur la liste filtrée/affichée (modale native Gapp V3 Bulk Edit + Discussion) --}}
+                    <button type="button"
+                            x-show="canBulkEdit && activeTab !== 'assiduite' && visibleBulkTargets().ids.length > 0"
+                            x-cloak
+                            class="aui-btn aui-btn-soft aui-btn-xs aui-tooltip"
+                            :data-aui-tooltip="'Éditer ou discuter avec les ' + visibleBulkTargets().ids.length + ' tâche(s) affichée(s)'"
+                            @click="openBulkEditForVisibleList()">
+                        <i class="fas fa-pen text-[10px]"></i>
+                        <span>{{ __('Éditer') }}</span>
+                        <span class="aui-badge aui-badge-brand aui-tabular" x-text="visibleBulkTargets().ids.length"></span>
+                    </button>
+
+                    {{-- Sélecteur ActiveUI Grouper (uniquement sur Ma Classe et hors mode split) --}}
+                    <div class="w-40" x-show="activeTab === 'activite' && !isRightPanelVisible()">
+                        <x-ui.select
+                            id="console-group-by"
+                            size="sm"
+                            :clearable="false"
+                            :options="$groupByOptions"
+                            :value="$initialUiPrefs['activite_group_by'] ?? 'tutoriel'"
+                            :placeholder="__('Grouper par...')"
+                            :search-placeholder="__('Critère...')"
+                            x-effect="setValue(activiteGroupBy)"
+                            @aui-select-change="setActiviteGroupBy($event.detail.value)"
+                        />
+                    </div>
+
+                    {{-- Sélecteur Cadres / Liste présent sur TOUS les onglets (masqué quand le panneau droit est ouvert) --}}
+                    <div class="aui-segmented"
+                         x-show="!isRightPanelVisible()"
+                         role="group"
+                         aria-label="{{ __('Mode d\'affichage') }}">
+                        <button type="button"
+                                class="aui-segmented-btn aui-tooltip"
+                                :class="{ 'is-active': currentTabView() === 'classe' }"
+                                @click="setCurrentTabView('classe')"
+                                data-aui-tooltip="{{ __('Affichage en cadres') }}">
+                            <i class="fas fa-th-large"></i>
+                            <span class="hidden sm:inline">{{ __('Cadres') }}</span>
+                        </button>
+                        <button type="button"
+                                class="aui-segmented-btn aui-tooltip"
+                                :class="{ 'is-active': currentTabView() === 'table' }"
+                                @click="setCurrentTabView('table')"
+                                data-aui-tooltip="{{ __('Affichage en liste') }}">
+                            <i class="fas fa-list"></i>
+                            <span class="hidden sm:inline">{{ __('Liste') }}</span>
+                        </button>
+                    </div>
                 </div>
             </div>
 
-            {{-- CORPS SCROLLABLE DE L'ONGLET ACTIF (surface maximisée) --}}
-            <div class="max-h-[calc(100vh-12rem)] overflow-y-auto p-3">
+            {{-- CORPS SCROLLABLE DE L'ONGLET ACTIF (surface maximisée + skeleton plein écran avant hydratation Alpine) --}}
+            <div class="max-h-[calc(100vh-12rem)] min-h-[24rem] overflow-y-auto p-3">
+
+                {{-- Skeleton ActiveUI plein écran affiché uniquement durant le chargement initial avant init() Alpine --}}
+                <div id="console-boot-skeleton" x-show="!alpineReady" class="space-y-3.5 animate-pulse" aria-hidden="true">
+                    <div class="flex items-center justify-between rounded-lg border px-3 py-2"
+                         style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                        <div class="flex items-center gap-2">
+                            <div class="h-5 w-20 rounded-full" style="background-color: var(--aui-border);"></div>
+                            <div class="h-4 w-48 rounded" style="background-color: var(--aui-border);"></div>
+                        </div>
+                        <div class="h-5 w-24 rounded-full" style="background-color: var(--aui-border);"></div>
+                    </div>
+                    <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+                        @for ($sk = 0; $sk < 8; $sk++)
+                            <div class="rounded-lg border p-3 space-y-2.5"
+                                 style="border-color: var(--aui-border); background-color: var(--aui-surface);">
+                                <div class="flex items-center gap-2.5">
+                                    <div class="h-9 w-9 shrink-0 rounded-full" style="background-color: var(--aui-surface-subtle);"></div>
+                                    <div class="flex-1 space-y-1.5">
+                                        <div class="h-3.5 w-2/3 rounded" style="background-color: var(--aui-border);"></div>
+                                        <div class="h-3 w-1/3 rounded" style="background-color: var(--aui-surface-subtle);"></div>
+                                    </div>
+                                </div>
+                                <div class="h-6 w-full rounded-md" style="background-color: var(--aui-surface-subtle);"></div>
+                                <div class="flex items-center justify-between">
+                                    <div class="h-4 w-16 rounded-full" style="background-color: var(--aui-surface-subtle);"></div>
+                                    <div class="h-5 w-14 rounded" style="background-color: var(--aui-surface-subtle);"></div>
+                                </div>
+                            </div>
+                        @endfor
+                    </div>
+                </div>
+
+                {{-- Contenu hydraté Alpine (zéro flash vide ni entête de table orphelin avant init()) --}}
+                <div x-show="alpineReady" x-cloak>
 
                 {{-- ================================================================ --}}
                 {{-- ONGLET 1 : MA CLASSE (Cadres / Liste groupés par critère choisi) --}}
@@ -1649,7 +1714,7 @@ window.consolePilotageApp = function (cfg) {
                                             <template x-if="row.statut_code !== 'ABSENT'">
                                                 <div class="truncate rounded-md px-2 py-1 text-[11px]"
                                                      style="background-color: var(--aui-surface-subtle); color: var(--aui-text-secondary);"
-                                                     x-text="row.tache_titre || row.aide_tache_titre || (row.sans_tache_label ? ('Sans tâche · ' + row.sans_tache_label) : '—')"></div>
+                                                     x-text="row.tache_titre ? formatTaskLabel(row.tache_ordre, row.tache_titre) : (row.aide_tache_titre || (row.sans_tache_label ? ('Sans tâche · ' + row.sans_tache_label) : '—'))"></div>
                                             </template>
 
                                             {{-- Pied de cadre uniforme : État à gauche | Actions + Éditer + Tâches à droite --}}
@@ -1778,7 +1843,7 @@ window.consolePilotageApp = function (cfg) {
                                                             </template>
                                                         </div>
                                                         <div class="text-[11px]" style="color: var(--aui-text-muted);"
-                                                             x-text="row.tache_titre || row.aide_tache_titre || (row.sans_tache_label ? ('Sans tâche · ' + row.sans_tache_label) : '—')"></div>
+                                                             x-text="row.tache_titre ? formatTaskLabel(row.tache_ordre, row.tache_titre) : (row.aide_tache_titre || (row.sans_tache_label ? ('Sans tâche · ' + row.sans_tache_label) : '—'))"></div>
                                                     </div>
                                                 </div>
                                             </td>
@@ -1853,18 +1918,6 @@ window.consolePilotageApp = function (cfg) {
                 {{-- ONGLET 2 : BESOIN D'AIDE (auto-masqué si 0 ; Cadres + Liste)     --}}
                 {{-- ================================================================ --}}
                 <div x-show="activeTab === 'aide'" x-cloak class="space-y-2.5">
-                    <div class="flex items-center justify-between gap-2 text-xs" x-show="snapshot.aide?.historique_modal_url">
-                        <span style="color: var(--aui-text-muted);"
-                              x-text="filteredAide().length + ' demande' + (filteredAide().length > 1 ? 's' : '') + ' en attente'"></span>
-                        <button type="button"
-                                class="aui-btn aui-btn-secondary aui-btn-xs aui-tooltip"
-                                data-aui-tooltip="{{ __('Consulter l\'historique des accompagnements') }}"
-                                @click="openSuiviAccompagnementsModal(snapshot.aide.historique_full_url)">
-                            <i class="fas fa-history"></i>
-                            <span>{{ __('Historique') }}</span>
-                        </button>
-                    </div>
-
                     {{-- VUE CADRES (anatomie uniforme avec Ma Classe) --}}
                     <div x-show="currentTabView() === 'classe' && filteredAide().length > 0" :class="cardsGridClass()">
                         <template x-for="row in filteredAide()" :key="'aide-card-' + row.id">
@@ -1898,7 +1951,7 @@ window.consolePilotageApp = function (cfg) {
 
                                 <div class="truncate rounded-md px-2 py-1 text-[11px]"
                                      style="background-color: var(--aui-surface-subtle); color: var(--aui-text-secondary);"
-                                     x-text="row.tache_titre"></div>
+                                     x-text="formatTaskLabel(row.tache_ordre, row.tache_titre)"></div>
 
                                 {{-- Pied de cadre uniforme : État à gauche | Actions + Éditer + Tâches à droite --}}
                                 <div class="mt-auto flex flex-wrap items-center justify-between gap-1.5" @click.stop>
@@ -1921,11 +1974,19 @@ window.consolePilotageApp = function (cfg) {
                                         <template x-if="row.actions?.en_cours_url">
                                             <button type="button"
                                                     class="aui-btn aui-btn-secondary aui-btn-xs aui-tooltip"
-                                                    data-aui-tooltip="{{ __('Reprendre cette tâche en cours') }}"
+                                                    data-aui-tooltip="{{ __('Mettre la tâche en cours') }}"
                                                     :disabled="isActionBusy('aide-c-enc-' + row.id)"
                                                     @click="postAction(row.actions.en_cours_url, {}, 'aide-c-enc-' + row.id)">
                                                 <i class="fas" :class="isActionBusy('aide-c-enc-' + row.id) ? 'fa-spinner fa-spin' : 'fa-play'"></i>
                                                 <span>{{ __('En cours') }}</span>
+                                            </button>
+                                        </template>
+                                        <template x-if="row.actions?.suivis_full_url">
+                                            <button type="button"
+                                                    class="aui-btn aui-btn-ghost aui-btn-xs aui-tooltip"
+                                                    data-aui-tooltip="{{ __('Consulter les accompagnements') }}"
+                                                    @click="openSuiviAccompagnementsModal(row.actions.suivis_full_url, row.actions.suivis_scope || {}, row.apprenant_nom + ' — Accompagnements')">
+                                                <i class="fas fa-history"></i>
                                             </button>
                                         </template>
                                         <template x-if="row.actions?.can_edit && row.actions?.realisation_tache_id">
@@ -1978,7 +2039,7 @@ window.consolePilotageApp = function (cfg) {
                                                 </div>
                                                 <div class="min-w-0">
                                                     <div class="font-semibold" x-text="row.apprenant_nom"></div>
-                                                    <div class="text-[11px]" style="color: var(--aui-text-muted);" x-text="row.tache_titre"></div>
+                                                    <div class="text-[11px]" style="color: var(--aui-text-muted);" x-text="formatTaskLabel(row.tache_ordre, row.tache_titre)"></div>
                                                 </div>
                                             </div>
                                         </td>
@@ -2009,11 +2070,19 @@ window.consolePilotageApp = function (cfg) {
                                                 <template x-if="row.actions?.en_cours_url">
                                                     <button type="button"
                                                             class="aui-btn aui-btn-secondary aui-btn-xs aui-tooltip"
-                                                            data-aui-tooltip="{{ __('Reprendre cette tâche en cours') }}"
+                                                            data-aui-tooltip="{{ __('Mettre la tâche en cours') }}"
                                                             :disabled="isActionBusy('aide-l-enc-' + row.id)"
                                                             @click="postAction(row.actions.en_cours_url, {}, 'aide-l-enc-' + row.id)">
                                                         <i class="fas" :class="isActionBusy('aide-l-enc-' + row.id) ? 'fa-spinner fa-spin' : 'fa-play'"></i>
                                                         <span>{{ __('En cours') }}</span>
+                                                    </button>
+                                                </template>
+                                                <template x-if="row.actions?.suivis_full_url">
+                                                    <button type="button"
+                                                            class="aui-btn aui-btn-ghost aui-btn-xs aui-tooltip"
+                                                            data-aui-tooltip="{{ __('Consulter les accompagnements') }}"
+                                                            @click="openSuiviAccompagnementsModal(row.actions.suivis_full_url, row.actions.suivis_scope || {}, row.apprenant_nom + ' — Accompagnements')">
+                                                        <i class="fas fa-history"></i>
                                                     </button>
                                                 </template>
                                                 <template x-if="row.actions?.can_edit && row.actions?.realisation_tache_id">
@@ -2057,7 +2126,7 @@ window.consolePilotageApp = function (cfg) {
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <div class="flex flex-wrap items-center gap-1.5 font-semibold">
                                     <span :class="parcoursBadgeClass(lc.parcours_code)" x-text="'Parcours-' + lc.parcours_code"></span>
-                                    <span x-text="lc.tache_titre"></span>
+                                    <span x-text="formatTaskLabel(lc.tache_ordre, lc.tache_titre)"></span>
                                     <template x-if="lc.consult_class_modal_url">
                                         <button type="button"
                                                 class="aui-btn aui-btn-secondary aui-btn-xs aui-tooltip"
@@ -2184,7 +2253,7 @@ window.consolePilotageApp = function (cfg) {
 
                                 <div class="truncate rounded-md px-2 py-1 text-[11px]"
                                      style="background-color: var(--aui-surface-subtle); color: var(--aui-text-secondary);"
-                                     x-text="row.tache_titre"></div>
+                                     x-text="formatTaskLabel(row.tache_ordre, row.tache_titre)"></div>
 
                                 {{-- Pied de cadre uniforme : État à gauche | Actions + Éditer + Tâches à droite --}}
                                 <div class="mt-auto flex flex-wrap items-center justify-between gap-1.5" @click.stop>
@@ -2282,7 +2351,7 @@ window.consolePilotageApp = function (cfg) {
                                                         <span x-text="row.apprenant_nom"></span>
                                                         <span class="aui-badge" :class="toneBadgeClass(row.tone)" x-text="row.etat_nom"></span>
                                                     </div>
-                                                    <div class="text-[11px]" style="color: var(--aui-text-muted);" x-text="row.tache_titre"></div>
+                                                    <div class="text-[11px]" style="color: var(--aui-text-muted);" x-text="formatTaskLabel(row.tache_ordre, row.tache_titre)"></div>
                                                 </div>
                                             </div>
                                         </td>
@@ -2393,7 +2462,7 @@ window.consolePilotageApp = function (cfg) {
 
                                 <div class="truncate rounded-md px-2 py-1 text-[11px]"
                                      style="background-color: var(--aui-surface-subtle); color: var(--aui-text-secondary);"
-                                     x-text="row.tache_titre"></div>
+                                     x-text="formatTaskLabel(row.tache_ordre, row.tache_titre)"></div>
 
                                 {{-- Pied de cadre uniforme : État à gauche | Bouton split unique + Éditer + Tâches à droite --}}
                                 <div class="mt-auto flex flex-wrap items-center justify-between gap-1.5" @click.stop>
@@ -2500,7 +2569,7 @@ window.consolePilotageApp = function (cfg) {
                                                 </div>
                                                 <div class="min-w-0">
                                                     <div class="font-semibold" x-text="row.apprenant_nom"></div>
-                                                    <div class="text-[11px]" style="color: var(--aui-text-muted);" x-text="row.tache_titre"></div>
+                                                    <div class="text-[11px]" style="color: var(--aui-text-muted);" x-text="formatTaskLabel(row.tache_ordre, row.tache_titre)"></div>
                                                 </div>
                                             </div>
                                         </td>
@@ -2731,6 +2800,7 @@ window.consolePilotageApp = function (cfg) {
                             </tbody>
                         </table>
                     </div>
+                </div>
                 </div>
             </div>
         </section>

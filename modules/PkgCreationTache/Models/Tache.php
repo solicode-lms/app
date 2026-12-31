@@ -10,7 +10,60 @@ class Tache extends BaseTache
 
     public function __toString()
     {
-        return ($this->priorite ? $this->priorite . ' - ' : '') . ($this->titre ?? '');
+        $cleanTitle = self::formatDisplayTitle($this->titre);
+
+        return ($this->priorite ? $this->priorite . ' - ' : '') . $cleanTitle;
+    }
+
+    /**
+     * Nettoie tout préfixe technique/pédagogique redondant (`Tuto Séquence :`, `Tutoriel :`, `Tuto :`, etc.)
+     * pour garantir un affichage homogène des titres de tutoriels et tâches dans toute l'application.
+     */
+    public static function formatDisplayTitle(?string $rawTitle, ?string $extraPrefix = null): string
+    {
+        $clean = trim((string) $rawTitle);
+        if ($clean === '') {
+            return '';
+        }
+
+        $clean = (string) preg_replace('/^\d+\s*[-–—]\s*/u', '', $clean);
+
+        $prefixes = [
+            'Tutoriel',
+            'Tuto Séquence',
+            'Tuto Sequence',
+            'Tuto Isolé',
+            'Tuto Isole',
+            'Tuto Atelier',
+            'Tuto Tâche',
+            'Tuto Tache',
+            'Tuto',
+            'Atelier',
+            'Tâche',
+            'Tache',
+        ];
+        if (is_string($extraPrefix) && trim($extraPrefix) !== '') {
+            $prefixes[] = trim($extraPrefix);
+        }
+
+        $escaped = array_map(
+            static fn (string $prefix): string => preg_quote(trim($prefix), '/'),
+            array_values(array_unique(array_filter($prefixes)))
+        );
+
+        if (!empty($escaped)) {
+            $stripped = trim((string) preg_replace('/^(?:' . implode('|', $escaped) . ')\s*[:\-–—]\s*/iu', '', $clean));
+            if ($stripped !== '') {
+                $clean = $stripped;
+            }
+        }
+
+        return $clean;
+    }
+
+    public function getDisplayTitleAttribute(): string
+    {
+        return self::formatDisplayTitle($this->titre);
     }
 
     public function generateReference(): string

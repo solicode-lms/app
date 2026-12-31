@@ -7,11 +7,16 @@ use Illuminate\Support\Facades\Auth;
 use Modules\Core\Controllers\Base\Admin3Controller;
 use Modules\Core\Services\UserModelFilterService;
 use Modules\Core\Services\UserPackageParametreService;
+use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgAutorisation\Models\User;
 use Modules\PkgConsolePilotage\Services\ConsolePilotageService;
+use Modules\PkgCreationProjet\Services\LivrableService;
 use Modules\PkgCreationTache\Models\Tache;
 use Modules\PkgFormation\Models\Formateur;
+use Modules\PkgRealisationProjets\Services\RealisationProjetService;
 use Modules\PkgRealisationTache\Models\EtatRealisationTache;
+use Modules\PkgRealisationTache\Models\WorkflowTache;
+use Modules\PkgRealisationTache\Services\RealisationTacheService;
 use Modules\PkgStatistiques\Services\StatEngine;
 use Modules\PkgWidgets\Services\WidgetActionAuthorizer;
 use Modules\PkgWidgets\Widgets\WidgetFilterContext;
@@ -303,6 +308,7 @@ class ConsolePilotageController extends Admin3Controller
      */
     protected function embeddedCrudViewData(User $user): array
     {
+        $rtService = app(RealisationTacheService::class);
         $taches = Tache::withScope(
             static fn () => Tache::query()
                 ->with(['projet' => static fn ($q) => $q->setEagerLoads([])->select(['id', 'formateur_id'])])
@@ -329,9 +335,16 @@ class ConsolePilotageController extends Admin3Controller
             'taches' => $taches,
             'tachesMeta' => $tachesMeta,
             'etatRealisationTaches' => EtatRealisationTache::with('sysColor')->orderBy('ordre')->get(),
-            'realisationProjets' => collect(),
+            'workflowTachesList' => WorkflowTache::with('sysColor')->orderBy('ordre')->get(),
+            'etatsByFormateurAndWorkflow' => $rtService->loadEtatsByFormateurAndWorkflow(),
+            'etatsByFormateur' => $rtService->loadEtatsByFormateur(),
+            'affectationFormateurMap' => $rtService->getAffectationFormateurMap(),
+            'defaultFilterFormateurId' => $rtService->resolveDefaultFilterFormateurId(),
+            'realisationTacheFilters' => $rtService->getFieldsFilterable(),
+            'isEvaluateur' => (bool) $user->hasRole(Role::EVALUATEUR_ROLE),
+            'realisationProjets' => app(RealisationProjetService::class)->allForSelect(),
             'tacheAffectations' => collect(),
-            'livrables' => collect(),
+            'livrables' => app(LivrableService::class)->allForSelect(),
             'realisationTaches' => collect(),
             'seanceFormations' => collect(),
             'apprenants' => collect(),

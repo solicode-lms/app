@@ -10,6 +10,7 @@ use Modules\PkgConsolePilotage\Services\ConsoleActiviteSeanceService;
 use Modules\PkgConsolePilotage\Services\ConsoleBesoinAideService;
 use Modules\PkgConsolePilotage\Services\ConsoleEncadrementTutoService;
 use Modules\PkgConsolePilotage\Services\ConsoleValidationFileService;
+use Modules\PkgCreationTache\Models\Tache;
 use Modules\PkgRealisationTache\App\Enums\WorkflowTacheEnum;
 use Modules\PkgRealisationTache\Models\RealisationTache;
 use Modules\PkgRealisationTache\Services\RealisationTacheService;
@@ -149,7 +150,7 @@ class ConsolePilotageService
             'id' => (int) $rt->id,
             'apprenant_id' => $apprenantId ? (int) $apprenantId : null,
             'affectation_projet_id' => $rt->realisationProjet?->affectation_projet_id ? (int) $rt->realisationProjet->affectation_projet_id : null,
-            'tache_titre' => (string) ($rt->tache?->titre ?? ('Tâche #' . $rt->tache_id)),
+            'tache_titre' => Tache::formatDisplayTitle($rt->tache?->titre) ?: ('Tâche #' . $rt->tache_id),
             'apprenant_nom' => (string) ($rt->realisationProjet?->apprenant?->__toString() ?? 'Apprenant'),
             'projet_titre' => (string) ($rt->realisationProjet?->affectationProjet?->projet?->titre ?? ''),
             'etat_code' => (string) ($rt->etatRealisationTache?->workflowTache?->code ?? ''),
@@ -211,8 +212,9 @@ class ConsolePilotageService
                 $decoratedTasks[] = [
                     'realisation_tache_id' => $tid > 0 ? $tid : null,
                     'tache_id' => $t['tache_id'] ?? null,
+                    'tache_ordre' => isset($t['tache_ordre']) ? (int) $t['tache_ordre'] : null,
                     'formateur_id' => $t['formateur_id'] ?? null,
-                    'tache_titre' => (string) ($t['titre'] ?? $t['tache_titre'] ?? ('Tâche #' . $tid)),
+                    'tache_titre' => Tache::formatDisplayTitle($t['titre'] ?? $t['tache_titre'] ?? '') ?: ('Tâche #' . $tid),
                     'parcours_code' => (string) ($t['parcours_code'] ?? ''),
                     'etat_code' => (string) ($t['etat_code'] ?? ''),
                     'etat_nom' => (string) ($t['etat_nom'] ?? 'En cours'),
@@ -262,6 +264,7 @@ class ConsolePilotageService
                 ], static fn ($v) => $v !== null)
                 : [];
 
+            $row['tache_titre'] = Tache::formatDisplayTitle($row['tache_titre'] ?? '');
             $row['decorated_in_progress_taches'] = $decoratedTasks;
             $row['actions'] = [
                 'realisation_tache_id' => $rtId,
@@ -297,7 +300,8 @@ class ConsolePilotageService
                 'parcours_code' => $lc['parcours_code'] ?? 'N1',
                 'tache_affectation_id' => $taId,
                 'tache_id' => $lc['tache_id'] ?? null,
-                'tache_titre' => (string) ($lc['tache_titre'] ?? ''),
+                'tache_ordre' => isset($lc['tache_ordre']) ? (int) $lc['tache_ordre'] : null,
+                'tache_titre' => Tache::formatDisplayTitle($lc['tache_titre'] ?? ''),
                 'projet_titre' => (string) ($lc['projet_titre'] ?? ''),
                 'groupe_nom' => (string) ($lc['groupe_nom'] ?? ''),
                 'progression' => (int) round((float) ($lc['progression'] ?? 0)),
@@ -451,6 +455,10 @@ class ConsolePilotageService
                 'filter.realisationTache.RealisationProjet.Apprenant_id' => $row['apprenant_id'] ?? null,
             ], static fn ($v) => $v !== null);
 
+            $suivisParams = $rtId > 0
+                ? ['filter.suiviAccompagnement.realisation_tache_id' => $rtId]
+                : [];
+
             $row['actions'] = [
                 'realisation_tache_id' => $rtId > 0 ? $rtId : null,
                 'can_edit' => $canEditRt && $rtId > 0,
@@ -460,11 +468,11 @@ class ConsolePilotageService
                 'taches_scope' => $tachesScope,
                 'taches_modal_url' => !empty($tachesParams) ? $this->safeRoute($user, 'realisationTaches.index', $tachesParams) : null,
                 'taches_full_url' => !empty($tachesParams) ? $this->safeRoute($user, 'realisationTaches.index', $tachesParams) : null,
+                'suivis_scope' => $rtId > 0 ? ['realisation_tache_id' => $rtId] : [],
+                'suivis_full_url' => $this->safeRoute($user, 'suiviAccompagnements.index', $suivisParams),
                 'marquer_traite_url' => $this->safeRoute($user, 'realisationTaches.marquerAccompagne', ['id' => $rtId], $authCtx),
-                // Sur BESOIN_AIDE, `Traité` remet déjà la tâche à En cours ; `En cours` reste utile uniquement si PAUSED/TODO/NOT_VALIDATED/REVISION_NECESSAIRE
                 'en_cours_url' => !in_array($etat, [
                     WorkflowTacheEnum::IN_PROGRESS->value,
-                    WorkflowTacheEnum::BESOIN_AIDE->value,
                     WorkflowTacheEnum::APPROVED->value,
                     WorkflowTacheEnum::VALIDE_INTERMEDIAIRE->value,
                 ], true)
@@ -536,6 +544,7 @@ class ConsolePilotageService
         unset($aide);
 
         foreach ($aideRows as &$aide) {
+            $aide['tache_titre'] = Tache::formatDisplayTitle($aide['tache_titre'] ?? '');
             $aid = (int) ($aide['apprenant_id'] ?? 0);
             $aide['aide_count'] = $aid > 0 ? count($aideListByApprenant[$aid] ?? []) : 1;
         }
@@ -544,6 +553,7 @@ class ConsolePilotageService
         $presenterByApprenant = [];
         $encByApprenant = [];
         foreach ($encadrementRows as &$enc) {
+            $enc['tache_titre'] = Tache::formatDisplayTitle($enc['tache_titre'] ?? '');
             $enc['avatar_initials'] = $this->extractInitials((string) ($enc['apprenant_nom'] ?? ''));
             $eid = (int) ($enc['apprenant_id'] ?? 0);
             $enc['has_raised_hand'] = $eid > 0 && !empty($aideListByApprenant[$eid]);
@@ -558,6 +568,7 @@ class ConsolePilotageService
 
         $valByApprenant = [];
         foreach ($validationRows as &$val) {
+            $val['tache_titre'] = Tache::formatDisplayTitle($val['tache_titre'] ?? '');
             $val['avatar_initials'] = $this->extractInitials((string) ($val['apprenant_nom'] ?? ''));
             $vid = (int) ($val['apprenant_id'] ?? 0);
             $val['has_raised_hand'] = $vid > 0 && !empty($aideListByApprenant[$vid]);
@@ -691,6 +702,7 @@ class ConsolePilotageService
                     'key' => 'aide-' . ($aRow['id'] ?? $aRtId),
                     'kind' => 'aide',
                     'realisation_tache_id' => $aRtId > 0 ? $aRtId : null,
+                    'tache_ordre' => isset($aRow['tache_ordre']) ? (int) $aRow['tache_ordre'] : null,
                     'tache_titre' => (string) ($aRow['tache_titre'] ?? 'Tâche'),
                     'parcours_code' => (string) ($aRow['parcours_code'] ?? ''),
                     'etat_nom' => (string) ($aRow['source'] ?? "Besoin d'aide"),
@@ -709,6 +721,7 @@ class ConsolePilotageService
                     'key' => 'ip-' . ($ipRtId ?: md5((string) ($ipTask['tache_titre'] ?? ''))),
                     'kind' => 'en_cours',
                     'realisation_tache_id' => $ipRtId > 0 ? $ipRtId : null,
+                    'tache_ordre' => isset($ipTask['tache_ordre']) ? (int) $ipTask['tache_ordre'] : null,
                     'tache_titre' => (string) ($ipTask['tache_titre'] ?? 'Tâche en cours'),
                     'parcours_code' => (string) ($ipTask['parcours_code'] ?? ''),
                     'etat_nom' => (string) ($ipTask['etat_nom'] ?? 'En cours'),
@@ -725,6 +738,7 @@ class ConsolePilotageService
                     'key' => 'enc-' . ($eRow['id'] ?? $eRtId),
                     'kind' => 'encadrement',
                     'realisation_tache_id' => $eRtId > 0 ? $eRtId : null,
+                    'tache_ordre' => isset($eRow['tache_ordre']) ? (int) $eRow['tache_ordre'] : null,
                     'tache_titre' => (string) ($eRow['tache_titre'] ?? 'Tâche'),
                     'parcours_code' => (string) ($eRow['parcours_code'] ?? ''),
                     'etat_nom' => (string) ($eRow['etat_nom'] ?? ''),
@@ -741,6 +755,7 @@ class ConsolePilotageService
                     'key' => 'val-' . ($vRow['id'] ?? $vRtId),
                     'kind' => 'validation',
                     'realisation_tache_id' => $vRtId > 0 ? $vRtId : null,
+                    'tache_ordre' => isset($vRow['tache_ordre']) ? (int) $vRow['tache_ordre'] : null,
                     'tache_titre' => (string) ($vRow['tache_titre'] ?? 'Tâche'),
                     'parcours_code' => (string) ($vRow['parcours_code'] ?? ''),
                     'etat_nom' => ((int) ($vRow['priorite'] ?? 2)) === 1 ? 'Live Coding · Tuto' : 'Tâche normale',

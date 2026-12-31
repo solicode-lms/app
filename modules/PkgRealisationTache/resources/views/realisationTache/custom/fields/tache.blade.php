@@ -9,9 +9,12 @@
         ? (\Modules\PkgCompetences\App\Enums\TypeChapitreEnum::tryFrom((string) ($chapitre->type_chapitre ?? \Modules\PkgCompetences\App\Enums\TypeChapitreEnum::DEFAULT))
             ?? \Modules\PkgCompetences\App\Enums\TypeChapitreEnum::TUTO_ISOLE)
         : null;
-    $tacheDisplayTitle = (string) $entity->tache;
-    if ($typeChapitreEnum && str_contains($tacheDisplayTitle, 'Tutoriel : ')) {
-        $tacheDisplayTitle = str_replace('Tutoriel : ', $typeChapitreEnum->label() . ' : ', $tacheDisplayTitle);
+    $tacheDisplayTitle = \Modules\PkgCreationTache\Models\Tache::formatDisplayTitle(
+        (string) ($tacheRef?->titre ?? $entity->tache),
+        $typeChapitreEnum?->label()
+    );
+    if ($tacheRef?->priorite) {
+        $tacheDisplayTitle = $tacheRef->priorite . ' - ' . $tacheDisplayTitle;
     }
 
     // Lien filtre Projet seul

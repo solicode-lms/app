@@ -91,7 +91,7 @@ trait RealisationTacheWidgetAccompagnementTrait
 
         $apprenantUserId = $rt->realisationProjet?->apprenant?->user_id;
         if ($apprenantUserId) {
-            $tacheTitre = (string) ($rt->tache?->titre ?? __('Tâche'));
+            $tacheTitre = \Modules\PkgCreationTache\Models\Tache::formatDisplayTitle($rt->tache?->titre) ?: (string) __('Tâche');
             app(NotificationService::class)->notifyLearnerSafe(
                 (int) $apprenantUserId,
                 __('Accompagnement traité : :titre', ['titre' => $tacheTitre]),
@@ -208,9 +208,11 @@ trait RealisationTacheWidgetAccompagnementTrait
             'isFeedback' => false,
         ]);
 
+        $this->invalidateAccompagnementStats($rt);
+
         $apprenantUserId = $rt->realisationProjet?->apprenant?->user_id;
         if ($apprenantUserId) {
-            $tacheTitre = (string) ($rt->tache?->titre ?? __('Tâche'));
+            $tacheTitre = \Modules\PkgCreationTache\Models\Tache::formatDisplayTitle($rt->tache?->titre) ?: (string) __('Tâche');
             app(NotificationService::class)->notifyLearnerSafe(
                 (int) $apprenantUserId,
                 __('Tâche remise en cours : :titre', ['titre' => $tacheTitre]),
@@ -336,7 +338,7 @@ trait RealisationTacheWidgetAccompagnementTrait
                 'apprenant_id' => (int) $row->apprenant_id,
                 'apprenant_nom' => $nom,
                 'tache_ordre' => $row->tache_ordre !== null ? (int) $row->tache_ordre : null,
-                'tache_titre' => $row->tache_titre ?? 'Tâche',
+                'tache_titre' => \Modules\PkgCreationTache\Models\Tache::formatDisplayTitle($row->tache_titre ?? 'Tâche') ?: 'Tâche',
                 'projet_titre' => $row->projet_titre ?? '-',
                 'etat_code' => $row->wf_code,
                 'etat_nom' => $row->etat_nom ?? $row->wf_code,

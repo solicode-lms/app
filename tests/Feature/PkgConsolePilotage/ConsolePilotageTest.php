@@ -80,6 +80,20 @@ class ConsolePilotageTest extends TestCase
         $this->assertStringContainsString('Contenu', $html);
     }
 
+    public function test_tache_format_display_title_strips_tuto_sequence_and_redondant_prefixes(): void
+    {
+        $raw = "Tuto Séquence : Organiser les cas d'utilisation par Acteur et par Sprint (Itération 1 — Sprint 1)";
+        $expected = "Organiser les cas d'utilisation par Acteur et par Sprint (Itération 1 — Sprint 1)";
+
+        $this->assertSame($expected, \Modules\PkgCreationTache\Models\Tache::formatDisplayTitle($raw));
+        $this->assertSame($expected, \Modules\PkgCreationTache\Models\Tache::formatDisplayTitle('Tutoriel : ' . $expected));
+        $this->assertSame($expected, \Modules\PkgCreationTache\Models\Tache::formatDisplayTitle('7 - Tuto Séquence : ' . $expected));
+
+        $tache = new \Modules\PkgCreationTache\Models\Tache(['priorite' => 8, 'titre' => $raw]);
+        $this->assertSame('8 - ' . $expected, (string) $tache);
+        $this->assertSame($expected, $tache->display_title);
+    }
+
     public function test_console_pilotage_is_in_formateur_menu_and_hidden_for_apprenant(): void
     {
         $formateurMenu = collect(MenuRegistry::formateurMenu());
@@ -237,6 +251,8 @@ class ConsolePilotageTest extends TestCase
             $this->assertStringContainsString('Mettre en pause', $html);
             $this->assertStringContainsString('openBulkEditForVisibleList(', $html);
             $this->assertStringContainsString('gapp:open-bulk-edit', $html);
+            $this->assertStringContainsString('formatTaskLabel(', $html);
+            $this->assertStringNotContainsString('fa-comments', (string) file_get_contents(base_path('modules/PkgConsolePilotage/resources/views/consolePilotage/_right_panel.blade.php')));
             $this->assertStringNotContainsString('rp-ip-val-', $html);
             $this->assertStringContainsString('openEditRealisationTache(', $html);
             $this->assertStringContainsString('console-crud-realisation-tache', $html);
@@ -255,15 +271,15 @@ class ConsolePilotageTest extends TestCase
             $this->assertStringContainsString('Ma Classe', $html);
             $this->assertStringContainsString("Besoin d&#039;aide", $html);
             $this->assertStringContainsString('x-show="tabCountAide() > 0"', $html);
-            $this->assertStringContainsString('<span>Encadrement</span>', $html);
-            $this->assertStringContainsString('<span>Validation</span>', $html);
-            $this->assertStringContainsString('<span>Assiduité</span>', $html);
-            $this->assertStringContainsString('x-show="tabCountAssiduiteSeances() > 0"', $html);
+            $this->assertStringContainsString('<span x-show="!isRightPanelVisible()">Encadrement</span>', $html);
+            $this->assertStringContainsString('<span x-show="!isRightPanelVisible()">Validation</span>', $html);
+            $this->assertStringContainsString('<span x-show="!isRightPanelVisible()">Absences</span>', $html);
             $this->assertStringContainsString('currentTabView()', $html);
             $this->assertStringContainsString('setCurrentTabView(', $html);
             $this->assertStringContainsString('tabCountActivite()', $html);
             $this->assertStringContainsString('tabCountAide()', $html);
-            $this->assertStringContainsString('tabLabelEncadrement()', $html);
+            $this->assertStringContainsString('tabCountEncadrement()', $html);
+            $this->assertStringNotContainsString('tabTagEncadrement()', $html);
             $this->assertStringContainsString('tabCountValidation()', $html);
             $this->assertStringContainsString('totalUrgenciesCount()', $html);
             $this->assertStringContainsString('aui-avatar-hand-badge', $html);
@@ -280,6 +296,8 @@ class ConsolePilotageTest extends TestCase
             $this->assertStringContainsString('Cohorte', $html);
             $this->assertStringContainsString('isRightPanelVisible()', $html);
             $this->assertStringContainsString('x-show="!isRightPanelVisible()"', $html);
+            $this->assertStringContainsString('console-boot-skeleton', $html);
+            $this->assertStringContainsString('aui-card flex flex-col overflow-hidden lg:col-span-12', $html);
             $this->assertStringContainsString('lg:col-span-12', $html);
 
             $this->actingAs($formateurUser)

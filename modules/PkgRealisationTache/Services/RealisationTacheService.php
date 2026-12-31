@@ -1267,44 +1267,7 @@ class RealisationTacheService extends BaseRealisationTacheService
 
     protected function formatCleanTacheTitle(string $rawTitle, ?TypeChapitreEnum $typeChapitreEnum = null): string
     {
-        $clean = trim($rawTitle);
-        if ($clean === '') {
-            return '';
-        }
-
-        $clean = (string) preg_replace('/^\d+\s*[-–—]\s*/u', '', $clean);
-
-        $prefixes = [
-            'Tutoriel',
-            'Tuto Séquence',
-            'Tuto Sequence',
-            'Tuto Isolé',
-            'Tuto Isole',
-            'Tuto Atelier',
-            'Tuto Tâche',
-            'Tuto Tache',
-            'Tuto',
-            'Atelier',
-            'Tâche',
-            'Tache',
-        ];
-        if ($typeChapitreEnum) {
-            $prefixes[] = $typeChapitreEnum->label();
-        }
-
-        $escaped = array_map(
-            static fn (string $prefix): string => preg_quote(trim($prefix), '/'),
-            array_values(array_unique(array_filter($prefixes)))
-        );
-
-        if (!empty($escaped)) {
-            $stripped = trim((string) preg_replace('/^(?:' . implode('|', $escaped) . ')\s*:\s*/iu', '', $clean));
-            if ($stripped !== '') {
-                $clean = $stripped;
-            }
-        }
-
-        return $clean;
+        return \Modules\PkgCreationTache\Models\Tache::formatDisplayTitle($rawTitle, $typeChapitreEnum?->label());
     }
 
     protected function sanitizePlainText(?string $html): ?string

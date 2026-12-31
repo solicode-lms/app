@@ -88,7 +88,12 @@
                              style="border-color: var(--aui-border); background-color: var(--aui-surface);">
                         <div class="flex items-start justify-between gap-2">
                             <div class="min-w-0 flex-1">
-                                <div class="font-semibold leading-snug" style="color: var(--aui-text);" x-text="task.tache_titre"></div>
+                                <div class="font-semibold leading-snug" style="color: var(--aui-text);">
+                                    <template x-if="task.tache_ordre !== null && task.tache_ordre !== undefined">
+                                        <span class="aui-tabular mr-1 font-bold" style="color: var(--aui-brand);" x-text="'#' + task.tache_ordre"></span>
+                                    </template>
+                                    <span x-text="task.tache_titre"></span>
+                                </div>
                                 <div class="mt-1 flex flex-wrap items-center gap-1">
                                     <template x-if="task.has_raised_hand">
                                         <span class="aui-badge aui-badge-danger">
@@ -116,22 +121,13 @@
                                 </div>
                             </div>
 
-                            {{-- Actions universelles toujours logiques : Discuter & Éditer --}}
+                            {{-- Action universelle : Éditer (inclut déjà la discussion sur la tâche) --}}
                             <div class="inline-flex shrink-0 items-center gap-1">
-                                <template x-if="task.actions?.can_discuss && task.actions?.realisation_tache_id">
-                                    <button type="button"
-                                            class="aui-btn aui-btn-ghost aui-btn-icon-sm aui-tooltip"
-                                            @click="openTaskDiscussion(selectedStudent(), task)"
-                                            data-aui-tooltip="{{ __('Discuter sur cette tâche') }}"
-                                            aria-label="{{ __('Discuter') }}">
-                                        <i class="fas fa-comments text-[11px]"></i>
-                                    </button>
-                                </template>
                                 <template x-if="task.actions?.can_edit && task.actions?.realisation_tache_id">
                                     <button type="button"
                                             class="aui-btn aui-btn-ghost aui-btn-icon-sm aui-tooltip"
                                             @click="openEditRealisationTache(task.actions.realisation_tache_id)"
-                                            data-aui-tooltip="{{ __('Éditer cette tâche') }}"
+                                            data-aui-tooltip="{{ __('Éditer et discuter sur cette tâche') }}"
                                             aria-label="{{ __('Éditer') }}">
                                         <i class="fas fa-pen text-[11px]"></i>
                                     </button>
@@ -159,15 +155,26 @@
                                 </button>
                             </template>
 
-                            {{-- En cours uniquement si suivi ouvert sur tâche hors BESOIN_AIDE / IN_PROGRESS (ex. PAUSED / NOT_VALIDATED) --}}
+                            {{-- En cours : remettre explicitement la tâche en IN_PROGRESS --}}
                             <template x-if="task.has_raised_hand && task.actions?.en_cours_url">
                                 <button type="button"
                                         class="aui-btn aui-btn-secondary aui-btn-xs aui-tooltip"
-                                        data-aui-tooltip="{{ __('Reprendre cette tâche en cours') }}"
+                                        data-aui-tooltip="{{ __('Mettre la tâche en cours') }}"
                                         :disabled="isActionBusy('rp-encours-' + task.key)"
                                         @click="postAction(task.actions.en_cours_url, {}, 'rp-encours-' + task.key)">
                                     <i class="fas" :class="isActionBusy('rp-encours-' + task.key) ? 'fa-spinner fa-spin' : 'fa-play'"></i>
                                     <span>{{ __('En cours') }}</span>
+                                </button>
+                            </template>
+
+                            {{-- Consulter les accompagnements de cette tâche --}}
+                            <template x-if="task.has_raised_hand && task.actions?.suivis_full_url">
+                                <button type="button"
+                                        class="aui-btn aui-btn-secondary aui-btn-xs aui-tooltip"
+                                        data-aui-tooltip="{{ __('Consulter les accompagnements de cette tâche') }}"
+                                        @click="openSuiviAccompagnementsModal(task.actions.suivis_full_url, task.actions.suivis_scope || {}, (selectedStudent()?.apprenant_nom || 'Apprenant') + ' — Accompagnements')">
+                                    <i class="fas fa-history"></i>
+                                    <span>{{ __('Accompagnements') }}</span>
                                 </button>
                             </template>
 

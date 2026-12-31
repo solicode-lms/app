@@ -206,14 +206,18 @@ class RealisationTacheUxPresentationTest extends TestCase
         // Sur le bloc principal RealisationTache (hors sous-modales embarquées), pas de barre stats séparée,
         // pas de "Supprimer filtre" ni "Fixer"
         $html = $response->getContent();
-        $mainStart = (int) strpos($html, 'id="realisationtache-crud"');
-        $mainEnd = (int) strpos($html, 'id="realisationtache-fields-modal"');
-        $mainCrudHtml = ($mainStart > 0 && $mainEnd > $mainStart)
-            ? substr($html, $mainStart, $mainEnd - $mainStart)
-            : $html;
+        $mainStart = strpos($html, 'id="realisationtache-crud"');
+        $tableSectionPos = strpos($html, 'id="realisationtache-crud-table"');
+        $mainEnd = $tableSectionPos !== false ? strpos($html, '</section>', $tableSectionPos) : false;
+        $this->assertNotFalse($mainStart);
+        $this->assertNotFalse($mainEnd);
+        $mainCrudHtml = substr($html, $mainStart, $mainEnd - $mainStart);
         $this->assertStringNotContainsString('Supprimer filtre', $mainCrudHtml);
         $this->assertStringNotContainsString('togglePinFilters()', $mainCrudHtml);
         $this->assertStringNotContainsString('aui-card-header', $mainCrudHtml);
+        $this->assertStringNotContainsString('data-aui-header-total', $mainCrudHtml);
+        $this->assertStringNotContainsString('résultat(s) trouvé(s)', $mainCrudHtml);
+        $this->assertStringNotContainsString('aui-syscolor-dot', $mainCrudHtml);
     }
 
     public function test_realisation_tache_views_expose_gapp_native_filters_five_columns_pills_and_kebab_actions(): void
@@ -277,6 +281,9 @@ class RealisationTacheUxPresentationTest extends TestCase
         $this->assertStringContainsString('.aui-filter-chip', $componentsCss);
         $this->assertStringContainsString('.aui-deliverable-pill', $componentsCss);
         $this->assertStringContainsString('.aui-kebab-menu', $componentsCss);
+        $this->assertStringContainsString('.aui-tabs', $componentsCss);
+        $this->assertStringContainsString('.aui-tab.is-active', $componentsCss);
+        $this->assertStringNotContainsString('--aui-status-danger-bg', $fieldsSource);
 
         // Kanban & Édition : titre lien tutoriel direct
         $this->assertStringContainsString('data-aui-tache-tutorial-link', $kanbanSource);

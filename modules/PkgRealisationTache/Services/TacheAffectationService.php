@@ -90,7 +90,7 @@ class TacheAffectationService extends BaseTacheAffectationService
         $affectation = $item->affectationProjet;
         $tache = $item->tache;
 
-        $data['tache_titre'] = $tache?->titre ?? '—';
+        $data['tache_titre'] = \Modules\PkgCreationTache\Models\Tache::formatDisplayTitle($tache?->titre) ?: '—';
         $data['affectationProjet_label'] = $affectation ? trim((string) $affectation) : '—';
         $data['projet_titre'] = $affectation?->projet?->titre ?? '—';
         $data['groupe_code'] = $affectation?->groupe?->code ?? ($affectation?->groupe?->nom ?? '—');
@@ -659,7 +659,7 @@ class TacheAffectationService extends BaseTacheAffectationService
                 'tache_affectation_id' => $ta->id,
                 'affectation_projet_id' => $ta->affectation_projet_id,
                 'tache_id' => $ta->tache_id,
-                'tache_titre' => $ta->tache?->titre ?? 'Tâche Live Coding',
+                'tache_titre' => \Modules\PkgCreationTache\Models\Tache::formatDisplayTitle($ta->tache?->titre) ?: 'Tâche Live Coding',
                 'tuto_url' => $ta->tache?->chapitre?->lien ?: null,
                 'projet_id' => $ta->affectationProjet?->projet_id,
                 'projet_titre' => $ta->affectationProjet?->projet?->titre ?? '-',

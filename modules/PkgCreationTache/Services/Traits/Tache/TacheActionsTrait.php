@@ -71,12 +71,14 @@ trait TacheActionsTrait
             }
             $typeEnum = TypeChapitreEnum::tryFrom((string) ($chapitre->type_chapitre ?? TypeChapitreEnum::DEFAULT))
                 ?? TypeChapitreEnum::TUTO_ISOLE;
-            $titreTache = $typeEnum->label() . ' : ' . $chapitre->nom;
+            $titreTache = Tache::formatDisplayTitle($chapitre->nom, $typeEnum->label());
+            $legacyPrefixedTitle = $typeEnum->label() . ' : ' . $chapitre->nom;
 
             $exists = Tache::where('projet_id', $projetId)
-                ->where(function ($q) use ($chapitre, $titreTache) {
+                ->where(function ($q) use ($chapitre, $titreTache, $legacyPrefixedTitle) {
                     $q->where('chapitre_id', $chapitre->id)
                       ->orWhere('titre', $titreTache)
+                      ->orWhere('titre', $legacyPrefixedTitle)
                       ->orWhere('titre', 'Tutoriel : ' . $chapitre->nom);
                 })
                 ->exists();

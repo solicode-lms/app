@@ -99,20 +99,24 @@
          @keydown.ctrl.s.prevent="if (isOpen && activeTab === 'main' && !submitting) submit()"
          @keydown.meta.s.prevent="if (isOpen && activeTab === 'main' && !submitting) submit()">
         {{-- Onglets disponibles dès que l'entité existe (mode Édition) --}}
-        <div class="aui-tabs shrink-0 px-5 pt-2" x-show="mode === 'edit'" x-cloak>
+        <div class="aui-tabs shrink-0 px-5 pt-2" role="tablist" x-show="mode === 'edit'" x-cloak>
             <button type="button"
+                    role="tab"
                     class="aui-tab"
                     :class="{ 'is-active': activeTab === 'main' }"
+                    :aria-selected="(activeTab === 'main').toString()"
                     @click="activeTab = 'main'">
-                <i class="fas fa-laptop-code mr-1.5"></i>
+                <i class="fas fa-laptop-code text-xs"></i>
                 <span>{{ __('PkgRealisationTache::realisationTache.singular') }}</span>
             </button>
             @can('index-historiqueRealisationTache')
             <button type="button"
+                    role="tab"
                     class="aui-tab"
                     :class="{ 'is-active': activeTab === 'historiqueRealisationTaches' }"
+                    :aria-selected="(activeTab === 'historiqueRealisationTaches').toString()"
                     @click="activeTab = 'historiqueRealisationTaches'">
-                <i class="fas fa-history mr-1.5"></i>
+                <i class="fas fa-history text-xs"></i>
                 <span>{{ __('PkgRealisationTache::historiqueRealisationTache.plural') }}</span>
             </button>
             @endcan
@@ -144,7 +148,7 @@
                               @submit.prevent="cancelPendingAutoSave(); submit()"
                               novalidate>
                             <div class="rounded-lg border px-3.5 py-2.5 text-sm"
-                                 style="background-color: var(--aui-status-danger-bg); border-color: var(--aui-status-danger-border); color: var(--aui-status-danger-text);"
+                                 style="background-color: var(--aui-status-danger-soft); border-color: var(--aui-status-danger-border); color: var(--aui-status-danger-text);"
                                  x-show="generalError"
                                  x-cloak
                                  x-text="generalError"></div>
@@ -674,7 +678,7 @@
                             <div class="space-y-2 border-t p-3"
                                  style="border-color: var(--aui-border); background-color: var(--aui-surface);">
                                 <div class="rounded-lg border px-2.5 py-1.5 text-xs"
-                                     style="background-color: var(--aui-status-danger-bg); border-color: var(--aui-status-danger-border); color: var(--aui-status-danger-text);"
+                                     style="background-color: var(--aui-status-danger-soft); border-color: var(--aui-status-danger-border); color: var(--aui-status-danger-text);"
                                      x-show="bulkMessageError"
                                      x-cloak
                                      x-text="bulkMessageError"></div>
