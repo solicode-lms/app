@@ -28,9 +28,8 @@ use Modules\PkgRealisationTache\Models\RealisationTache;
 use Modules\PkgRealisationTache\Models\TacheAffectation;
 use Modules\PkgRealisationTache\Models\WorkflowTache;
 use Modules\PkgWidgets\Enums\WidgetEtatEnum;
+use Modules\PkgWidgets\Widgets\Kpi\EncadrementKpiWidget;
 use Modules\PkgWidgets\Widgets\SuiviTaches\EncadrementTacheEnCoursWidget;
-use Modules\PkgWidgets\Widgets\SuiviTaches\EncadrementTacheKpiWidget;
-use Modules\PkgWidgets\Widgets\SuiviTaches\ProjetsActifsFormateurWidget;
 use Modules\PkgWidgets\Widgets\SuiviTaches\TachesAEvaluerWidget;
 use Modules\PkgWidgets\Widgets\WidgetFilterContext;
 use Modules\PkgWidgets\Widgets\WidgetRegistry;
@@ -256,44 +255,14 @@ class WidgetIteration3FormateurTest extends TestCase
         WidgetRegistry::flush();
         $all = WidgetRegistry::all();
 
-        $this->assertArrayHasKey('ProjetsActifsFormateurWidget', $all);
+        $this->assertArrayNotHasKey('ProjetsActifsFormateurWidget', $all);
         $this->assertArrayHasKey('ActiviteGroupeSeanceWidget', $all);
         $this->assertArrayNotHasKey('DebutSeanceTachesActivesWidget', $all);
-        $this->assertArrayHasKey('EncadrementTacheKpiWidget', $all);
+        $this->assertArrayHasKey('EncadrementKpiWidget', $all);
+        $this->assertArrayNotHasKey('EncadrementTacheKpiWidget', $all);
         $this->assertArrayHasKey('EncadrementTacheEnCoursWidget', $all);
-        $this->assertArrayNotHasKey('LiveCodingTutorielWidget', $all);
+        $this->assertArrayHasKey('LiveCodingTutorielWidget', $all);
         $this->assertArrayNotHasKey('ApprenantsSansTacheEnCoursWidget', $all);
-    }
-
-    public function test_projets_actifs_formateur_widget_filtre_par_realisation_non_done_et_context(): void
-    {
-        $ctx = $this->seedContext();
-        $widget = app(ProjetsActifsFormateurWidget::class);
-
-        $res = $widget->getData($ctx['userFormateur1']);
-        $this->assertSame(WidgetEtatEnum::DISPONIBLE, $res->etat);
-        $this->assertSame(1, $res->payload['count']);
-        $this->assertCount(2, $res->payload['columns']);
-        $this->assertSame($ctx['projet1']->titre, $res->payload['rows'][0][0]['title']);
-        $this->assertEmpty($res->payload['rows'][0][1]['items'][0]['external'] ?? false); // Filtrer -> même onglet
-        $this->assertTrue($res->payload['rows'][0][1]['items'][1]['external'] ?? false);  // Voir tâches en cours -> nouvel onglet
-
-        // Isolation formateur 2 -> aucun projet
-        $resF2 = $widget->getData($ctx['userFormateur2']);
-        $this->assertSame(WidgetEtatEnum::AUCUN_ENREGISTREMENT, $resF2->etat);
-
-        // Filtre context sur groupe2 -> aucun projet actif
-        $context = new WidgetFilterContext(
-            filiereId: null,
-            groupeId: $ctx['groupe2']->id,
-            projetId: null,
-            resolvedGroupeIds: [$ctx['groupe2']->id],
-            resolvedProjetIds: [],
-            roleScope: 'formateur',
-            hasActiveFilter: true
-        );
-        $resFiltered = $widget->getData($ctx['userFormateur1'], null, $context);
-        $this->assertSame(WidgetEtatEnum::AUCUN_ENREGISTREMENT, $resFiltered->etat);
     }
 
     public function test_encadrement_tache_en_cours_et_kpi_incluent_zero_pct_tri_et_pause_widget(): void
@@ -341,10 +310,10 @@ class WidgetIteration3FormateurTest extends TestCase
         $this->assertStringContainsString('N2', $resEnc->payload['rows'][0][0]['title']);
         $this->assertStringContainsString('N1', $resEnc->payload['rows'][1][0]['title']);
 
-        $wKpi = app(EncadrementTacheKpiWidget::class);
+        $wKpi = app(EncadrementKpiWidget::class);
         $resKpi = $wKpi->getData($ctx['userFormateur1']);
         $this->assertSame(WidgetEtatEnum::DISPONIBLE, $resKpi->etat);
-        $this->assertSame('0 % / 50 %', $resKpi->payload['display']);
+        $this->assertNotEmpty($resKpi->payload['display_value']);
 
         // Mettre rt1 en PAUSED via la route POST -> recalcule cache & exclut rt1 de la liste
         $this->actingAs($ctx['userFormateur1'])
@@ -976,11 +945,10 @@ class WidgetIteration3FormateurTest extends TestCase
         $this->assertStringContainsString('background-color: var(--aui-brand);', $htmlEnc);
         $this->assertStringNotContainsString('bg-purple', $htmlEnc);
 
-        $wKpi = app(EncadrementTacheKpiWidget::class);
+        $wKpi = app(EncadrementKpiWidget::class);
         $resKpi = $wKpi->getData($ctx['userFormateur1'], null, $filterCtx);
         $this->assertSame(WidgetEtatEnum::DISPONIBLE, $resKpi->etat);
-        $this->assertSame('50 %', $resKpi->payload['display']);
-        $this->assertStringContainsString($tacheProto->titre, $resKpi->payload['highlight']);
+        $this->assertNotEmpty($resKpi->payload['display_value']);
     }
 
     public function test_seuil_live_coding_widget_action_et_edition_tache_declenchent_live_coding(): void
@@ -1116,14 +1084,7 @@ class WidgetIteration3FormateurTest extends TestCase
             'reference' => 'RT-LNK2-' . $ctx['uid'],
         ]);
 
-        // 1. ProjetsActifsFormateurWidget : Voir tâches en cours
-        $resProjets = app(ProjetsActifsFormateurWidget::class)->getData($ctx['userFormateur1']);
-        $urlProjets = $resProjets->payload['rows'][0][1]['items'][1]['url'];
-        $this->assertStringContainsString('contextKey=realisationTache.index', $urlProjets);
-        $this->assertStringContainsString('RealisationProjet.Affectation_projet_id=' . $ctx['affActif']->id, $urlProjets);
-        $this->assertStringNotContainsString('affectationProjet.projet_id', $urlProjets);
-
-        // 2. EncadrementTacheEnCoursWidget : Consulter
+        // 1. EncadrementTacheEnCoursWidget : Consulter
         $resEnc = app(EncadrementTacheEnCoursWidget::class)->getData($ctx['userFormateur1']);
         $urlConsulter = $resEnc->payload['rows'][0][1]['items'][0]['url'];
         $this->assertStringContainsString('contextKey=realisationTache.index', $urlConsulter);

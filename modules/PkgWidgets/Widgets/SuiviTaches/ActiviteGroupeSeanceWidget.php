@@ -114,7 +114,11 @@ class ActiviteGroupeSeanceWidget extends AbstractWidget
 
         try {
             $scopeFilters = $this->activeFilterContext($context)?->toScopeFilters() ?? [];
-            $stats = app(RealisationTacheService::class)->getDebutSeanceTachesActives($formateurId, $scopeFilters);
+            $statResult = app(\Modules\PkgStatistiques\Services\StatEngine::class)->resolve(
+                \Modules\PkgStatistiques\Services\Providers\EngagementStatsProvider::KEY,
+                $this->buildStatScope($user, $context)
+            );
+            $stats = $statResult->payload['raw'] ?? [];
         } catch (Throwable $e) {
             return WidgetDataResult::sourceEnErreur($e->getMessage());
         }
@@ -140,6 +144,7 @@ class ActiviteGroupeSeanceWidget extends AbstractWidget
 
         return WidgetDataResult::disponible([
             'count' => $stats['total_apprenants'],
+            'has_actions_to_do' => (count($enrichedGroups['grands_problemes']) + count($enrichedGroups['sans_tache_30min']) + count($enrichedGroups['absents'])) > 0,
             'presents_count' => $stats['presents_count'] ?? 0,
             'conformite_pct' => $stats['conformite_pct'] ?? null,
             'parcours_counts' => $stats['parcours_counts'] ?? ['N1' => 0, 'N2' => 0, 'N3' => 0, 'AUTRE' => 0],

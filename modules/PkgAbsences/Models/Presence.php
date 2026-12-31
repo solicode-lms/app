@@ -8,6 +8,12 @@ use Modules\PkgAbsences\Services\PresenceService;
 
 class Presence extends BasePresence
 {
+    public array $statInvalidationDomains = [
+        ['domain' => 'presences', 'groupe_path' => 'seanceFormation.seancePlanning.groupe_id'],
+        ['domain' => 'taches', 'groupe_path' => 'seanceFormation.seancePlanning.groupe_id'],
+        ['domain' => 'centre', 'groupe_path' => null],
+    ];
+
     protected $casts = [
         'confirme_apprenant_at' => 'datetime',
         'est_present' => 'boolean',

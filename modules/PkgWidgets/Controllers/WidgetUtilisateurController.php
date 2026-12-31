@@ -169,6 +169,8 @@ class WidgetUtilisateurController extends BaseWidgetUtilisateurController
                 'meta' => $dashboard['meta'],
                 'stats' => $dashboard['stats'],
                 'hiddenWidgets' => $dashboard['hiddenWidgets'],
+                'autoHiddenWidgets' => $dashboard['autoHiddenWidgets'] ?? [],
+                'statsUpdatedAt' => $dashboard['statsUpdatedAt'] ?? now()->format('d/m/Y à H:i'),
                 'permissions' => $permissions,
                 'permissionsByItem' => $dashboard['permissionsByItem'],
                 'inlineFields' => $inlineFields,
@@ -211,6 +213,8 @@ class WidgetUtilisateurController extends BaseWidgetUtilisateurController
             'initialMeta' => $dashboard['meta'],
             'initialStats' => $dashboard['stats'],
             'hiddenWidgets' => $dashboard['hiddenWidgets'],
+            'autoHiddenWidgets' => $dashboard['autoHiddenWidgets'] ?? [],
+            'statsUpdatedAt' => $dashboard['statsUpdatedAt'] ?? now()->format('d/m/Y à H:i'),
             'permissions' => $permissions,
             'permissionsByItem' => $dashboard['permissionsByItem'],
             'filters' => $entityFilters,
@@ -358,6 +362,7 @@ class WidgetUtilisateurController extends BaseWidgetUtilisateurController
             'parametres.col_span' => 'nullable|integer|in:1,2',
             'parametres.is_collapsed' => 'nullable|boolean',
             'parametres.display_mode' => 'nullable|string|in:title,indicators,actions,full',
+            'parametres.auto_mode' => 'nullable|boolean',
         ]);
 
         /** @var User $user */
@@ -415,6 +420,83 @@ class WidgetUtilisateurController extends BaseWidgetUtilisateurController
         return response()->json([
             'success' => true,
             'message' => __('Ordre du tableau de bord mis à jour.'),
+        ]);
+    }
+
+    /**
+     * Rend un widget unique à la demande (lazy-loading au clic sur un KPI pour révéler un widget masqué en mode auto).
+     *
+     * @DynamicPermissionIgnore
+     */
+    public function renderSingleWidget(Request $request, int $widget)
+    {
+        $this->authorizeAction('index');
+
+        /** @var User $viewer */
+        $viewer = Auth::user();
+        $filters = $this->extractIndexFilters($request);
+        $preview = $this->resolvePreviewTarget($filters);
+        $targetUser = $preview['targetUser'] ?? $viewer;
+        $isPreviewMode = (bool) $preview['isPreviewMode'];
+
+        $widgetModel = Widget::query()
+            ->with(['sysColor', 'roles:id,name'])
+            ->where('is_active', true)
+            ->findOrFail($widget);
+
+        $override = \Modules\PkgWidgets\Models\WidgetUtilisateur::query()
+            ->where('user_id', $targetUser->id)
+            ->where('widget_id', $widgetModel->id)
+            ->first();
+
+        $context = WidgetFilterContext::fromRequest($targetUser, $filters);
+        $rendered = app(\Modules\PkgWidgets\Services\WidgetService::class)->renderWidget(
+            $widgetModel,
+            $override,
+            $targetUser,
+            $context,
+            $isPreviewMode,
+            $request->boolean('force_show', true)
+        );
+
+        return response()->json([
+            'success' => true,
+            'widget_id' => (int) $widgetModel->id,
+            'widget_key' => (string) $widgetModel->reference,
+            'widget_type' => $rendered['type'],
+            'widget_col_class' => $rendered['col_class'],
+            'widget_html' => $rendered['html'],
+            'auto_mode' => (bool) ($rendered['auto_mode'] ?? false),
+            'has_actions_to_do' => (bool) ($rendered['has_actions_to_do'] ?? true),
+            'auto_hidden' => (bool) ($rendered['auto_hidden'] ?? false),
+        ]);
+    }
+
+    /**
+     * Force l'actualisation des statistiques du périmètre actif (bouton global « Actualiser les données »).
+     *
+     * @DynamicPermissionIgnore
+     */
+    public function refreshStats(Request $request)
+    {
+        $this->authorizeAction('index');
+
+        /** @var User $viewer */
+        $viewer = Auth::user();
+        $filters = $this->extractIndexFilters($request);
+        $preview = $this->resolvePreviewTarget($filters);
+        $targetUser = $preview['targetUser'] ?? $viewer;
+
+        $resolvedScope = app(\Modules\PkgWidgets\Services\WidgetActionAuthorizer::class)->resolveDataScope($targetUser);
+        $context = WidgetFilterContext::fromRequest($targetUser, $filters);
+        $statScope = \Modules\PkgStatistiques\Services\DTO\StatScope::fromDashboardContext($targetUser, $resolvedScope, $context, true);
+
+        app(\Modules\PkgStatistiques\Services\StatEngine::class)->refreshForScope($statScope);
+
+        return response()->json([
+            'success' => true,
+            'message' => __('Données statistiques actualisées.'),
+            'statsUpdatedAt' => now()->format('d/m/Y à H:i'),
         ]);
     }
 

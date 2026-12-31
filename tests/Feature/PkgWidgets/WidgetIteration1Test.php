@@ -270,8 +270,8 @@ class WidgetIteration1Test extends TestCase
         foreach ([
             'AbsentsJourWidget',
             'SeancesNonFermeesWidget',
-            'ProjetsActifsFormateurWidget',
-            'EncadrementTacheKpiWidget',
+            'EngagementKpiWidget',
+            'EncadrementKpiWidget',
             'EncadrementTacheEnCoursWidget',
             'TachesAEvaluerWidget',
             'RemediationBlocageWidget',

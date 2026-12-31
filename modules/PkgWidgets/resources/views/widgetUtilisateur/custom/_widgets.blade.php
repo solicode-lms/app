@@ -61,6 +61,43 @@
              const rank = new Map(orderedIds.map((id, idx) => [id, idx]));
              items = [...items].sort((a, b) => (rank.get(Number(a.widget_id)) ?? 9999) - (rank.get(Number(b.widget_id)) ?? 9999));
          }
+     "
+     @gapp-widget-auto-mode-changed.window="fetchItems(false)"
+     @gapp-reveal-target-widgets.window="
+         const targets = Array.isArray($event.detail?.targets) ? $event.detail.targets : [];
+         if (targets.length === 0 || !Array.isArray(items)) return;
+         const queryParams = new URLSearchParams();
+         queryParams.set('force_show', '1');
+         if (typeof filters === 'object' && filters) {
+             Object.entries(filters).forEach(([k, v]) => { if (v !== '' && v !== null && v !== undefined) queryParams.set(k, String(v)); });
+         }
+         const renderBase = '{{ route('widgetUtilisateurs.renderSingle', ['widget' => '__WID__']) }}';
+         targets.forEach((refKey, idx) => {
+             const item = items.find(i => i.widget_key === refKey);
+             if (!item) return;
+             const scrollToWidget = () => {
+                 if (idx !== 0) return;
+                 $nextTick(() => {
+                     const el = document.querySelector('[data-widget-ref-shell=&quot;' + refKey + '&quot;]');
+                     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                 });
+             };
+             if (item.auto_hidden || !item.widget_html) {
+                 const url = renderBase.replace('__WID__', String(item.widget_id)) + '?' + queryParams.toString();
+                 fetch(url, { credentials: 'same-origin', headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
+                     .then(r => r.json())
+                     .then((res) => {
+                         if (res && res.success) {
+                             item.widget_html = res.widget_html || '';
+                             item.auto_hidden = false;
+                             scrollToWidget();
+                         }
+                     })
+                     .catch(() => {});
+             } else {
+                 scrollToWidget();
+             }
+         });
      ">
 
     {{-- Bandeau Mode Aperçu Apprenant --}}
@@ -136,11 +173,12 @@
 
     {{-- Rangée 2 : Widgets Tableaux, Listes & Graphiques (2 colonnes par défaut, drag par l'en-tête) --}}
     <div class="grid grid-cols-1 gap-4 lg:grid-cols-2 widgets_container"
-         x-show="items.some(i => i.widget_type !== 'card')">
-        <template x-for="item in items.filter(i => i.widget_type !== 'card')" :key="'wt-' + (item.widget_id || item.id)">
+         x-show="items.some(i => i.widget_type !== 'card' && !i.auto_hidden)">
+        <template x-for="item in items.filter(i => i.widget_type !== 'card' && !i.auto_hidden)" :key="'wt-' + (item.widget_id || item.id)">
             <div :class="[item.widget_col_class || 'col-span-1', 'gapp-drag-header-only', canDragOrdre(item) ? 'gapp-can-drag' : '', dragRowClass(item)]"
                  data-gapp-drag-item
                  :data-id="item.widget_id || item.id"
+                 :data-widget-ref-shell="item.widget_key"
                  draggable="false"
                  @mousedown="if (canDragOrdre(item) && $event.target.closest('.aui-widget-drag-handle') && !$event.target.closest('button, a, input, select')) { $el.draggable = true; } else { $el.draggable = false; }"
                  @mouseup="$el.draggable = false"

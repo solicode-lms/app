@@ -7,6 +7,11 @@ use Modules\PkgNotification\Models\Base\BaseDiscussionMessage;
 
 class DiscussionMessage extends BaseDiscussionMessage
 {
+    public array $statInvalidationDomains = [
+        ['domain' => 'discussions', 'groupe_path' => null],
+        ['domain' => 'sessions', 'groupe_path' => null],
+    ];
+
     public function generateReference(): string
     {
         return 'DMSG-' . Str::upper(Str::random(10));

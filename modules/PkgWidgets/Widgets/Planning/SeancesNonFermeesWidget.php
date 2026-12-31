@@ -78,10 +78,6 @@ class SeancesNonFermeesWidget extends AbstractWidget
     {
         return [
             Role::SURVEILLANT_GENERAL_ROLE,
-            Role::FORMATEUR_ROLE,
-            Role::ADMIN_FORMATEUR_ROLE,
-            Role::RESPONSABLE_FORMATION_ROLE,
-            'root',
         ];
     }
 

@@ -330,7 +330,8 @@ class WidgetUtilisateurService extends BaseWidgetUtilisateurService
             || (Auth::user()?->can('index-widgetUtilisateur') ?? false);
         $canShowOwn = Auth::user()?->can('show-widgetUtilisateur') ?? false;
 
-        $serialized = $sliced->map(function (array $entry) use ($viewType, $widgetService, $user, $filterContext, &$permissionsByItem, $canEditOwn, $canShowOwn, $isPreviewMode) {
+        $autoHiddenWidgets = [];
+        $serialized = $sliced->map(function (array $entry) use ($viewType, $widgetService, $user, $filterContext, &$permissionsByItem, &$autoHiddenWidgets, $canEditOwn, $canShowOwn, $isPreviewMode) {
             /** @var Widget $widgetModel */
             $widgetModel = $entry['widget_model'];
             /** @var WidgetUtilisateur|null $overrideModel */
@@ -354,6 +355,18 @@ class WidgetUtilisateurService extends BaseWidgetUtilisateurService
                 $item['widget_type'] = $rendered['type'];
                 $item['widget_col_class'] = $rendered['col_class'];
                 $item['widget_html'] = $rendered['html'];
+                $item['auto_mode'] = (bool) ($rendered['auto_mode'] ?? false);
+                $item['has_actions_to_do'] = (bool) ($rendered['has_actions_to_do'] ?? true);
+                $item['auto_hidden'] = (bool) ($rendered['auto_hidden'] ?? false);
+
+                if ($item['auto_hidden']) {
+                    $autoHiddenWidgets[] = [
+                        'widget_id' => $item['widget_id'],
+                        'widget_key' => $item['widget_key'],
+                        'titre' => $item['titre'],
+                        'icon' => $item['icon'],
+                    ];
+                }
             }
 
             return $item;
@@ -363,6 +376,8 @@ class WidgetUtilisateurService extends BaseWidgetUtilisateurService
             $permissionsByItem['update'] = [];
             $permissionsByItem['delete'] = [];
         }
+
+        $oldestStatAt = app(\Modules\PkgStatistiques\Services\StatEngine::class)->getOldestComputedAt();
 
         return [
             'items' => $serialized,
@@ -376,6 +391,8 @@ class WidgetUtilisateurService extends BaseWidgetUtilisateurService
             ],
             'stats' => $stats,
             'hiddenWidgets' => $hiddenWidgets,
+            'autoHiddenWidgets' => $autoHiddenWidgets,
+            'statsUpdatedAt' => ($oldestStatAt ?: now())->format('d/m/Y à H:i'),
             'permissionsByItem' => $permissionsByItem,
         ];
     }
@@ -405,56 +422,21 @@ class WidgetUtilisateurService extends BaseWidgetUtilisateurService
         }
 
         try {
-            $tables = [
-                ['name' => 'widgets', 'userCol' => null],
-                ['name' => 'widget_utilisateurs', 'userCol' => 'user_id'],
-                ['name' => 'groupe_dashboard_configs', 'userCol' => null],
-                ['name' => 'groupe_dashboard_widgets', 'userCol' => null],
-                ['name' => 'presences', 'userCol' => null],
-                ['name' => 'seance_formations', 'userCol' => null],
-                ['name' => 'realisation_taches', 'userCol' => null],
-                ['name' => 'historique_realisation_taches', 'userCol' => null],
-                ['name' => 'tache_affectations', 'userCol' => null],
-                ['name' => 'taches', 'userCol' => null],
-                ['name' => 'projets', 'userCol' => null],
-                ['name' => 'affectation_projets', 'userCol' => null],
-                ['name' => 'realisation_projets', 'userCol' => null],
-                ['name' => 'live_codings', 'userCol' => null],
-                ['name' => 'revision_taches', 'userCol' => null],
-                ['name' => 'suivi_accompagnements', 'userCol' => null],
-                ['name' => 'realisation_micro_competences', 'userCol' => null],
-                ['name' => 'alignement_uas', 'userCol' => null],
-                ['name' => 'session_formations', 'userCol' => null],
-                ['name' => 'chapitres', 'userCol' => null],
-                ['name' => 'workflow_validation_sessions', 'userCol' => null],
-                ['name' => 'session_validations', 'userCol' => null],
-                ['name' => 'chapitre_validations', 'userCol' => null],
-                ['name' => 'discussions', 'userCol' => null],
-                ['name' => 'discussion_messages', 'userCol' => null],
-                ['name' => 'user_package_parametres', 'userCol' => 'user_id'],
-            ];
+            $filters = is_array($params['filters'] ?? null) ? $params['filters'] : [];
+            $groupeIds = !empty($filters['groupe_id']) ? [(int) $filters['groupe_id']] : [];
 
-            $sources = [];
-            foreach ($tables as $entry) {
-                $table = $entry['name'];
-                if (!\Illuminate\Support\Facades\Schema::hasTable($table)) {
-                    continue;
-                }
-                $query = DB::table($table);
-                if ($entry['userCol'] !== null) {
-                    $query->where($entry['userCol'], $user->id);
-                }
-                $row = $query->selectRaw('COUNT(*) as c, MAX(updated_at) as m')->first();
-                $sources[$table] = [(int) ($row->c ?? 0), (string) ($row->m ?? '')];
-            }
+            $sources = [
+                'stat_versions' => app(\Modules\PkgStatistiques\Services\StatVersionResolver::class)
+                    ->getVersionToken(\Modules\PkgStatistiques\Services\StatVersionResolver::ALL_DOMAINS, $groupeIds),
+            ];
 
             if (\Illuminate\Support\Facades\Schema::hasTable('widget_utilisateurs')) {
                 $sources['widget_utilisateurs_order'] = DB::table('widget_utilisateurs')
                     ->where('user_id', $user->id)
                     ->orderBy('ordre')
                     ->orderBy('widget_id')
-                    ->get(['widget_id', 'ordre', 'visible', 'is_expanded'])
-                    ->map(static fn ($r): string => "{$r->widget_id}:{$r->ordre}:{$r->visible}:{$r->is_expanded}")
+                    ->get(['widget_id', 'ordre', 'visible', 'is_expanded', 'updated_at'])
+                    ->map(static fn ($r): string => "{$r->widget_id}:{$r->ordre}:{$r->visible}:{$r->is_expanded}:{$r->updated_at}")
                     ->implode(',');
             }
 
@@ -473,7 +455,7 @@ class WidgetUtilisateurService extends BaseWidgetUtilisateurService
                     'dir' => (string) ($params['dir'] ?? ''),
                     'page' => (int) ($params['page'] ?? 1),
                     'per_page' => (int) ($params['per_page'] ?? $this->paginationLimit),
-                    'filters' => $params['filters'] ?? [],
+                    'filters' => $filters,
                     'view_type' => (string) ($params['view_type'] ?? 'widgets'),
                 ],
             ]));

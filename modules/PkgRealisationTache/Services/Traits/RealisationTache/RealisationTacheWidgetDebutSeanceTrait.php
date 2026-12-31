@@ -6,6 +6,7 @@ use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Modules\PkgAbsences\Models\Presence;
 use Modules\PkgAbsences\Services\PresenceService;
+use Modules\PkgAbsences\Services\SessionTimeCalculatorService;
 use Modules\PkgRealisationProjets\Models\AffectationProjet;
 use Modules\PkgRealisationProjets\Models\RealisationProjet;
 use Modules\PkgRealisationTache\Models\HistoriqueRealisationTache;
@@ -268,7 +269,10 @@ trait RealisationTacheWidgetDebutSeanceTrait
                     ? Carbon::parse($histDate)
                     : ($entry['rp_created_at'] ? Carbon::parse($entry['rp_created_at']) : $now->copy());
 
-                $sansTacheMinutes = $referenceAt->lte($now) ? (int) $referenceAt->diffInMinutes($now) : 0;
+                $sessionCalc = app(SessionTimeCalculatorService::class);
+                $sansTacheMinutes = $referenceAt->lte($now)
+                    ? $sessionCalc->diffSessionMinutes($referenceAt, $now, $entry['groupe_id'] ? (int) $entry['groupe_id'] : null, $formateurId)
+                    : 0;
                 $isOver30Min = !$isAbsent && $sansTacheMinutes >= self::SEUIL_SANS_TACHE_MINUTES;
                 $isOver60Min = !$isAbsent && $sansTacheMinutes > self::SEUIL_GRAND_PROBLEME_SANS_TACHE_MINUTES;
                 if ($isOver30Min) {

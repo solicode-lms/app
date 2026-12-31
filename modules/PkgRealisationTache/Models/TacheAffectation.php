@@ -6,6 +6,11 @@ use Modules\PkgRealisationTache\Models\Base\BaseTacheAffectation;
 
 class TacheAffectation extends BaseTacheAffectation
 {
+    public array $statInvalidationDomains = [
+        ['domain' => 'live_coding', 'groupe_path' => 'affectationProjet.groupe_id'],
+        ['domain' => 'taches', 'groupe_path' => 'affectationProjet.groupe_id'],
+    ];
+
     protected $casts = [
         'apprenant_live_coding_cache' => 'array',
         'date_fin_live_coding_collectif' => 'datetime',

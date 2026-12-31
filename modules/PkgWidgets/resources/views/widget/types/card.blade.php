@@ -7,11 +7,21 @@
         ? 'fas ' . $icon
         : $icon;
     $majFormatted = isset($derniereMaj) && $derniereMaj ? $derniereMaj->format('H:i') : now()->format('H:i');
-    $majFull = isset($derniereMaj) && $derniereMaj ? $derniereMaj->format('d/m/Y H:i') : now()->format('d/m/Y H:i');
+    $majFull = !empty($payload['computed_at_label'])
+        ? (string) $payload['computed_at_label']
+        : (isset($derniereMaj) && $derniereMaj ? $derniereMaj->format('d/m/Y H:i') : now()->format('d/m/Y H:i'));
+    $displayMain = $payload['display'] ?? ($payload['display_value'] ?? null);
+    $metricsList = is_array($payload['metrics'] ?? null) ? $payload['metrics'] : [];
+    $targetWidgets = is_array($payload['target_widgets'] ?? null) ? array_values(array_filter($payload['target_widgets'])) : [];
+    $hasRevealTargets = !empty($targetWidgets) && $canRenderData;
 @endphp
 
-<div class="aui-widget-card flex h-full flex-col justify-between"
+<div class="aui-widget-card flex h-full flex-col justify-between {{ $hasRevealTargets ? 'cursor-pointer transition hover:shadow-md' : '' }}"
      data-syscolor="{{ $resolvedColorSlug }}"
+     @if($hasRevealTargets)
+         data-kpi-target-widgets="{{ implode(',', $targetWidgets) }}"
+         @click="if (!$event.target.closest('a, button')) { window.dispatchEvent(new CustomEvent('gapp-reveal-target-widgets', { detail: { targets: @js($targetWidgets) } })); }"
+     @endif
      x-data="{ showHelp: false }">
 
     <div class="p-3.5">
@@ -29,9 +39,9 @@
             <div class="mt-2.5 flex items-center justify-between gap-3">
                 <div class="min-w-0 flex-1">
                     <div class="flex flex-wrap items-baseline gap-1.5">
-                        @if(isset($payload['display']))
-                            <span class="aui-tabular text-2xl font-bold tracking-tight" style="color: var(--aui-text);">
-                                {{ $payload['display'] }}
+                        @if($displayMain !== null)
+                            <span class="aui-tabular text-xl font-bold tracking-tight" style="color: var(--aui-text);">
+                                {{ $displayMain }}
                             </span>
                         @else
                             <span class="aui-tabular text-2xl font-bold tracking-tight" style="color: var(--aui-text);">
@@ -71,6 +81,10 @@
                         <p class="mt-1 whitespace-normal break-words text-xs leading-snug" style="color: var(--aui-text-secondary);" title="{{ $payload['note'] }}">
                             {{ $payload['note'] }}
                         </p>
+                    @elseif(!empty($payload['subtitle']))
+                        <p class="mt-1 whitespace-normal break-words text-xs leading-snug" style="color: var(--aui-text-muted);" title="{{ $payload['subtitle'] }}">
+                            {{ $payload['subtitle'] }}
+                        </p>
                     @elseif(!empty($subtitle))
                         <p class="mt-1 whitespace-normal break-words text-xs leading-snug" style="color: var(--aui-text-muted);" title="{{ $subtitle }}">
                             {{ $subtitle }}
@@ -79,11 +93,34 @@
                 </div>
 
                 @if(!empty($resolvedIcon))
-                    <span class="aui-widget-icon h-9 w-9 text-sm">
+                    <span class="aui-widget-icon h-9 w-9 shrink-0 text-sm">
                         <i class="{{ $resolvedIcon }}"></i>
                     </span>
                 @endif
             </div>
+
+            {{-- Sous-métriques structurées (2 à 3 lignes compactes) --}}
+            @if(!empty($metricsList))
+                <div class="mt-2.5 space-y-1 border-t pt-2 text-[11px]" style="border-color: var(--aui-border);">
+                    @foreach($metricsList as $m)
+                        @php
+                            $mTone = (string) ($m['tone'] ?? 'muted');
+                            $badgeClass = match ($mTone) {
+                                'danger' => 'aui-badge-danger',
+                                'warning', 'amber' => 'aui-badge-warning',
+                                'success' => 'aui-badge-success',
+                                'info' => 'aui-badge-info',
+                                'indigo', 'brand' => 'aui-badge-brand',
+                                default => 'aui-badge-neutral',
+                            };
+                        @endphp
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="truncate" style="color: var(--aui-text-secondary);">{{ $m['label'] ?? '' }}</span>
+                            <span class="aui-badge {{ $badgeClass }} aui-tabular shrink-0 px-1.5 py-0 text-[10px]">{{ $m['value'] ?? '0' }}</span>
+                        </div>
+                    @endforeach
+                </div>
+            @endif
 
             @if(!empty($payload['action']) && is_array($payload['action']))
                 <div class="mt-2.5">
@@ -108,21 +145,34 @@
             <i class="far fa-clock text-[10px]"></i>{{ $majFormatted }}
         </span>
 
-        @if(!empty($payload['link']) && $canRenderData)
-            @php
-                $isModalDetailLink = str_contains((string) $payload['link'], '/indicateurs/');
-            @endphp
-            <a href="{{ $payload['link'] }}"
-               @if($isModalDetailLink)
-                   data-widget-detail-modal-trigger="1"
-                   @click.prevent="window.dispatchEvent(new CustomEvent('gapp-open-widget-detail-modal', { detail: { url: @js($payload['link']), title: @js($title) } }))"
-               @endif
-               class="inline-flex items-center gap-1 font-medium transition hover:underline"
-               style="color: var(--aui-link);"
-               @if(!$isModalDetailLink && (!empty($payload['link_external']) || str_contains((string) $payload['link'], 'realisationTaches'))) target="_blank" rel="noopener" @endif>
-                <span>{{ __('Voir les détails') }}</span>
-                <i class="fas fa-arrow-right text-[11px]"></i>
-            </a>
-        @endif
+        <div class="flex items-center gap-2">
+            @if($hasRevealTargets)
+                <button type="button"
+                        data-kpi-reveal-btn="1"
+                        @click.stop="window.dispatchEvent(new CustomEvent('gapp-reveal-target-widgets', { detail: { targets: @js($targetWidgets) } }))"
+                        class="inline-flex items-center gap-1 text-[11px] font-medium transition hover:underline"
+                        style="color: var(--aui-brand);"
+                        title="{{ __('Afficher ou ouvrir le widget détaillé associé') }}">
+                    <i class="fas fa-eye text-[10px]"></i>
+                    <span>{{ __('Widget') }}</span>
+                </button>
+            @endif
+            @if(!empty($payload['link']) && $canRenderData)
+                @php
+                    $isModalDetailLink = str_contains((string) $payload['link'], '/indicateurs/');
+                @endphp
+                <a href="{{ $payload['link'] }}"
+                   @if($isModalDetailLink)
+                       data-widget-detail-modal-trigger="1"
+                       @click.prevent="window.dispatchEvent(new CustomEvent('gapp-open-widget-detail-modal', { detail: { url: @js($payload['link']), title: @js($title) } }))"
+                   @endif
+                   class="inline-flex items-center gap-1 font-medium transition hover:underline"
+                   style="color: var(--aui-link);"
+                   @if(!$isModalDetailLink && (!empty($payload['link_external']) || str_contains((string) $payload['link'], 'realisationTaches'))) target="_blank" rel="noopener" @endif>
+                    <span>{{ __('Détails') }}</span>
+                    <i class="fas fa-arrow-right text-[11px]"></i>
+                </a>
+            @endif
+        </div>
     </div>
 </div>

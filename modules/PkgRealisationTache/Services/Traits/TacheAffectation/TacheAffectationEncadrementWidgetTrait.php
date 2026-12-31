@@ -218,7 +218,7 @@ trait TacheAffectationEncadrementWidgetTrait
         $candidateTas = $this->model->newQuery()
             ->with([
                 'tache:id,ordre,titre,chapitre_id,phase_evaluation_id,phase_projet_id,seuil_live_coding,is_live_coding_task',
-                'tache.chapitre:id,lien',
+                'tache.chapitre:id,code,reference,nom,lien',
                 'tache.phaseEvaluation:id,code',
                 'tache.phaseProjet:id,code',
                 'affectationProjet:id,projet_id,groupe_id,seuil_live_coding',
@@ -347,7 +347,7 @@ trait TacheAffectationEncadrementWidgetTrait
                     'IN_LIVE_CODING', 'READY_FOR_LIVE_CODING', 'A_VALIDER_LIVE_CODING' => 0,
                     'IN_PROGRESS' => 1,
                     'TO_APPROVE', 'EN_EVALUATION' => 2,
-                    'PAUSED', 'BESOIN_AIDE', 'EN_REMEDIATION', 'REVISION_NECESSAIRE' => 3,
+                    'PAUSED', 'BESOIN_AIDE', 'REVISION_NECESSAIRE' => 3,
                     'TODO', 'ABSENT' => 4,
                     default => 5,
                 };
@@ -382,6 +382,8 @@ trait TacheAffectationEncadrementWidgetTrait
                 'tache_affectation_id' => $ta->id,
                 'affectation_projet_id' => $ta->affectation_projet_id,
                 'tache_id' => $ta->tache_id,
+                'tache_ordre' => $ta->tache?->ordre !== null ? (int) $ta->tache->ordre : null,
+                'tuto_slug' => $this->resolveTutoSlug($ta->tache),
                 'tache_titre' => $ta->tache?->titre ?? 'Tâche en cours',
                 'tuto_url' => $ta->tache?->chapitre?->lien ?: null,
                 'projet_id' => $ta->affectationProjet?->projet_id,
@@ -704,5 +706,25 @@ trait TacheAffectationEncadrementWidgetTrait
             self::flushWidgetMemoCache();
             self::$widgetRequestMemo[$memoKey] = true;
         }
+    }
+
+    /**
+     * Résout un slug court lisible pour le tutoriel d'une tâche (code/reference chapitre ou slug du titre).
+     */
+    protected function resolveTutoSlug($tache): ?string
+    {
+        if (!$tache) {
+            return null;
+        }
+        $chapitre = $tache->chapitre ?? null;
+        if ($chapitre) {
+            $candidate = trim((string) ($chapitre->code ?: ($chapitre->reference ?: $chapitre->nom)));
+            if ($candidate !== '') {
+                return \Illuminate\Support\Str::slug($candidate) ?: $candidate;
+            }
+        }
+        $titre = trim((string) ($tache->titre ?? ''));
+
+        return $titre !== '' ? \Illuminate\Support\Str::limit(\Illuminate\Support\Str::slug($titre), 32, '') : null;
     }
 }

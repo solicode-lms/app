@@ -113,7 +113,11 @@ class EncadrementTacheEnCoursWidget extends AbstractWidget
 
         try {
             $scopeFilters = $this->activeFilterContext($context)?->toScopeFilters() ?? [];
-            $lcStats = app(TacheAffectationService::class)->getEncadrementTachesActives($formateurId, $scopeFilters);
+            $statResult = app(\Modules\PkgStatistiques\Services\StatEngine::class)->resolve(
+                \Modules\PkgStatistiques\Services\Providers\EncadrementStatsProvider::KEY,
+                $this->buildStatScope($user, $context)
+            );
+            $lcStats = $statResult->payload['raw'] ?? ['has_live_coding_tasks' => false, 'items' => []];
         } catch (Throwable $e) {
             return WidgetDataResult::sourceEnErreur($e->getMessage());
         }

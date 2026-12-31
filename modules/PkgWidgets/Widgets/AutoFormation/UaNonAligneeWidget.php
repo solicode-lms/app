@@ -53,7 +53,7 @@ class UaNonAligneeWidget extends AbstractWidget
 
     public function defaultRoles(): array
     {
-        return [Role::FORMATEUR_ROLE];
+        return [Role::COORDINATEUR_PEDAGOGIQUE_ROLE];
     }
 
     protected function resolve(User $user, ?WidgetUtilisateur $preference = null): array

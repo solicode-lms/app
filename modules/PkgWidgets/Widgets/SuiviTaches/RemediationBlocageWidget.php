@@ -41,7 +41,7 @@ class RemediationBlocageWidget extends AbstractWidget
 
     public function defaultFormuleLabel(): ?string
     {
-        return "Suivis ouverts (est_traite = false) + BESOIN_AIDE / EN_REMEDIATION sans suivi traité (exclusion stricte des tâches déjà traitées et des tâches validées)";
+        return "Suivis ouverts (est_traite = false) + état BESOIN_AIDE sans suivi traité (exclusion stricte des tâches déjà traitées et des tâches validées)";
     }
 
     public function defaultIcon(): string
@@ -114,7 +114,11 @@ class RemediationBlocageWidget extends AbstractWidget
 
         try {
             $scopeFilters = $this->activeFilterContext($context)?->toScopeFilters() ?? [];
-            $stats = app(RealisationTacheService::class)->getRemediationEtBlocages($formateurId, $scopeFilters);
+            $statResult = app(\Modules\PkgStatistiques\Services\StatEngine::class)->resolve(
+                \Modules\PkgStatistiques\Services\Providers\BlocageStatsProvider::KEY,
+                $this->buildStatScope($user, $context)
+            );
+            $stats = $statResult->payload['raw'] ?? ['total' => 0, 'items' => []];
         } catch (Throwable $e) {
             return WidgetDataResult::sourceEnErreur($e->getMessage());
         }
@@ -138,7 +142,7 @@ class RemediationBlocageWidget extends AbstractWidget
 
         $etatBadgeColor = static function (?string $etatCode): array {
             return match ($etatCode) {
-                'BESOIN_AIDE', 'EN_REMEDIATION' => ['#fd7e14', '#ffffff'],
+                'BESOIN_AIDE' => ['#fd7e14', '#ffffff'],
                 'IN_PROGRESS' => ['#007bff', '#ffffff'],
                 'ABSENT' => ['#dc3545', '#ffffff'],
                 'PAUSED' => ['#ffc107', '#212529'],
@@ -321,7 +325,7 @@ class RemediationBlocageWidget extends AbstractWidget
 
         $etatBadgeColor = static function (?string $etatCode): array {
             return match ($etatCode) {
-                'BESOIN_AIDE', 'EN_REMEDIATION' => ['#fd7e14', '#ffffff'],
+                'BESOIN_AIDE' => ['#fd7e14', '#ffffff'],
                 'IN_PROGRESS' => ['#007bff', '#ffffff'],
                 'PAUSED' => ['#ffc107', '#212529'],
                 'TODO' => ['#6c757d', '#ffffff'],

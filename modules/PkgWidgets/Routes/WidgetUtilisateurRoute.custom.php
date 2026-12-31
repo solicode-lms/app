@@ -19,6 +19,10 @@ Route::middleware('auth')
             ->name('widgetUtilisateurs.filterContextOptions');
         Route::get('widgetUtilisateurs/check-updates', [WidgetUtilisateurController::class, 'checkUpdates'])
             ->name('widgetUtilisateurs.checkUpdates');
+        Route::get('widgetUtilisateurs/render/{widget}', [WidgetUtilisateurController::class, 'renderSingleWidget'])
+            ->name('widgetUtilisateurs.renderSingle');
+        Route::post('widgetUtilisateurs/refresh-stats', [WidgetUtilisateurController::class, 'refreshStats'])
+            ->name('widgetUtilisateurs.refreshStats');
         Route::post('widgetUtilisateurs/toggle-anonymization', [WidgetUtilisateurController::class, 'toggleAnonymization'])
             ->name('widgetUtilisateurs.toggleAnonymization');
 

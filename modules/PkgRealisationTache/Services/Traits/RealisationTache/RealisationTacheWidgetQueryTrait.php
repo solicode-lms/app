@@ -64,6 +64,15 @@ trait RealisationTacheWidgetQueryTrait
         $p1Count = 0;
         $p2Count = 0;
         $now = Carbon::now();
+        $sessionCalc = app(\Modules\PkgAbsences\Services\SessionTimeCalculatorService::class);
+        $recordGroupeIds = $records->map(static fn ($rec): int => (int) ($rec->realisationProjet?->affectationProjet?->groupe_id ?? 0))
+            ->filter(static fn (int $gid): bool => $gid > 0)
+            ->unique()
+            ->values()
+            ->all();
+        if (!empty($recordGroupeIds)) {
+            $sessionCalc->preloadSchedulesForGroupes($recordGroupeIds, $now->copy()->subDays(14), $now);
+        }
 
         foreach ($records as $rt) {
             $code = optional($rt->etatRealisationTache?->workflowTache)->code;
@@ -75,15 +84,21 @@ trait RealisationTacheWidgetQueryTrait
                 continue;
             }
 
+            $affectation = $rt->realisationProjet?->affectationProjet;
+            $groupeId = $affectation?->groupe_id;
             $depuis = $rt->updated_at ? Carbon::parse($rt->updated_at) : $now->copy();
-            $waitMinutes = max(0, (int) $depuis->diffInMinutes($now));
+            $waitMinutes = max(0, $sessionCalc->diffSessionMinutes(
+                $depuis,
+                $now,
+                $groupeId ? (int) $groupeId : null,
+                $formateurId
+            ));
             $waitHours = intdiv($waitMinutes, 60);
             $isOver48h = $waitHours >= 48;
             if ($isOver48h) {
                 $over48hCount++;
             }
 
-            $affectation = $rt->realisationProjet?->affectationProjet;
             $hasLiveCoding = (bool) $rt->is_live_coding || $rt->liveCodings->isNotEmpty();
             $isPostLiveCodingCollectif = $affectation?->date_fin_live_coding_collectif !== null;
             $priorite = (($code === 'TO_APPROVE' && $hasLiveCoding) || $isPostLiveCodingCollectif) ? 1 : 2;
@@ -93,7 +108,6 @@ trait RealisationTacheWidgetQueryTrait
                 $p2Count++;
             }
 
-            $groupeId = $affectation?->groupe_id;
             $groupKey = ($rt->tache_id && $groupeId) ? ($rt->tache_id . ':' . $groupeId) : null;
             $pairsEligiblesCount = $groupKey ? max(0, ($groupCounts[$groupKey] ?? 1) - 1) : 0;
 
@@ -166,8 +180,6 @@ trait RealisationTacheWidgetQueryTrait
      */
     public function getRemediationEtBlocages(?int $formateurId = null, array $scopeFilters = []): array
     {
-        $this->synchroniserRemediationPostLiveCoding($formateurId);
-
         $suiviTable = $this->getSuiviAccompagnementTable();
         $openSuiviRtIds = [];
         $anySuiviRtIds = [];
@@ -214,11 +226,11 @@ trait RealisationTacheWidgetQueryTrait
                 if (!empty($openSuiviRtIds)) {
                     $q->whereIn('id', $openSuiviRtIds)
                         ->orWhere(function ($sub) use ($anySuiviRtIds) {
-                            $sub->whereHas('etatRealisationTache.workflowTache', fn ($wf) => $wf->whereIn('code', ['BESOIN_AIDE', 'EN_REMEDIATION']))
+                            $sub->whereHas('etatRealisationTache.workflowTache', fn ($wf) => $wf->where('code', 'BESOIN_AIDE'))
                                 ->when(!empty($anySuiviRtIds), fn ($q2) => $q2->whereNotIn('id', $anySuiviRtIds));
                         });
                 } else {
-                    $q->whereHas('etatRealisationTache.workflowTache', fn ($wf) => $wf->whereIn('code', ['BESOIN_AIDE', 'EN_REMEDIATION']))
+                    $q->whereHas('etatRealisationTache.workflowTache', fn ($wf) => $wf->where('code', 'BESOIN_AIDE'))
                         ->when(!empty($anySuiviRtIds), fn ($q2) => $q2->whereNotIn('id', $anySuiviRtIds));
                 }
             })

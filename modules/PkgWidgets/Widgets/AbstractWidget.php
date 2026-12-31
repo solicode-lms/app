@@ -232,11 +232,50 @@ abstract class AbstractWidget
     }
 
     /**
+     * Détermine si le widget comporte au moins une action à réaliser (pilote le mode `Affichage automatique`).
+     */
+    public function hasActionsToDo(WidgetDataResult $result): bool
+    {
+        if ($result->etat === WidgetEtatEnum::AUCUN_ENREGISTREMENT) {
+            return false;
+        }
+        if (!$result->canRenderData()) {
+            return true;
+        }
+
+        $payload = $result->payload;
+        if (array_key_exists('has_actions_to_do', $payload)) {
+            return (bool) $payload['has_actions_to_do'];
+        }
+        if (isset($payload['rows']) && is_array($payload['rows'])) {
+            return count($payload['rows']) > 0;
+        }
+        if (isset($payload['items']) && is_array($payload['items'])) {
+            return count($payload['items']) > 0;
+        }
+
+        return ((int) ($payload['count'] ?? 0)) > 0;
+    }
+
+    /**
+     * Construit le `StatScope` normalisé pour consommer `PkgStatistiques\Services\StatEngine`.
+     */
+    protected function buildStatScope(User $user, ?WidgetFilterContext $context = null, bool $forceRefresh = false): \Modules\PkgStatistiques\Services\DTO\StatScope
+    {
+        return \Modules\PkgStatistiques\Services\DTO\StatScope::fromDashboardContext(
+            $user,
+            $this->resolveDataScope($user),
+            $this->activeFilterContext($context),
+            $forceRefresh
+        );
+    }
+
+    /**
      * Résout le type final, les couleurs et rend le fragment HTML du widget.
      *
-     * @return array{type: string, col_class: string, html: string}
+     * @return array{type: string, col_class: string, html: string, auto_mode: bool, has_actions_to_do: bool, auto_hidden: bool}
      */
-    public function render(Widget $widget, ?WidgetUtilisateur $preference, User $user, ?WidgetFilterContext $context = null, bool $isPreviewMode = false): array
+    public function render(Widget $widget, ?WidgetUtilisateur $preference, User $user, ?WidgetFilterContext $context = null, bool $isPreviewMode = false, bool $forceShow = false): array
     {
         $resolvedType = $widget->type instanceof WidgetTypeEnum
             ? $widget->type
@@ -270,6 +309,29 @@ abstract class AbstractWidget
             $this->currentPreviewMode = $previousPreview;
         }
 
+        $autoMode = (bool) ($preference?->getParametre('auto_mode', false) ?? false);
+        $hasActionsToDo = $this->hasActionsToDo($result);
+        $autoHidden = $autoMode && !$forceShow && !$hasActionsToDo && $resolvedType !== WidgetTypeEnum::CARD;
+
+        $colSpan = (int) ($preference?->getParametre('col_span', 1) ?? 1);
+        $colClass = $resolvedType->colClass();
+        if ($colSpan === 2) {
+            $colClass = $resolvedType === WidgetTypeEnum::CARD
+                ? 'col-span-1 md:col-span-2 lg:col-span-2'
+                : 'col-span-1 lg:col-span-2';
+        }
+
+        if ($autoHidden) {
+            return [
+                'type' => $resolvedType->value,
+                'col_class' => $colClass,
+                'html' => '',
+                'auto_mode' => true,
+                'has_actions_to_do' => false,
+                'auto_hidden' => true,
+            ];
+        }
+
         $displayPayload = $this->prepareDisplayPayload($result->payload, $user, $context, $isPreviewMode);
 
         try {
@@ -293,6 +355,8 @@ abstract class AbstractWidget
                 'formuleLabel' => $formuleLabel,
                 'derniereMaj' => $result->derniereMaj,
                 'isPreviewMode' => $isPreviewMode,
+                'autoMode' => $autoMode,
+                'hasActionsToDo' => $hasActionsToDo,
             ])->render();
         } catch (Throwable $e) {
             $html = view('PkgWidgets::widget.types.error', [
@@ -304,18 +368,13 @@ abstract class AbstractWidget
             ])->render();
         }
 
-        $colSpan = (int) ($preference?->getParametre('col_span', 1) ?? 1);
-        $colClass = $resolvedType->colClass();
-        if ($colSpan === 2) {
-            $colClass = $resolvedType === WidgetTypeEnum::CARD
-                ? 'col-span-1 md:col-span-2 lg:col-span-2'
-                : 'col-span-1 lg:col-span-2';
-        }
-
         return [
             'type' => $resolvedType->value,
             'col_class' => $colClass,
             'html' => $html,
+            'auto_mode' => $autoMode,
+            'has_actions_to_do' => $hasActionsToDo,
+            'auto_hidden' => false,
         ];
     }
 

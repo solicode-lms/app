@@ -7,6 +7,12 @@ use Modules\PkgAbsences\Models\Base\BaseSeanceFormation;
 
 class SeanceFormation extends BaseSeanceFormation
 {
+    public array $statInvalidationDomains = [
+        ['domain' => 'seances', 'groupe_path' => 'seancePlanning.groupe_id'],
+        ['domain' => 'presences', 'groupe_path' => 'seancePlanning.groupe_id'],
+        ['domain' => 'centre', 'groupe_path' => null],
+    ];
+
     protected $casts = [
         'date_seance' => 'date:Y-m-d',
         'est_cloturee' => 'boolean',

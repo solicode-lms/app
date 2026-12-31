@@ -42,7 +42,7 @@ use Modules\PkgSessions\Models\SessionFormation;
 use Modules\PkgWidgets\Enums\WidgetEtatEnum;
 use Modules\PkgWidgets\Models\Widget;
 use Modules\PkgWidgets\Services\WidgetService;
-use Modules\PkgWidgets\Widgets\Kpi\TachesAFaireApprenantsWidget;
+use Modules\PkgWidgets\Widgets\Kpi\ValidationKpiWidget;
 use Modules\PkgWidgets\Widgets\Recherche\AmorcageRechercheWidget;
 use Modules\PkgWidgets\Widgets\Recherche\ChargeLogistiqueRechercheWidget;
 use Modules\PkgWidgets\Widgets\Recherche\CouvertureCompetencesRechercheWidget;
@@ -639,7 +639,7 @@ class WidgetIteration2RechercheTest extends TestCase
         foreach ([
             LiveCodingTutorielWidget::class,
             TachesAEvaluerWidget::class,
-            TachesAFaireApprenantsWidget::class,
+            ValidationKpiWidget::class,
         ] as $widgetClass) {
             /** @var \Modules\PkgWidgets\Widgets\AbstractWidget $w */
             $w = app($widgetClass);

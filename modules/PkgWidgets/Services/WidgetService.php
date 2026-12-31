@@ -171,9 +171,9 @@ class WidgetService extends BaseWidgetService
     /**
      * Rend un widget via sa classe PHP enregistrée dans `WidgetRegistry`.
      *
-     * @return array{type: string, col_class: string, html: string}
+     * @return array{type: string, col_class: string, html: string, auto_mode?: bool, has_actions_to_do?: bool, auto_hidden?: bool}
      */
-    public function renderWidget(Widget $widget, ?WidgetUtilisateur $preference, User $user, ?WidgetFilterContext $context = null, bool $isPreviewMode = false): array
+    public function renderWidget(Widget $widget, ?WidgetUtilisateur $preference, User $user, ?WidgetFilterContext $context = null, bool $isPreviewMode = false, bool $forceShow = false): array
     {
         $handler = WidgetRegistry::find((string) $widget->reference);
         if (!$handler) {
@@ -192,10 +192,13 @@ class WidgetService extends BaseWidgetService
                     'errorMessage' => __('Aucun handler PHP trouvé pour la clé :key.', ['key' => $widget->reference]),
                     'isPreviewMode' => $isPreviewMode,
                 ])->render(),
+                'auto_mode' => false,
+                'has_actions_to_do' => true,
+                'auto_hidden' => false,
             ];
         }
 
-        return $handler->render($widget, $preference, $user, $context, $isPreviewMode);
+        return $handler->render($widget, $preference, $user, $context, $isPreviewMode, $forceShow);
     }
 
     public function getViewTypes(): array

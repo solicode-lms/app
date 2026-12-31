@@ -12,6 +12,13 @@ use Modules\PkgRealisationTache\Models\Base\BaseRealisationTache;
 
 class RealisationTache extends BaseRealisationTache
 {
+    public array $statInvalidationDomains = [
+        ['domain' => 'taches', 'groupe_path' => 'realisationProjet.affectationProjet.groupe_id'],
+        ['domain' => 'live_coding', 'groupe_path' => 'realisationProjet.affectationProjet.groupe_id'],
+        ['domain' => 'accompagnements', 'groupe_path' => 'realisationProjet.affectationProjet.groupe_id'],
+        ['domain' => 'centre', 'groupe_path' => null],
+    ];
+
     protected $casts = [
         'is_live_coding' => 'boolean',
         'is_parallel_allowed' => 'boolean',

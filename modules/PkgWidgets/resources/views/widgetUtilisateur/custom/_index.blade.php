@@ -181,6 +181,51 @@
 
             <div class="flex flex-wrap items-center justify-end gap-2">
                 @if(!$isMany)
+                    {{-- Horodatage global de fraîcheur des statistiques + bouton global Actualiser les données --}}
+                    <div x-show="viewType === 'widgets'"
+                         class="inline-flex items-center gap-2 rounded-md border px-2.5 py-1 text-[11px]"
+                         style="background-color: var(--aui-surface-subtle); border-color: var(--aui-border); color: var(--aui-text-secondary);"
+                         x-data="{
+                             updatedAt: @js($statsUpdatedAt ?? now()->format('d/m/Y à H:i')),
+                             refreshingStats: false,
+                             refreshAllStats() {
+                                 if (this.refreshingStats) return;
+                                 this.refreshingStats = true;
+                                 const payload = {};
+                                 if (typeof filters === 'object' && filters) {
+                                     Object.entries(filters).forEach(([k, v]) => { if (v !== '' && v !== null && v !== undefined) payload[k] = v; });
+                                 }
+                                 window.GappUI.HttpClient.post('{{ route('widgetUtilisateurs.refreshStats') }}', payload)
+                                     .then((res) => {
+                                         if (res?.statsUpdatedAt) this.updatedAt = res.statsUpdatedAt;
+                                         if (typeof refreshDashboardNow === 'function') {
+                                             refreshDashboardNow();
+                                         } else if (typeof fetchItems === 'function') {
+                                             fetchItems(false);
+                                         }
+                                         window.GappUI?.Notifier?.success(res?.message || '{{ __('Données actualisées.') }}');
+                                     })
+                                     .catch((e) => window.GappUI?.Notifier?.error(e.message || '{{ __('Erreur lors de l\'actualisation.') }}'))
+                                     .finally(() => { this.refreshingStats = false; });
+                             }
+                         }"
+                         data-dashboard-stats-freshness="1">
+                        <span class="inline-flex items-center gap-1 aui-tabular" title="{{ __('Date de dernière mise à jour des statistiques affichées') }}">
+                            <i class="far fa-clock text-[10px]" style="color: var(--aui-brand);"></i>
+                            <span class="hidden md:inline">{{ __('Mis à jour le') }}</span>
+                            <strong x-text="updatedAt"></strong>
+                        </span>
+                        <button type="button"
+                                data-dashboard-global-refresh-stats="1"
+                                :disabled="refreshingStats || loading"
+                                @click="refreshAllStats()"
+                                class="aui-btn aui-btn-soft aui-btn-xs font-semibold"
+                                title="{{ __('Forcer la mise à jour de toutes les données du tableau de bord') }}">
+                            <i class="fas fa-sync-alt text-[10px]" :class="{ 'fa-spin': refreshingStats || loading }"></i>
+                            <span class="hidden sm:inline">{{ __('Actualiser') }}</span>
+                        </button>
+                    </div>
+
                     {{-- Bouton Mettre à jour affiché uniquement si le Tableau de bord n'est plus à jour --}}
                     <button type="button"
                             x-show="viewType === 'widgets' && isDashboardStale"

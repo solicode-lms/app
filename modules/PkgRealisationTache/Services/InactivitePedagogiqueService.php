@@ -222,16 +222,17 @@ class InactivitePedagogiqueService
                 $lastHistoryDates = $lastHistWithUser + $lastHistWithoutUser;
             }
 
+            $sessionCalc = app(\Modules\PkgAbsences\Services\SessionTimeCalculatorService::class);
             foreach ($priorityTaskIdByApprenant as $apprenantId => $rtId) {
                 $rawLastDate = $lastHistoryDates[$apprenantId] ?? null;
 
                 if ($rawLastDate) {
                     $derniereDate = Carbon::parse($rawLastDate);
-                    $dureeMinutes = max(0, (int) $derniereDate->diffInMinutes($now));
+                    $dureeMinutes = max(0, $sessionCalc->diffSessionMinutes($derniereDate, $now));
                     $dernierChangementStr = $derniereDate->isToday() ? $derniereDate->format('H:i') : $derniereDate->format('d/m/Y H:i');
                     $dateExacteStr = $derniereDate->format('d/m/Y H:i:s');
                 } else {
-                    $dureeMinutes = max(0, (int) $start->diffInMinutes($now));
+                    $dureeMinutes = max(0, $sessionCalc->diffSessionMinutes($start, $now));
                     $dernierChangementStr = __('Aucun événement');
                     $dateExacteStr = __('Aucun événement enregistré par l\'apprenant');
                 }

@@ -9,6 +9,11 @@ use Modules\PkgNotification\Models\Base\BaseDiscussion;
 
 class Discussion extends BaseDiscussion
 {
+    public array $statInvalidationDomains = [
+        ['domain' => 'discussions', 'groupe_path' => null],
+        ['domain' => 'sessions', 'groupe_path' => null],
+    ];
+
     protected $casts = [
         'reunion_demandee_at' => 'datetime',
     ];
