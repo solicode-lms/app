@@ -507,6 +507,35 @@
         background-color: var(--aui-surface-hover);
     }
 
+    /* Tableau riche multi-lignes (.aui-table-rich) : séparation nette, zebra doux, survol & sélection */
+    .aui-table-rich tbody td {
+        padding: 0.9rem 1rem;
+        border-bottom: 1px solid var(--aui-border-strong);
+        vertical-align: top;
+        transition: background-color 120ms ease, box-shadow 120ms ease;
+    }
+
+    .aui-table-rich tbody tr:nth-child(even) td {
+        background-color: color-mix(in srgb, var(--aui-surface-subtle) 65%, var(--aui-surface));
+    }
+
+    .aui-table-rich tbody tr:hover td {
+        background-color: var(--aui-surface-subtle);
+    }
+
+    .aui-table-rich tbody tr:hover td:first-child {
+        box-shadow: inset 3px 0 0 var(--aui-brand);
+    }
+
+    .aui-table-rich tbody tr.is-selected td,
+    .aui-table-rich tbody tr.is-selected:hover td {
+        background-color: var(--aui-brand-soft);
+    }
+
+    .aui-table-rich tbody tr.is-selected td:first-child {
+        box-shadow: inset 3px 0 0 var(--aui-brand);
+    }
+
     /* ------------------------------------------------------------------------
        Pagination CRUD (.aui-pagination, .aui-page-btn)
        ------------------------------------------------------------------------ */

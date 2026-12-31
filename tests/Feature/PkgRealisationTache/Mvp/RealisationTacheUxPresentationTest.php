@@ -195,23 +195,37 @@ class RealisationTacheUxPresentationTest extends TestCase
         $kanbanSource = file_get_contents(base_path('modules/PkgRealisationTache/resources/views/realisationTache/custom/_kanban.blade.php'));
         $evalSource = file_get_contents(base_path('modules/PkgRealisationTache/resources/views/realisationTache/custom/_table_evaluation.blade.php'));
         $fieldsSource = file_get_contents(base_path('modules/PkgRealisationTache/resources/views/realisationTache/custom/_fields.blade.php'));
+        $componentsCss = file_get_contents(resource_path('css/design-system/components.css'));
 
         $this->assertNotFalse($tableSource);
         $this->assertNotFalse($kanbanSource);
         $this->assertNotFalse($evalSource);
         $this->assertNotFalse($fieldsSource);
+        $this->assertNotFalse($componentsCss);
 
-        // Tableau : lien tutoriel sur le titre, bouton dédié filtre réalisations tâche, barre .aui-progress, zéro "Sans Live Coding"
+        // Tableau : lien tutoriel sur le titre, bouton dédié filtre réalisations tâche, barre .aui-progress,
+        // séparation de lignes .aui-table-rich + is-selected, liste livrables fluide sans cadre et zéro "Sans Live Coding"
+        $this->assertStringContainsString('aui-table-rich', $tableSource);
+        $this->assertStringContainsString("'is-selected': selectedIds.includes(item.id)", $tableSource);
+        $this->assertStringContainsString('data-aui-livrables-flat-list', $tableSource);
+        $livrablesSection = substr($tableSource, (int) strpos($tableSource, 'data-aui-livrables-flat-list'));
+        $this->assertStringNotContainsString("borderColor: 'var(--aui-status-warning-border)'", $livrablesSection);
+        $this->assertStringNotContainsString('rounded-md border px-2.5', $livrablesSection);
         $this->assertStringContainsString('data-aui-tache-tutorial-link', $tableSource);
         $this->assertStringContainsString('data-aui-filter-tache-btn', $tableSource);
         $this->assertStringContainsString('aui-progress', $tableSource);
         $this->assertStringNotContainsString('Sans Live Coding', $tableSource);
 
+        // CSS ActiveUI : primitive .aui-table-rich présente
+        $this->assertStringContainsString('.aui-table-rich tbody td', $componentsCss);
+        $this->assertStringContainsString('.aui-table-rich tbody tr:nth-child(even) td', $componentsCss);
+
         // Kanban & Édition : titre lien tutoriel direct
         $this->assertStringContainsString('data-aui-tache-tutorial-link', $kanbanSource);
         $this->assertStringContainsString('data-aui-tache-tutorial-link', $fieldsSource);
 
-        // Évaluation : badge ActiveUI .aui-syscolor-badge (zéro backgroundColor brut + text-white)
+        // Évaluation : badge ActiveUI .aui-syscolor-badge + .aui-table-rich (zéro backgroundColor brut + text-white)
+        $this->assertStringContainsString('aui-table-rich', $evalSource);
         $this->assertStringContainsString('data-aui-tache-tutorial-link', $evalSource);
         $this->assertStringContainsString('aui-syscolor-badge', $evalSource);
         $this->assertStringNotContainsString('backgroundColor: item.etat_color', $evalSource);

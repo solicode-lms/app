@@ -1,6 +1,6 @@
 # Index Compact des Directives Gapp (SSOT IA)
 
-> Total : `154` directives (`60` Implémenté, `94` Non impl.) — Généré automatiquement depuis `gapp/catalogue-directives/*.yaml`.
+> Total : `155` directives (`63` Implémenté, `92` Non impl.) — Généré automatiquement depuis `gapp/catalogue-directives/*.yaml`.
 > Détail d'une directive : `gapp directive:show <scope.slug> .` | Appliquer : `gapp directive:set <slug> <valeur> [--project | --entity <E> [--attribute <A> | --relation <R>]] .`
 
 ## Projet (`project` — 7 directives, 0 implémentées)
@@ -12,7 +12,7 @@
 - `default_per_page` [Non impl.] (Integer) — Nombre d'éléments affichés par page sur toutes les listes.
 - `generation_strategy` [Non impl.] (String) — Politique par défaut (generation_gap, overwrite, skip_existing).
 
-## Entité (`entity` — 51 directives, 24 implémentées)
+## Entité (`entity` — 52 directives, 27 implémentées)
 - `label` [Non impl.] (String) — Nom affiché dans les boutons et titres d'édition.
 - `plural_label` [Non impl.] (String) — Nom affiché dans les menus, listes et fils d'Ariane.
 - `description` [Non impl.] (String) — Sous-titre ou texte d'aide affiché en en-tête de page.
@@ -31,7 +31,7 @@
 - `density` [Non impl.] (String) — Espacement des lignes (compact, normal, relaxed).
 - `search` [Non impl.] (Json) — Active la barre de recherche et liste les champs interrogés.
 - `quick_tabs` [Non impl.] (Json) — Onglets prédéfinis au-dessus du tableau avec compteurs optionnels.
-- `filters` [Non impl.] (Json) — Définit le panneau de filtres multicritères.
+- `filters` [Implémenté] (Json) — Configure la mise en page et la taille native des filtres (layout inline|grid, search_size, default_size, sizes par champ, show_reset, show_active_chips).
 - `row_click_action` [Non impl.] (String) — Comportement au clic (view, edit, none).
 - `reorderable` [Non impl.] (Json) — Active le drag-and-drop des lignes sur une colonne de position.
 - `soft_deletes_ui` [Non impl.] (Boolean) — Ajoute le filtre Corbeille et les actions de restauration.
@@ -47,7 +47,7 @@
 - `confirm_unsaved_changes` [Non impl.] (Boolean) — Alerte si l'utilisateur quitte avec des modifications non enregistrées.
 - `show_sections` [Implémenté] (Json) — Organise la fiche détail (_show.blade.php) en blocs ordonnés.
 - `show_tabs` [Implémenté] (Json) — Déclare les grands onglets ou sections de la fiche détail (_show.blade.php).
-- `standard_actions` [Non impl.] (Json) — Active ou désactive create, view, edit, delete, restore.
+- `standard_actions` [Implémenté] (Json) — Active ou désactive create, view, edit, delete et configure les actions principales de ligne (primary_actions, défaut ['edit'], multi-actions supportées) + style primary_kebab|icons.
 - `custom_actions` [Implémenté] (Json) — Boutons d'en-tête (header), de ligne (row) ou de masse (bulk).
 - `workflow` [Non impl.] (Json) — Définit les transitions autorisées, permissions et motifs obligatoires.
 - `notifications` [Non impl.] (Json) — Déclenche des alertes (email/application) sur événements CRUD.

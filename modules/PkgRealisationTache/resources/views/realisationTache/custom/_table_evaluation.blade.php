@@ -4,7 +4,7 @@
 
 <div id="{{ $channelSlug }}-evaluation-container" class="data-container">
     <div class="crud-card-body overflow-x-auto">
-        <table class="aui-table w-full">
+        <table class="aui-table aui-table-rich w-full">
             <thead>
                 <tr>
                     <th class="w-10 text-center">
@@ -52,7 +52,9 @@
                 </template>
 
                 <template x-for="item in items" :key="item.id">
-                    <tr :id="'{{ $channelSlug }}-eval-row-' + item.id" :data-id="item.id">
+                    <tr :id="'{{ $channelSlug }}-eval-row-' + item.id"
+                        :data-id="item.id"
+                        :class="{ 'is-selected': selectedIds.includes(item.id) }">
                         <td class="text-center align-top">
                             <template x-if="permissions.edit || permissions.destroy">
                                 <input

@@ -312,11 +312,23 @@ directives:
     category: entity.list
     title_fr: Filtres de liste
     type: Json
-    is_implemented: false
-    description: Définit le panneau de filtres multicritères.
+    is_implemented: true
+    description: >-
+      Configure la mise en page et la taille native des filtres (layout inline|grid, search_size, default_size, sizes
+      par champ, show_reset, show_active_chips).
     default_value: null
     example_value:
       layout: inline
+      search_size: md
+      default_size: md
+      show_reset: true
+      show_active_chips: true
+      sizes:
+        categorie_id: md
+    value_ui: json_assisted
+    value_options:
+      - inline
+      - grid
   - id: entity.row_click_action
     slug: row_click_action
     scope: entity
@@ -544,14 +556,23 @@ directives:
     category: entity.workflow
     title_fr: Actions CRUD standard
     type: Json
-    is_implemented: false
-    description: Active ou désactive create, view, edit, delete, restore.
+    is_implemented: true
+    description: >-
+      Active ou désactive create, view, edit, delete et configure les actions principales de ligne (primary_actions,
+      défaut ['edit'], multi-actions supportées) + style primary_kebab|icons.
     default_value: null
     example_value:
       create: true
       view: true
       edit: true
       delete: true
+      row_style: primary_kebab
+      primary_actions:
+        - edit
+    value_ui: json_assisted
+    value_options:
+      - primary_kebab
+      - icons
   - id: entity.custom_actions
     slug: custom_actions
     scope: entity
@@ -772,7 +793,9 @@ directives:
     title_fr: Moteur de stockage
     type: String
     is_implemented: true
-    description: 'Stockage de l''entité : sql (Eloquent MySQL par défaut), yaml (YamlBase3Service sans table SQL) ou stat (StatBase3Service lecture seule sur PkgStatistiques).'
+    description: >-
+      Stockage de l'entité : sql (Eloquent MySQL par défaut), yaml (YamlBase3Service sans table SQL) ou stat
+      (StatBase3Service lecture seule sur PkgStatistiques).
     default_value: sql
     example_value: yaml
     value_ui: chips_single

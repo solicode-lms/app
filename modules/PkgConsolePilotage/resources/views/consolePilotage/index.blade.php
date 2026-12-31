@@ -1394,12 +1394,16 @@ window.consolePilotageApp = function (cfg) {
                            style="color: var(--aui-text-muted);"></i>
                         <input type="search"
                                x-model="search"
-                               class="aui-input aui-input-sm w-36 pl-7 sm:w-44"
+                               class="aui-input aui-input-sm pl-7"
+                               :class="isRightPanelVisible() ? 'w-32 sm:w-36' : 'w-36 sm:w-44'"
                                placeholder="{{ __('Rechercher...') }}">
                     </div>
 
-                    {{-- Sélecteur Cadres / Liste présent sur TOUS les onglets (préférence indépendante par onglet) --}}
-                    <div class="aui-segmented" role="group" aria-label="{{ __('Mode d\'affichage') }}">
+                    {{-- Sélecteur Cadres / Liste présent sur TOUS les onglets (masqué quand le panneau droit est ouvert) --}}
+                    <div class="aui-segmented"
+                         x-show="!isRightPanelVisible()"
+                         role="group"
+                         aria-label="{{ __('Mode d\'affichage') }}">
                         <button type="button"
                                 class="aui-segmented-btn"
                                 :class="{ 'is-active': currentTabView() === 'classe' }"
@@ -1464,7 +1468,7 @@ window.consolePilotageApp = function (cfg) {
                         </button>
                     </div>
 
-                    <div class="inline-flex items-center gap-1.5">
+                    <div class="inline-flex items-center gap-1.5" x-show="!isRightPanelVisible()">
                         <span class="text-[11px] font-medium" style="color: var(--aui-text-muted);">
                             <i class="fas fa-layer-group mr-0.5"></i>{{ __('Grouper') }}
                         </span>

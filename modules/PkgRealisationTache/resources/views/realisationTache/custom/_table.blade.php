@@ -8,7 +8,7 @@
 @section('realisationTache-table')
 <div id="{{ $channelSlug }}-data-container" class="data-container">
     <div class="crud-card-body overflow-x-auto" id="{{ $channelSlug }}-crud-card-body">
-        <table class="aui-table w-full">
+        <table class="aui-table aui-table-rich w-full">
             <thead>
                 <tr>
                     <th class="w-10 text-center">
@@ -55,7 +55,9 @@
                 </template>
 
                 <template x-for="item in items" :key="item.id">
-                    <tr :id="'{{ $channelSlug }}-row-' + item.id" :data-id="item.id">
+                    <tr :id="'{{ $channelSlug }}-row-' + item.id"
+                        :data-id="item.id"
+                        :class="{ 'is-selected': selectedIds.includes(item.id) }">
                         <td class="text-center align-top">
                             <template x-if="permissions.edit || permissions.destroy">
                                 <input
@@ -380,48 +382,53 @@
                             </template>
                         </td>
 
-                        {{-- Colonne Livrables --}}
+                        {{-- Colonne Livrables (liste fluide sans cadre, harmonisée avec Tâche et État) --}}
                         <td class="min-w-[210px] max-w-[330px] whitespace-normal align-top">
                             <template x-if="(item.livrables_visibles || []).length === 0">
-                                <span class="text-xs" style="color: var(--aui-text-muted);">{{ __('Aucun livrable attendu.') }}</span>
+                                <span class="text-xs" style="color: var(--aui-text-muted);" title="{{ __('Aucun livrable attendu.') }}">—</span>
                             </template>
 
-                            <ul class="space-y-1.5" x-show="(item.livrables_visibles || []).length > 0">
+                            <ul class="divide-y"
+                                style="border-color: var(--aui-border);"
+                                data-aui-livrables-flat-list
+                                x-show="(item.livrables_visibles || []).length > 0">
                                 <template x-for="liv in (item.livrables_visibles || [])" :key="liv.id">
-                                    <li class="flex items-start gap-2 rounded-md border px-2.5 py-1.5 text-xs"
-                                        :style="liv.manquant
-                                            ? { backgroundColor: 'var(--aui-status-warning-soft)', borderColor: 'var(--aui-status-warning-border)' }
-                                            : { backgroundColor: 'var(--aui-surface-subtle)', borderColor: 'var(--aui-border)' }">
-                                        <i :class="liv.icon || 'fas fa-file'"
+                                    <li class="flex items-start gap-2 py-1.5 text-xs first:pt-0 last:pb-0">
+                                        <i :class="liv.manquant ? 'fas fa-exclamation-circle' : (liv.icon || 'fas fa-check-circle')"
                                            class="mt-0.5 shrink-0 text-[11px]"
                                            :style="{ color: liv.manquant ? 'var(--aui-status-warning-text)' : 'var(--aui-status-success-text)' }"></i>
                                         <div class="min-w-0 flex-1">
-                                            <div class="flex flex-wrap items-center justify-between gap-1">
+                                            <div class="flex flex-wrap items-center justify-between gap-1.5">
                                                 <template x-if="!liv.manquant && liv.lien">
                                                     <a :href="liv.lien"
                                                        target="_blank"
                                                        rel="noopener"
-                                                       class="aui-link font-medium"
+                                                       class="aui-link font-medium leading-snug"
                                                        x-text="liv.titre || '—'"></a>
                                                 </template>
                                                 <template x-if="liv.manquant || !liv.lien">
-                                                    <span class="font-medium"
-                                                          :style="{ color: liv.manquant ? 'var(--aui-status-warning-text)' : 'var(--aui-text)' }"
+                                                    <span class="font-medium leading-snug"
+                                                          :style="{ color: liv.manquant ? 'var(--aui-text-secondary)' : 'var(--aui-text)' }"
                                                           x-text="liv.titre || '—'"></span>
                                                 </template>
+
+                                                <template x-if="liv.manquant">
+                                                    <span class="aui-badge aui-badge-warning ml-auto text-[10px]">{{ __('Manquant') }}</span>
+                                                </template>
+
                                                 <template x-if="!liv.manquant && liv.dev_url">
                                                     <a :href="liv.dev_url"
                                                        target="_blank"
                                                        rel="noopener"
-                                                       class="aui-btn aui-btn-secondary aui-btn-xs ml-auto"
+                                                       class="aui-btn aui-btn-ghost aui-btn-xs ml-auto px-1.5 py-0.5 text-[11px]"
                                                        title="{{ __('Ouvrir le code dans l’éditeur web VS Code (.dev)') }}">
-                                                        <i class="fas fa-code"></i>
+                                                        <i class="fas fa-code text-[10px]"></i>
                                                         <span>.dev</span>
                                                     </a>
                                                 </template>
                                             </div>
-                                            <template x-if="liv.sous_titre">
-                                                <div class="mt-0.5 text-[11px]" style="color: var(--aui-text-muted);" x-text="'— ' + liv.sous_titre"></div>
+                                            <template x-if="liv.sous_titre && !liv.manquant">
+                                                <div class="mt-0.5 truncate text-[11px]" style="color: var(--aui-text-muted);" x-text="liv.sous_titre"></div>
                                             </template>
                                         </div>
                                     </li>

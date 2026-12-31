@@ -272,6 +272,7 @@ class ConsolePilotageTest extends TestCase
             $this->assertStringContainsString('Situation', $html);
             $this->assertStringContainsString('Cohorte', $html);
             $this->assertStringContainsString('isRightPanelVisible()', $html);
+            $this->assertStringContainsString('x-show="!isRightPanelVisible()"', $html);
             $this->assertStringContainsString('toggleRightPanel()', $html);
             $this->assertStringContainsString('lg:col-span-12', $html);
 
