@@ -828,8 +828,8 @@ window.consolePilotageApp = function (cfg) {
             return (this.snapshot.validation || []).filter((r) => {
                 if (this.urgencyOnly && !(r.is_urgent || r.is_over_48h || r.priorite === 1)) return false;
                 if (!ignoreSubFilter) {
-                    if (this.valFilter === 'p1' && r.priorite !== 1) return false;
-                    if (this.valFilter === 'p2' && r.priorite !== 2) return false;
+                    if (this.valFilter === 'live_coding' && !r.has_live_coding) return false;
+                    if (this.valFilter === 'standard' && r.has_live_coding) return false;
                     if (this.valFilter === 'over48' && !r.is_over_48h) return false;
                 }
                 return this.matchesSearch([r.apprenant_nom, r.tache_titre, r.projet_titre]);
@@ -1817,8 +1817,8 @@ window.consolePilotageApp = function (cfg) {
                     <div x-show="activeTab === 'validation'" x-cloak class="flex flex-wrap items-center gap-1">
                         @foreach([
                             ['all', 'Toutes'],
-                            ['p1', 'Live Coding · Tuto'],
-                            ['p2', 'Tâche normale'],
+                            ['live_coding', 'Live Coding'],
+                            ['standard', 'Tâche normale'],
                             ['over48', '> 48h'],
                         ] as [$key, $label])
                             <button type="button"
@@ -2863,8 +2863,13 @@ window.consolePilotageApp = function (cfg) {
 
                                 {{-- Pied de cadre uniforme : État à gauche | Bouton split unique + Éditer + Tâches à droite --}}
                                 <div class="mt-auto flex flex-wrap items-center justify-between gap-1.5" @click.stop>
-                                    <span class="aui-badge" :class="row.priorite === 1 ? 'aui-badge-brand' : 'aui-badge-info'"
-                                          x-text="row.priorite === 1 ? 'Live Coding · Tuto' : 'À valider'"></span>
+                                    <div class="inline-flex flex-wrap items-center gap-1">
+                                        <span class="aui-badge aui-badge-info"
+                                              x-text="row.statut_nom || '{{ __('À valider') }}'"></span>
+                                        <template x-if="row.has_live_coding">
+                                            <span class="aui-badge aui-badge-brand">{{ __('Live Coding') }}</span>
+                                        </template>
+                                    </div>
 
                                     <div class="inline-flex items-center gap-1">
                                         <template x-if="row.actions?.valider_url">
@@ -2972,8 +2977,11 @@ window.consolePilotageApp = function (cfg) {
                                         </td>
                                         <td>
                                             <div class="flex flex-wrap items-center gap-1">
-                                                <span class="aui-badge" :class="row.priorite === 1 ? 'aui-badge-brand' : 'aui-badge-info'"
-                                                      x-text="row.priorite === 1 ? 'Live Coding · Tuto' : 'Tâche normale'"></span>
+                                                <span class="aui-badge aui-badge-info"
+                                                      x-text="row.statut_nom || '{{ __('À valider') }}'"></span>
+                                                <template x-if="row.has_live_coding">
+                                                    <span class="aui-badge aui-badge-brand">{{ __('Live Coding') }}</span>
+                                                </template>
                                                 <template x-if="row.pairs_eligibles_count > 0">
                                                     <span class="aui-badge aui-badge-success aui-tabular" x-text="'Pairs : ' + row.pairs_eligibles_count"></span>
                                                 </template>

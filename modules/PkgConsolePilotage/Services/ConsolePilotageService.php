@@ -715,6 +715,7 @@ class ConsolePilotageService
                         'is_encadrement' => false,
                         'is_presenter' => false,
                         'is_validation' => false,
+                        'has_live_coding' => false,
                         'priorite' => 2,
                         'pairs_eligibles_count' => 0,
                         'is_over_48h' => false,
@@ -741,7 +742,7 @@ class ConsolePilotageService
                 if ($cur['aide_source'] === '' && !empty($incoming['aide_source'])) {
                     $cur['aide_source'] = $incoming['aide_source'];
                 }
-                foreach (['is_problem', 'is_aide', 'has_raised_hand', 'is_multiple', 'is_en_cours', 'is_encadrement', 'is_presenter', 'is_validation', 'is_over_48h'] as $flag) {
+                foreach (['is_problem', 'is_aide', 'has_raised_hand', 'is_multiple', 'is_en_cours', 'is_encadrement', 'is_presenter', 'is_validation', 'has_live_coding', 'is_over_48h'] as $flag) {
                     $cur[$flag] = !empty($cur[$flag]) || !empty($incoming[$flag]);
                 }
                 if (isset($incoming['priorite'])) {
@@ -816,8 +817,9 @@ class ConsolePilotageService
                     'tache_ordre' => isset($vRow['tache_ordre']) ? (int) $vRow['tache_ordre'] : null,
                     'tache_titre' => (string) ($vRow['tache_titre'] ?? 'Tâche'),
                     'parcours_code' => (string) ($vRow['parcours_code'] ?? ''),
-                    'etat_nom' => ((int) ($vRow['priorite'] ?? 2)) === 1 ? 'Live Coding · Tuto' : 'À valider',
+                    'etat_nom' => (string) ($vRow['statut_nom'] ?? 'À valider'),
                     'is_validation' => true,
+                    'has_live_coding' => !empty($vRow['has_live_coding']),
                     'priorite' => (int) ($vRow['priorite'] ?? 2),
                     'pairs_eligibles_count' => (int) ($vRow['pairs_eligibles_count'] ?? 0),
                     'is_over_48h' => !empty($vRow['is_over_48h']),

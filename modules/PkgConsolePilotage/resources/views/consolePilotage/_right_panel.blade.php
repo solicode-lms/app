@@ -115,9 +115,11 @@
                                         <span class="aui-badge aui-badge-neutral" x-text="task.etat_nom"></span>
                                     </template>
                                     <template x-if="task.is_validation">
-                                        <span class="aui-badge"
-                                              :class="task.priorite === 1 ? 'aui-badge-brand' : 'aui-badge-info'"
-                                              x-text="task.priorite === 1 ? 'À valider · Live Coding' : 'À valider'"></span>
+                                        <span class="aui-badge aui-badge-info"
+                                              x-text="task.etat_nom || '{{ __('À valider') }}'"></span>
+                                    </template>
+                                    <template x-if="task.is_validation && task.has_live_coding && !task.is_encadrement">
+                                        <span class="aui-badge aui-badge-brand">{{ __('Live Coding') }}</span>
                                     </template>
                                     <template x-if="task.parcours_code">
                                         <span :class="parcoursBadgeClass(task.parcours_code)" x-text="'Parcours-' + task.parcours_code"></span>
