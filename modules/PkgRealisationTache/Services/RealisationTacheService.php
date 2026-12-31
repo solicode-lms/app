@@ -117,6 +117,8 @@ class RealisationTacheService extends BaseRealisationTacheService
         'evaluationRealisationTaches',
     ];
 
+    protected array $booleanFields = ['is_live_coding', 'is_rattrapage'];
+
     protected array $inlineEditableFields = [
         'etat_realisation_tache_id',
         'note',
@@ -561,6 +563,12 @@ class RealisationTacheService extends BaseRealisationTacheService
     {
         return array_merge(parent::editableFieldsByRoles(), [
             'remarque_evaluateur' => [Role::EVALUATEUR_ROLE],
+            'is_rattrapage' => [
+                Role::FORMATEUR_ROLE,
+                Role::ADMIN_FORMATEUR_ROLE,
+                Role::RESPONSABLE_FORMATION_ROLE,
+                'root',
+            ],
         ]);
     }
 
@@ -648,11 +656,29 @@ class RealisationTacheService extends BaseRealisationTacheService
         $user = Auth::user();
         $isPrivileged = !$user || $user->hasAnyRole([Role::RESPONSABLE_FORMATION_ROLE, 'root', Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE]);
         if (!$isPrivileged && $user->hasRole(Role::APPRENANT_ROLE)) {
-            $allowedCodes = WorkflowTacheEnum::apprenantSelectableValues();
-            if ($currentCode = $entity->etatRealisationTache?->workflowTache?->code) {
-                $allowedCodes[] = $currentCode;
+            $currentEnum = $entity->etatRealisationTache?->resolveWorkflowEnum();
+            $restricted = WorkflowTacheEnum::apprenantAllowedTransitionsFrom($currentEnum);
+            if ($restricted !== null) {
+                $allowedCodes = $restricted;
+            } else {
+                $allowedCodes = WorkflowTacheEnum::apprenantSelectableValues();
+                if ($currentCode = $entity->etatRealisationTache?->resolveWorkflowCode()) {
+                    $allowedCodes[] = $currentCode;
+                }
             }
-            $query->whereHas('workflowTache', static fn (Builder $q) => $q->whereIn('code', array_unique($allowedCodes)));
+            $allowedCodes = array_values(array_unique($allowedCodes));
+            $hasWorkflowCode = EtatRealisationTache::hasWorkflowCodeColumn();
+            $query->where(static function (Builder $outer) use ($allowedCodes, $hasWorkflowCode): void {
+                if ($hasWorkflowCode) {
+                    $outer->whereIn('workflow_code', $allowedCodes)
+                        ->orWhere(static function (Builder $fallback) use ($allowedCodes): void {
+                            $fallback->whereNull('workflow_code')
+                                ->whereHas('workflowTache', static fn (Builder $q) => $q->whereIn('code', $allowedCodes));
+                        });
+                } else {
+                    $outer->whereHas('workflowTache', static fn (Builder $q) => $q->whereIn('code', $allowedCodes));
+                }
+            });
         }
 
         return $query->get()->map(static function (EtatRealisationTache $item): array {
@@ -1005,6 +1031,8 @@ class RealisationTacheService extends BaseRealisationTacheService
         $data['remarques_apprenant_text'] = $this->sanitizePlainText($item->remarques_apprenant);
 
         $data['is_live_coding'] = (bool) $item->is_live_coding;
+        $data['is_rattrapage'] = (bool) ($item->is_rattrapage ?? false);
+        $data['is_prototype_n2'] = $tache ? $tache->isPrototype() : false;
         $data['is_live_coding_task'] = (bool) ($tache?->is_live_coding_task ?? false);
         $data['is_live_coding_eligible'] = method_exists($item, 'isLiveCodingEligible') ? $item->isLiveCodingEligible() : false;
         $data['seuil_live_coding'] = method_exists($item, 'getSeuilLiveCoding') ? $item->getSeuilLiveCoding() : 50;

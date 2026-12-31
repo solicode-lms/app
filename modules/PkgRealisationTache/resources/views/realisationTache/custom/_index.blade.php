@@ -90,6 +90,7 @@
             [
                 'situation_pedagogique' => '',
                 'custom_etats' => '',
+                'is_rattrapage' => '',
                 'RealisationProjet.Apprenant_id' => '',
                 'RealisationProjet.Affectation_projet_id' => '',
             ]

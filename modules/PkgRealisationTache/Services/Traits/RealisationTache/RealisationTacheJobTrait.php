@@ -102,18 +102,19 @@ trait RealisationTacheJobTrait
                 $jobManager->tick();
 
                 // Sprint 1 : Indicateur 01 (T_amorçage) - Enregistrement date première soumission
-                $etatWorkflowCode = optional($realisationTache->etatRealisationTache?->workflowTache)->code;
+                $etatWorkflowCode = $realisationTache->etatRealisationTache?->resolveWorkflowCode();
                 if (in_array($etatWorkflowCode, [WorkflowTacheEnum::TO_APPROVE->value, WorkflowTacheEnum::READY_FOR_LIVE_CODING->value], true)) {
                     $realisationProjetService->mettreAJourDatePremiereSoumission($realisationTache->realisationProjet);
                 }
 
-                // Sprint 2 : Indicateur 02 (R_gating) - Enregistrement évaluation prototype (phaseEvaluation = N2)
+                // Sprint 2 : Indicateur 02 (R_gating) - Enregistrement évaluation prototype (phaseEvaluation = N2, hors BESOIN_AIDE)
                 $isPrototype = $realisationTache->isPrototype();
 
                 if ($isPrototype && in_array($etatWorkflowCode, [
                     WorkflowTacheEnum::APPROVED->value,
+                    WorkflowTacheEnum::VALIDE_INTERMEDIAIRE->value,
+                    WorkflowTacheEnum::EN_RATTRAPAGE->value,
                     WorkflowTacheEnum::NOT_VALIDATED->value,
-                    WorkflowTacheEnum::BESOIN_AIDE->value,
                 ], true)) {
                     app(\Modules\PkgRealisationTache\Services\LiveCodingService::class)
                         ->enregistrerTentativeLiveCoding($realisationTache, $etatWorkflowCode);

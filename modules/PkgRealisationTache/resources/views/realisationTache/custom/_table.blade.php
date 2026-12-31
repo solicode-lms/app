@@ -280,10 +280,15 @@
                                 <div class="aui-syscolor-border space-y-1.5 rounded-lg border p-2.5"
                                      style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);"
                                      :data-syscolor="item.etat_color_slug || $store.activeUi.sysColorSlug(item.etat_color)">
-                                    <div>
+                                    <div class="flex flex-wrap items-center gap-1.5">
                                         <span class="aui-syscolor-badge"
                                               :data-syscolor="item.etat_color_slug || $store.activeUi.sysColorSlug(item.etat_color)"
                                               x-text="item.etat_nom || '—'"></span>
+                                        <template x-if="item.is_rattrapage">
+                                            <span class="aui-badge aui-badge-warning text-[11px]" title="{{ __('Prototype passé par un rattrapage') }}">
+                                                <i class="fas fa-redo-alt mr-1 text-[10px]"></i>{{ __('Rattrapage') }}
+                                            </span>
+                                        </template>
                                     </div>
 
                                     <template x-if="item.last_modified_human">

@@ -49,6 +49,7 @@ trait RealisationTacheFilterTrait
             'custom_etats',
             'etatRealisationTache.WorkflowTache.Code',
             'RealisationProjet.Apprenant_id',
+            'is_rattrapage',
         ])));
     }
 
@@ -322,5 +323,18 @@ trait RealisationTacheFilterTrait
             'titre',
             $taches
         );
+
+        if (!$isApprenant) {
+            $this->fieldsFilterable[] = [
+                'label' => __('Passé par rattrapage'),
+                'field' => 'is_rattrapage',
+                'type' => 'Boolean',
+                'placeholder' => __('Rattrapage'),
+                'options' => [
+                    ['id' => '1', 'label' => __('Oui (rattrapage)')],
+                    ['id' => '0', 'label' => __('Non (1er essai)')],
+                ],
+            ];
+        }
     }
 }

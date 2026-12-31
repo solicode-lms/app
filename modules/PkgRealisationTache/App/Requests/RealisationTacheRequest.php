@@ -31,6 +31,7 @@ class RealisationTacheRequest extends BaseRealisationTacheRequest
             $noteRules[] = 'max:' . $maxNote;
         }
         $rules['note'] = $noteRules;
+        $rules['is_rattrapage'] = ['nullable', 'boolean'];
 
         return $rules;
     }

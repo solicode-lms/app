@@ -46,6 +46,7 @@
             'remarque_evaluateur' => '',
             'note' => '',
             'is_live_coding' => false,
+            'is_rattrapage' => false,
         ],
         'urls' => [
             'store' => route('realisationTaches.store'),
@@ -118,7 +119,7 @@
                  etatsByFormateur: @js($etatsByFormateurPayload),
                  showUrl: @js($formModalConfig['urls']['show'])
              })"
-             x-effect="syncState(isOpen, mode, entityId, form.tache_id, form.etat_realisation_tache_id, form.note, form.is_live_coding, form.remarque_evaluateur)">
+             x-effect="syncState(isOpen, mode, entityId, form.tache_id, form.etat_realisation_tache_id, form.note, form.is_live_coding, form.is_rattrapage, form.remarque_evaluateur)">
 
             <div data-aui-modal-body class="flex-1 overflow-y-auto p-5">
                 <div class="grid grid-cols-1 gap-5" :class="mode === 'edit' ? 'lg:grid-cols-12' : ''">
@@ -392,6 +393,41 @@
                                         </label>
                                         <p class="mt-1 text-xs" style="color: var(--aui-status-danger-text);" x-show="errors.is_live_coding" x-text="errors.is_live_coding?.[0]"></p>
                                     </div>
+
+                                    <div class="md:col-span-6" x-show="canEditField('is_rattrapage')">
+                                        <div class="mb-1 flex items-center justify-between gap-2">
+                                            <label for="{{ $modalIdPrefix }}_is_rattrapage" class="aui-label mb-0">
+                                                {{ __('Passé par rattrapage') }}
+                                            </label>
+                                            <label class="inline-flex items-center gap-1.5 text-xs"
+                                                   style="color: var(--aui-text-muted);"
+                                                   x-show="mode === 'bulk'"
+                                                   x-cloak>
+                                                <input type="checkbox"
+                                                       class="aui-checkbox check-input"
+                                                       value="is_rattrapage"
+                                                       x-model="bulkFields"
+                                                       id="{{ $modalIdPrefix }}_bulk_field_is_rattrapage"
+                                                       title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}">
+                                                <span>{{ __('Appliquer') }}</span>
+                                            </label>
+                                        </div>
+                                        <label for="{{ $modalIdPrefix }}_is_rattrapage"
+                                               class="mt-1.5 inline-flex cursor-pointer items-center gap-2.5 text-sm"
+                                               style="color: var(--aui-text);">
+                                            <input
+                                                type="checkbox"
+                                                class="aui-switch"
+                                                id="{{ $modalIdPrefix }}_is_rattrapage"
+                                                name="is_rattrapage"
+                                                :disabled="isLocked('is_rattrapage') || isReadOnly('is_rattrapage')"
+                                                x-model="form.is_rattrapage"
+                                                @change="markBulkField('is_rattrapage')"
+                                            >
+                                            <span x-text="form.is_rattrapage ? '{{ __('Oui (rattrapage)') }}' : '{{ __('Non (1er essai)') }}'"></span>
+                                        </label>
+                                        <p class="mt-1 text-xs" style="color: var(--aui-status-danger-text);" x-show="errors.is_rattrapage" x-text="errors.is_rattrapage?.[0]"></p>
+                                    </div>
                                 </div>
                             </div>
 
@@ -595,6 +631,7 @@ window.realisationTacheModalEnhancer = function (cfg) {
                     : '',
                 note: formObj.note !== null && formObj.note !== undefined ? String(formObj.note) : '',
                 is_live_coding: Boolean(formObj.is_live_coding),
+                is_rattrapage: Boolean(formObj.is_rattrapage),
                 remarque_evaluateur: formObj.remarque_evaluateur !== null && formObj.remarque_evaluateur !== undefined
                     ? String(formObj.remarque_evaluateur)
                     : '',

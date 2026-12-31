@@ -9,14 +9,15 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Modules\Core\Models\SysColor;
 use Modules\PkgApprenants\Models\Apprenant;
 use Modules\PkgApprenants\Models\Groupe;
 use Modules\PkgAutorisation\Database\Seeders\DefaultChercheurPermission;
 use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgAutorisation\Models\User;
+use Modules\PkgCompetences\Models\PhaseEvaluation;
 use Modules\PkgCreationProjet\Models\Projet;
-use Modules\PkgCreationTache\Models\PhaseEvaluation;
 use Modules\PkgCreationTache\Models\Tache;
 use Modules\PkgFormation\Models\Filiere;
 use Modules\PkgFormation\Models\Formateur;
@@ -24,8 +25,17 @@ use Modules\PkgFormation\Services\AnneeFormationService;
 use Modules\PkgRealisationProjets\Models\AffectationProjet;
 use Modules\PkgRealisationProjets\Models\RealisationProjet;
 use Modules\PkgRealisationProjets\Services\RealisationProjetService;
+use Modules\PkgRealisationTache\App\Enums\WorkflowTacheEnum;
+use Modules\PkgRealisationTache\Models\EtatRealisationTache;
 use Modules\PkgRealisationTache\Models\LiveCoding;
 use Modules\PkgRealisationTache\Models\RealisationTache;
+use Modules\PkgRealisationTache\Models\TacheAffectation;
+use Modules\PkgRealisationTache\Models\WorkflowTache;
+use Modules\PkgRealisationTache\Services\RealisationTacheService;
+use Modules\PkgStatistiques\App\Enums\StatRegimeEnum;
+use Modules\PkgStatistiques\Services\DTO\StatScope;
+use Modules\PkgStatistiques\Services\Providers\GatingRechercheStatsProvider;
+use Modules\PkgStatistiques\Services\StatEngine;
 use Modules\PkgWidgets\Enums\WidgetEtatEnum;
 use Modules\PkgWidgets\Models\Widget;
 use Modules\PkgWidgets\Services\WidgetService;
@@ -47,6 +57,37 @@ class GatingRechercheWidgetTest extends TestCase
         }
     }
 
+    private function createEtat(int $formateurId, WorkflowTacheEnum $enum, string $uid): EtatRealisationTache
+    {
+        $wf = WorkflowTache::firstOrCreate(
+            ['code' => $enum->value],
+            [
+                'titre' => $enum->label(),
+                'description' => $enum->description(),
+                'ordre' => $enum->defaultOrdre(),
+                'reference' => $enum->value,
+            ]
+        );
+
+        $color = SysColor::firstOrCreate(['reference' => 'indigo'], ['name' => 'Indigo', 'hex' => '#6610f2']);
+
+        $payload = [
+            'nom' => $enum->label(),
+            'description' => $enum->description(),
+            'ordre' => $enum->defaultOrdre(),
+            'formateur_id' => $formateurId,
+            'workflow_tache_id' => $wf->id,
+            'sys_color_id' => $color->id,
+            'is_editable_only_by_formateur' => $enum->isEditableOnlyByFormateur(),
+            'reference' => 'ERT-TST-' . $formateurId . '-' . $enum->value . '-' . $uid,
+        ];
+        if (EtatRealisationTache::hasWorkflowCodeColumn()) {
+            $payload['workflow_code'] = $enum->value;
+        }
+
+        return EtatRealisationTache::create($payload);
+    }
+
     private function seedGatingScenario(): array
     {
         $uid = Str::upper(Str::random(6));
@@ -55,6 +96,8 @@ class GatingRechercheWidgetTest extends TestCase
 
         (new DefaultChercheurPermission())->run();
         $roleChercheur = Role::where('name', Role::CHERCHEUR_ROLE)->firstOrFail();
+        $roleFormateur = Role::firstOrCreate(['name' => Role::FORMATEUR_ROLE, 'guard_name' => 'web'], ['reference' => Role::FORMATEUR_ROLE]);
+        $roleApprenant = Role::firstOrCreate(['name' => Role::APPRENANT_ROLE, 'guard_name' => 'web'], ['reference' => Role::APPRENANT_ROLE]);
 
         $userChercheur = User::create([
             'name' => 'Chercheur ' . $uid,
@@ -72,6 +115,7 @@ class GatingRechercheWidgetTest extends TestCase
             'reference' => 'USR-FRM-' . $uid,
             'must_change_password' => false,
         ]);
+        $userFormateur->assignRole($roleFormateur);
         $formateur = Formateur::create([
             'matricule' => 'MAT-FRM-' . $uid,
             'nom' => 'Formateur',
@@ -99,7 +143,8 @@ class GatingRechercheWidgetTest extends TestCase
         ]);
 
         $apprenants = [];
-        foreach ([1, 2, 3, 4] as $i) {
+        $apprenantUsers = [];
+        foreach ([1, 2, 3, 4, 5] as $i) {
             $u = User::create([
                 'name' => "SecretGating{$i} {$uid}",
                 'email' => "app{$i}.gt." . strtolower($uid) . '@example.test',
@@ -107,6 +152,8 @@ class GatingRechercheWidgetTest extends TestCase
                 'reference' => "USR-GA{$i}-" . $uid,
                 'must_change_password' => false,
             ]);
+            $u->assignRole($roleApprenant);
+            $apprenantUsers[$i] = $u;
             $apprenants[$i] = Apprenant::create([
                 'nom' => "NomSecretG{$i}",
                 'prenom' => "PrenomSecretG{$i}",
@@ -115,9 +162,9 @@ class GatingRechercheWidgetTest extends TestCase
                 'tele_num' => '060000010' . $i,
                 'matricule' => "MAT-GSEC-{$i}-" . $uid,
                 'sexe' => 'M',
-                'actif' => true,
+                'actif' => $i !== 5, // Apprenant #5 inactif pour vérifier la parité KPI === Détail
                 'user_id' => $u->id,
-                'groupe_id' => $i <= 3 ? $groupe1->id : $groupe2->id,
+                'groupe_id' => $i <= 3 || $i === 5 ? $groupe1->id : $groupe2->id,
                 'reference' => "GAPPR-{$i}-" . $uid,
             ]);
         }
@@ -150,10 +197,11 @@ class GatingRechercheWidgetTest extends TestCase
             'reference' => 'AFF2-' . $uid,
         ]);
 
-        // Session 1 : 1er essai (true), 2e essai (false + date_validation), En remédiation (false + null) => 33.3% (Alerte)
+        // Session 1 : 1er essai (true), après rattrapage (false + date_validation), Non validé (false + null) => 33.3% (Alerte)
         RealisationProjet::create([
             'affectation_projet_id' => $aff1->id,
             'apprenant_id' => $apprenants[1]->id,
+            'date_debut' => '2026-12-10',
             'cache_est_valide_prototype_premier_essai' => true,
             'cache_date_validation_prototype' => Carbon::parse('2026-12-15 10:00:00'),
             'cache_nombre_tentatives_prototype' => 1,
@@ -162,6 +210,7 @@ class GatingRechercheWidgetTest extends TestCase
         RealisationProjet::create([
             'affectation_projet_id' => $aff1->id,
             'apprenant_id' => $apprenants[2]->id,
+            'date_debut' => '2026-12-10',
             'cache_est_valide_prototype_premier_essai' => false,
             'cache_date_validation_prototype' => Carbon::parse('2026-12-16 11:00:00'),
             'cache_nombre_tentatives_prototype' => 2,
@@ -170,16 +219,28 @@ class GatingRechercheWidgetTest extends TestCase
         RealisationProjet::create([
             'affectation_projet_id' => $aff1->id,
             'apprenant_id' => $apprenants[3]->id,
+            'date_debut' => '2026-12-10',
             'cache_est_valide_prototype_premier_essai' => false,
             'cache_date_validation_prototype' => null,
             'cache_nombre_tentatives_prototype' => 1,
             'reference' => 'RPG3-' . $uid,
         ]);
+        // Apprenant inactif (ne doit être compté NI dans le KPI NI dans le détail)
+        RealisationProjet::create([
+            'affectation_projet_id' => $aff1->id,
+            'apprenant_id' => $apprenants[5]->id,
+            'date_debut' => '2026-12-10',
+            'cache_est_valide_prototype_premier_essai' => true,
+            'cache_date_validation_prototype' => Carbon::parse('2026-12-15 10:00:00'),
+            'cache_nombre_tentatives_prototype' => 1,
+            'reference' => 'RPG5-INACTIF-' . $uid,
+        ]);
 
-        // Session 2 : Apprenant 4 non évalué (permet de vérifier la numérotation séquentielle globale #1..#4)
+        // Session 2 : Apprenant 4 non évalué (numérotation globale séquentielle #1..#4)
         $rp4 = RealisationProjet::create([
             'affectation_projet_id' => $aff2->id,
             'apprenant_id' => $apprenants[4]->id,
+            'date_debut' => '2026-12-12',
             'cache_est_valide_prototype_premier_essai' => null,
             'cache_date_validation_prototype' => null,
             'cache_nombre_tentatives_prototype' => 0,
@@ -202,15 +263,27 @@ class GatingRechercheWidgetTest extends TestCase
         ]);
         $userAdmin->assignRole($roleAdmin);
 
-        return compact('uid', 'userChercheur', 'userAdmin', 'filiere', 'groupe1', 'groupe2', 'projet', 'rp4');
+        return compact(
+            'uid', 'userChercheur', 'userFormateur', 'userAdmin', 'formateur',
+            'filiere', 'groupe1', 'groupe2', 'projet', 'aff1', 'aff2', 'rp4', 'apprenantUsers'
+        );
     }
 
-    public function test_gating_widget_computes_three_tiers_anonymizes_strictly_and_renders_modal_fragment(): void
+    public function test_gating_uses_pkg_statistiques_matches_detail_excludes_inactive_and_removes_remediation(): void
     {
         $ctx = $this->seedGatingScenario();
         $filterContext = WidgetFilterContext::fromRequest($ctx['userChercheur'], [
             'projet_id' => $ctx['projet']->id,
         ]);
+
+        // Vérification directe via StatEngine (CACHE_LONG_ASYNC + parité avec le détail)
+        $statEngine = app(StatEngine::class);
+        $scope = StatScope::fromDashboardContext($ctx['userChercheur'], ['role' => Role::CHERCHEUR_ROLE], $filterContext, true);
+        $statResult = $statEngine->resolve(GatingRechercheStatsProvider::KEY, $scope);
+        $this->assertSame(StatRegimeEnum::CACHE_LONG_ASYNC, $statResult->regime);
+        $this->assertSame('33.3%', $statResult->payload['data']['taux_gating_global_formate']);
+        $this->assertSame(4, $statResult->payload['data']['total_apprenants']); // Apprenant #5 inactif exclu
+        $this->assertSame(3, $statResult->payload['data']['total_evalues']);
 
         /** @var GatingRechercheWidget $widget */
         $widget = app(GatingRechercheWidget::class);
@@ -222,20 +295,21 @@ class GatingRechercheWidgetTest extends TestCase
         $this->assertSame('33.3%', $res->payload['display']);
         $this->assertSame('Alerte', $res->payload['highlight']);
         $this->assertSame('danger', $res->payload['highlight_tone']);
-        $this->assertStringContainsString('Seuils cibles', $res->payload['highlight_title']);
-        $this->assertSame('Validation Prototype (1er essai)', $widget->defaultName());
-        $this->assertStringNotContainsString('IND-101', $widget->defaultName());
+        $this->assertSame(StatRegimeEnum::CACHE_LONG_ASYNC->value, $res->payload['regime']);
+        $this->assertStringNotContainsString('remédiation', mb_strtolower((string) ($res->payload['note'] ?? '')));
+        $this->assertStringNotContainsString('remédiation', mb_strtolower((string) $widget->defaultDefinitionMetier()));
 
-        // Détail anonymisé : zéro id/matricule et numérotation globale séquentielle #1..#4
+        // Parité stricte KPI === Détail anonymisé (zéro id/matricule et #1..#4)
         $detail = app(RealisationProjetService::class)->getWidgetGatingDetail(
             ['projet_id' => $ctx['projet']->id],
             true
         );
+        $this->assertSame($statResult->payload['data']['taux_gating_global'], $detail['taux_gating']);
         $this->assertSame(4, $detail['counts']['total_apprenants']);
         $this->assertSame(3, $detail['counts']['total_evalues']);
         $this->assertSame(1, $detail['counts']['valides_1er']);
-        $this->assertSame(1, $detail['counts']['valides_remediation']);
-        $this->assertSame(1, $detail['counts']['en_remediation']);
+        $this->assertSame(1, $detail['counts']['valides_rattrapage']);
+        $this->assertSame(1, $detail['counts']['non_valides']);
         $this->assertSame(1, $detail['counts']['non_evalues']);
 
         $noms = array_column($detail['apprenants'], 'nom_complet');
@@ -245,7 +319,7 @@ class GatingRechercheWidgetTest extends TestCase
             $this->assertArrayNotHasKey('matricule', $row);
         }
 
-        // Page détail & fragment modal (?modal=1)
+        // Fragment modal (?modal=1) : zéro « remédiation », zéro donnée nominative
         $modalHtml = $this->actingAs($ctx['userChercheur'])
             ->get(route('admin.PkgTableauBord.indicateurs.gating', [
                 'projet_id' => $ctx['projet']->id,
@@ -256,10 +330,9 @@ class GatingRechercheWidgetTest extends TestCase
             ->getContent();
 
         $this->assertStringContainsString('Validation du Prototype au 1er essai', $modalHtml);
-        $this->assertStringContainsString('Pourquoi le nom des apprenants ne figure pas', $modalHtml);
-        $this->assertStringContainsString('Répartition des apprenants', $modalHtml);
+        $this->assertStringContainsString('Réussite finale (avec rattrapage)', $modalHtml);
+        $this->assertStringNotContainsString('remédiation', mb_strtolower($modalHtml));
         $this->assertStringNotContainsString('IND-101', $modalHtml);
-        $this->assertStringNotContainsString('R_gating', $modalHtml);
         $this->assertStringNotContainsString('NomSecretG', $modalHtml);
         $this->assertStringNotContainsString('MAT-GSEC-', $modalHtml);
         $this->assertStringNotContainsString('<!DOCTYPE html>', $modalHtml);
@@ -271,30 +344,140 @@ class GatingRechercheWidgetTest extends TestCase
             ->assertStatus(403);
     }
 
-    public function test_gating_falls_back_to_live_codings_when_cache_columns_are_null(): void
+    public function test_en_rattrapage_sets_is_rattrapage_enforces_apprenant_transition_and_classifies_deterministically(): void
     {
+        if (!Schema::hasColumn('realisation_taches', 'is_rattrapage')) {
+            $this->markTestSkipped('Colonne realisation_taches.is_rattrapage non encore migrée.');
+        }
+
         $ctx = $this->seedGatingScenario();
         $phaseN2 = PhaseEvaluation::firstOrCreate(['code' => 'N2'], ['libelle' => 'Live Coding N2', 'reference' => 'N2']);
         $tache = Tache::create([
+            'titre' => 'Prototype Rattrapage ' . $ctx['uid'],
+            'projet_id' => $ctx['projet']->id,
+            'phase_evaluation_id' => $phaseN2->id,
+            'reference' => 'TCH-RAT-' . $ctx['uid'],
+        ]);
+        $ta = TacheAffectation::create([
+            'tache_id' => $tache->id,
+            'affectation_projet_id' => $ctx['aff2']->id,
+            'reference' => 'TA-RAT-' . $ctx['uid'],
+        ]);
+
+        $etatTodo = $this->createEtat($ctx['formateur']->id, WorkflowTacheEnum::TODO, $ctx['uid']);
+        $etatRattrapage = $this->createEtat($ctx['formateur']->id, WorkflowTacheEnum::EN_RATTRAPAGE, $ctx['uid']);
+        $etatInProgress = $this->createEtat($ctx['formateur']->id, WorkflowTacheEnum::IN_PROGRESS, $ctx['uid']);
+        $etatReadyLc = $this->createEtat($ctx['formateur']->id, WorkflowTacheEnum::READY_FOR_LIVE_CODING, $ctx['uid']);
+        $etatValideInter = $this->createEtat($ctx['formateur']->id, WorkflowTacheEnum::VALIDE_INTERMEDIAIRE, $ctx['uid']);
+
+        $rt = RealisationTache::create([
+            'realisation_projet_id' => $ctx['rp4']->id,
+            'tache_id' => $tache->id,
+            'tache_affectation_id' => $ta->id,
+            'etat_realisation_tache_id' => $etatTodo->id,
+            'reference' => 'RT-RAT-' . $ctx['uid'],
+        ]);
+
+        $rtService = app(RealisationTacheService::class);
+
+        // 1. Formateur passe la tâche à EN_RATTRAPAGE => is_rattrapage coché automatiquement
+        Auth::setUser($ctx['userFormateur']);
+        $rtService->update($rt->id, ['etat_realisation_tache_id' => $etatRattrapage->id]);
+        $rt->refresh();
+        $this->assertTrue((bool) $rt->is_rattrapage);
+
+        $detailRattrapage = app(RealisationProjetService::class)->getWidgetGatingDetail(['groupe_id' => $ctx['groupe2']->id], true);
+        $this->assertSame(1, $detailRattrapage['counts']['en_rattrapage']);
+        $this->assertSame('0%', $detailRattrapage['taux_gating_formate']);
+
+        // 2. Apprenant ne peut PAS passer de EN_RATTRAPAGE vers IN_PROGRESS
+        Auth::setUser($ctx['apprenantUsers'][4]);
+        try {
+            $rtService->update($rt->id, ['etat_realisation_tache_id' => $etatInProgress->id]);
+            $this->fail('Un apprenant ne doit pas pouvoir passer de EN_RATTRAPAGE à IN_PROGRESS.');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('etat_realisation_tache_id', $e->errors());
+        }
+
+        // 3. Apprenant PEUT passer de EN_RATTRAPAGE vers READY_FOR_LIVE_CODING (et is_rattrapage reste true)
+        $rtService->update($rt->id, [
+            'etat_realisation_tache_id' => $etatReadyLc->id,
+            'is_rattrapage' => false, // tentative apprenant ignorée
+        ]);
+        $rt->refresh();
+        $this->assertTrue((bool) $rt->is_rattrapage);
+        $this->assertSame(WorkflowTacheEnum::READY_FOR_LIVE_CODING, $rt->etatRealisationTache->resolveWorkflowEnum());
+
+        // 4. Formateur valide en VALIDE_INTERMEDIAIRE => Validé (après rattrapage) + note_en_attente = true
+        Auth::setUser($ctx['userFormateur']);
+        $rtService->update($rt->id, ['etat_realisation_tache_id' => $etatValideInter->id]);
+        $detailAfter = app(RealisationProjetService::class)->getWidgetGatingDetail(['groupe_id' => $ctx['groupe2']->id], true);
+        $this->assertSame(1, $detailAfter['counts']['valides_rattrapage']);
+        $this->assertSame(1, $detailAfter['counts']['notes_en_attente']);
+        $this->assertSame('100%', $detailAfter['taux_succes_final_formate']);
+
+        // 5. Réversibilité : Formateur décoche is_rattrapage => redevient Validé (1er essai)
+        $rtService->update($rt->id, ['is_rattrapage' => false]);
+        $detailReversed = app(RealisationProjetService::class)->getWidgetGatingDetail(['groupe_id' => $ctx['groupe2']->id], true);
+        $this->assertSame(1, $detailReversed['counts']['valides_1er']);
+        $this->assertSame('100%', $detailReversed['taux_gating_formate']);
+    }
+
+    public function test_gating_reads_deterministic_n2_state_and_ignores_n1_live_codings_when_cache_is_null(): void
+    {
+        $ctx = $this->seedGatingScenario();
+        $phaseN2 = PhaseEvaluation::firstOrCreate(['code' => 'N2'], ['libelle' => 'Live Coding N2', 'reference' => 'N2']);
+        $phaseN1 = PhaseEvaluation::firstOrCreate(['code' => 'N1'], ['libelle' => 'Imiter N1', 'reference' => 'N1']);
+        $etatTodo = $this->createEtat($ctx['formateur']->id, WorkflowTacheEnum::TODO, $ctx['uid'] . 'A');
+        $etatValideInter = $this->createEtat($ctx['formateur']->id, WorkflowTacheEnum::VALIDE_INTERMEDIAIRE, $ctx['uid'] . 'B');
+
+        // Une tâche N1 avec LiveCoding ne doit jamais polluer le Gating N2
+        $tacheN1 = Tache::create([
+            'titre' => 'Tuto N1 ' . $ctx['uid'],
+            'projet_id' => $ctx['projet']->id,
+            'phase_evaluation_id' => $phaseN1->id,
+            'reference' => 'TCH-N1-' . $ctx['uid'],
+        ]);
+        $taN1 = TacheAffectation::create([
+            'tache_id' => $tacheN1->id,
+            'affectation_projet_id' => $ctx['aff2']->id,
+            'reference' => 'TA-N1-' . $ctx['uid'],
+        ]);
+        $rtN1 = RealisationTache::create([
+            'realisation_projet_id' => $ctx['rp4']->id,
+            'tache_id' => $tacheN1->id,
+            'tache_affectation_id' => $taN1->id,
+            'etat_realisation_tache_id' => $etatTodo->id,
+            'reference' => 'RT-N1-' . $ctx['uid'],
+        ]);
+        LiveCoding::create([
+            'realisation_tache_id' => $rtN1->id,
+            'tentative' => 1,
+            'est_valide' => false,
+            'date_passage' => Carbon::parse('2026-12-19 10:00:00'),
+            'reference' => 'LC-N1-' . $ctx['uid'],
+        ]);
+
+        // Tâche N2 validée en VALIDE_INTERMEDIAIRE (note non encore saisie) avec colonnes cache nulles
+        $tacheN2 = Tache::create([
             'titre' => 'Prototype Auth ' . $ctx['uid'],
             'projet_id' => $ctx['projet']->id,
             'phase_evaluation_id' => $phaseN2->id,
             'reference' => 'TCH-GT-' . $ctx['uid'],
         ]);
-        $rt = RealisationTache::create([
+        $taN2 = TacheAffectation::create([
+            'tache_id' => $tacheN2->id,
+            'affectation_projet_id' => $ctx['aff2']->id,
+            'reference' => 'TA-GT-' . $ctx['uid'],
+        ]);
+        RealisationTache::create([
             'realisation_projet_id' => $ctx['rp4']->id,
-            'tache_id' => $tache->id,
+            'tache_id' => $tacheN2->id,
+            'tache_affectation_id' => $taN2->id,
+            'etat_realisation_tache_id' => $etatValideInter->id,
             'reference' => 'RT-GT-' . $ctx['uid'],
         ]);
-        LiveCoding::create([
-            'realisation_tache_id' => $rt->id,
-            'tentative' => 1,
-            'est_valide' => true,
-            'date_passage' => Carbon::parse('2026-12-20 14:00:00'),
-            'reference' => 'LC-GT-' . $ctx['uid'],
-        ]);
 
-        // Simule un enregistrement historique avant synchronisation des colonnes cache
         DB::table('realisation_projets')
             ->where('id', $ctx['rp4']->id)
             ->update([
@@ -303,12 +486,13 @@ class GatingRechercheWidgetTest extends TestCase
                 'cache_nombre_tentatives_prototype' => 0,
             ]);
 
-        $kpi = app(RealisationProjetService::class)->getWidgetGatingKpi(['groupe_id' => $ctx['groupe2']->id]);
+        $kpi = app(RealisationProjetService::class)->getWidgetGatingStats(['groupe_id' => $ctx['groupe2']->id]);
         $detail = app(RealisationProjetService::class)->getWidgetGatingDetail(['groupe_id' => $ctx['groupe2']->id], true);
 
         $this->assertSame('DISPONIBLE', $kpi['etat']);
         $this->assertSame('100%', $kpi['data']['taux_gating_global_formate']);
         $this->assertSame('100%', $detail['taux_gating_formate']);
         $this->assertSame(1, $detail['counts']['valides_1er']);
+        $this->assertSame(1, $detail['counts']['notes_en_attente']);
     }
 }

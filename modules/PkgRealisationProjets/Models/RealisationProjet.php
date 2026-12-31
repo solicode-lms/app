@@ -7,6 +7,12 @@ use Modules\PkgRealisationProjets\Models\Base\BaseRealisationProjet;
 
 class RealisationProjet extends BaseRealisationProjet
 {
+    public array $statInvalidationDomains = [
+        ['domain' => 'live_coding', 'groupe_path' => 'affectationProjet.groupe_id'],
+        ['domain' => 'taches', 'groupe_path' => 'affectationProjet.groupe_id'],
+        ['domain' => 'centre', 'groupe_path' => null],
+    ];
+
     protected $with = [
         'affectationProjet',
         'apprenant',

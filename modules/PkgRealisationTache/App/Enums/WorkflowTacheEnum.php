@@ -23,6 +23,7 @@ enum WorkflowTacheEnum: string
     case VALIDE_INTERMEDIAIRE = 'VALIDE_INTERMEDIAIRE';
     case ABSENT = 'ABSENT';
     case EN_EVALUATION = 'EN_EVALUATION';
+    case EN_RATTRAPAGE = 'EN_RATTRAPAGE';
 
     public function label(): string
     {
@@ -42,6 +43,7 @@ enum WorkflowTacheEnum: string
             self::VALIDE_INTERMEDIAIRE => 'Validé intermédiaire',
             self::ABSENT => 'Absent',
             self::EN_EVALUATION => 'En évaluation',
+            self::EN_RATTRAPAGE => 'En rattrapage',
         };
     }
 
@@ -63,6 +65,7 @@ enum WorkflowTacheEnum: string
             self::VALIDE_INTERMEDIAIRE => 'La tâche a franchi une étape de validation intermédiaire avant sa validation finale.',
             self::ABSENT => "L'apprenant était absent lors de la séance consacrée à cette tâche.",
             self::EN_EVALUATION => "La tâche soumise est actuellement en cours d'évaluation par le formateur.",
+            self::EN_RATTRAPAGE => 'La tâche Prototype est en rattrapage suite à une première tentative non validée.',
         };
     }
 
@@ -84,6 +87,7 @@ enum WorkflowTacheEnum: string
             self::VALIDE_INTERMEDIAIRE => 13,
             self::ABSENT => 14,
             self::EN_EVALUATION => 15,
+            self::EN_RATTRAPAGE => 16,
         };
     }
 
@@ -105,6 +109,7 @@ enum WorkflowTacheEnum: string
             self::VALIDE_INTERMEDIAIRE => 'teal',
             self::ABSENT => 'secondary',
             self::EN_EVALUATION => 'info',
+            self::EN_RATTRAPAGE => 'orange',
         };
     }
 
@@ -115,7 +120,8 @@ enum WorkflowTacheEnum: string
             self::NOT_VALIDATED,
             self::APPROVED,
             self::VALIDE_INTERMEDIAIRE,
-            self::EN_EVALUATION => true,
+            self::EN_EVALUATION,
+            self::EN_RATTRAPAGE => true,
             default => false,
         };
     }
@@ -205,6 +211,24 @@ enum WorkflowTacheEnum: string
             self::TO_APPROVE->value,
             self::BESOIN_AIDE->value,
         ];
+    }
+
+    /**
+     * Transitions autorisées pour un apprenant depuis un état verrouillé spécifique.
+     * Retourne `null` lorsque la liste standard s'applique.
+     *
+     * @return array<int, string>|null
+     */
+    public static function apprenantAllowedTransitionsFrom(?self $current): ?array
+    {
+        if ($current === self::EN_RATTRAPAGE) {
+            return [
+                self::EN_RATTRAPAGE->value,
+                self::READY_FOR_LIVE_CODING->value,
+            ];
+        }
+
+        return null;
     }
 
     /**
@@ -309,6 +333,7 @@ enum WorkflowTacheEnum: string
     public static function rattrapageValues(): array
     {
         return [
+            self::EN_RATTRAPAGE->value,
             self::NOT_VALIDATED->value,
             self::REVISION_NECESSAIRE->value,
         ];
@@ -324,6 +349,7 @@ enum WorkflowTacheEnum: string
         return [
             self::BESOIN_AIDE->value,
             self::REVISION_NECESSAIRE->value,
+            self::EN_RATTRAPAGE->value,
             self::NOT_VALIDATED->value,
         ];
     }

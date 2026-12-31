@@ -36,6 +36,19 @@ class RealisationTacheController extends BaseRealisationTacheController
     public const VIEW_PREF_PACKAGE = 'PkgRealisationTache';
     public const VIEW_PREF_KEY = 'realisation_tache_view_type';
 
+    protected array $filterableFields = ['tache_id', 'etat_realisation_tache_id', 'realisation_projet_id', 'tache_affectation_id', 'is_rattrapage'];
+    protected array $booleanFields = ['is_live_coding', 'is_rattrapage'];
+    protected array $defaultFormValues = [
+        'tache_id' => '',
+        'etat_realisation_tache_id' => '',
+        'remarque_evaluateur' => '',
+        'note' => '',
+        'is_live_coding' => false,
+        'is_rattrapage' => false,
+        'remarques_formateur' => '',
+        'remarques_apprenant' => '',
+    ];
+
     public function index(Request $request)
     {
         $user = Auth::user();

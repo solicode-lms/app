@@ -632,6 +632,11 @@ trait DashboardIndicateur05Trait
             }
 
             DB::table('realisation_taches')->where('id', $realisationTacheId)->update($updates);
+            $freshRt = RealisationTache::with('tache.phaseEvaluation')->find($realisationTacheId);
+            if ($freshRt && $freshRt->isPrototype()) {
+                app(\Modules\PkgRealisationTache\Services\LiveCodingService::class)
+                    ->enregistrerTentativeLiveCoding($freshRt, \Modules\PkgRealisationTache\App\Enums\WorkflowTacheEnum::APPROVED->value);
+            }
 
             return ['success' => true, 'message' => 'Prototype validé avec succès.'];
         }

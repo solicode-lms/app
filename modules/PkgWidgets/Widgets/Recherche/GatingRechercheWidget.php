@@ -3,7 +3,9 @@
 namespace Modules\PkgWidgets\Widgets\Recherche;
 
 use Modules\PkgAutorisation\Models\User;
-use Modules\PkgRealisationProjets\Services\RealisationProjetService;
+use Modules\PkgStatistiques\Services\DTO\StatScope;
+use Modules\PkgStatistiques\Services\Providers\GatingRechercheStatsProvider;
+use Modules\PkgStatistiques\Services\StatEngine;
 use Modules\PkgWidgets\Widgets\WidgetFilterContext;
 
 class GatingRechercheWidget extends AbstractRechercheWidget
@@ -25,7 +27,7 @@ class GatingRechercheWidget extends AbstractRechercheWidget
 
     public function defaultDefinitionMetier(): ?string
     {
-        return 'Mesure la part des apprenants évalués qui valident leur Prototype dès la première tentative, sans passer par une remédiation. Les données nominatives sont masquées lorsque le mode anonymisé est actif.';
+        return 'Mesure la part des apprenants évalués qui valident leur Prototype dès le premier essai (incluant les validations intermédiaires), sans passer par un rattrapage. Les données nominatives sont masquées lorsque le mode anonymisé est actif.';
     }
 
     public function defaultFormuleLabel(): ?string
@@ -50,7 +52,11 @@ class GatingRechercheWidget extends AbstractRechercheWidget
 
     protected function computeWidgetData(WidgetFilterContext $context, User $user): array
     {
-        $res = app(RealisationProjetService::class)->getWidgetGatingKpi($this->scopeFromContext($context));
+        $resolvedScope = $this->resolveDataScope($user);
+        $statScope = StatScope::fromDashboardContext($user, $resolvedScope, $context);
+        $metricResult = app(StatEngine::class)->resolve(GatingRechercheStatsProvider::KEY, $statScope);
+
+        $res = $metricResult->payload;
         if (($res['etat'] ?? '') !== 'DISPONIBLE') {
             return $res;
         }
@@ -59,6 +65,7 @@ class GatingRechercheWidget extends AbstractRechercheWidget
         $taux = (float) ($d['taux_gating_global'] ?? 0);
         $seuilExcellence = (float) ($d['seuil_excellence'] ?? 80);
         $seuilVigilance = (float) ($d['seuil_vigilance'] ?? 65);
+        $couverture = (float) ($d['taux_couverture_evaluation'] ?? 0);
 
         if ($taux >= $seuilExcellence) {
             $highlight = __('Excellence');
@@ -71,12 +78,27 @@ class GatingRechercheWidget extends AbstractRechercheWidget
             $highlightTone = 'danger';
         }
 
-        $note = __(':valides / :total validés au 1er essai', [
+        $note = __(':valides / :total évalués (:couv %)', [
             'valides' => $d['valides_premier_essai'],
             'total' => $d['total_evalues'],
+            'couv' => $couverture,
         ]);
-        if (!empty($d['en_remediation'])) {
-            $note .= ' · ' . __(':n en remédiation', ['n' => $d['en_remediation']]);
+
+        $enRattrapage = (int) ($d['en_rattrapage'] ?? 0);
+        $nonValides = (int) ($d['non_valides'] ?? 0);
+        if ($enRattrapage > 0) {
+            $note .= ' · ' . __(':n en rattrapage', ['n' => $enRattrapage]);
+        }
+        if ($nonValides > 0) {
+            $note .= ' · ' . __(':n non validé(s)', ['n' => $nonValides]);
+        }
+
+        $highlightTitle = __('Seuils cibles de réussite au 1er essai : Excellence (>= :exc %), Vigilance (:vig % - :exc %), Alerte (< :vig %).', [
+            'exc' => $seuilExcellence,
+            'vig' => $seuilVigilance,
+        ]);
+        if ($couverture < 30.0) {
+            $highlightTitle .= ' ' . __('Attention : couverture d’évaluation faible (:couv % des apprenants évalués).', ['couv' => $couverture]);
         }
 
         return [
@@ -86,12 +108,11 @@ class GatingRechercheWidget extends AbstractRechercheWidget
                 'display' => $d['taux_gating_global_formate'],
                 'highlight' => $highlight,
                 'highlight_tone' => $highlightTone,
-                'highlight_title' => __('Seuils cibles de réussite au 1er essai : Excellence (>= :exc %), Vigilance (:vig % - :exc %), Alerte (< :vig %).', [
-                    'exc' => $seuilExcellence,
-                    'vig' => $seuilVigilance,
-                ]),
+                'highlight_title' => $highlightTitle,
                 'note' => $note,
                 'sample_size' => $d['sample_size'],
+                'computed_at_label' => $metricResult->computedAt->format('d/m/Y H:i'),
+                'regime' => $metricResult->regime->value,
             ],
         ];
     }

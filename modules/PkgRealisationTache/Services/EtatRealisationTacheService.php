@@ -30,22 +30,42 @@ class EtatRealisationTacheService extends BaseEtatRealisationTacheService
      */
     public function getAllForSelect($etatRealisationTache): Collection
     {
-        $allowedCodes = $this->getWorkflowTacheAutorisesApprenant();
-
-        if ($etatRealisationTache) {
-            $currentCode = $etatRealisationTache->resolveWorkflowCode();
-            if ($currentCode !== null) {
-                $allowedCodes[] = $currentCode;
+        $currentEnum = $etatRealisationTache?->resolveWorkflowEnum();
+        $restricted = WorkflowTacheEnum::apprenantAllowedTransitionsFrom($currentEnum);
+        if ($restricted !== null) {
+            $allowedCodes = $restricted;
+        } else {
+            $allowedCodes = $this->getWorkflowTacheAutorisesApprenant();
+            if ($etatRealisationTache) {
+                $currentCode = $etatRealisationTache->resolveWorkflowCode();
+                if ($currentCode !== null) {
+                    $allowedCodes[] = $currentCode;
+                }
             }
         }
 
-        return $this->model->withScope(function () use ($allowedCodes) {
+        $allowedCodes = array_values(array_unique($allowedCodes));
+        $hasWorkflowCode = \Modules\PkgRealisationTache\Models\EtatRealisationTache::hasWorkflowCodeColumn();
+
+        return $this->model->withScope(function () use ($allowedCodes, $hasWorkflowCode) {
 
             $query = $this->newQuery();
-            // Si rôle Apprenant → appliquer le filtre sur WorkflowTache
+            // Si rôle Apprenant → appliquer le filtre sur WorkflowTacheEnum
             if (Auth::check() && Auth::user()->hasRole(Role::APPRENANT_ROLE)) {
-                $query->whereHas('workflowTache', function ($q) use ($allowedCodes) {
-                    $q->whereIn('code', $allowedCodes);
+                $query->where(function ($outer) use ($allowedCodes, $hasWorkflowCode) {
+                    if ($hasWorkflowCode) {
+                        $outer->whereIn('workflow_code', $allowedCodes)
+                            ->orWhere(function ($fallback) use ($allowedCodes) {
+                                $fallback->whereNull('workflow_code')
+                                    ->whereHas('workflowTache', function ($q) use ($allowedCodes) {
+                                        $q->whereIn('code', $allowedCodes);
+                                    });
+                            });
+                    } else {
+                        $outer->whereHas('workflowTache', function ($q) use ($allowedCodes) {
+                            $q->whereIn('code', $allowedCodes);
+                        });
+                    }
                 });
             }
             $query->orderBy('ordre');

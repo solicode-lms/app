@@ -19,7 +19,7 @@ class LiveCodingService extends BaseLiveCodingService
      * Enregistre automatiquement une tentative de Live Coding lors de l'évaluation formateur.
      *
      * @param RealisationTache $realisationTache
-     * @param string $etatWorkflowCode ('APPROVED', 'NOT_VALIDATED', 'BESOIN_AIDE')
+     * @param string $etatWorkflowCode ('APPROVED', 'VALIDE_INTERMEDIAIRE', 'EN_RATTRAPAGE', 'NOT_VALIDATED')
      * @return LiveCoding|null
      */
     public function enregistrerTentativeLiveCoding(RealisationTache $realisationTache, string $etatWorkflowCode): ?LiveCoding
@@ -28,9 +28,22 @@ class LiveCodingService extends BaseLiveCodingService
             return null;
         }
 
+        $estValide = in_array($etatWorkflowCode, WorkflowTacheEnum::validatedValues(), true);
+
+        // Anti-doublon : si le Prototype de cette tâche est déjà validé (ex. VALIDE_INTERMEDIAIRE -> APPROVED), ne pas créer de 2e ligne
+        if ($estValide) {
+            $existingValidated = LiveCoding::where('realisation_tache_id', $realisationTache->id)
+                ->where('est_valide', true)
+                ->first();
+            if ($existingValidated) {
+                $this->synchroniserCacheGatingDepuisLiveCodings($realisationTache);
+
+                return $existingValidated;
+            }
+        }
+
         $nbExistants = LiveCoding::where('realisation_tache_id', $realisationTache->id)->count();
         $tentative = $nbExistants + 1;
-        $estValide = ($etatWorkflowCode === WorkflowTacheEnum::APPROVED->value);
 
         $liveCoding = LiveCoding::create([
             'reference' => 'LC-RT' . $realisationTache->id . '-' . $tentative . '-' . substr(uniqid(), -4),
@@ -48,7 +61,7 @@ class LiveCodingService extends BaseLiveCodingService
 
     /**
      * Recalcule et synchronise les champs de cache Gating (R_gating) sur realisation_projets
-     * à partir des enregistrements réels dans live_codings.
+     * à partir des enregistrements réels dans live_codings (filtrés strictement sur la phase N2).
      *
      * @param RealisationTache $realisationTache
      * @return void
@@ -61,7 +74,8 @@ class LiveCodingService extends BaseLiveCodingService
         }
 
         $liveCodings = LiveCoding::whereHas('realisationTache', function ($q) use ($projetId) {
-            $q->where('realisation_projet_id', $projetId);
+            $q->where('realisation_projet_id', $projetId)
+                ->whereHas('tache.phaseEvaluation', static fn ($pe) => $pe->where('code', 'N2'));
         })->orderBy('date_passage', 'asc')->orderBy('id', 'asc')->get();
 
         if ($liveCodings->isEmpty()) {

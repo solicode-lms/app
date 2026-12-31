@@ -7,6 +7,11 @@ use Modules\PkgRealisationTache\Services\LiveCodingService;
 
 class LiveCoding extends BaseLiveCoding
 {
+    public array $statInvalidationDomains = [
+        ['domain' => 'live_coding', 'groupe_path' => 'realisationTache.realisationProjet.affectationProjet.groupe_id'],
+        ['domain' => 'centre', 'groupe_path' => null],
+    ];
+
     protected $casts = [
         'est_valide' => 'boolean',
         'tentative' => 'integer',

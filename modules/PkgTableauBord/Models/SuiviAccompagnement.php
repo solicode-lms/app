@@ -6,6 +6,11 @@ use Modules\PkgTableauBord\Models\Base\BaseSuiviAccompagnement;
 
 class SuiviAccompagnement extends BaseSuiviAccompagnement
 {
+    public array $statInvalidationDomains = [
+        ['domain' => 'accompagnements', 'groupe_path' => 'realisationTache.realisationProjet.affectationProjet.groupe_id'],
+        ['domain' => 'centre', 'groupe_path' => null],
+    ];
+
     public const TYPE_INDIVIDUELLE = 'INDIVIDUELLE';
     public const TYPE_TRINOME = 'TRINOME_ENTRAIDE';
     public const TYPE_TRINOME_SOUTIEN = 'TRINOME_SOUTIEN';

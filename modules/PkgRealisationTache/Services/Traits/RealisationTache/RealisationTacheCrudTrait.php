@@ -137,20 +137,58 @@ trait RealisationTacheCrudTrait
             }
         }
 
+        // 🔄 Règle métier : Protection & automatisme `is_rattrapage` (Unitaire, Inline & Bulk)
+        if (!$isFormateur && array_key_exists('is_rattrapage', $data)) {
+            unset($data['is_rattrapage']);
+        }
+
+        if ($isFormateur && !empty($data['etat_realisation_tache_id'])) {
+            $etatCibleFormateur = \Modules\PkgRealisationTache\Models\EtatRealisationTache::find($data['etat_realisation_tache_id']);
+            if ($etatCibleFormateur?->resolveWorkflowEnum() === WorkflowTacheEnum::EN_RATTRAPAGE) {
+                if (
+                    \Illuminate\Support\Facades\Schema::hasColumn('realisation_taches', 'is_rattrapage')
+                    && !array_key_exists('is_rattrapage', $data)
+                ) {
+                    $data['is_rattrapage'] = true;
+                }
+                if (!array_key_exists('note', $data) && $realisationTache->note !== null) {
+                    $data['note'] = null;
+                }
+            }
+        }
+
         // 🔄 Règle métier : Transition depuis l'état ABSENT (délégué au trait)
         $isAutoRedirectionVersRemediation = $this->gererReglesAbsenceAvantUpdate($realisationTache, $data, $isFormateur);
 
         if (!$isFormateur && !empty($data["etat_realisation_tache_id"])) {
             $etatFinalCible = \Modules\PkgRealisationTache\Models\EtatRealisationTache::find($data["etat_realisation_tache_id"]);
-            $codeFinalCible = optional($etatFinalCible?->workflowTache)->code;
-            $isDemandeRemediationVolontaire = $codeFinalCible === WorkflowTacheEnum::BESOIN_AIDE->value;
+            $etatFinalCibleEnum = $etatFinalCible?->resolveWorkflowEnum();
+            $codeFinalCible = $etatFinalCibleEnum?->value ?? optional($etatFinalCible?->workflowTache)->code;
+            $etatActuelEnum = $realisationTache->etatRealisationTache?->resolveWorkflowEnum();
+            $etatActuelCode = $etatActuelEnum?->value ?? optional($realisationTache->etatRealisationTache?->workflowTache)->code;
+            $isDemandeRemediationVolontaire = $etatFinalCibleEnum === WorkflowTacheEnum::BESOIN_AIDE;
             $isLiveCodingPresenterTransition = (bool) $realisationTache->is_live_coding
                 && in_array($codeFinalCible, [
                     WorkflowTacheEnum::IN_LIVE_CODING->value,
                     WorkflowTacheEnum::A_VALIDER_LIVE_CODING->value,
                 ], true);
 
-            // Vérifier les permissions formateur de l'état cible (hors demande volontaire BESOIN_AIDE et transitions présentateur LC)
+            // Règle stricte EN_RATTRAPAGE : l'apprenant peut passer uniquement à Prêt pour Live Coding (jamais En cours)
+            $isSortieAutoriseeDepuisRattrapage = false;
+            if (
+                $etatActuelEnum === WorkflowTacheEnum::EN_RATTRAPAGE
+                && $realisationTache->etat_realisation_tache_id != $data['etat_realisation_tache_id']
+            ) {
+                $allowedFromRattrapage = WorkflowTacheEnum::apprenantAllowedTransitionsFrom($etatActuelEnum) ?? [];
+                if (!in_array($codeFinalCible, $allowedFromRattrapage, true)) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'etat_realisation_tache_id' => __('En état En rattrapage, vous pouvez uniquement passer la tâche à « Prêt pour Live Coding ».'),
+                    ]);
+                }
+                $isSortieAutoriseeDepuisRattrapage = ($etatFinalCibleEnum === WorkflowTacheEnum::READY_FOR_LIVE_CODING);
+            }
+
+            // Vérifier les permissions formateur de l'état cible (hors demande volontaire BESOIN_AIDE, transitions présentateur LC et sortie rattrapage)
             if ($etatFinalCible) {
                 if (
                     $etatFinalCible->is_editable_only_by_formateur
@@ -158,23 +196,22 @@ trait RealisationTacheCrudTrait
                     && !$isAutoRedirectionVersRemediation
                     && !$isDemandeRemediationVolontaire
                     && !$isLiveCodingPresenterTransition
+                    && !$isSortieAutoriseeDepuisRattrapage
                 ) {
                     throw \Illuminate\Validation\ValidationException::withMessages([
                         'etat_realisation_tache_id' => "Seul un formateur peut affecter cet état de tâche."
                     ]);
                 }
                 // ✅ Vérifie le respect de la priorité selon le workflow
-                $workflowCode = optional($etatFinalCible->workflowTache)->code;
-                if ($this->workflowExigeRespectDesPriorites($workflowCode)) {
-                    $this->verifierTachesMoinsPrioritairesTerminees($realisationTache, $workflowCode);
+                if ($this->workflowExigeRespectDesPriorites($codeFinalCible)) {
+                    $this->verifierTachesMoinsPrioritairesTerminees($realisationTache, $codeFinalCible);
                 }
             }
 
             // Vérification si l'état actuel existe et est modifiable uniquement par un formateur
             if ($realisationTache->etatRealisationTache) {
-                $etatActuelCode = optional($realisationTache->etatRealisationTache->workflowTache)->code;
-                $isTransitionDepuisAbsent = ($etatActuelCode === WorkflowTacheEnum::ABSENT->value);
-                $isSortieAutoriseeDepuisAbsent = $isTransitionDepuisAbsent && ($isAutoRedirectionVersRemediation || $codeFinalCible === WorkflowTacheEnum::IN_PROGRESS->value);
+                $isTransitionDepuisAbsent = ($etatActuelEnum === WorkflowTacheEnum::ABSENT);
+                $isSortieAutoriseeDepuisAbsent = $isTransitionDepuisAbsent && ($isAutoRedirectionVersRemediation || $etatFinalCibleEnum === WorkflowTacheEnum::IN_PROGRESS);
                 $isSortieLiveCodingPresenter = $isLiveCodingPresenterTransition
                     && in_array($etatActuelCode, WorkflowTacheEnum::liveCodingActiveValues(), true);
                 if (
@@ -183,6 +220,7 @@ trait RealisationTacheCrudTrait
                     && !$isFormateur
                     && !$isSortieAutoriseeDepuisAbsent
                     && !$isSortieLiveCodingPresenter
+                    && !$isSortieAutoriseeDepuisRattrapage
                 ) {
                     throw \Illuminate\Validation\ValidationException::withMessages([
                         'etat_realisation_tache_id' => "Cet état de projet doit être modifié par le formateur."

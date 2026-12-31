@@ -79,6 +79,11 @@
                                 <span class="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium text-white"
                                       :style="{ backgroundColor: item.etat_color || 'var(--aui-text-muted)' }"
                                       x-text="item.etat_nom || '—'"></span>
+                                <template x-if="item.is_rattrapage">
+                                    <span class="aui-badge aui-badge-warning text-[10px]" title="{{ __('Prototype passé par un rattrapage') }}">
+                                        <i class="fas fa-redo-alt mr-1 text-[9px]"></i>{{ __('Rattrapage') }}
+                                    </span>
+                                </template>
                             </div>
                             <template x-if="item.tache_date_fin">
                                 <div class="mt-1 text-xs" style="color: var(--aui-text-muted);">

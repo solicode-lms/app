@@ -134,6 +134,9 @@ trait RealisationTacheStatsTrait
         }
 
         $hasCacheWait = Schema::hasColumn('realisation_taches', 'cache_delai_attente_minutes');
+        $hasWorkflowCode = Schema::hasColumn('etat_realisation_taches', 'workflow_code');
+        $hasIsRattrapage = Schema::hasColumn('realisation_taches', 'is_rattrapage');
+        $codeExpr = $hasWorkflowCode ? 'COALESCE(ert.workflow_code, wt.code)' : 'wt.code';
         $waitSelect = $hasCacheWait
             ? 'AVG(CASE WHEN rt.cache_delai_attente_minutes IS NOT NULL THEN rt.cache_delai_attente_minutes END) as avg_wait'
             : 'NULL as avg_wait';
@@ -143,18 +146,22 @@ trait RealisationTacheStatsTrait
             WorkflowTacheEnum::VALIDE_INTERMEDIAIRE,
         ]);
         $rattrapageSql = WorkflowTacheEnum::toSqlInList([
+            WorkflowTacheEnum::EN_RATTRAPAGE,
             WorkflowTacheEnum::NOT_VALIDATED,
             WorkflowTacheEnum::REVISION_NECESSAIRE,
         ]);
+        $rattrapageCond = $hasIsRattrapage
+            ? "({$codeExpr} IN ({$rattrapageSql}) OR rt.is_rattrapage = 1)"
+            : "{$codeExpr} IN ({$rattrapageSql})";
         $besoinAideCode = WorkflowTacheEnum::BESOIN_AIDE->value;
 
         $grouped = $base->select([
             'g.id as groupe_id',
             'g.code as groupe_code',
             DB::raw('COUNT(rt.id) as total_rt'),
-            DB::raw("SUM(CASE WHEN wt.code IN ({$validatedSql}) THEN 1 ELSE 0 END) as validated_cnt"),
-            DB::raw("SUM(CASE WHEN wt.code IN ({$rattrapageSql}) THEN 1 ELSE 0 END) as rattrapage_cnt"),
-            DB::raw("SUM(CASE WHEN wt.code = '{$besoinAideCode}' THEN 1 ELSE 0 END) as aide_cnt"),
+            DB::raw("SUM(CASE WHEN {$codeExpr} IN ({$validatedSql}) THEN 1 ELSE 0 END) as validated_cnt"),
+            DB::raw("SUM(CASE WHEN {$rattrapageCond} THEN 1 ELSE 0 END) as rattrapage_cnt"),
+            DB::raw("SUM(CASE WHEN {$codeExpr} = '{$besoinAideCode}' THEN 1 ELSE 0 END) as aide_cnt"),
             DB::raw($waitSelect),
         ])
             ->groupBy('g.id', 'g.code')
