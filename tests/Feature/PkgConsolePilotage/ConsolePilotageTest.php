@@ -320,6 +320,7 @@ class ConsolePilotageTest extends TestCase
             $this->assertStringContainsString('aui-avatar-tile', $html);
             $this->assertStringContainsString('aui-avatar-hovercard', $html);
             $this->assertStringContainsString('studentAvatarHoverTask(', $html);
+            $this->assertStringContainsString('parts[0].length <= 2', $html);
             $this->assertStringContainsString('avatarRingStroke(', $html);
             $this->assertStringContainsString('seatBorderLeftStyle(', $html);
             $this->assertStringContainsString('rightPanelTab', $html);

@@ -1412,6 +1412,9 @@ window.consolePilotageApp = function (cfg) {
         formatCompactStudentName(nom) {
             const parts = String(nom || 'Apprenant').trim().split(/\s+/).filter(Boolean);
             if (parts.length <= 1) return parts[0] || 'Apprenant';
+            if (parts[0].length <= 2) {
+                return parts[0] + ' ' + parts[1];
+            }
             return parts[0] + ' ' + parts[parts.length - 1].charAt(0).toUpperCase() + '.';
         },
 
