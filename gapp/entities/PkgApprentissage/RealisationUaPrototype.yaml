@@ -21,6 +21,8 @@ attributes:
     table_visible: true
     sortable: true
     display_order: 4
+    editable_for:
+      roles: formateur, evaluateur, admin-formateur, responsable-formation, root
     override_view: note
   criteres_evaluation:
     hidden_on:
@@ -59,11 +61,13 @@ attributes:
     hidden_on:
       - view
     col_span: 6
+    table_visible: true
     sortable: true
     filterable: true
     display_order: 2
     required: true
     editable_for: true
+    override_view: realisation_ua_id
   realisation_tache_id:
     col_span: 0
     table_visible: true

@@ -8,6 +8,7 @@ use Modules\Core\App\Manager\JobManager;
 use Modules\PkgApprentissage\Models\RealisationUaProjet;
 use Modules\PkgApprentissage\Services\Base\BaseRealisationUaProjetService;
 use Modules\PkgApprentissage\Services\Traits\RealisationUa\RealisationUaEvaluationFilterTrait;
+use Modules\PkgRealisationTache\Services\RealisationTacheService;
 
 /**
  * Service métier RealisationUaProjet — architecture V3 stateless (`Base3Service`).
@@ -28,6 +29,32 @@ class RealisationUaProjetService extends BaseRealisationUaProjetService
         'realisationUa.realisationUaPrototypes.realisationTache.tache',
     ];
 
+    public function beforeUpdateRules(array &$data, $id = null): void
+    {
+        if (!array_key_exists('note', $data)) {
+            return;
+        }
+
+        if ($data['note'] === '' || $data['note'] === null) {
+            $data['note'] = null;
+            return;
+        }
+
+        $note = max(0.0, (float) $data['note']);
+        $bareme = array_key_exists('bareme', $data) && $data['bareme'] !== '' && $data['bareme'] !== null
+            ? (float) $data['bareme']
+            : (float) ($id ? ($this->find((int) $id)?->bareme ?? 0) : 0);
+
+        $data['note'] = $bareme > 0 ? min($note, $bareme) : $note;
+    }
+
+    public function afterUpdateRules($item, $id = null): void
+    {
+        if ($item instanceof RealisationUaProjet && $item->realisation_tache_id) {
+            app(RealisationTacheService::class)->syncGlobalNoteFromUaUnits((int) $item->realisation_tache_id, 'projet');
+        }
+    }
+
     public function updatedObserverJob(int $id, string $token): void
     {
         $jobManager = new JobManager($token);
@@ -41,11 +68,8 @@ class RealisationUaProjetService extends BaseRealisationUaProjetService
             $tache = $realisationUaProjet->realisationTache;
 
             if ($tache) {
-                $realisationUaProjets = RealisationUaProjet::where('realisation_tache_id', $tache->id)->get();
-                $noteTotale = $realisationUaProjets->sum(fn ($projet) => min($projet->note ?? 0, $projet->bareme ?? 0));
-
                 $jobManager->setLabel("Mise à jour de la note : #{$tache}");
-                $tache->update(['note' => round($noteTotale, 2)]);
+                app(RealisationTacheService::class)->syncGlobalNoteFromUaUnits((int) $tache->id, 'projet');
                 $jobManager->tick();
             }
         }
@@ -95,6 +119,7 @@ class RealisationUaProjetService extends BaseRealisationUaProjetService
             'criteres_html' => !empty($criteresHtml) ? $criteresHtml : null,
             'note_fmt' => $item->note !== null ? number_format((float) $item->note, 2, '.', '') : null,
             'bareme_num' => (float) ($item->bareme ?? 0),
+            'parent_note' => $item->realisationTache?->note !== null ? (float) $item->realisationTache->note : null,
         ]);
     }
 }

@@ -9,15 +9,75 @@ use Modules\PkgRealisationTache\Models\RealisationTache;
  */
 trait RealisationTacheNoteTrait
 {
+    protected static bool $suppressNoteRedistribution = false;
+
     /**
-     * Répartit la note globale sur les prototypes associés (N2).
+     * Exécute un bloc sans relancer la redistribution inverse depuis RealisationTache vers les UA.
+     */
+    public static function withoutNoteRedistribution(callable $callback): mixed
+    {
+        $previous = self::$suppressNoteRedistribution;
+        self::$suppressNoteRedistribution = true;
+
+        try {
+            return $callback();
+        } finally {
+            self::$suppressNoteRedistribution = $previous;
+        }
+    }
+
+    public static function isNoteRedistributionSuppressed(): bool
+    {
+        return self::$suppressNoteRedistribution;
+    }
+
+    /**
+     * Recalcule immédiatement la note globale de la tâche depuis ses UA (sans boucle inverse).
+     */
+    public function syncGlobalNoteFromUaUnits(int $realisationTacheId, string $uaType): ?float
+    {
+        $rt = RealisationTache::find($realisationTacheId);
+        if (!$rt) {
+            return null;
+        }
+
+        $items = $uaType === 'projet'
+            ? $rt->realisationUaProjets()->get(['id', 'note', 'bareme'])
+            : $rt->realisationUaPrototypes()->get(['id', 'note', 'bareme']);
+
+        $hasAnyNote = $items->contains(static fn ($item) => $item->note !== null);
+        $noteTotale = $hasAnyNote
+            ? round((float) $items->sum(static function ($item) {
+                if ($item->note === null) {
+                    return 0;
+                }
+                $note = max(0.0, (float) $item->note);
+                $bareme = (float) ($item->bareme ?? 0);
+
+                return $bareme > 0 ? min($note, $bareme) : $note;
+            }), 2)
+            : null;
+
+        self::withoutNoteRedistribution(static function () use ($rt, $noteTotale): void {
+            if ($rt->note !== $noteTotale) {
+                $rt->note = $noteTotale;
+                $rt->save();
+            }
+        });
+
+        return $noteTotale;
+    }
+
+    /**
+     * Répartit la note globale sur les prototypes associés (N2 / Live Coding).
      *
      * @param RealisationTache $tache
      * @return void
      */
     public function repartirNoteDansRealisationUaPrototypes(RealisationTache $tache): void
     {
-        $this->repartirNoteDansElements($tache->realisationUaPrototypes, $tache->note ?? 0);
+        $tache->loadMissing('realisationUaPrototypes');
+        $this->repartirNoteDansElements($tache->realisationUaPrototypes, $tache->note !== null ? (float) $tache->note : null);
     }
 
     /**
@@ -28,7 +88,8 @@ trait RealisationTacheNoteTrait
      */
     public function repartirNoteDansRealisationUaProjets(RealisationTache $tache): void
     {
-        $this->repartirNoteDansElements($tache->realisationUaProjets, $tache->note ?? 0);
+        $tache->loadMissing('realisationUaProjets');
+        $this->repartirNoteDansElements($tache->realisationUaProjets, $tache->note !== null ? (float) $tache->note : null);
     }
 
     /**
@@ -37,19 +98,29 @@ trait RealisationTacheNoteTrait
      * tout en respectant les barèmes et en arrondissant à 0.25.
      *
      * @param \Illuminate\Database\Eloquent\Collection $elements
-     * @param float $noteTotale
+     * @param float|null $noteTotale
      * @return void
      */
-    public function repartirNoteDansElements(\Illuminate\Database\Eloquent\Collection $elements, float $noteTotale): void
+    public function repartirNoteDansElements(\Illuminate\Database\Eloquent\Collection $elements, ?float $noteTotale): void
     {
-        if ($elements->isEmpty() || $noteTotale === null) {
+        if (self::$suppressNoteRedistribution || $elements->isEmpty()) {
             return;
         }
 
-        $STEP_ROUNDING = 0.5;
+        if ($noteTotale === null) {
+            foreach ($elements as $el) {
+                if ($el->note !== null) {
+                    $el->note = null;
+                    $el->save();
+                }
+            }
+            return;
+        }
 
-        // Ne garder que les prototypes avec un barème > 0
-        $elements = $elements->filter(fn($p) => $p->bareme > 0);
+        $STEP_ROUNDING = 0.25;
+
+        // Ne garder que les éléments avec un barème > 0
+        $elements = $elements->filter(fn($p) => (float) ($p->bareme ?? 0) > 0);
         if ($elements->isEmpty()) {
             return;
         }

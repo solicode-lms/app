@@ -42,11 +42,13 @@ class BaseRealisationUaProjetService extends Base3Service
 
     protected array $inlineEditableFields = [
         'realisation_tache_id',
+        'realisation_ua_id',
         'note',
     ];
 
     protected array $inlineFieldTypes = [
         'realisation_tache_id' => 'select',
+        'realisation_ua_id' => 'select',
         'note' => 'number',
     ];
 
@@ -67,11 +69,12 @@ class BaseRealisationUaProjetService extends Base3Service
     public function editableFieldsByRoles(): array
     {
         return [
-            'realisation_tache_id' => ['root'],
-            'realisation_ua_id' => ['root'],
-            'bareme' => ['root'],
-            'date_debut' => ['root'],
-            'date_fin' => ['root'],
+            'realisation_tache_id' => [],
+            'realisation_ua_id' => [],
+            'note' => ['formateur', 'evaluateur', 'admin-formateur', 'responsable-formation', 'root'],
+            'bareme' => [],
+            'date_debut' => [],
+            'date_fin' => [],
         ];
     }
 

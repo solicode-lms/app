@@ -10,6 +10,7 @@ use Modules\PkgApprentissage\Services\Base\BaseRealisationUaPrototypeService;
 use Modules\PkgApprentissage\Services\Traits\RealisationUa\RealisationUaEvaluationFilterTrait;
 use Modules\PkgCreationProjet\Models\MobilisationUa;
 use Modules\PkgRealisationProjets\Models\RealisationProjet;
+use Modules\PkgRealisationTache\Services\RealisationTacheService;
 
 /**
  * Service métier RealisationUaPrototype — architecture V3 stateless (`Base3Service`).
@@ -29,6 +30,25 @@ class RealisationUaPrototypeService extends BaseRealisationUaPrototypeService
         'reponseQcms',
     ];
 
+    public function beforeUpdateRules(array &$data, $id = null): void
+    {
+        if (!array_key_exists('note', $data)) {
+            return;
+        }
+
+        if ($data['note'] === '' || $data['note'] === null) {
+            $data['note'] = null;
+            return;
+        }
+
+        $note = max(0.0, (float) $data['note']);
+        $bareme = array_key_exists('bareme', $data) && $data['bareme'] !== '' && $data['bareme'] !== null
+            ? (float) $data['bareme']
+            : (float) ($id ? ($this->find((int) $id)?->bareme ?? 0) : 0);
+
+        $data['note'] = $bareme > 0 ? min($note, $bareme) : $note;
+    }
+
     public function updatedObserverJob(int $id, string $token): void
     {
         $jobManager = new JobManager($token);
@@ -41,27 +61,23 @@ class RealisationUaPrototypeService extends BaseRealisationUaPrototypeService
 
         if ($jobManager->isDirty('note') || $jobManager->isDirty('bareme')) {
             if ($realisationUaPrototype->realisation_tache_id) {
-                $realisationTache = $realisationUaPrototype->realisationTache;
-                $projet = $realisationTache?->realisationProjet?->affectationProjet?->projet;
-
-                if ($projet && $projet->is_auto_calcule_note_realisation) {
-                    $prototypes = RealisationUaPrototype::where('realisation_tache_id', $realisationTache->id)->get();
-                    $noteTotale = $prototypes->sum(fn ($proto) => min($proto->note ?? 0, $proto->bareme ?? 0));
-
-                    $jobManager->setLabel("Mise à jour de la note de la tâche #{$realisationTache->id}");
-                    $realisationTache->update(['note' => round($noteTotale, 2)]);
-                }
+                $jobManager->setLabel("Mise à jour de la note de la tâche #{$realisationUaPrototype->realisation_tache_id}");
+                app(RealisationTacheService::class)->syncGlobalNoteFromUaUnits((int) $realisationUaPrototype->realisation_tache_id, 'prototype');
             }
         }
     }
 
     /**
-     * Met à jour le barème et la proposition de note sur RealisationUaProjet associé.
+     * Synchronise immédiatement la note globale de la tâche parente et la proposition sur RealisationUaProjet.
      */
     public function afterUpdateRules($item, $id = null): void
     {
         /** @var RealisationUaPrototype $realisationUaPrototype */
         $realisationUaPrototype = $item;
+        if ($realisationUaPrototype->realisation_tache_id) {
+            app(RealisationTacheService::class)->syncGlobalNoteFromUaUnits((int) $realisationUaPrototype->realisation_tache_id, 'prototype');
+        }
+
         $realisationUa = $realisationUaPrototype->realisationUa;
         $realisationTache = $realisationUaPrototype->realisationTache;
         $realisationProjetId = $realisationTache?->realisation_projet_id;
@@ -128,6 +144,7 @@ class RealisationUaPrototypeService extends BaseRealisationUaPrototypeService
             'criteres_html' => !empty($criteresHtml) ? $criteresHtml : null,
             'note_fmt' => $item->note !== null ? number_format((float) $item->note, 2, '.', '') : null,
             'bareme_num' => (float) ($item->bareme ?? 0),
+            'parent_note' => $item->realisationTache?->note !== null ? (float) $item->realisationTache->note : null,
         ]);
     }
 }

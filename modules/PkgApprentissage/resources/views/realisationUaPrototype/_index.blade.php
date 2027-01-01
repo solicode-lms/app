@@ -11,15 +11,10 @@
     $package = __('PkgApprentissage::PkgApprentissage.name');
     $titre = __('PkgApprentissage::realisationUaPrototype.singular');
     $realisationUaPrototypePermissions = $realisationUaPrototypePermissions ?? ($permissions ?? []);
-    $resolvedInlineFields = $inlineFields ?? ['realisation_tache_id', 'note'];
+    $resolvedInlineFields = $inlineFields ?? ['realisation_tache_id', 'realisation_ua_id', 'note'];
     $defaultViewType = $isMany ? 'table' : ($viewType ?? 'table');
 
-    $resolvedFilters = (!$isMany && !empty($filters)) ? $filters : [
-        [
-            'field' => 'RealisationTache.RealisationProjet.Affectation_projet_id',
-            'placeholder' => __('PkgRealisationProjets::affectationProjet.plural'),
-            'options' => [],
-        ],
+    $resolvedFilters = (!$isMany && isset($filters)) ? $filters : [
         ...(!$isMany ? [[
             'field' => 'realisation_tache_id',
             'placeholder' => __('PkgRealisationTache::realisationTache.plural'),
@@ -39,6 +34,20 @@
             ->filter()
             ->mapWithKeys(fn ($field) => [$field => ''])
             ->all();
+
+    $filterLayoutConfig = [
+        'layout' => 'inline',
+        'search_size' => 'md',
+        'default_size' => 'lg',
+        'show_reset' => true,
+        'show_active_chips' => true,
+        'sizes' => [
+        ],
+        'allowed_sizes' => ['xs', 'sm', 'md', 'lg', 'xl', 'auto'],
+    ];
+
+    $visibleFilterCount = collect($resolvedFilters)->filter(fn ($f) => empty($f['hidden']))->count();
+    $autoFilterDefaultSize = $visibleFilterCount <= 2 ? 'lg' : ($visibleFilterCount <= 4 ? 'md' : 'sm');
 
     $gridConfig = [
         'entity' => 'realisationUaPrototype',
@@ -119,7 +128,7 @@
     @if(!$isMany)
         <x-ui.crud-header
             id="{{ $channelSlug }}-crud-header"
-            icon="fas fa-cog"
+            icon="fa-table"
             title="{{ $realisationUaPrototype_title ?? __('PkgApprentissage::realisationUaPrototype.plural') }}"
             :breadcrumbs="[
                 ['label' => $package, 'url' => '#'],
@@ -217,6 +226,7 @@
                             </div>
                         </template>
                     @endif
+                    @includeIf('PkgApprentissage::realisationUaPrototype.custom.slots.header_actions')
                 </div>
             </div>
 
@@ -239,10 +249,11 @@
                 @endif
             @endif
 
-            {{-- Barre de recherche & filtres dynamiques stateless --}}
+            {{-- Barre de recherche & filtres dynamiques Gapp Native (entity.filters) --}}
             <div class="border-b px-4 py-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
-                <div class="grid grid-cols-1 items-center gap-2.5 md:grid-cols-12">
-                    <div class="{{ count($resolvedFilters) > 0 ? ($isMany ? 'md:col-span-5' : 'md:col-span-4') : 'md:col-span-6 md:col-start-4' }}">
+                <div class="aui-filter-bar aui-filter-bar-{{ $filterLayoutConfig['layout'] }}"
+                     data-gapp-filter-layout="{{ $filterLayoutConfig['layout'] }}">
+                    <div class="aui-filter-item aui-filter-search aui-filter-size-{{ $filterLayoutConfig['search_size'] }}">
                         <div class="relative flex items-center">
                             <span class="pointer-events-none absolute left-2.5 text-xs" style="color: var(--aui-text-muted);">
                                 <i class="fas fa-search"></i>
@@ -274,10 +285,17 @@
                     @foreach($resolvedFilters as $filter)
                         @php
                             $fieldKey = $filter['field'];
+                            $isHiddenFilter = !empty($filter['hidden']);
                             $placeholder = $filter['placeholder'] ?? ($filter['label'] ?? ucfirst($fieldKey));
                             $hasColorOptions = collect($filter['options'] ?? [])->contains(fn ($opt) => !empty($opt['color']));
+                            $candidateSize = strtolower((string) ($filterLayoutConfig['sizes'][$fieldKey] ?? ($filter['size'] ?? ($filterLayoutConfig['default_size'] ?: $autoFilterDefaultSize))));
+                            $resolvedFilterSize = in_array($candidateSize, $filterLayoutConfig['allowed_sizes'], true)
+                                ? $candidateSize
+                                : $autoFilterDefaultSize;
                         @endphp
-                        <div class="md:col-span-3">
+                        <div class="aui-filter-item aui-filter-size-{{ $resolvedFilterSize }}{{ $isHiddenFilter ? ' hidden' : '' }}"
+                             data-gapp-filter-container="{{ $fieldKey }}"
+                             data-gapp-filter-size="{{ $resolvedFilterSize }}">
                             <select class="aui-select aui-select-sm select2{{ $hasColorOptions ? ' select2Color' : '' }}"
                                     data-gapp-filter="{{ $fieldKey }}"
                                     data-placeholder="{{ $placeholder }}"
@@ -293,8 +311,48 @@
                             </select>
                         </div>
                     @endforeach
+
+                    @if($filterLayoutConfig['show_reset'])
+                        <div class="aui-filter-reset">
+                            <button type="button"
+                                    data-aui-filter-reset-btn
+                                    class="aui-btn aui-btn-secondary aui-btn-icon-sm aui-tooltip aui-tooltip-end"
+                                    :disabled="!hasActiveFilters && !(search && search.length > 0)"
+                                    @click="resetFilters()"
+                                    data-aui-tooltip="{{ __('Réinitialiser les filtres') }}"
+                                    aria-label="{{ __('Réinitialiser les filtres') }}">
+                                <i class="fas fa-undo text-xs"></i>
+                            </button>
+                        </div>
+                    @endif
                 </div>
+
+                @if($filterLayoutConfig['show_active_chips'] && !$isMany)
+                    <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t pt-2.5"
+                         style="border-color: var(--aui-border);"
+                         data-gapp-active-chips
+                         x-show="(activeFilterChips && activeFilterChips.length > 0)"
+                         x-cloak>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <template x-for="chip in activeFilterChips" :key="chip.key">
+                                <span class="aui-filter-chip">
+                                    <span class="aui-filter-chip-label" x-text="chip.label + ' :'"></span>
+                                    <strong class="aui-filter-chip-value" x-text="chip.valueLabel"></strong>
+                                    <button type="button"
+                                            class="aui-filter-chip-remove"
+                                            @click="removeFilterChip(chip.key)"
+                                            :aria-label="'{{ __('Retirer le filtre') }} ' + chip.label"
+                                            title="{{ __('Retirer ce filtre') }}">
+                                        <i class="fas fa-times"></i>
+                                    </button>
+                                </span>
+                            </template>
+                        </div>
+                    </div>
+                @endif
             </div>
+
+            @includeIf('PkgApprentissage::realisationUaPrototype.custom.slots.before_table')
 
             <div x-show="viewType === 'table'">
                 @include('PkgApprentissage::realisationUaPrototype._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug, 'lockedFields' => $lockedFields])
@@ -303,6 +361,8 @@
             <div x-show="viewType === 'widgets'" x-cloak>
                 @include('PkgApprentissage::realisationUaPrototype._widgets', ['isMany' => $isMany, 'channelSlug' => $channelSlug])
             </div>
+
+            @includeIf('PkgApprentissage::realisationUaPrototype.custom.slots.after_table')
 
             {{-- Barre d'actions groupées (sticky au scroll) --}}
             <div class="crud-bulk-action aui-bulk-bar"
@@ -353,6 +413,7 @@
         'channel' => $channel,
         'modalIdPrefix' => $modalIdPrefix,
     ])
+    @includeIf('PkgApprentissage::realisationUaPrototype.custom.slots.modals')
 @endif
 @show
 @php

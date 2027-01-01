@@ -20,7 +20,7 @@ use Modules\PkgApprentissage\Models\RealisationUa;
  */
 class BaseRealisationUaProjet extends BaseModel
 {
-    use HasFactory, HasDynamicContext, OwnedByUser;
+    use HasFactory, HasDynamicContext;
 
     /**
      * Eager-load par défaut les relations belongsTo listées dans manyToOne
@@ -35,8 +35,7 @@ class BaseRealisationUaProjet extends BaseModel
 
     public function __construct(array $attributes = []) {
         parent::__construct($attributes); 
-        $this->isOwnedByUser =  true;
-        $this->ownerRelationPath = "realisationtache.realisationprojet.affectationprojet.projet.formateur.user";
+        $this->isOwnedByUser =  false;
         // Colonne dynamique : criteres_evaluation
         $sql = "SELECT rup.id 
         FROM realisation_ua_projets rup 

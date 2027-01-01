@@ -243,11 +243,13 @@ trait RealisationTacheActionsTrait
         }
 
         $code = $tache->phaseEvaluation?->code;
-        if (!in_array($code, ['N2', 'N3'])) {
+        $isPrototypeEval = $code === 'N2' || (bool) ($tache->is_live_coding_task ?? false);
+        $isProjetEval = $code === 'N3';
+        if (!$isPrototypeEval && !$isProjetEval) {
             return;
         }
 
-        $mobilisations = $realisationTache->realisationProjet->affectationProjet->projet->mobilisationUas ?? collect();
+        $mobilisations = $realisationTache->realisationProjet?->affectationProjet?->projet?->mobilisationUas ?? collect();
         $validUaIds = $mobilisations->pluck('unite_apprentissage_id')->toArray();
 
         $realisationUaService = app(\Modules\PkgApprentissage\Services\RealisationUaService::class);
@@ -255,20 +257,24 @@ trait RealisationTacheActionsTrait
         $realisationUaPrototypeService = app(\Modules\PkgApprentissage\Services\RealisationUaPrototypeService::class);
 
         // A. NETTOYAGE : Supprimer les ponts vers des UA qui ne sont plus mobilisées
-        if ($code === 'N2') {
+        if ($isPrototypeEval) {
             \Modules\PkgApprentissage\Models\RealisationUaPrototype::where('realisation_tache_id', $realisationTache->id)
                 ->whereHas('realisationUa', function ($q) use ($validUaIds) {
                     $q->whereNotIn('unite_apprentissage_id', $validUaIds);
                 })->delete();
-        } elseif ($code === 'N3') {
+        }
+        if ($isProjetEval) {
             \Modules\PkgApprentissage\Models\RealisationUaProjet::where('realisation_tache_id', $realisationTache->id)
                 ->whereHas('realisationUa', function ($q) use ($validUaIds) {
                     $q->whereNotIn('unite_apprentissage_id', $validUaIds);
                 })->delete();
         }
 
-        // B. AJOUT : Créer les ponts manquants
-        $apprenantId = $realisationTache->realisationProjet->apprenant_id;
+        // B. AJOUT / MISE À JOUR BARÈME : Créer les ponts manquants
+        $apprenantId = $realisationTache->realisationProjet?->apprenant_id;
+        if (!$apprenantId) {
+            return;
+        }
 
         foreach ($mobilisations as $mobilisation) {
             $realisationUA = $realisationUaService->getOrCreateApprenant(
@@ -276,29 +282,36 @@ trait RealisationTacheActionsTrait
                 $mobilisation->unite_apprentissage_id
             );
 
-            if ($code === 'N2') {
-                $exists = \Modules\PkgApprentissage\Models\RealisationUaPrototype::where('realisation_tache_id', $realisationTache->id)
+            if ($isPrototypeEval) {
+                $existingProto = \Modules\PkgApprentissage\Models\RealisationUaPrototype::where('realisation_tache_id', $realisationTache->id)
                     ->where('realisation_ua_id', $realisationUA->id)
-                    ->exists();
+                    ->first();
+                $targetBaremeProto = $mobilisation->bareme_evaluation_prototype ?? 0;
 
-                if (!$exists) {
+                if (!$existingProto) {
                     $realisationUaPrototypeService->create([
                         'realisation_tache_id' => $realisationTache->id,
                         'realisation_ua_id' => $realisationUA->id,
-                        'bareme' => $mobilisation->bareme_evaluation_prototype ?? 0,
+                        'bareme' => $targetBaremeProto,
                     ]);
+                } elseif ((float) ($existingProto->bareme ?? 0) <= 0 && (float) $targetBaremeProto > 0) {
+                    $existingProto->update(['bareme' => $targetBaremeProto]);
                 }
-            } elseif ($code === 'N3') {
-                $exists = \Modules\PkgApprentissage\Models\RealisationUaProjet::where('realisation_tache_id', $realisationTache->id)
+            }
+            if ($isProjetEval) {
+                $existingProjet = \Modules\PkgApprentissage\Models\RealisationUaProjet::where('realisation_tache_id', $realisationTache->id)
                     ->where('realisation_ua_id', $realisationUA->id)
-                    ->exists();
+                    ->first();
+                $targetBaremeProjet = $mobilisation->bareme_evaluation_projet ?? 0;
 
-                if (!$exists) {
+                if (!$existingProjet) {
                     $realisationUaProjetService->create([
                         'realisation_tache_id' => $realisationTache->id,
                         'realisation_ua_id' => $realisationUA->id,
-                        'bareme' => $mobilisation->bareme_evaluation_projet ?? 0,
+                        'bareme' => $targetBaremeProjet,
                     ]);
+                } elseif ((float) ($existingProjet->bareme ?? 0) <= 0 && (float) $targetBaremeProjet > 0) {
+                    $existingProjet->update(['bareme' => $targetBaremeProjet]);
                 }
             }
         }

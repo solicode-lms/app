@@ -1,6 +1,6 @@
 {
   "generator_version": "0.5.0",
-  "updated_at": "2026-12-31T14:26:26.824Z",
+  "updated_at": "2027-01-01T11:36:47.479Z",
   "db_state": {
     "migrations_count": 281,
     "last_migration": "2026_12_30_000003_create_chapitre_validations_table",

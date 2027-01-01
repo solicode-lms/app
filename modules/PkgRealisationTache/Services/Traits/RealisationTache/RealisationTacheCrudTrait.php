@@ -315,11 +315,14 @@ trait RealisationTacheCrudTrait
             $realisationTache->load('etatRealisationTache.workflowTache', 'etatRealisationTache.sysColor');
         }
 
-        if ($realisationTache->wasChanged('note')) {
-            if ($realisationTache->tache?->phaseEvaluation?->code == "N2") {
+        if ($realisationTache->wasChanged('note') && !RealisationTacheNoteTrait::isNoteRedistributionSuppressed()) {
+            $realisationTache->loadMissing('tache.phaseEvaluation');
+            $this->syncRealisationPrototypeEtProjetAvecMobilisations($realisationTache);
+
+            if ($realisationTache->isPrototypeEvaluation()) {
                 $this->repartirNoteDansRealisationUaPrototypes($realisationTache);
             }
-            if ($realisationTache->tache?->phaseEvaluation?->code == "N3") {
+            if ($realisationTache->isProjetEvaluation()) {
                 $this->repartirNoteDansRealisationUaProjets($realisationTache);
             }
         }

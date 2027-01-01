@@ -23,7 +23,7 @@
         'defaultFields' => [
             'realisation_tache_id' => '',
             'realisation_ua_id' => '',
-            'bareme' => '',
+            'bareme' => 0,
             'note' => '',
             'remarque_formateur' => '',
             'date_debut' => '',
@@ -72,8 +72,10 @@
                 <span>{{ __('Saisissez ou sélectionnez directement les valeurs à appliquer aux éléments choisis (chaque champ modifié est coché automatiquement).') }}</span>
             </div>
 
+            @includeIf('PkgApprentissage::realisationUaPrototype.custom.slots.form_top')
+
             <div class="grid grid-cols-1 gap-4 md:grid-cols-12">
-                <div class="md:col-span-12" x-show="canEditField('realisation_tache_id')">
+                <div class="md:col-span-6" x-show="canEditField('realisation_tache_id')">
                     <div class="mb-1 flex items-center gap-2">
                         <input
                             x-show="mode === 'bulk' && !isLocked('realisation_tache_id')"
@@ -90,6 +92,9 @@
                             <span style="color: var(--aui-status-danger);" x-show="mode !== 'bulk'">*</span>
                         </label>
                     </div>
+                    @if(view()->exists('PkgApprentissage::realisationUaPrototype.custom.fields.realisation_tache_id'))
+                        @include('PkgApprentissage::realisationUaPrototype.custom.fields.realisation_tache_id')
+                    @else
                     <select
                         id="{{ $modalIdPrefix }}_realisation_tache_id"
                         name="realisation_tache_id"
@@ -106,6 +111,7 @@
                         @endforeach
                     </select>
 
+                    @endif
                     <p class="aui-error" x-show="errors.realisation_tache_id" x-text="errors.realisation_tache_id?.[0]"></p>
                 </div>
 
@@ -127,6 +133,9 @@
                             <span style="color: var(--aui-status-danger);" x-show="mode !== 'bulk'">*</span>
                         </label>
                     </div>
+                    @if(view()->exists('PkgApprentissage::realisationUaPrototype.custom.fields.realisation_ua_id'))
+                        @include('PkgApprentissage::realisationUaPrototype.custom.fields.realisation_ua_id')
+                    @else
                     <select
                         id="{{ $modalIdPrefix }}_realisation_ua_id"
                         name="realisation_ua_id"
@@ -143,6 +152,7 @@
                         @endforeach
                     </select>
 
+                    @endif
                     <p class="aui-error" x-show="errors.realisation_ua_id" x-text="errors.realisation_ua_id?.[0]"></p>
                 </div>
 
@@ -164,21 +174,18 @@
                             <span style="color: var(--aui-status-danger);" x-show="mode !== 'bulk'">*</span>
                         </label>
                     </div>
-                    <input
+                    @if(view()->exists('PkgApprentissage::realisationUaPrototype.custom.fields.bareme'))
+                        @include('PkgApprentissage::realisationUaPrototype.custom.fields.bareme')
+                    @else
+                    <x-ui.field.number
                         id="{{ $modalIdPrefix }}_bareme"
                         name="bareme"
-                        type="number"
                         step="0.01"
-                        class="aui-input aui-tabular"
-                        :class="{ 'aui-input-error': errors.bareme }"
-                        :required="mode !== 'bulk'"
-                        :readonly="isReadOnly('bareme')"
-                        :disabled="isLocked('bareme')"
-                        placeholder="{{ __('PkgApprentissage::realisationUaPrototype.bareme') }}"
-                        x-model="form.bareme"
-                        @input="markBulkField('bareme')"
-                    >
+                        :required="true"
+                        :placeholder="__('PkgApprentissage::realisationUaPrototype.bareme')"
+                    />
 
+                    @endif
                     <p class="aui-error" x-show="errors.bareme" x-text="errors.bareme?.[0]"></p>
                 </div>
 
@@ -199,20 +206,18 @@
                             <span>{{ ucfirst(__('PkgApprentissage::realisationUaPrototype.note')) }}</span>
                         </label>
                     </div>
-                    <input
+                    @if(view()->exists('PkgApprentissage::realisationUaPrototype.custom.fields.note'))
+                        @include('PkgApprentissage::realisationUaPrototype.custom.fields.note')
+                    @else
+                    <x-ui.field.number
                         id="{{ $modalIdPrefix }}_note"
                         name="note"
-                        type="number"
                         step="0.01"
-                        class="aui-input aui-tabular"
-                        :class="{ 'aui-input-error': errors.note }"
-                        :readonly="isReadOnly('note')"
-                        :disabled="isLocked('note')"
-                        placeholder="{{ __('PkgApprentissage::realisationUaPrototype.note') }}"
-                        x-model="form.note"
-                        @input="markBulkField('note')"
-                    >
+                        :required="false"
+                        :placeholder="__('PkgApprentissage::realisationUaPrototype.note')"
+                    />
 
+                    @endif
                     <p class="aui-error" x-show="errors.note" x-text="errors.note?.[0]"></p>
                 </div>
 
@@ -233,18 +238,17 @@
                             <span>{{ ucfirst(__('PkgApprentissage::realisationUaPrototype.remarque_formateur')) }}</span>
                         </label>
                     </div>
-                    <textarea
+                    @if(view()->exists('PkgApprentissage::realisationUaPrototype.custom.fields.remarque_formateur'))
+                        @include('PkgApprentissage::realisationUaPrototype.custom.fields.remarque_formateur')
+                    @else
+                    <x-ui.field.textarea
                         id="{{ $modalIdPrefix }}_remarque_formateur"
                         name="remarque_formateur"
-                        rows="4"
-                        class="aui-textarea richText"
-                        :class="{ 'aui-input-error': errors.remarque_formateur }"
-                        :readonly="isReadOnly('remarque_formateur')"
-                        :disabled="isLocked('remarque_formateur')"
-                        x-model="form.remarque_formateur"
-                        @input="markBulkField('remarque_formateur')"
-                    ></textarea>
+                        :richtext="true"
+                        :required="false"
+                    />
 
+                    @endif
                     <p class="aui-error" x-show="errors.remarque_formateur" x-text="errors.remarque_formateur?.[0]"></p>
                 </div>
 
@@ -265,19 +269,17 @@
                             <span>{{ ucfirst(__('PkgApprentissage::realisationUaPrototype.date_debut')) }}</span>
                         </label>
                     </div>
-                    <input
+                    @if(view()->exists('PkgApprentissage::realisationUaPrototype.custom.fields.date_debut'))
+                        @include('PkgApprentissage::realisationUaPrototype.custom.fields.date_debut')
+                    @else
+                    <x-ui.field.datetime
                         id="{{ $modalIdPrefix }}_date_debut"
                         name="date_debut"
-                        type="text"
-                        class="aui-input datetimepicker"
-                        :class="{ 'aui-input-error': errors.date_debut }"
-                        :readonly="isReadOnly('date_debut')"
-                        :disabled="isLocked('date_debut')"
+                        :required="false"
                         placeholder="YYYY-MM-DD HH:mm"
-                        x-model="form.date_debut"
-                        @input="markBulkField('date_debut')"
-                    >
+                    />
 
+                    @endif
                     <p class="aui-error" x-show="errors.date_debut" x-text="errors.date_debut?.[0]"></p>
                 </div>
 
@@ -298,19 +300,17 @@
                             <span>{{ ucfirst(__('PkgApprentissage::realisationUaPrototype.date_fin')) }}</span>
                         </label>
                     </div>
-                    <input
+                    @if(view()->exists('PkgApprentissage::realisationUaPrototype.custom.fields.date_fin'))
+                        @include('PkgApprentissage::realisationUaPrototype.custom.fields.date_fin')
+                    @else
+                    <x-ui.field.datetime
                         id="{{ $modalIdPrefix }}_date_fin"
                         name="date_fin"
-                        type="text"
-                        class="aui-input datetimepicker"
-                        :class="{ 'aui-input-error': errors.date_fin }"
-                        :readonly="isReadOnly('date_fin')"
-                        :disabled="isLocked('date_fin')"
+                        :required="false"
                         placeholder="YYYY-MM-DD HH:mm"
-                        x-model="form.date_fin"
-                        @input="markBulkField('date_fin')"
-                    >
+                    />
 
+                    @endif
                     <p class="aui-error" x-show="errors.date_fin" x-text="errors.date_fin?.[0]"></p>
                 </div>
 
@@ -331,20 +331,18 @@
                             <span>{{ ucfirst(__('PkgApprentissage::realisationUaPrototype.note_qcm')) }}</span>
                         </label>
                     </div>
-                    <input
+                    @if(view()->exists('PkgApprentissage::realisationUaPrototype.custom.fields.note_qcm'))
+                        @include('PkgApprentissage::realisationUaPrototype.custom.fields.note_qcm')
+                    @else
+                    <x-ui.field.number
                         id="{{ $modalIdPrefix }}_note_qcm"
                         name="note_qcm"
-                        type="number"
                         step="0.01"
-                        class="aui-input aui-tabular"
-                        :class="{ 'aui-input-error': errors.note_qcm }"
-                        :readonly="isReadOnly('note_qcm')"
-                        :disabled="isLocked('note_qcm')"
-                        placeholder="{{ __('PkgApprentissage::realisationUaPrototype.note_qcm') }}"
-                        x-model="form.note_qcm"
-                        @input="markBulkField('note_qcm')"
-                    >
+                        :required="false"
+                        :placeholder="__('PkgApprentissage::realisationUaPrototype.note_qcm')"
+                    />
 
+                    @endif
                     <p class="aui-error" x-show="errors.note_qcm" x-text="errors.note_qcm?.[0]"></p>
                 </div>
 
@@ -365,6 +363,9 @@
                             <span>{{ ucfirst(__('PkgQcm::reponseQcm.plural')) }}</span>
                         </label>
                     </div>
+                    @if(view()->exists('PkgApprentissage::realisationUaPrototype.custom.fields.reponseQcms'))
+                        @include('PkgApprentissage::realisationUaPrototype.custom.fields.reponseQcms')
+                    @else
                     <select
                         id="{{ $modalIdPrefix }}_reponseQcms"
                         name="reponseQcms[]"
@@ -380,6 +381,7 @@
                         @endforeach
                     </select>
 
+                    @endif
                     <p class="aui-error" x-show="errors.reponseQcms" x-text="errors.reponseQcms?.[0]"></p>
                 </div>
 
@@ -400,34 +402,36 @@
                             <span>{{ ucfirst(__('PkgApprentissage::realisationUaPrototype.barem_qcm')) }}</span>
                         </label>
                     </div>
-                    <input
+                    @if(view()->exists('PkgApprentissage::realisationUaPrototype.custom.fields.barem_qcm'))
+                        @include('PkgApprentissage::realisationUaPrototype.custom.fields.barem_qcm')
+                    @else
+                    <x-ui.field.number
                         id="{{ $modalIdPrefix }}_barem_qcm"
                         name="barem_qcm"
-                        type="number"
                         step="0.01"
-                        class="aui-input aui-tabular"
-                        :class="{ 'aui-input-error': errors.barem_qcm }"
-                        :readonly="isReadOnly('barem_qcm')"
-                        :disabled="isLocked('barem_qcm')"
-                        placeholder="{{ __('PkgApprentissage::realisationUaPrototype.barem_qcm') }}"
-                        x-model="form.barem_qcm"
-                        @input="markBulkField('barem_qcm')"
-                    >
+                        :required="false"
+                        :placeholder="__('PkgApprentissage::realisationUaPrototype.barem_qcm')"
+                    />
 
+                    @endif
                     <p class="aui-error" x-show="errors.barem_qcm" x-text="errors.barem_qcm?.[0]"></p>
                 </div>
 
 
 
             </div>
+
+            @includeIf('PkgApprentissage::realisationUaPrototype.custom.slots.form_bottom')
         </form>
         </div>
 
         <div class="aui-modal-footer justify-between">
-            <span class="hidden text-xs sm:inline-flex sm:items-center sm:gap-1" style="color: var(--aui-text-muted);">
-                <kbd class="aui-kbd">Ctrl</kbd>+<kbd class="aui-kbd">S</kbd>
-                <span>{{ __('pour enregistrer') }}</span>
-            </span>
+            <div class="flex items-center gap-2">
+                <span class="hidden text-xs sm:inline-flex sm:items-center sm:gap-1" style="color: var(--aui-text-muted);">
+                    <kbd class="aui-kbd">Ctrl</kbd>+<kbd class="aui-kbd">S</kbd>
+                    <span>{{ __('pour enregistrer') }}</span>
+                </span>
+            </div>
             <div class="flex items-center gap-2">
                 <button type="button" class="aui-btn aui-btn-secondary" @click="close()">
                     <i class="fas fa-times"></i>

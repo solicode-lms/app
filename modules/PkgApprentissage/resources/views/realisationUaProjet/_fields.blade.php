@@ -66,6 +66,8 @@
                 <span>{{ __('Saisissez ou sélectionnez directement les valeurs à appliquer aux éléments choisis (chaque champ modifié est coché automatiquement).') }}</span>
             </div>
 
+            @includeIf('PkgApprentissage::realisationUaProjet.custom.slots.form_top')
+
             <div class="grid grid-cols-1 gap-4 md:grid-cols-12">
                 <div class="md:col-span-6" x-show="canEditField('realisation_tache_id')">
                     <div class="mb-1 flex items-center gap-2">
@@ -84,6 +86,9 @@
                             <span style="color: var(--aui-status-danger);" x-show="mode !== 'bulk'">*</span>
                         </label>
                     </div>
+                    @if(view()->exists('PkgApprentissage::realisationUaProjet.custom.fields.realisation_tache_id'))
+                        @include('PkgApprentissage::realisationUaProjet.custom.fields.realisation_tache_id')
+                    @else
                     <select
                         id="{{ $modalIdPrefix }}_realisation_tache_id"
                         name="realisation_tache_id"
@@ -100,6 +105,7 @@
                         @endforeach
                     </select>
 
+                    @endif
                     <p class="aui-error" x-show="errors.realisation_tache_id" x-text="errors.realisation_tache_id?.[0]"></p>
                 </div>
 
@@ -121,6 +127,9 @@
                             <span style="color: var(--aui-status-danger);" x-show="mode !== 'bulk'">*</span>
                         </label>
                     </div>
+                    @if(view()->exists('PkgApprentissage::realisationUaProjet.custom.fields.realisation_ua_id'))
+                        @include('PkgApprentissage::realisationUaProjet.custom.fields.realisation_ua_id')
+                    @else
                     <select
                         id="{{ $modalIdPrefix }}_realisation_ua_id"
                         name="realisation_ua_id"
@@ -137,6 +146,7 @@
                         @endforeach
                     </select>
 
+                    @endif
                     <p class="aui-error" x-show="errors.realisation_ua_id" x-text="errors.realisation_ua_id?.[0]"></p>
                 </div>
 
@@ -157,20 +167,18 @@
                             <span>{{ ucfirst(__('PkgApprentissage::realisationUaProjet.note')) }}</span>
                         </label>
                     </div>
-                    <input
+                    @if(view()->exists('PkgApprentissage::realisationUaProjet.custom.fields.note'))
+                        @include('PkgApprentissage::realisationUaProjet.custom.fields.note')
+                    @else
+                    <x-ui.field.number
                         id="{{ $modalIdPrefix }}_note"
                         name="note"
-                        type="number"
                         step="0.01"
-                        class="aui-input aui-tabular"
-                        :class="{ 'aui-input-error': errors.note }"
-                        :readonly="isReadOnly('note')"
-                        :disabled="isLocked('note')"
-                        placeholder="{{ __('PkgApprentissage::realisationUaProjet.note') }}"
-                        x-model="form.note"
-                        @input="markBulkField('note')"
-                    >
+                        :required="false"
+                        :placeholder="__('PkgApprentissage::realisationUaProjet.note')"
+                    />
 
+                    @endif
                     <p class="aui-error" x-show="errors.note" x-text="errors.note?.[0]"></p>
                 </div>
 
@@ -191,32 +199,35 @@
                             <span>{{ ucfirst(__('PkgApprentissage::realisationUaProjet.remarque_formateur')) }}</span>
                         </label>
                     </div>
-                    <textarea
+                    @if(view()->exists('PkgApprentissage::realisationUaProjet.custom.fields.remarque_formateur'))
+                        @include('PkgApprentissage::realisationUaProjet.custom.fields.remarque_formateur')
+                    @else
+                    <x-ui.field.textarea
                         id="{{ $modalIdPrefix }}_remarque_formateur"
                         name="remarque_formateur"
-                        rows="4"
-                        class="aui-textarea richText"
-                        :class="{ 'aui-input-error': errors.remarque_formateur }"
-                        :readonly="isReadOnly('remarque_formateur')"
-                        :disabled="isLocked('remarque_formateur')"
-                        x-model="form.remarque_formateur"
-                        @input="markBulkField('remarque_formateur')"
-                    ></textarea>
+                        :richtext="true"
+                        :required="false"
+                    />
 
+                    @endif
                     <p class="aui-error" x-show="errors.remarque_formateur" x-text="errors.remarque_formateur?.[0]"></p>
                 </div>
 
 
 
             </div>
+
+            @includeIf('PkgApprentissage::realisationUaProjet.custom.slots.form_bottom')
         </form>
         </div>
 
         <div class="aui-modal-footer justify-between">
-            <span class="hidden text-xs sm:inline-flex sm:items-center sm:gap-1" style="color: var(--aui-text-muted);">
-                <kbd class="aui-kbd">Ctrl</kbd>+<kbd class="aui-kbd">S</kbd>
-                <span>{{ __('pour enregistrer') }}</span>
-            </span>
+            <div class="flex items-center gap-2">
+                <span class="hidden text-xs sm:inline-flex sm:items-center sm:gap-1" style="color: var(--aui-text-muted);">
+                    <kbd class="aui-kbd">Ctrl</kbd>+<kbd class="aui-kbd">S</kbd>
+                    <span>{{ __('pour enregistrer') }}</span>
+                </span>
+            </div>
             <div class="flex items-center gap-2">
                 <button type="button" class="aui-btn aui-btn-secondary" @click="close()">
                     <i class="fas fa-times"></i>

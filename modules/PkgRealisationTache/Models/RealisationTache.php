@@ -130,6 +130,22 @@ class RealisationTache extends BaseRealisationTache
     }
 
     /**
+     * Détermine si la tâche évalue des RealisationUaPrototype (phase N2 ou Live Coding).
+     */
+    public function isPrototypeEvaluation(): bool
+    {
+        return $this->isPrototype() || (bool) ($this->tache?->is_live_coding_task ?? false);
+    }
+
+    /**
+     * Détermine si la tâche évalue des RealisationUaProjet (phase N3).
+     */
+    public function isProjetEvaluation(): bool
+    {
+        return $this->tache?->phaseEvaluation?->code === 'N3';
+    }
+
+    /**
      * Retourne l'ID de l'évaluateur (ou formateur évaluateur) connecté, ou null.
      */
     public function currentEvaluateurId(): ?int

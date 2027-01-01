@@ -1042,15 +1042,28 @@ class RealisationTacheService extends BaseRealisationTacheService
             ? ($item->tacheAffectation->apprenant_live_coding_cache['apprenant'] ?? null)
             : null;
 
+        $rtUaProjetsCount = $item->relationLoaded('realisationUaProjets')
+            ? $item->realisationUaProjets->count()
+            : (int) ($item->realisation_ua_projets_count ?? 0);
+        $rtUaPrototypesCount = $item->relationLoaded('realisationUaPrototypes')
+            ? $item->realisationUaPrototypes->count()
+            : (int) ($item->realisation_ua_prototypes_count ?? 0);
+        $isPrototypeEvaluation = ($item instanceof RealisationTache && $item->isPrototypeEvaluation())
+            || $rtUaPrototypesCount > 0;
+        $isProjetEvaluation = ($item instanceof RealisationTache && $item->isProjetEvaluation())
+            || $rtUaProjetsCount > 0;
+
         $data['nombre_livrables'] = $realises->count();
         $data['livrables_attendus_count'] = $livrablesAttendus->count();
         $data['livrables_manquants_count'] = $manquants->count();
-        $data['realisation_ua_projets_count'] = $item->relationLoaded('realisationUaProjets')
-            ? $item->realisationUaProjets->count()
-            : (int) ($item->realisation_ua_projets_count ?? 0);
-        $data['realisation_ua_prototypes_count'] = $item->relationLoaded('realisationUaPrototypes')
-            ? $item->realisationUaPrototypes->count()
-            : (int) ($item->realisation_ua_prototypes_count ?? 0);
+        $data['realisation_ua_projets_count'] = $rtUaProjetsCount;
+        $data['realisation_ua_prototypes_count'] = $rtUaPrototypesCount;
+        $data['is_prototype_evaluation'] = $isPrototypeEvaluation;
+        $data['is_projet_evaluation'] = $isProjetEvaluation;
+        $data['has_ua_evaluation'] = $isPrototypeEvaluation || $isProjetEvaluation;
+        $data['ua_evaluation_type'] = $isPrototypeEvaluation
+            ? 'prototype'
+            : ($isProjetEvaluation ? 'projet' : null);
         $data['livrables_visibles'] = $livrablesVisibles;
         $data['cache_nombre_revisions'] = (int) ($item->cache_nombre_revisions ?? 0);
         $data['revisions_before_priority'] = $revisionsBefore;
@@ -1327,5 +1340,54 @@ class RealisationTacheService extends BaseRealisationTacheService
         }
 
         return preg_replace('#^https?://(www\.)?github\.com#i', 'https://github.dev', $trimmed);
+    }
+
+    /**
+     * Enregistre une note globale sur la tâche et la répartit proportionnellement (pas 0.25) sur ses UA.
+     *
+     * @return array<string, mixed>
+     */
+    public function repartirNoteGlobaleUa(RealisationTache $realisationTache, ?float $noteGlobale, ?string $uaType = null): array
+    {
+        $realisationTache->loadMissing('tache.phaseEvaluation', 'realisationProjet.affectationProjet.projet.mobilisationUas');
+        $this->syncRealisationPrototypeEtProjetAvecMobilisations($realisationTache);
+
+        $resolvedType = $uaType;
+        if (!in_array($resolvedType, ['prototype', 'projet'], true)) {
+            $resolvedType = $realisationTache->isPrototypeEvaluation()
+                ? 'prototype'
+                : ($realisationTache->isProjetEvaluation() ? 'projet' : null);
+        }
+
+        $units = $resolvedType === 'projet'
+            ? $realisationTache->realisationUaProjets()->get()
+            : $realisationTache->realisationUaPrototypes()->get();
+
+        $baremeUaTotal = (float) $units->sum(static fn ($u) => max(0.0, (float) ($u->bareme ?? 0)));
+        $tacheBareme = $realisationTache->tache?->note !== null ? (float) $realisationTache->tache->note : 0.0;
+        $maxBareme = $baremeUaTotal > 0 ? $baremeUaTotal : $tacheBareme;
+
+        $normalizedNote = $noteGlobale !== null ? round(max(0.0, $noteGlobale), 2) : null;
+        if ($normalizedNote !== null && $maxBareme > 0) {
+            $normalizedNote = min($normalizedNote, $maxBareme);
+        }
+
+        $realisationTache->note = $normalizedNote;
+        $realisationTache->save();
+
+        if ($resolvedType === 'projet') {
+            $realisationTache->setRelation('realisationUaProjets', $units);
+            $this->repartirNoteDansElements($units, $normalizedNote);
+        } elseif ($resolvedType === 'prototype') {
+            $realisationTache->setRelation('realisationUaPrototypes', $units);
+            $this->repartirNoteDansElements($units, $normalizedNote);
+        }
+
+        return [
+            'note' => $realisationTache->note !== null ? (float) $realisationTache->note : null,
+            'bareme' => $maxBareme,
+            'ua_type' => $resolvedType,
+            'count' => $units->count(),
+        ];
     }
 }

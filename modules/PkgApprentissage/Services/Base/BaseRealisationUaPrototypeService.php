@@ -9,8 +9,6 @@ use Modules\Core\Services\Base3Service;
 use Modules\PkgApprentissage\Models\RealisationUa;
 use Modules\PkgApprentissage\Models\RealisationUaPrototype;
 use Modules\PkgApprentissage\Services\RealisationUaService;
-use Modules\PkgRealisationProjets\Models\AffectationProjet;
-use Modules\PkgRealisationProjets\Services\AffectationProjetService;
 use Modules\PkgRealisationTache\Models\RealisationTache;
 use Modules\PkgRealisationTache\Services\RealisationTacheService;
 
@@ -48,11 +46,13 @@ class BaseRealisationUaPrototypeService extends Base3Service
 
     protected array $inlineEditableFields = [
         'realisation_tache_id',
+        'realisation_ua_id',
         'note',
     ];
 
     protected array $inlineFieldTypes = [
         'realisation_tache_id' => 'select',
+        'realisation_ua_id' => 'select',
         'note' => 'number',
     ];
 
@@ -73,11 +73,12 @@ class BaseRealisationUaPrototypeService extends Base3Service
     public function editableFieldsByRoles(): array
     {
         return [
-            'realisation_tache_id' => ['admin'],
-            'realisation_ua_id' => ['admin'],
-            'bareme' => ['admin'],
-            'date_debut' => ['admin'],
-            'date_fin' => ['admin'],
+            'realisation_tache_id' => [],
+            'realisation_ua_id' => [],
+            'bareme' => [],
+            'note' => ['formateur', 'evaluateur', 'admin-formateur', 'responsable-formation', 'root'],
+            'date_debut' => [],
+            'date_fin' => [],
         ];
     }
 
@@ -87,19 +88,6 @@ class BaseRealisationUaPrototypeService extends Base3Service
     public function initFieldsFilterable(): void
     {
         $this->fieldsFilterable = [];
-
-        $affectationProjetService = new AffectationProjetService();
-        $affectationProjetIds = $this->getAvailableFilterValues('RealisationTache.RealisationProjet.Affectation_projet_id');
-        $affectationProjets = $affectationProjetService->getByIds($affectationProjetIds);
-
-        $this->fieldsFilterable[] = $this->generateRelationFilter(
-            __('PkgRealisationProjets::affectationProjet.plural'),
-            'RealisationTache.RealisationProjet.Affectation_projet_id',
-            AffectationProjet::class,
-            'id',
-            'id',
-            $affectationProjets
-        );
 
         $realisationTacheService = new RealisationTacheService();
         $realisationTacheIds = $this->getAvailableFilterValues('realisation_tache_id');

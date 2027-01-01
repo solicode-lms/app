@@ -64,6 +64,10 @@ Route::middleware('auth')->group(function () {
             ->whereNumber('id')
             ->name('realisationTaches.validerDepuisWidget');
 
+        Route::post('realisationTaches/{realisationTache}/repartir-note-ua', [RealisationTacheController::class, 'repartirNoteUa'])
+            ->whereNumber('realisationTache')
+            ->name('realisationTaches.repartirNoteUa');
+
         Route::post('realisationTaches/view-preference', [RealisationTacheController::class, 'saveViewPreference'])
             ->name('realisationTaches.viewPreference');
 

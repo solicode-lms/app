@@ -78,10 +78,11 @@
 
 
             </div>
+            @includeIf('PkgApprentissage::realisationUaProjet.custom.slots.show_bottom')
         </div>
 
         <div class="aui-modal-footer justify-between">
-            <div>
+            <div class="flex items-center gap-2">
                 <button type="button"
                         class="aui-btn aui-btn-danger-soft"
                         x-show="permissionsByItem.delete"

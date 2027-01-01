@@ -31,12 +31,12 @@ class BaseRealisationUaPrototypeController extends CrudController
     protected string $singularTranslationKey = 'PkgApprentissage::realisationUaPrototype.singular';
     protected string $pluralTranslationKey = 'PkgApprentissage::realisationUaPrototype.plural';
 
-    protected array $filterableFields = ['RealisationTache.RealisationProjet.Affectation_projet_id', 'realisation_tache_id', 'realisation_ua_id'];
+    protected array $filterableFields = ['realisation_tache_id', 'realisation_ua_id'];
     protected array $nullableFields = ['note', 'remarque_formateur', 'date_debut', 'date_fin', 'note_qcm', 'barem_qcm'];
     protected array $defaultFormValues = [
         'realisation_tache_id' => '',
         'realisation_ua_id' => '',
-        'bareme' => '',
+        'bareme' => 0,
         'note' => '',
         'remarque_formateur' => '',
         'date_debut' => '',

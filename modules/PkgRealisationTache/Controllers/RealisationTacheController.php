@@ -1189,4 +1189,70 @@ class RealisationTacheController extends BaseRealisationTacheController
             return response()->json(['success' => false, 'message' => $e->getMessage()], 403);
         }
     }
+
+    /**
+     * Enregistre une note globale depuis l'onglet d'évaluation UA et la répartit sur les UA liées.
+     *
+     * @DynamicPermissionIgnore
+     */
+    public function repartirNoteUa(Request $request, int $realisationTache): JsonResponse
+    {
+        $user = Auth::user();
+        abort_unless($user, 403);
+
+        $entity = RealisationTache::with([
+            'tache.phaseEvaluation',
+            'realisationProjet.affectationProjet.projet',
+            'realisationProjet.affectationProjet.evaluateurs',
+        ])->findOrFail($realisationTache);
+
+        $requestedType = $request->input('ua_type');
+        $uaType = in_array($requestedType, ['prototype', 'projet'], true)
+            ? $requestedType
+            : ($entity->isPrototypeEvaluation() ? 'prototype' : ($entity->isProjetEvaluation() ? 'projet' : null));
+
+        $requiredUaPerm = $uaType === 'projet' ? 'edit-realisationUaProjet' : 'edit-realisationUaPrototype';
+        if (!$user->can('edit-realisationTache') || !$user->can($requiredUaPerm)) {
+            return response()->json([
+                'success' => false,
+                'message' => __('Vous n’avez pas la permission de noter les unités d’apprentissage.'),
+            ], 403);
+        }
+
+        $activeRoleService = app(ActiveRoleService::class);
+        $isPrivileged = $activeRoleService->hasActiveUiRole($user, [Role::ADMIN_FORMATEUR_ROLE, Role::RESPONSABLE_FORMATION_ROLE, 'root']);
+        if (!$isPrivileged) {
+            $affectation = $entity->realisationProjet?->affectationProjet;
+            $projetFormateurId = $affectation?->projet?->formateur_id;
+            $isProjectTrainer = $projetFormateurId !== null
+                && $user->formateur !== null
+                && (int) $projetFormateurId === (int) $user->formateur->id;
+            $isEvaluateur = $user->evaluateur !== null
+                && ($affectation?->evaluateurs?->pluck('id')->contains($user->evaluateur->id) ?? false);
+
+            if (!$isProjectTrainer && !$isEvaluateur) {
+                return response()->json([
+                    'success' => false,
+                    'message' => __('Seul le formateur ou un évaluateur assigné au projet peut répartir cette note.'),
+                ], 403);
+            }
+        }
+
+        $validated = $request->validate([
+            'note' => ['nullable', 'numeric', 'min:0'],
+            'ua_type' => ['nullable', 'string', 'in:prototype,projet'],
+        ]);
+
+        $note = array_key_exists('note', $validated) && $validated['note'] !== null
+            ? (float) $validated['note']
+            : null;
+
+        $result = $this->realisationTacheService->repartirNoteGlobaleUa($entity, $note, $uaType);
+
+        return response()->json([
+            'success' => true,
+            'message' => __('Note globale répartie sur les unités d’apprentissage.'),
+            'data' => $result,
+        ]);
+    }
 }
