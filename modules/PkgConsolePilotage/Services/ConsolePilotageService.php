@@ -979,7 +979,18 @@ class ConsolePilotageService
             ];
         }
 
-        // Enrichir uniformément toutes les lignes des 4 onglets (Avatars + Cadres unifiés)
+        // Indexer les tâches unifiées par [apprenant_id][realisation_tache_id] pour réutilisation stricte dans tous les onglets
+        $cardTasksByStudentAndRt = [];
+        foreach ($cardTasksByStudent as $sid => $cTasks) {
+            foreach ($cTasks as $ct) {
+                $ctRtId = (int) ($ct['realisation_tache_id'] ?? 0);
+                if ($ctRtId > 0) {
+                    $cardTasksByStudentAndRt[$sid][$ctRtId] = $ct;
+                }
+            }
+        }
+
+        // Enrichir uniformément toutes les lignes des 4 onglets (Avatars + Cadres strictement unifiés)
         foreach ($activiteRows as &$row) {
             $aid = (int) ($row['apprenant_id'] ?? 0);
             $c = $countsByStudent[$aid] ?? ['all' => 0, 'aide' => 0, 'en_cours' => 0, 'encadrement' => 0, 'validation' => 0];
@@ -993,12 +1004,27 @@ class ConsolePilotageService
         }
         unset($row);
 
+        $syncStudentCardMeta = static function (array &$row, int $aid, ?array $act, array $c, array $avatarUrlsByStudent, array $presenterByApprenant): void {
+            $row['avatar_url'] = $avatarUrlsByStudent[$aid] ?? null;
+            $row['statut_code'] = (string) ($act['statut_code'] ?? ($row['statut_code'] ?? 'OK'));
+            $row['tone'] = (string) ($act['tone'] ?? ($row['tone'] ?? 'success'));
+            $row['aide_count'] = (int) ($act['aide_count'] ?? ($row['aide_count'] ?? (!empty($row['has_raised_hand']) ? 1 : 0)));
+            $row['in_progress_count'] = (int) ($act['in_progress_count'] ?? ($row['in_progress_count'] ?? 1));
+            $row['parcours_code'] = (string) (($row['parcours_code'] ?? '') !== '' ? $row['parcours_code'] : ($act['parcours_code'] ?? ''));
+            $row['is_live_coding_presenter'] = !empty($row['is_presenter']) || !empty($presenterByApprenant[$aid]);
+            $row['validation_count'] = $c['validation'];
+            $row['encadrement_count'] = $c['encadrement'];
+            $row['all_tasks_count'] = $c['all'];
+        };
+
         foreach ($aideRows as &$row) {
             $aid = (int) ($row['apprenant_id'] ?? 0);
+            $act = $aid > 0 ? ($activiteByApprenant[$aid] ?? null) : null;
             $c = $countsByStudent[$aid] ?? ['all' => 0, 'aide' => 0, 'en_cours' => 0, 'encadrement' => 0, 'validation' => 0];
-            $row['avatar_url'] = $avatarUrlsByStudent[$aid] ?? null;
-            $row['validation_count'] = $c['validation'];
-            $row['display_tasks'] = [[
+            $rtId = (int) ($row['realisation_tache_id'] ?? ($row['id'] ?? 0));
+            $syncStudentCardMeta($row, $aid, $act, $c, $avatarUrlsByStudent, $presenterByApprenant);
+            $matched = $cardTasksByStudentAndRt[$aid][$rtId] ?? null;
+            $row['display_tasks'] = [$matched ?? [
                 'key' => 'aide-self-' . ($row['id'] ?? $aid),
                 'tache_ordre' => isset($row['tache_ordre']) ? (int) $row['tache_ordre'] : null,
                 'tache_titre' => (string) ($row['tache_titre'] ?? 'Tâche'),
@@ -1018,12 +1044,10 @@ class ConsolePilotageService
             $aid = (int) ($row['apprenant_id'] ?? 0);
             $act = $aid > 0 ? ($activiteByApprenant[$aid] ?? null) : null;
             $c = $countsByStudent[$aid] ?? ['all' => 0, 'aide' => 0, 'en_cours' => 0, 'encadrement' => 0, 'validation' => 0];
-            $row['avatar_url'] = $avatarUrlsByStudent[$aid] ?? null;
-            $row['statut_code'] = (string) ($act['statut_code'] ?? ($row['statut_code'] ?? 'OK'));
-            $row['parcours_code'] = (string) (($row['parcours_code'] ?? '') !== '' ? $row['parcours_code'] : ($act['parcours_code'] ?? ''));
-            $row['is_live_coding_presenter'] = !empty($row['is_presenter']);
-            $row['validation_count'] = $c['validation'];
-            $row['display_tasks'] = [[
+            $rtId = (int) ($row['realisation_tache_id'] ?? ($row['id'] ?? 0));
+            $syncStudentCardMeta($row, $aid, $act, $c, $avatarUrlsByStudent, $presenterByApprenant);
+            $matched = $cardTasksByStudentAndRt[$aid][$rtId] ?? null;
+            $row['display_tasks'] = [$matched ?? [
                 'key' => 'enc-self-' . ($row['id'] ?? $aid),
                 'tache_ordre' => isset($row['tache_ordre']) ? (int) $row['tache_ordre'] : null,
                 'tache_titre' => (string) ($row['tache_titre'] ?? 'Tâche'),
@@ -1031,7 +1055,7 @@ class ConsolePilotageService
                 'is_aide' => !empty($row['has_raised_hand']),
                 'is_multiple' => false,
                 'is_en_cours' => strtoupper((string) ($row['etat_code'] ?? '')) === WorkflowTacheEnum::IN_PROGRESS->value,
-                'is_encadrement' => false,
+                'is_encadrement' => true,
                 'is_presenter' => !empty($row['is_presenter']),
                 'is_validation' => false,
                 'is_over_48h' => false,
@@ -1043,12 +1067,11 @@ class ConsolePilotageService
             $aid = (int) ($row['apprenant_id'] ?? 0);
             $act = $aid > 0 ? ($activiteByApprenant[$aid] ?? null) : null;
             $c = $countsByStudent[$aid] ?? ['all' => 0, 'aide' => 0, 'en_cours' => 0, 'encadrement' => 0, 'validation' => 0];
-            $row['avatar_url'] = $avatarUrlsByStudent[$aid] ?? null;
-            $row['statut_code'] = (string) ($act['statut_code'] ?? ($row['statut_code'] ?? 'OK'));
-            $row['parcours_code'] = (string) (($row['parcours_code'] ?? '') !== '' ? $row['parcours_code'] : ($act['parcours_code'] ?? ''));
-            $row['is_live_coding_presenter'] = (bool) ($act['is_live_coding_presenter'] ?? false);
+            $rtId = (int) ($row['realisation_tache_id'] ?? ($row['id'] ?? 0));
+            $syncStudentCardMeta($row, $aid, $act, $c, $avatarUrlsByStudent, $presenterByApprenant);
             $row['validation_count'] = max(1, (int) ($c['validation'] ?? 1));
-            $row['display_tasks'] = [[
+            $matched = $cardTasksByStudentAndRt[$aid][$rtId] ?? null;
+            $row['display_tasks'] = [$matched ?? [
                 'key' => 'val-self-' . ($row['id'] ?? $aid),
                 'tache_ordre' => isset($row['tache_ordre']) ? (int) $row['tache_ordre'] : null,
                 'tache_titre' => (string) ($row['tache_titre'] ?? 'Tâche'),
@@ -1181,12 +1204,14 @@ class ConsolePilotageService
                     'etat_nom' => (string) ($t['etat_nom'] ?? 'En cours'),
                     'statut_code' => (string) ($act['statut_code'] ?? 'OK'),
                     'has_raised_hand' => !empty($t['has_raised_hand']) || !empty($act['has_raised_hand']),
-                    'is_presenter' => false,
-                    'is_live_coding_presenter' => false,
+                    'aide_count' => (int) ($act['aide_count'] ?? (!empty($act['has_raised_hand']) ? 1 : 0)),
+                    'in_progress_count' => (int) ($act['in_progress_count'] ?? 1),
+                    'is_presenter' => !empty($t['is_presenter']),
+                    'is_live_coding_presenter' => !empty($act['is_live_coding_presenter']),
                     'is_running' => false,
                     'validation_count' => (int) ($act['validation_count'] ?? 0),
-                    'tone' => !empty($act['has_raised_hand']) ? 'danger' : 'info',
-                    'is_urgent' => !empty($act['has_raised_hand']),
+                    'tone' => (string) ($act['tone'] ?? (!empty($act['has_raised_hand']) ? 'danger' : 'success')),
+                    'is_urgent' => !empty($act['is_urgent']) || !empty($act['has_raised_hand']),
                     'actions' => $actions,
                     'display_tasks' => [[
                         'key' => strtolower($code) . '-self-' . $rtId,
@@ -1196,8 +1221,8 @@ class ConsolePilotageService
                         'is_aide' => !empty($t['has_raised_hand']) || !empty($act['has_raised_hand']),
                         'is_multiple' => !empty($t['is_multiple']),
                         'is_en_cours' => strtoupper($etatCode) === WorkflowTacheEnum::IN_PROGRESS->value,
-                        'is_encadrement' => false,
-                        'is_presenter' => false,
+                        'is_encadrement' => !empty($t['is_encadrement']),
+                        'is_presenter' => !empty($t['is_presenter']),
                         'is_validation' => false,
                         'is_over_48h' => false,
                     ]],

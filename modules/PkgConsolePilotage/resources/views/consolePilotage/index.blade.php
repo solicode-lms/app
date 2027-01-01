@@ -1439,33 +1439,28 @@ window.consolePilotageApp = function (cfg) {
             return '';
         },
 
-        seatCardClass(row, context = 'activite') {
+        seatCardClass(row) {
             if (row?.statut_code === 'ABSENT') return 'aui-seat--absent';
-            if (row?.has_raised_hand || context === 'aide' || row?.is_over_48h) return 'aui-seat--raised';
+            if (row?.has_raised_hand) return 'aui-seat--raised';
             if (row?.is_live_coding_presenter || row?.is_presenter) return 'aui-seat--presenter';
-            if (row?.statut_code === 'MULTIPLE' || row?.statut_code === 'SANS_TACHE_30') return 'aui-seat--warning';
+            if (row?.statut_code === 'MULTIPLE' || row?.statut_code === 'SANS_TACHE_30' || row?.is_over_48h) return 'aui-seat--warning';
             return '';
         },
 
-        seatBorderLeftStyle(row, context = 'activite') {
+        seatBorderLeftStyle(row) {
             if (row?.statut_code === 'ABSENT') return { borderLeftColor: 'var(--aui-border-strong)' };
-            if (row?.has_raised_hand || context === 'aide') return { borderLeftColor: 'var(--aui-status-danger)' };
-            if (context === 'validation') {
-                return { borderLeftColor: row?.is_over_48h ? 'var(--aui-status-danger)' : 'var(--aui-status-info)' };
-            }
+            if (row?.has_raised_hand) return { borderLeftColor: 'var(--aui-status-danger)' };
             if (row?.is_live_coding_presenter || row?.is_presenter) return { borderLeftColor: 'var(--aui-brand)' };
-            if (row?.statut_code === 'MULTIPLE' || row?.statut_code === 'SANS_TACHE_30') return { borderLeftColor: 'var(--aui-status-amber)' };
+            if (row?.statut_code === 'MULTIPLE' || row?.statut_code === 'SANS_TACHE_30' || row?.is_over_48h) return { borderLeftColor: 'var(--aui-status-amber)' };
+            if (row?.statut_code === 'TRANSITION') return { borderLeftColor: 'var(--aui-status-info)' };
             return { borderLeftColor: 'var(--aui-status-success-border)' };
         },
 
-        avatarRingStroke(row, context = 'activite') {
+        avatarRingStroke(row) {
             if (row?.statut_code === 'ABSENT') return 'var(--aui-border-strong)';
-            if (row?.has_raised_hand || context === 'aide') return 'var(--aui-status-danger)';
-            if (context === 'validation') {
-                return row?.is_over_48h ? 'var(--aui-status-danger)' : 'var(--aui-status-info)';
-            }
+            if (row?.has_raised_hand) return 'var(--aui-status-danger)';
             if (row?.is_live_coding_presenter || row?.is_presenter) return 'var(--aui-brand)';
-            if (row?.statut_code === 'MULTIPLE' || row?.statut_code === 'SANS_TACHE_30') return 'var(--aui-status-amber)';
+            if (row?.statut_code === 'MULTIPLE' || row?.statut_code === 'SANS_TACHE_30' || row?.is_over_48h) return 'var(--aui-status-amber)';
             if (row?.statut_code === 'TRANSITION') return 'var(--aui-status-info)';
             return 'var(--aui-status-success)';
         },

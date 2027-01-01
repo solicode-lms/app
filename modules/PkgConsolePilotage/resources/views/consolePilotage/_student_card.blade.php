@@ -11,14 +11,14 @@
 
 <article class="aui-seat aui-seat--unified cursor-pointer text-xs"
          :class="[
-             seatCardClass(row, '{{ $cardContext }}'),
+             seatCardClass(row),
              isStudentSelected(row) ? 'aui-seat--selected' : ''
          ]"
-         :style="seatBorderLeftStyle(row, '{{ $cardContext }}')"
+         :style="seatBorderLeftStyle(row)"
          @click="selectStudent(row)"
          @dblclick="row.actions?.can_edit && row.actions?.realisation_tache_id && openEditRealisationTache(row.actions.realisation_tache_id)">
 
-    {{-- Zone 1 : En-tête identique (Anneau SVG + Avatar + Nom + Palier explicite + Signaux) --}}
+    {{-- Zone 1 : En-tête 100 % identique sur tous les onglets (Anneau SVG + Avatar + Nom + Palier + Signaux) --}}
     <div class="flex items-center gap-2.5">
         <div class="aui-seat-avatar-wrap">
             <svg viewBox="0 0 44 44" class="h-10 w-10 -rotate-90" aria-hidden="true">
@@ -31,7 +31,7 @@
                         fill="none"
                         stroke-width="2.5"
                         stroke-linecap="round"
-                        :stroke="avatarRingStroke(row, '{{ $cardContext }}')"
+                        :stroke="avatarRingStroke(row)"
                         :stroke-dasharray="avatarRingDasharray(row)" />
             </svg>
 
@@ -64,64 +64,50 @@
                 <template x-if="row.parcours_code">
                     <span :class="parcoursBadgeClass(row.parcours_code)" x-text="parcoursPalierLabel(row.parcours_code)"></span>
                 </template>
-                @if($cardContext === 'aide')
-                    <template x-if="Number(row.aide_count || 1) > 1">
-                        <span class="aui-badge aui-badge-amber aui-tabular"
-                              x-text="'+' + (row.aide_count - 1) + ' autre(s)'"></span>
-                    </template>
-                @else
-                    <template x-if="row.has_raised_hand">
-                        <span class="aui-badge aui-badge-danger aui-tabular">
-                            <i class="fas fa-hand-paper text-[9px]"></i>
-                            <span x-text="Number(row.aide_count || 1) > 1 ? (row.aide_count + ' aides') : 'Aide'"></span>
-                        </span>
-                    </template>
-                @endif
-                @if($cardContext === 'encadrement')
-                    <template x-if="row.is_presenter">
-                        <span class="aui-badge aui-badge-brand">{{ __('Présentateur') }}</span>
-                    </template>
-                @endif
-                @if($cardContext === 'validation')
-                    <template x-if="row.pairs_eligibles_count > 0">
-                        <span class="aui-badge aui-badge-success aui-tabular" x-text="'Pairs : ' + row.pairs_eligibles_count"></span>
-                    </template>
-                    <template x-if="row.is_over_48h">
-                        <span class="aui-badge aui-badge-danger">&gt; 48h</span>
-                    </template>
-                @elseif($cardContext === 'activite')
-                    <template x-if="Number(row.validation_count || 0) > 0">
-                        <span class="aui-badge aui-badge-info aui-tabular" x-text="'À valider (' + row.validation_count + ')'"></span>
-                    </template>
-                @endif
+                <template x-if="row.has_raised_hand">
+                    <span class="aui-badge aui-badge-danger aui-tabular">
+                        <i class="fas fa-hand-paper text-[9px]"></i>
+                        <span x-text="Number(row.aide_count || 1) > 1 ? (row.aide_count + ' aides') : 'Aide'"></span>
+                    </span>
+                </template>
+                <template x-if="row.is_presenter || row.is_live_coding_presenter">
+                    <span class="aui-badge aui-badge-brand">{{ __('Présentateur') }}</span>
+                </template>
+                <template x-if="Number(row.validation_count || 0) > 0">
+                    <span class="aui-badge aui-badge-info aui-tabular" x-text="'À valider (' + row.validation_count + ')'"></span>
+                </template>
+                <template x-if="Number(row.pairs_eligibles_count || 0) > 0">
+                    <span class="aui-badge aui-badge-success aui-tabular" x-text="'Pairs : ' + row.pairs_eligibles_count"></span>
+                </template>
+                <template x-if="row.is_over_48h">
+                    <span class="aui-badge aui-badge-danger">&gt; 48h</span>
+                </template>
             </div>
         </div>
     </div>
 
-    {{-- Zone 2 : Tâches complètes en typographie épurée (zéro boîte imbriquée, zéro fond gris) --}}
-    <template x-if="row.statut_code !== 'ABSENT' || '{{ $cardContext }}' !== 'activite'">
+    {{-- Zone 2 : Tâches 100 % identiques sur tous les onglets (typographie épurée + badges unifiés) --}}
+    <template x-if="row.statut_code !== 'ABSENT'">
         <div class="space-y-1.5 pt-0.5">
             <template x-if="(row.display_tasks || row.card_tasks || []).length > 0">
                 <div class="space-y-1.5">
                     <template x-for="dt in (row.display_tasks || row.card_tasks || [])" :key="'{{ $cardContext }}-dt-' + row.id + '-' + dt.key">
                         <div class="aui-seat-task">
-                            @if($cardContext === 'activite')
-                                <template x-if="dt.is_aide">
-                                    <span class="aui-badge aui-badge-danger mr-1 align-middle text-[10px]">{{ __('Aide') }}</span>
-                                </template>
-                                <template x-if="!dt.is_aide && dt.is_multiple">
-                                    <span class="aui-badge aui-badge-amber mr-1 align-middle text-[10px]">{{ __('Doublon') }}</span>
-                                </template>
-                                <template x-if="!dt.is_aide && !dt.is_multiple && dt.is_en_cours && ((row.display_tasks || row.card_tasks || []).length > 1 || dt.is_encadrement)">
-                                    <span class="aui-badge aui-badge-success mr-1 align-middle text-[10px]">{{ __('En cours') }}</span>
-                                </template>
-                                <template x-if="dt.is_encadrement">
-                                    <span class="aui-badge aui-badge-brand mr-1 align-middle text-[10px]" x-text="dt.is_presenter ? 'Live Coding' : 'En tutorat'"></span>
-                                </template>
-                                <template x-if="dt.is_validation">
-                                    <span class="aui-badge mr-1 align-middle text-[10px]" :class="dt.is_over_48h ? 'aui-badge-danger' : 'aui-badge-info'">{{ __('À valider') }}</span>
-                                </template>
-                            @endif
+                            <template x-if="dt.is_aide">
+                                <span class="aui-badge aui-badge-danger mr-1 align-middle text-[10px]">{{ __('Aide') }}</span>
+                            </template>
+                            <template x-if="!dt.is_aide && dt.is_multiple">
+                                <span class="aui-badge aui-badge-amber mr-1 align-middle text-[10px]">{{ __('Doublon') }}</span>
+                            </template>
+                            <template x-if="!dt.is_aide && !dt.is_multiple && dt.is_en_cours">
+                                <span class="aui-badge aui-badge-success mr-1 align-middle text-[10px]">{{ __('En cours') }}</span>
+                            </template>
+                            <template x-if="dt.is_encadrement">
+                                <span class="aui-badge aui-badge-brand mr-1 align-middle text-[10px]" x-text="dt.is_presenter ? 'Live Coding' : 'En tutorat'"></span>
+                            </template>
+                            <template x-if="dt.is_validation">
+                                <span class="aui-badge mr-1 align-middle text-[10px]" :class="dt.is_over_48h ? 'aui-badge-danger' : 'aui-badge-info'">{{ __('À valider') }}</span>
+                            </template>
                             <template x-if="dt.tache_ordre !== null && dt.tache_ordre !== undefined">
                                 <span class="aui-tabular mr-1 font-semibold" style="color: var(--aui-brand);" x-text="'#' + dt.tache_ordre"></span>
                             </template>
@@ -150,28 +136,11 @@
         </div>
     </template>
 
-    {{-- Zone 3 : Pied uniforme : État à gauche | Actions logiques du contexte + Éditer + Détail à droite --}}
+    {{-- Zone 3 : Badge d'état unifié à gauche | Actions spécifiques à la vision à droite --}}
     <div class="mt-auto flex flex-wrap items-center justify-between gap-1.5" @click.stop>
-        @if($cardContext === 'aide')
-            <span class="aui-badge aui-badge-danger">
-                <i class="fas fa-hand-paper text-[9px]"></i>
-                <span x-text="row.source || 'Besoin d\'aide'"></span>
-            </span>
-        @elseif($cardContext === 'encadrement')
-            <span class="aui-badge" :class="toneBadgeClass(row.tone)" x-text="row.etat_nom"></span>
-        @elseif($cardContext === 'validation')
-            <div class="inline-flex flex-wrap items-center gap-1">
-                <span class="aui-badge aui-badge-info"
-                      x-text="row.statut_nom || '{{ __('À valider') }}'"></span>
-                <template x-if="row.has_live_coding">
-                    <span class="aui-badge aui-badge-brand">{{ __('Live Coding') }}</span>
-                </template>
-            </div>
-        @else
-            <span class="aui-badge"
-                  :class="row.is_live_coding_presenter ? 'aui-badge-brand' : toneBadgeClass(row.tone)"
-                  x-text="statutLabel(row)"></span>
-        @endif
+        <span class="aui-badge"
+              :class="row.is_live_coding_presenter || row.is_presenter ? 'aui-badge-brand' : toneBadgeClass(row.tone)"
+              x-text="statutLabel(row)"></span>
 
         <div class="inline-flex flex-wrap items-center gap-1">
             @if($cardContext === 'activite')

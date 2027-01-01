@@ -24,7 +24,7 @@
                     fill="none"
                     stroke-width="3"
                     stroke-linecap="round"
-                    :stroke="avatarRingStroke(row, '{{ $avatarContext }}')"
+                    :stroke="avatarRingStroke(row)"
                     :stroke-dasharray="avatarRingDasharray(row)" />
         </svg>
 
@@ -82,7 +82,7 @@
             <template x-if="row.statut_code !== 'ABSENT'">
                 <span class="inline-flex items-center gap-1 truncate">
                     <span class="h-1.5 w-1.5 shrink-0 rounded-full"
-                          :style="{ backgroundColor: avatarRingStroke(row, '{{ $avatarContext }}') }"></span>
+                          :style="{ backgroundColor: avatarRingStroke(row) }"></span>
                     <span class="truncate"
                           x-text="row.parcours_code ? parcoursShortPalier(row.parcours_code) : statutLabel(row)"></span>
                 </span>
