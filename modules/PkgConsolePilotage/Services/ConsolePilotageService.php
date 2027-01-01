@@ -94,6 +94,15 @@ class ConsolePilotageService
             $user
         );
 
+        [
+            $tutoratBanners,
+            $tutoratRows,
+            $prototypeBanners,
+            $prototypeRows,
+            $realisationBanners,
+            $realisationRows,
+        ] = $this->partitionPhaseTabs($user, $activiteRows, $encadrementRows, $encadrementBanners);
+
         $oldestAt = $this->statEngine->getOldestComputedAt() ?? Carbon::now();
 
         return [
@@ -103,14 +112,24 @@ class ConsolePilotageService
             'badges' => [
                 'activite' => $activiteMetric->payload['summary'] ?? [],
                 'encadrement' => $encadrementMetric->payload['summary'] ?? [],
+                'prototype' => ['count' => count($prototypeRows)],
+                'realisation' => ['count' => count($realisationRows)],
                 'validation' => $validationMetric->payload['summary'] ?? [],
                 'aide' => $aideMetric->payload['summary'] ?? [],
                 'absents' => $absentsMetric->payload['summary'] ?? [],
             ],
             'activite' => $activiteRows,
             'encadrement' => [
-                'banners' => $encadrementBanners,
-                'rows' => $encadrementRows,
+                'banners' => $tutoratBanners,
+                'rows' => $tutoratRows,
+            ],
+            'prototype' => [
+                'banners' => $prototypeBanners,
+                'rows' => $prototypeRows,
+            ],
+            'realisation' => [
+                'banners' => $realisationBanners,
+                'rows' => $realisationRows,
             ],
             'validation' => $validationRows,
             'aide' => [
@@ -1046,6 +1065,162 @@ class ConsolePilotageService
         unset($row);
 
         return [$activiteRows, $encadrementRows, $validationRows, $aideRows, $studentTasks];
+    }
+
+    /**
+     * Sépare les tâches actives par palier pédagogique pour les 3 onglets :
+     * - `encadrement` (« En tutorat », N1 / non-N2/N3)
+     * - `prototype` (« Prototype », N2)
+     * - `realisation` (« Réalisation », N3)
+     * En complétant `N2` / `N3` avec les tâches `IN_PROGRESS` visibles dans `activite` (dédupliquées par `realisation_tache_id`).
+     *
+     * @param  array<int, array<string, mixed>>  $activiteRows
+     * @param  array<int, array<string, mixed>>  $encadrementRows
+     * @param  array<int, array<string, mixed>>  $encadrementBanners
+     * @return array{0: array<int, array<string, mixed>>, 1: array<int, array<string, mixed>>, 2: array<int, array<string, mixed>>, 3: array<int, array<string, mixed>>, 4: array<int, array<string, mixed>>, 5: array<int, array<string, mixed>>}
+     */
+    protected function partitionPhaseTabs(
+        User $user,
+        array $activiteRows,
+        array $encadrementRows,
+        array $encadrementBanners
+    ): array {
+        $tutoratBanners = [];
+        $prototypeBanners = [];
+        $realisationBanners = [];
+
+        foreach ($encadrementBanners as $banner) {
+            $code = strtoupper(trim((string) ($banner['parcours_code'] ?? '')));
+            if ($code === 'N2') {
+                $prototypeBanners[] = $banner;
+            } elseif ($code === 'N3') {
+                $realisationBanners[] = $banner;
+            } else {
+                $tutoratBanners[] = $banner;
+            }
+        }
+
+        $tutoratRows = [];
+        $prototypeRows = [];
+        $realisationRows = [];
+        $seenPrototypeRt = [];
+        $seenRealisationRt = [];
+
+        foreach ($encadrementRows as $row) {
+            $code = strtoupper(trim((string) ($row['parcours_code'] ?? '')));
+            $rtId = (int) ($row['realisation_tache_id'] ?? ($row['id'] ?? 0));
+            if ($code === 'N2') {
+                if ($rtId > 0) {
+                    $seenPrototypeRt[$rtId] = true;
+                }
+                $prototypeRows[] = $row;
+            } elseif ($code === 'N3') {
+                if ($rtId > 0) {
+                    $seenRealisationRt[$rtId] = true;
+                }
+                $realisationRows[] = $row;
+            } else {
+                $tutoratRows[] = $row;
+            }
+        }
+
+        foreach ($activiteRows as $act) {
+            if (($act['statut_code'] ?? '') === 'ABSENT') {
+                continue;
+            }
+            $tasks = is_array($act['decorated_in_progress_taches'] ?? null) ? $act['decorated_in_progress_taches'] : [];
+            foreach ($tasks as $t) {
+                if (!is_array($t)) {
+                    continue;
+                }
+                $code = strtoupper(trim((string) ($t['parcours_code'] ?? '')));
+                if (!in_array($code, ['N2', 'N3'], true)) {
+                    continue;
+                }
+                $rtId = (int) ($t['realisation_tache_id'] ?? 0);
+                if ($rtId <= 0) {
+                    continue;
+                }
+                if ($code === 'N2' && isset($seenPrototypeRt[$rtId])) {
+                    continue;
+                }
+                if ($code === 'N3' && isset($seenRealisationRt[$rtId])) {
+                    continue;
+                }
+
+                $actions = is_array($t['actions'] ?? null) ? $t['actions'] : [];
+                $etatCode = (string) ($t['etat_code'] ?? WorkflowTacheEnum::IN_PROGRESS->value);
+                if (empty($actions['pause_url']) && strtoupper($etatCode) === WorkflowTacheEnum::IN_PROGRESS->value) {
+                    $authCtx = ['owner_formateur_id' => $t['formateur_id'] ?? ($act['formateur_id'] ?? null)];
+                    $actions['pause_url'] = $this->safeRoute($user, 'realisationTaches.mettreEnPauseDepuisWidget', ['id' => $rtId], $authCtx);
+                }
+
+                $promoted = [
+                    'id' => $rtId,
+                    'entity_type' => 'realisation_tache',
+                    'entity_id' => $rtId,
+                    'realisation_tache_id' => $rtId,
+                    'tache_affectation_id' => null,
+                    'affectation_projet_id' => $act['affectation_projet_id'] ?? null,
+                    'tache_id' => $t['tache_id'] ?? null,
+                    'tache_ordre' => $t['tache_ordre'] ?? null,
+                    'tache_titre' => (string) ($t['tache_titre'] ?? 'Tâche'),
+                    'projet_titre' => (string) ($t['projet_titre'] ?? ($act['projet_titre'] ?? '')),
+                    'parcours_code' => $code,
+                    'apprenant_id' => $act['apprenant_id'] ?? null,
+                    'apprenant_nom' => (string) ($act['apprenant_nom'] ?? 'Apprenant'),
+                    'groupe_id' => $act['groupe_id'] ?? null,
+                    'groupe_nom' => (string) ($act['groupe_nom'] ?? ''),
+                    'avatar_initials' => (string) ($act['avatar_initials'] ?? 'AP'),
+                    'avatar_url' => $act['avatar_url'] ?? null,
+                    'presence_id' => $act['presence_id'] ?? null,
+                    'presence_is_present' => $act['presence_is_present'] ?? null,
+                    'presence_toggle_url' => $act['presence_toggle_url'] ?? null,
+                    'formateur_id' => $t['formateur_id'] ?? ($act['formateur_id'] ?? null),
+                    'etat_code' => $etatCode,
+                    'etat_nom' => (string) ($t['etat_nom'] ?? 'En cours'),
+                    'statut_code' => (string) ($act['statut_code'] ?? 'OK'),
+                    'has_raised_hand' => !empty($t['has_raised_hand']) || !empty($act['has_raised_hand']),
+                    'is_presenter' => false,
+                    'is_live_coding_presenter' => false,
+                    'is_running' => false,
+                    'validation_count' => (int) ($act['validation_count'] ?? 0),
+                    'tone' => !empty($act['has_raised_hand']) ? 'danger' : 'info',
+                    'is_urgent' => !empty($act['has_raised_hand']),
+                    'actions' => $actions,
+                    'display_tasks' => [[
+                        'key' => strtolower($code) . '-self-' . $rtId,
+                        'tache_ordre' => $t['tache_ordre'] ?? null,
+                        'tache_titre' => (string) ($t['tache_titre'] ?? 'Tâche'),
+                        'projet_titre' => (string) ($t['projet_titre'] ?? ($act['projet_titre'] ?? '')),
+                        'is_aide' => !empty($t['has_raised_hand']) || !empty($act['has_raised_hand']),
+                        'is_multiple' => !empty($t['is_multiple']),
+                        'is_en_cours' => strtoupper($etatCode) === WorkflowTacheEnum::IN_PROGRESS->value,
+                        'is_encadrement' => false,
+                        'is_presenter' => false,
+                        'is_validation' => false,
+                        'is_over_48h' => false,
+                    ]],
+                ];
+
+                if ($code === 'N2') {
+                    $seenPrototypeRt[$rtId] = true;
+                    $prototypeRows[] = $promoted;
+                } else {
+                    $seenRealisationRt[$rtId] = true;
+                    $realisationRows[] = $promoted;
+                }
+            }
+        }
+
+        return [
+            $tutoratBanners,
+            $tutoratRows,
+            $prototypeBanners,
+            $prototypeRows,
+            $realisationBanners,
+            $realisationRows,
+        ];
     }
 
     /**

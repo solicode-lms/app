@@ -23,6 +23,8 @@
                 : 'classe',
             'aide' => 'classe',
             'encadrement' => 'classe',
+            'prototype' => 'classe',
+            'realisation' => 'classe',
             'validation' => 'table',
             'assiduite' => 'classe',
         ];
@@ -50,13 +52,16 @@
     $ssrUrgencies = count(array_filter($ssrActiviteRows, static fn ($r) => !empty($r['has_raised_hand']) || !empty($r['is_urgent']) || in_array($r['statut_code'] ?? '', ['MULTIPLE', 'SANS_TACHE_30'], true)))
         + count(array_filter($snapshot['validation'] ?? [], static fn ($r) => !empty($r['is_urgent']) || !empty($r['is_over_48h']) || (int) ($r['priorite'] ?? 2) === 1))
         + count(array_filter($snapshot['absents']['rows'] ?? [], static fn ($r) => empty($r['est_cloturee'])));
-    $ssrEncCount = count(array_unique(array_map(
+    $countPhaseActiveStudents = static fn (array $rows): int => count(array_unique(array_filter(array_map(
         static fn ($r) => (int) ($r['apprenant_id'] ?? $r['id'] ?? 0),
         array_filter(
-            $snapshot['encadrement']['rows'] ?? [],
+            $rows,
             static fn ($r) => in_array(strtoupper((string) ($r['etat_code'] ?? '')), ['IN_PROGRESS', 'REVISION_NECESSAIRE'], true)
         )
-    )));
+    ))));
+    $ssrEncCount = $countPhaseActiveStudents($snapshot['encadrement']['rows'] ?? []);
+    $ssrProtoCount = $countPhaseActiveStudents($snapshot['prototype']['rows'] ?? []);
+    $ssrRealCount = $countPhaseActiveStudents($snapshot['realisation']['rows'] ?? []);
 
     $groupByOptions = [
         ['value' => 'tutoriel', 'label' => __('Tutoriel / Tâche'), 'description' => __('Regroupe la salle par activité en cours')],
@@ -89,6 +94,8 @@
                 'activite' => 'classe',
                 'aide' => 'classe',
                 'encadrement' => 'classe',
+                'prototype' => 'classe',
+                'realisation' => 'classe',
                 'validation' => 'table',
                 'assiduite' => 'classe',
             ], $initialTabViews),
@@ -445,6 +452,8 @@ window.consolePilotageApp = function (cfg) {
             activite: normalizeView(rawViews.activite ?? cfg.initialUiPrefs?.activite_view, 'classe', true),
             aide: normalizeView(rawViews.aide, 'classe', true),
             encadrement: normalizeView(rawViews.encadrement, 'classe', true),
+            prototype: normalizeView(rawViews.prototype, 'classe', true),
+            realisation: normalizeView(rawViews.realisation, 'classe', true),
             validation: normalizeView(rawViews.validation, 'table', true),
             assiduite: normalizeView(rawViews.assiduite, 'classe', false),
         },
@@ -888,15 +897,23 @@ window.consolePilotageApp = function (cfg) {
             );
         },
 
-        filteredEncadrement() {
-            return (this.snapshot.encadrement?.rows || []).filter((r) => {
+        phaseBanners(tabKey) {
+            return this.snapshot?.[tabKey]?.banners || [];
+        },
+
+        phaseRows(tabKey) {
+            return this.snapshot?.[tabKey]?.rows || [];
+        },
+
+        filteredPhaseRows(tabKey) {
+            return this.phaseRows(tabKey).filter((r) => {
                 if (this.urgencyOnly && !(r.is_urgent || r.is_presenter || r.has_raised_hand)) return false;
                 return this.matchesSearch([r.apprenant_nom, r.tache_titre, r.projet_titre, r.etat_nom, r.groupe_nom, r.parcours_code]);
             });
         },
 
-        groupedEncadrement() {
-            const rows = this.filteredEncadrement();
+        groupedPhaseRows(tabKey) {
+            const rows = this.filteredPhaseRows(tabKey);
             if (!rows.length) return [];
 
             const total = rows.length;
@@ -913,7 +930,12 @@ window.consolePilotageApp = function (cfg) {
             const mode = this.encadrementGroupBy || 'etat';
 
             if (mode === 'none') {
-                return [makeGroup({ key: 'enc-all', label: 'Tous les apprenants en tutorat', badge: 'En tutorat', badgeClass: 'aui-badge-brand' }, rows)];
+                const noneMeta = {
+                    encadrement: { label: 'Tous les apprenants en tutorat', badge: 'En tutorat' },
+                    prototype: { label: 'Tous les apprenants en prototype', badge: 'Prototype' },
+                    realisation: { label: 'Tous les apprenants en réalisation', badge: 'Réalisation' },
+                }[tabKey] || { label: 'Tous les apprenants', badge: 'Actifs' };
+                return [makeGroup({ key: tabKey + '-all', label: noneMeta.label, badge: noneMeta.badge, badgeClass: 'aui-badge-brand' }, rows)];
             }
 
             if (mode === 'etat') {
@@ -932,7 +954,7 @@ window.consolePilotageApp = function (cfg) {
                 };
                 rows.forEach((r) => {
                     const label = r.is_presenter ? 'Présentateur Live Coding' : (r.etat_nom || r.etat_code || 'Autre état');
-                    const key = 'enc-etat-' + (r.is_presenter ? 'presenter' : (r.etat_code || label));
+                    const key = tabKey + '-etat-' + (r.is_presenter ? 'presenter' : (r.etat_code || label));
                     if (!byEtat.has(key)) {
                         byEtat.set(key, {
                             key,
@@ -953,7 +975,7 @@ window.consolePilotageApp = function (cfg) {
             if (mode === 'tutoriel') {
                 const byTask = new Map();
                 rows.forEach((r) => {
-                    const key = r.tache_id ? ('enc-t-' + r.tache_id) : ('enc-tt-' + (r.tache_titre || 'tache'));
+                    const key = r.tache_id ? (tabKey + '-t-' + r.tache_id) : (tabKey + '-tt-' + (r.tache_titre || 'tache'));
                     if (!byTask.has(key)) {
                         byTask.set(key, {
                             key,
@@ -973,10 +995,10 @@ window.consolePilotageApp = function (cfg) {
 
             if (mode === 'parcours') {
                 const defs = [
-                    { key: 'enc-n1', label: 'Imiter · Tutoriels (N1)', badge: 'Imiter · Tuto', badgeClass: 'aui-parcours-badge-n1', fn: (r) => r.parcours_code === 'N1' },
-                    { key: 'enc-n2', label: 'Adapter · Prototype & Live Coding (N2)', badge: 'Adapter · Prototype', badgeClass: 'aui-parcours-badge-n2', fn: (r) => r.parcours_code === 'N2' },
-                    { key: 'enc-n3', label: 'Transposer · Réalisation (N3)', badge: 'Transposer · Réalisation', badgeClass: 'aui-parcours-badge-n3', fn: (r) => r.parcours_code === 'N3' },
-                    { key: 'enc-au', label: 'Phase non définie', badge: 'Autre', badgeClass: 'aui-badge-neutral', fn: (r) => !['N1', 'N2', 'N3'].includes(r.parcours_code) },
+                    { key: tabKey + '-n1', label: 'Imiter · Tutoriels (N1)', badge: 'Imiter · Tuto', badgeClass: 'aui-parcours-badge-n1', fn: (r) => r.parcours_code === 'N1' },
+                    { key: tabKey + '-n2', label: 'Adapter · Prototype & Live Coding (N2)', badge: 'Adapter · Prototype', badgeClass: 'aui-parcours-badge-n2', fn: (r) => r.parcours_code === 'N2' },
+                    { key: tabKey + '-n3', label: 'Transposer · Réalisation (N3)', badge: 'Transposer · Réalisation', badgeClass: 'aui-parcours-badge-n3', fn: (r) => r.parcours_code === 'N3' },
+                    { key: tabKey + '-au', label: 'Phase non définie', badge: 'Autre', badgeClass: 'aui-badge-neutral', fn: (r) => !['N1', 'N2', 'N3'].includes(r.parcours_code) },
                 ];
                 return defs.map((d) => ({ d, list: rows.filter(d.fn) })).filter((x) => x.list.length > 0).map((x) => makeGroup(x.d, x.list));
             }
@@ -985,7 +1007,7 @@ window.consolePilotageApp = function (cfg) {
                 const byGrp = new Map();
                 rows.forEach((r) => {
                     const name = r.groupe_nom || 'Sans groupe';
-                    const key = 'enc-grp-' + (r.groupe_id || name);
+                    const key = tabKey + '-grp-' + (r.groupe_id || name);
                     if (!byGrp.has(key)) byGrp.set(key, { key, label: name, list: [] });
                     byGrp.get(key).list.push(r);
                 });
@@ -994,7 +1016,15 @@ window.consolePilotageApp = function (cfg) {
                     .map((b) => makeGroup({ key: b.key, label: b.label, badge: 'Groupe', badgeClass: 'aui-badge-brand' }, b.list));
             }
 
-            return [makeGroup({ key: 'enc-all', label: 'En tutorat', badge: 'En tutorat', badgeClass: 'aui-badge-brand' }, rows)];
+            return [makeGroup({ key: tabKey + '-all', label: 'En cours', badge: 'Actifs', badgeClass: 'aui-badge-brand' }, rows)];
+        },
+
+        filteredEncadrement() {
+            return this.filteredPhaseRows('encadrement');
+        },
+
+        groupedEncadrement() {
+            return this.groupedPhaseRows('encadrement');
         },
 
         filteredValidation(ignoreSubFilter = false) {
@@ -1063,7 +1093,9 @@ window.consolePilotageApp = function (cfg) {
         visibleBulkTargets() {
             if (this.activeTab === 'activite') return this.bulkTargetsFromRows(this.filteredActivite());
             if (this.activeTab === 'aide') return this.bulkTargetsFromRows(this.filteredAide());
-            if (this.activeTab === 'encadrement') return this.bulkTargetsFromRows(this.filteredEncadrement());
+            if (['encadrement', 'prototype', 'realisation'].includes(this.activeTab)) {
+                return this.bulkTargetsFromRows(this.filteredPhaseRows(this.activeTab));
+            }
             if (this.activeTab === 'validation') return this.bulkTargetsFromRows(this.filteredValidation());
             return { ids: [], items: [] };
         },
@@ -1107,16 +1139,60 @@ window.consolePilotageApp = function (cfg) {
             return (this.snapshot.aide?.rows || []).length;
         },
 
-        tabCountEncadrement() {
-            const activeRows = this.filteredEncadrement().filter((r) =>
+        tabCountPhase(tabKey) {
+            const activeRows = this.filteredPhaseRows(tabKey).filter((r) =>
                 ['IN_PROGRESS', 'REVISION_NECESSAIRE'].includes(String(r.etat_code || '').toUpperCase())
             );
             const ids = new Set(activeRows.map((r) => Number(r.apprenant_id || r.id || 0)).filter((id) => id > 0));
             return ids.size;
         },
 
+        tabBadgeClassPhase(tabKey) {
+            return this.tabCountPhase(tabKey) > 0 ? 'aui-badge-amber' : 'aui-badge-neutral';
+        },
+
+        tabCountEncadrement() {
+            return this.tabCountPhase('encadrement');
+        },
+
         tabBadgeClassEncadrement() {
-            return this.tabCountEncadrement() > 0 ? 'aui-badge-amber' : 'aui-badge-neutral';
+            return this.tabBadgeClassPhase('encadrement');
+        },
+
+        tabCountPrototype() {
+            return this.tabCountPhase('prototype');
+        },
+
+        tabBadgeClassPrototype() {
+            return this.tabBadgeClassPhase('prototype');
+        },
+
+        tabCountRealisation() {
+            return this.tabCountPhase('realisation');
+        },
+
+        tabBadgeClassRealisation() {
+            return this.tabBadgeClassPhase('realisation');
+        },
+
+        // Affichage intelligent des titres pour En tutorat | Prototype | Réalisation quand le détail est ouvert
+        dominantPhaseTab() {
+            const counts = {
+                encadrement: this.tabCountEncadrement(),
+                prototype: this.tabCountPrototype(),
+                realisation: this.tabCountRealisation(),
+            };
+            const keys = ['encadrement', 'prototype', 'realisation'];
+            const maxCount = Math.max(counts.encadrement, counts.prototype, counts.realisation);
+            const tied = keys.filter((k) => counts[k] === maxCount);
+            if (tied.length === 1) return tied[0];
+            if (tied.includes(this.activeTab)) return this.activeTab;
+            return tied[0];
+        },
+
+        shouldShowPhaseTabLabel(tabKey) {
+            if (!this.isRightPanelVisible()) return true;
+            return this.dominantPhaseTab() === tabKey;
         },
 
         tabCountValidation() {
@@ -2091,12 +2167,40 @@ window.consolePilotageApp = function (cfg) {
                         :class="{ 'is-active': activeTab === 'encadrement' }"
                         :aria-selected="activeTab === 'encadrement'"
                         @click="setActiveTab('encadrement')"
-                        data-aui-tooltip="{{ __('En tutorat — Apprenants en cours ou en révision nécessaire') }}">
+                        data-aui-tooltip="{{ __('En tutorat — Tutoriels N1') }}">
                     <i class="fas fa-chalkboard-teacher text-xs"></i>
-                    <span>{{ __('En tutorat') }}</span>
+                    <span x-show="shouldShowPhaseTabLabel('encadrement')">{{ __('En tutorat') }}</span>
                     <span class="aui-badge aui-tabular {{ $ssrEncCount > 0 ? 'aui-badge-amber' : 'aui-badge-neutral' }}"
                           :class="tabBadgeClassEncadrement()"
                           x-text="tabCountEncadrement()">{{ $ssrEncCount }}</span>
+                </button>
+
+                <button type="button"
+                        role="tab"
+                        class="aui-console-tab aui-tooltip"
+                        :class="{ 'is-active': activeTab === 'prototype' }"
+                        :aria-selected="activeTab === 'prototype'"
+                        @click="setActiveTab('prototype')"
+                        data-aui-tooltip="{{ __('Prototype — Adapter N2') }}">
+                    <i class="fas fa-cubes text-xs"></i>
+                    <span x-show="shouldShowPhaseTabLabel('prototype')">{{ __('Prototype') }}</span>
+                    <span class="aui-badge aui-tabular {{ $ssrProtoCount > 0 ? 'aui-badge-amber' : 'aui-badge-neutral' }}"
+                          :class="tabBadgeClassPrototype()"
+                          x-text="tabCountPrototype()">{{ $ssrProtoCount }}</span>
+                </button>
+
+                <button type="button"
+                        role="tab"
+                        class="aui-console-tab aui-tooltip"
+                        :class="{ 'is-active': activeTab === 'realisation' }"
+                        :aria-selected="activeTab === 'realisation'"
+                        @click="setActiveTab('realisation')"
+                        data-aui-tooltip="{{ __('Réalisation — Transposer N3') }}">
+                    <i class="fas fa-rocket text-xs"></i>
+                    <span x-show="shouldShowPhaseTabLabel('realisation')">{{ __('Réalisation') }}</span>
+                    <span class="aui-badge aui-tabular {{ $ssrRealCount > 0 ? 'aui-badge-amber' : 'aui-badge-neutral' }}"
+                          :class="tabBadgeClassRealisation()"
+                          x-text="tabCountRealisation()">{{ $ssrRealCount }}</span>
                 </button>
 
                 <button type="button"
@@ -2144,7 +2248,7 @@ window.consolePilotageApp = function (cfg) {
                             @aui-select-change="setActiviteGroupBy($event.detail.value)"
                         />
                     </div>
-                    <div class="w-36" x-show="activeTab === 'encadrement' && !isRightPanelVisible()" x-cloak>
+                    <div class="w-36" x-show="['encadrement', 'prototype', 'realisation'].includes(activeTab) && !isRightPanelVisible()" x-cloak>
                         <x-ui.select
                             id="console-encadrement-group-by"
                             size="sm"
@@ -2682,17 +2786,25 @@ window.consolePilotageApp = function (cfg) {
                 </div>
 
                 {{-- ================================================================ --}}
-                {{-- ONGLET 3 : ENCADREMENT (Activité en cours & Live Coding)         --}}
+                {{-- ONGLETS 3A/3B/3C : EN TUTORAT (N1) | PROTOTYPE (N2) | RÉALISATION (N3) --}}
                 {{-- ================================================================ --}}
-                <div x-show="activeTab === 'encadrement'" x-cloak class="space-y-3">
-                    <template x-if="(snapshot.encadrement?.banners || []).length === 0 && filteredEncadrement().length === 0">
+                @php
+                    $phaseTabsEmptyMessages = [
+                        'encadrement' => __('Aucune activité en tutorat sur ce périmètre.'),
+                        'prototype' => __('Aucun apprenant en prototype sur ce périmètre.'),
+                        'realisation' => __('Aucun apprenant en réalisation sur ce périmètre.'),
+                    ];
+                @endphp
+                @foreach($phaseTabsEmptyMessages as $phaseKey => $phaseEmptyMsg)
+                <div x-show="activeTab === '{{ $phaseKey }}'" x-cloak class="space-y-3">
+                    <template x-if="phaseBanners('{{ $phaseKey }}').length === 0 && filteredPhaseRows('{{ $phaseKey }}').length === 0">
                         <div class="rounded-lg border border-dashed py-8 text-center text-xs"
                              style="border-color: var(--aui-border); color: var(--aui-text-muted);">
-                            {{ __('Aucune activité en encadrement sur ce périmètre.') }}
+                            {{ $phaseEmptyMsg }}
                         </div>
                     </template>
 
-                    <template x-for="lc in (snapshot.encadrement?.banners || [])" :key="'lc-' + (lc.tache_affectation_id || lc.tache_id)">
+                    <template x-for="lc in phaseBanners('{{ $phaseKey }}')" :key="'lc-{{ $phaseKey }}-' + (lc.tache_affectation_id || lc.tache_id)">
                         <div class="space-y-2 rounded-lg border p-3 text-xs"
                              style="background-color: var(--aui-surface-subtle); border-color: var(--aui-border);">
                             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -2742,9 +2854,9 @@ window.consolePilotageApp = function (cfg) {
                                         <template x-if="lc.valider_lc_url">
                                             <button type="button"
                                                     class="aui-btn aui-btn-success-soft aui-btn-xs"
-                                                    :disabled="isActionBusy('lc-val-' + (lc.tache_affectation_id || lc.tache_id))"
-                                                    @click="postAction(lc.valider_lc_url, {}, 'lc-val-' + (lc.tache_affectation_id || lc.tache_id))">
-                                                <i class="fas" :class="isActionBusy('lc-val-' + (lc.tache_affectation_id || lc.tache_id)) ? 'fa-spinner fa-spin' : 'fa-check-double'"></i>
+                                                    :disabled="isActionBusy('lc-{{ $phaseKey }}-val-' + (lc.tache_affectation_id || lc.tache_id))"
+                                                    @click="postAction(lc.valider_lc_url, {}, 'lc-{{ $phaseKey }}-val-' + (lc.tache_affectation_id || lc.tache_id))">
+                                                <i class="fas" :class="isActionBusy('lc-{{ $phaseKey }}-val-' + (lc.tache_affectation_id || lc.tache_id)) ? 'fa-spinner fa-spin' : 'fa-check-double'"></i>
                                                 <span>{{ __('Valider Live Coding') }}</span>
                                             </button>
                                         </template>
@@ -2760,17 +2872,17 @@ window.consolePilotageApp = function (cfg) {
                                                     <button type="button"
                                                             class="aui-btn aui-btn-secondary aui-btn-xs aui-tooltip"
                                                             data-aui-tooltip="{{ __('Enregistrer le seuil de déclenchement') }}"
-                                                            :disabled="isActionBusy('lc-seuil-' + lc.tache_affectation_id)"
-                                                            @click="postAction(lc.seuil_update_url, { seuil_live_coding: seuilVal }, 'lc-seuil-' + lc.tache_affectation_id)">
-                                                        <i class="fas fa-spinner fa-spin" x-show="isActionBusy('lc-seuil-' + lc.tache_affectation_id)" x-cloak></i>
+                                                            :disabled="isActionBusy('lc-{{ $phaseKey }}-seuil-' + lc.tache_affectation_id)"
+                                                            @click="postAction(lc.seuil_update_url, { seuil_live_coding: seuilVal }, 'lc-{{ $phaseKey }}-seuil-' + lc.tache_affectation_id)">
+                                                        <i class="fas fa-spinner fa-spin" x-show="isActionBusy('lc-{{ $phaseKey }}-seuil-' + lc.tache_affectation_id)" x-cloak></i>
                                                         <span>%</span>
                                                     </button>
                                                     <template x-if="!lc.seuil_atteint && lc.progression_seuil_cible > 0">
                                                         <button type="button"
                                                                 class="aui-btn aui-btn-success-soft aui-btn-xs"
-                                                                :disabled="isActionBusy('lc-seuil-go-' + lc.tache_affectation_id)"
-                                                                @click="postAction(lc.seuil_update_url, { seuil_live_coding: lc.progression_seuil_cible }, 'lc-seuil-go-' + lc.tache_affectation_id)">
-                                                            <i class="fas" :class="isActionBusy('lc-seuil-go-' + lc.tache_affectation_id) ? 'fa-spinner fa-spin' : 'fa-bolt'"></i>
+                                                                :disabled="isActionBusy('lc-{{ $phaseKey }}-seuil-go-' + lc.tache_affectation_id)"
+                                                                @click="postAction(lc.seuil_update_url, { seuil_live_coding: lc.progression_seuil_cible }, 'lc-{{ $phaseKey }}-seuil-go-' + lc.tache_affectation_id)">
+                                                            <i class="fas" :class="isActionBusy('lc-{{ $phaseKey }}-seuil-go-' + lc.tache_affectation_id) ? 'fa-spinner fa-spin' : 'fa-bolt'"></i>
                                                             <span x-text="'Lancer à ' + lc.progression_seuil_cible + '%'"></span>
                                                         </button>
                                                     </template>
@@ -2782,9 +2894,9 @@ window.consolePilotageApp = function (cfg) {
                                                     <input type="time" x-model="hhmm" class="aui-input aui-input-sm w-24 aui-tabular">
                                                     <button type="button"
                                                             class="aui-btn aui-btn-secondary aui-btn-xs"
-                                                            :disabled="!hhmm || isActionBusy('lc-plan-' + lc.tache_affectation_id)"
-                                                            @click="postAction(lc.live_coding_action_url, { heure_minute: hhmm }, 'lc-plan-' + lc.tache_affectation_id)">
-                                                        <i class="fas" :class="isActionBusy('lc-plan-' + lc.tache_affectation_id) ? 'fa-spinner fa-spin' : 'fa-calendar-check'"></i>
+                                                            :disabled="!hhmm || isActionBusy('lc-{{ $phaseKey }}-plan-' + lc.tache_affectation_id)"
+                                                            @click="postAction(lc.live_coding_action_url, { heure_minute: hhmm }, 'lc-{{ $phaseKey }}-plan-' + lc.tache_affectation_id)">
+                                                        <i class="fas" :class="isActionBusy('lc-{{ $phaseKey }}-plan-' + lc.tache_affectation_id) ? 'fa-spinner fa-spin' : 'fa-calendar-check'"></i>
                                                         <span>{{ __('Planifier') }}</span>
                                                     </button>
                                                 </div>
@@ -2794,9 +2906,9 @@ window.consolePilotageApp = function (cfg) {
                                         <template x-if="lc.live_coding_action_url">
                                             <button type="button"
                                                     class="aui-btn aui-btn-primary aui-btn-xs"
-                                                    :disabled="isActionBusy('lc-start-' + lc.tache_affectation_id)"
-                                                    @click="postAction(lc.live_coding_action_url, { lancer_maintenant: true }, 'lc-start-' + lc.tache_affectation_id)">
-                                                <i class="fas" :class="isActionBusy('lc-start-' + lc.tache_affectation_id) ? 'fa-spinner fa-spin' : 'fa-play'"></i>
+                                                    :disabled="isActionBusy('lc-{{ $phaseKey }}-start-' + lc.tache_affectation_id)"
+                                                    @click="postAction(lc.live_coding_action_url, { lancer_maintenant: true }, 'lc-{{ $phaseKey }}-start-' + lc.tache_affectation_id)">
+                                                <i class="fas" :class="isActionBusy('lc-{{ $phaseKey }}-start-' + lc.tache_affectation_id) ? 'fa-spinner fa-spin' : 'fa-play'"></i>
                                                 <span>{{ __('Lancer Live Coding') }}</span>
                                             </button>
                                         </template>
@@ -2806,9 +2918,9 @@ window.consolePilotageApp = function (cfg) {
                         </div>
                     </template>
 
-                    {{-- VUE AVATARS + VUE CADRES ENCADREMENT (groupée : état / tutoriel / paliers / groupe) --}}
-                    <div x-show="(currentTabView() === 'avatar' || currentTabView() === 'classe') && groupedEncadrement().length > 0" class="space-y-4">
-                        <template x-for="group in groupedEncadrement()" :key="'enc-cg-' + group.key">
+                    {{-- VUE AVATARS + VUE CADRES (groupée : état / tutoriel / paliers / groupe) --}}
+                    <div x-show="(currentTabView() === 'avatar' || currentTabView() === 'classe') && groupedPhaseRows('{{ $phaseKey }}').length > 0" class="space-y-4">
+                        <template x-for="group in groupedPhaseRows('{{ $phaseKey }}')" :key="'{{ $phaseKey }}-cg-' + group.key">
                             <section class="space-y-2">
                                 <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-1.5"
                                      style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
@@ -2830,13 +2942,13 @@ window.consolePilotageApp = function (cfg) {
                                 </div>
 
                                 <div x-show="currentTabView() === 'avatar'" :class="avatarsGridClass()">
-                                    <template x-for="row in group.rows" :key="'av-enc-' + group.key + '-' + row.id">
+                                    <template x-for="row in group.rows" :key="'av-{{ $phaseKey }}-' + group.key + '-' + row.id">
                                         @include('PkgConsolePilotage::consolePilotage._student_avatar', ['avatarContext' => 'encadrement'])
                                     </template>
                                 </div>
 
                                 <div x-show="currentTabView() === 'classe'" :class="cardsGridClass()">
-                                    <template x-for="row in group.rows" :key="'enc-c-' + group.key + '-' + row.id">
+                                    <template x-for="row in group.rows" :key="'{{ $phaseKey }}-c-' + group.key + '-' + row.id">
                                         @include('PkgConsolePilotage::consolePilotage._student_card', ['cardContext' => 'encadrement'])
                                     </template>
                                 </div>
@@ -2844,8 +2956,8 @@ window.consolePilotageApp = function (cfg) {
                         </template>
                     </div>
 
-                    {{-- VUE LISTE ENCADREMENT (même groupement que la Vue Cadres) --}}
-                    <div class="aui-console-table-wrap" x-show="currentTabView() === 'table' && groupedEncadrement().length > 0" x-cloak>
+                    {{-- VUE LISTE (même groupement que la Vue Cadres) --}}
+                    <div class="aui-console-table-wrap" x-show="currentTabView() === 'table' && groupedPhaseRows('{{ $phaseKey }}').length > 0" x-cloak>
                         <table class="aui-table text-xs">
                             <thead>
                                 <tr>
@@ -2853,7 +2965,7 @@ window.consolePilotageApp = function (cfg) {
                                     <th class="text-right">{{ __('Actions') }}</th>
                                 </tr>
                             </thead>
-                            <template x-for="group in groupedEncadrement()" :key="'enc-lg-' + group.key">
+                            <template x-for="group in groupedPhaseRows('{{ $phaseKey }}')" :key="'{{ $phaseKey }}-lg-' + group.key">
                                 <tbody>
                                     <tr style="background-color: var(--aui-surface-subtle);">
                                         <td colspan="2" class="py-1.5">
@@ -2875,7 +2987,7 @@ window.consolePilotageApp = function (cfg) {
                                             </div>
                                         </td>
                                     </tr>
-                                    <template x-for="row in group.rows" :key="'enc-l-' + group.key + '-' + row.id">
+                                    <template x-for="row in group.rows" :key="'{{ $phaseKey }}-l-' + group.key + '-' + row.id">
                                         <tr class="cursor-pointer"
                                             :class="[rowToneClass(row), isStudentSelected(row) ? 'ring-1 ring-inset ring-[var(--aui-brand)]' : '']"
                                             @click="selectStudent(row)"
@@ -2910,36 +3022,36 @@ window.consolePilotageApp = function (cfg) {
                                                     <template x-if="row.actions?.choisir_lc_url">
                                                         <button type="button"
                                                                 class="aui-btn aui-btn-secondary aui-btn-xs"
-                                                                :disabled="isActionBusy('enc-l-pres-' + row.id)"
-                                                                @click="postAction(row.actions.choisir_lc_url, { lancer_maintenant: true, realisation_tache_id: row.realisation_tache_id }, 'enc-l-pres-' + row.id)">
-                                                            <i class="fas" :class="isActionBusy('enc-l-pres-' + row.id) ? 'fa-spinner fa-spin' : 'fa-video'"></i>
+                                                                :disabled="isActionBusy('{{ $phaseKey }}-l-pres-' + row.id)"
+                                                                @click="postAction(row.actions.choisir_lc_url, { lancer_maintenant: true, realisation_tache_id: row.realisation_tache_id }, '{{ $phaseKey }}-l-pres-' + row.id)">
+                                                            <i class="fas" :class="isActionBusy('{{ $phaseKey }}-l-pres-' + row.id) ? 'fa-spinner fa-spin' : 'fa-video'"></i>
                                                             <span>{{ __('Présenter') }}</span>
                                                         </button>
                                                     </template>
                                                     <template x-if="row.actions?.pause_url">
                                                         <button type="button"
                                                                 class="aui-btn aui-btn-warning-soft aui-btn-xs"
-                                                                :disabled="isActionBusy('enc-l-pause-' + row.id)"
-                                                                @click="postAction(row.actions.pause_url, {}, 'enc-l-pause-' + row.id)">
-                                                            <i class="fas" :class="isActionBusy('enc-l-pause-' + row.id) ? 'fa-spinner fa-spin' : 'fa-pause'"></i>
+                                                                :disabled="isActionBusy('{{ $phaseKey }}-l-pause-' + row.id)"
+                                                                @click="postAction(row.actions.pause_url, {}, '{{ $phaseKey }}-l-pause-' + row.id)">
+                                                            <i class="fas" :class="isActionBusy('{{ $phaseKey }}-l-pause-' + row.id) ? 'fa-spinner fa-spin' : 'fa-pause'"></i>
                                                             <span>{{ __('Pause') }}</span>
                                                         </button>
                                                     </template>
                                                     <template x-if="row.actions?.valider_lc_url">
                                                         <button type="button"
                                                                 class="aui-btn aui-btn-success-soft aui-btn-xs"
-                                                                :disabled="isActionBusy('enc-l-val-' + row.id)"
-                                                                @click="postAction(row.actions.valider_lc_url, {}, 'enc-l-val-' + row.id)">
-                                                            <i class="fas" :class="isActionBusy('enc-l-val-' + row.id) ? 'fa-spinner fa-spin' : 'fa-check-double'"></i>
+                                                                :disabled="isActionBusy('{{ $phaseKey }}-l-val-' + row.id)"
+                                                                @click="postAction(row.actions.valider_lc_url, {}, '{{ $phaseKey }}-l-val-' + row.id)">
+                                                            <i class="fas" :class="isActionBusy('{{ $phaseKey }}-l-val-' + row.id) ? 'fa-spinner fa-spin' : 'fa-check-double'"></i>
                                                             <span>{{ __('Valider Live Coding') }}</span>
                                                         </button>
                                                     </template>
                                                     <template x-if="row.actions?.non_valide_url">
                                                         <button type="button"
                                                                 class="aui-btn aui-btn-danger-soft aui-btn-xs"
-                                                                :disabled="isActionBusy('enc-l-nv-' + row.id)"
-                                                                @click="postAction(row.actions.non_valide_url, {}, 'enc-l-nv-' + row.id)">
-                                                            <i class="fas" :class="isActionBusy('enc-l-nv-' + row.id) ? 'fa-spinner fa-spin' : 'fa-ban'"></i>
+                                                                :disabled="isActionBusy('{{ $phaseKey }}-l-nv-' + row.id)"
+                                                                @click="postAction(row.actions.non_valide_url, {}, '{{ $phaseKey }}-l-nv-' + row.id)">
+                                                            <i class="fas" :class="isActionBusy('{{ $phaseKey }}-l-nv-' + row.id) ? 'fa-spinner fa-spin' : 'fa-ban'"></i>
                                                             <span>{{ __('Non valide') }}</span>
                                                         </button>
                                                     </template>
@@ -2967,6 +3079,7 @@ window.consolePilotageApp = function (cfg) {
                         </table>
                     </div>
                 </div>
+                @endforeach
 
                 {{-- ================================================================ --}}
                 {{-- ONGLET 4 : VALIDATION (Un seul bouton split unifié partout)      --}}

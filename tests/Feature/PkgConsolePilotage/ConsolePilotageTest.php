@@ -63,7 +63,7 @@ class ConsolePilotageTest extends TestCase
         $dataRes = $this->actingAs($formateurUser)
             ->getJson(route('consolePilotage.data'))
             ->assertOk()
-            ->assertJsonStructure(['version', 'updated_at', 'badges', 'activite', 'encadrement', 'validation', 'aide', 'absents', 'student_tasks']);
+            ->assertJsonStructure(['version', 'updated_at', 'badges', 'activite', 'encadrement', 'prototype', 'realisation', 'validation', 'aide', 'absents', 'student_tasks']);
 
         $version = (string) $dataRes->json('version');
         $this->assertNotSame('', $version);
@@ -185,7 +185,7 @@ class ConsolePilotageTest extends TestCase
             $html = $res->getContent();
             $this->assertStringContainsString('"urgences_only":true', $html);
             $this->assertStringContainsString('"right_panel_hidden":true', $html);
-            $this->assertStringContainsString('"tab_views":{"activite":"avatar","aide":"classe","encadrement":"table","validation":"table","assiduite":"classe"}', $html);
+            $this->assertStringContainsString('"tab_views":{"activite":"avatar","aide":"classe","encadrement":"table","prototype":"classe","realisation":"classe","validation":"table","assiduite":"classe"}', $html);
             $this->assertStringContainsString('"activite_group_by":"etat"', $html);
             $this->assertStringContainsString('"encadrement_group_by":"tutoriel"', $html);
         } finally {
@@ -286,7 +286,13 @@ class ConsolePilotageTest extends TestCase
             $this->assertStringContainsString('<span>Ma Classe</span>', $html);
             $this->assertStringContainsString("Besoin d&#039;aide", $html);
             $this->assertStringContainsString('x-show="tabCountAide() > 0"', $html);
-            $this->assertStringContainsString('<span>En tutorat</span>', $html);
+            $this->assertStringContainsString("shouldShowPhaseTabLabel('encadrement')", $html);
+            $this->assertStringContainsString("shouldShowPhaseTabLabel('prototype')", $html);
+            $this->assertStringContainsString("shouldShowPhaseTabLabel('realisation')", $html);
+            $this->assertStringContainsString('dominantPhaseTab()', $html);
+            $this->assertStringContainsString('En tutorat', $html);
+            $this->assertStringContainsString('Prototype', $html);
+            $this->assertStringContainsString('Réalisation', $html);
             $this->assertStringContainsString('REVISION_NECESSAIRE', $html);
             $this->assertStringContainsString('<span x-show="!isRightPanelVisible()">Validation</span>', $html);
             $this->assertStringContainsString('<span x-show="!isRightPanelVisible()">Absences</span>', $html);
@@ -544,5 +550,56 @@ class ConsolePilotageTest extends TestCase
         ]]);
 
         $this->assertSame(3, $banners[0]['manquants_avant_seuil'] ?? null);
+    }
+
+    public function test_partition_phase_tabs_separates_tutorat_prototype_and_realisation(): void
+    {
+        $service = app(\Modules\PkgConsolePilotage\Services\ConsolePilotageService::class);
+        $method = new \ReflectionMethod($service, 'partitionPhaseTabs');
+        $method->setAccessible(true);
+
+        $activite = [[
+            'apprenant_id' => 15,
+            'apprenant_nom' => 'Student N2',
+            'statut_code' => 'OK',
+            'decorated_in_progress_taches' => [[
+                'realisation_tache_id' => 501,
+                'tache_id' => 41,
+                'tache_ordre' => 9,
+                'tache_titre' => 'Prototype API',
+                'parcours_code' => 'N2',
+                'etat_code' => 'IN_PROGRESS',
+                'etat_nom' => 'En cours',
+                'actions' => ['realisation_tache_id' => 501, 'can_edit' => true],
+            ]],
+        ]];
+
+        $encadrement = [
+            ['id' => 401, 'realisation_tache_id' => 401, 'parcours_code' => 'N1', 'etat_code' => 'IN_PROGRESS'],
+            ['id' => 501, 'realisation_tache_id' => 501, 'parcours_code' => 'N2', 'etat_code' => 'IN_PROGRESS'],
+            ['id' => 601, 'realisation_tache_id' => 601, 'parcours_code' => 'N3', 'etat_code' => 'IN_PROGRESS'],
+        ];
+
+        $banners = [
+            ['tache_id' => 10, 'parcours_code' => 'N1'],
+            ['tache_id' => 20, 'parcours_code' => 'N2'],
+        ];
+
+        [$tutBanners, $tutRows, $protoBanners, $protoRows, $realBanners, $realRows] = $method->invoke(
+            $service,
+            new User(),
+            $activite,
+            $encadrement,
+            $banners
+        );
+
+        $this->assertCount(1, $tutBanners);
+        $this->assertCount(1, $tutRows);
+        $this->assertCount(1, $protoBanners);
+        $this->assertCount(1, $protoRows);
+        $this->assertCount(0, $realBanners);
+        $this->assertCount(1, $realRows);
+        $this->assertSame(501, $protoRows[0]['realisation_tache_id']);
+        $this->assertSame(601, $realRows[0]['realisation_tache_id']);
     }
 }

@@ -229,6 +229,8 @@ class ConsolePilotageController extends Admin3Controller
             'activite' => $fallbackActiviteView,
             'aide' => 'classe',
             'encadrement' => 'classe',
+            'prototype' => 'classe',
+            'realisation' => 'classe',
             'validation' => 'table',
             'assiduite' => 'classe',
         ];
