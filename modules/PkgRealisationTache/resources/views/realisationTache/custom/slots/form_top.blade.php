@@ -40,8 +40,8 @@ window.isRealisationTacheUaTabVisible = function (tachesMeta, tacheId, tabType) 
     const key = tacheId !== undefined && tacheId !== null ? String(tacheId) : '';
     const meta = (key && tachesMeta && typeof tachesMeta === 'object') ? (tachesMeta[key] || null) : null;
     if (!meta) return true;
-    const isPrototype = meta.phase_code === 'N2' || Boolean(meta.is_live_coding_task);
     const isProjet = meta.phase_code === 'N3';
+    const isPrototype = !isProjet && (meta.phase_code === 'N2' || Boolean(meta.is_live_coding_task));
     if (tabType === 'prototype') return isPrototype;
     if (tabType === 'projet') return isProjet;
     return true;
@@ -229,6 +229,9 @@ window.__rtCreateModalState = function (parentModal, cfg) {
                 this._lastSavedSnapshot = '';
                 this.bulkFormateurIds = [];
                 this.bulkHasMultipleFormateurs = false;
+                this._currentMode = 'edit';
+                this._currentEntityId = detail.item?.id || detail.id || null;
+                this._currentTacheId = String(detail.item?.tache_id || '');
                 if (detail.item && detail.item.id) {
                     this.itemsCache[String(detail.item.id)] = detail.item;
                     this.cacheVersion++;
@@ -268,6 +271,9 @@ window.__rtCreateModalState = function (parentModal, cfg) {
                 this.cancelPendingAutoSave();
                 this._autoSaveReady = false;
                 this._lastFilterSig = '';
+                this._currentMode = 'create';
+                this._currentEntityId = null;
+                this._currentTacheId = '';
                 this.bulkFormateurIds = [];
                 this.bulkHasMultipleFormateurs = false;
             });
@@ -278,6 +284,9 @@ window.__rtCreateModalState = function (parentModal, cfg) {
                 this.cancelPendingAutoSave();
                 this._autoSaveReady = false;
                 this._lastFilterSig = '';
+                this._currentMode = 'bulk';
+                this._currentEntityId = null;
+                this._currentTacheId = '';
 
                 const rawItems = Array.isArray(detail.items) ? detail.items : [];
                 rawItems.forEach((it) => {
@@ -768,12 +777,13 @@ window.__rtCreateModalState = function (parentModal, cfg) {
 
         currentCachedItem() {
             void this.cacheVersion;
-            return this._currentEntityId ? (this.itemsCache[String(this._currentEntityId)] || null) : null;
+            const id = this._currentEntityId || this.parentModal?.entityId;
+            return id ? (this.itemsCache[String(id)] || null) : null;
         },
 
         currentMeta() {
             const cached = this.currentCachedItem();
-            const tacheId = String(this._currentTacheId || cached?.tache_id || '');
+            const tacheId = String(this._currentTacheId || this.parentModal?.form?.tache_id || cached?.tache_id || '');
             return this.tachesMeta[tacheId] || {};
         },
 
@@ -786,8 +796,15 @@ window.__rtCreateModalState = function (parentModal, cfg) {
             return Number.isFinite(num) ? num : null;
         },
 
+        isNotePendingMeta(mode) {
+            if ((mode || this._currentMode) !== 'edit') return false;
+            if (this.currentCachedItem()) return false;
+            return !String(this._currentTacheId || this.parentModal?.form?.tache_id || '');
+        },
+
         hasBareme(mode) {
             if (mode === 'bulk') return true;
+            if (mode === 'edit' && (this.hasUaEvaluation() || this.isNotePendingMeta(mode))) return true;
             const bareme = this.currentBareme();
             return bareme !== null && bareme > 0;
         },
@@ -819,6 +836,7 @@ window.__rtCreateModalState = function (parentModal, cfg) {
                 return Boolean(cached.is_prototype_evaluation);
             }
             const meta = this.currentMeta();
+            if (meta?.phase_code === 'N3') return false;
             return meta?.phase_code === 'N2' || Boolean(meta?.is_live_coding_task);
         },
 
@@ -872,6 +890,27 @@ window.__rtCreateModalState = function (parentModal, cfg) {
             showLiveCoding(ch, mode) {
                 const st = this.get(ch);
                 return st ? st.showLiveCodingField(mode) : true;
+            },
+            hasUaEvaluation(ch, mode) {
+                if (mode && mode !== 'edit') return false;
+                const st = this.get(ch);
+                return st ? st.hasUaEvaluation() : false;
+            },
+            isNotePendingMeta(ch, mode) {
+                const st = this.get(ch);
+                return st ? st.isNotePendingMeta(mode) : false;
+            },
+            isPrototypeEvaluation(ch) {
+                const st = this.get(ch);
+                return st ? st.isPrototypeEvaluation() : false;
+            },
+            currentBareme(ch) {
+                const st = this.get(ch);
+                return st ? st.currentBareme() : null;
+            },
+            noteHintText(ch) {
+                const st = this.get(ch);
+                return st ? st.noteHintText() : '';
             },
         });
     };

@@ -146,6 +146,12 @@ window.gappUaGlobalNoteBar = function (cfg = {}) {
                         id: Number(rtId),
                     },
                 }));
+                window.dispatchEvent(new CustomEvent('gapp:parent-note-synced', {
+                    detail: {
+                        channel: parentChannel,
+                        id: Number(rtId),
+                    },
+                }));
             } catch (error) {
                 window.GappUI?.Notifier?.error(error?.message || 'Erreur lors de la répartition de la note.');
             } finally {

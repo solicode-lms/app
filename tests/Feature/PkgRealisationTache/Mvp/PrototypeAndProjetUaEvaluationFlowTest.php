@@ -421,6 +421,60 @@ class PrototypeAndProjetUaEvaluationFlowTest extends TestCase
         $this->assertSame(3.5, (float) $proto2->fresh()->note);
         $this->assertSame(7.0, (float) $rtLc->fresh()->note);
 
+        // 4c. Répartition globale Prototype avec is_auto_calcule_note_realisation = true -> propage vers RealisationUaProjet & rtN3
+        $projet->update(['is_auto_calcule_note_realisation' => true]);
+        $projetUa2 = RealisationUaProjet::where('realisation_tache_id', $rtN3->id)->where('realisation_ua_id', $realUa2->id)->first();
+        $this->assertNotNull($projetUa2);
+
+        $this->actingAs($formUser)
+            ->postJson(route('realisationTaches.repartirNoteUa', ['realisationTache' => $rtLc->id]), [
+                'note' => 5.0,
+                'ua_type' => 'prototype',
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.note', 5);
+
+        $expectedProjet1 = round(((((float) $proto1->fresh()->note) / 4) * 6) * 4) / 4;
+        $expectedProjet2 = round(((((float) $proto2->fresh()->note) / 6) * 8) * 4) / 4;
+        $this->assertSame($expectedProjet1, (float) $projetUa1->fresh()->note);
+        $this->assertSame($expectedProjet2, (float) $projetUa2->fresh()->note);
+        $this->assertSame(round($expectedProjet1 + $expectedProjet2, 2), (float) $rtN3->fresh()->note);
+
+        // 4d. Modification directe de note via Edit RealisationTache refusée sur tâche UA (422), autosave sans changement autorisé (200)
+        if ($rtLc->dateDebut === null) {
+            $rtLc->dateDebut = now();
+            $rtLc->saveQuietly();
+        }
+        $this->actingAs($formUser)
+            ->putJson(route('realisationTaches.update', ['realisationTache' => $rtLc->id]), [
+                'tache_id' => $rtLc->tache_id,
+                'etat_realisation_tache_id' => $rtLc->etat_realisation_tache_id,
+                'note' => 8.0,
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['note']);
+
+        $this->actingAs($formUser)
+            ->putJson(route('realisationTaches.update', ['realisationTache' => $rtLc->id]), [
+                'tache_id' => $rtLc->tache_id,
+                'etat_realisation_tache_id' => $rtLc->etat_realisation_tache_id,
+                'note' => 5.0,
+            ])
+            ->assertOk();
+
+        // 4e. Réinitialisation par répartition (note = null) -> réinitialise aussi RealisationUaProjet & rtN3
+        $this->actingAs($formUser)
+            ->postJson(route('realisationTaches.repartirNoteUa', ['realisationTache' => $rtLc->id]), [
+                'note' => null,
+                'ua_type' => 'prototype',
+            ])
+            ->assertOk();
+
+        $this->assertNull($proto1->fresh()->note);
+        $this->assertNull($projetUa1->fresh()->note);
+        $this->assertNull($projetUa2->fresh()->note);
+        $this->assertNull($rtN3->fresh()->note);
+
         // 5. Gapp Native sur RealisationUaPrototype / RealisationUaProjet, pas 0.25 et libellés Edit (Éditer vs Évaluer)
         $this->assertFileDoesNotExist(base_path('modules/PkgApprentissage/resources/views/realisationUaPrototype/custom/_fields.blade.php'));
         $this->assertFileDoesNotExist(base_path('modules/PkgApprentissage/resources/views/realisationUaProjet/custom/_fields.blade.php'));
@@ -448,6 +502,8 @@ class PrototypeAndProjetUaEvaluationFlowTest extends TestCase
         $this->assertStringContainsString('data-aui-ua-global-note-bar', $formRtHtml);
         $this->assertStringContainsString('data-aui-ua-job-progress', $formRtHtml);
         $this->assertStringContainsString('data-aui-booting', $formRtHtml);
+        $this->assertStringContainsString('$store.rtModals.hasUaEvaluation(channel, mode)', $formRtHtml);
+        $this->assertStringContainsString('$store.rtModals.isNotePendingMeta(channel, mode)', $formRtHtml);
         $this->assertStringContainsString('fas fa-table text-xs', $formRtHtml);
         $this->assertStringNotContainsString('class="fa-table', $formRtHtml);
         $this->assertStringContainsString('Évaluer', $formRtHtml);

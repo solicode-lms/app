@@ -108,10 +108,14 @@ trait RealisationTacheNoteTrait
         }
 
         if ($noteTotale === null) {
+            $protoService = app(\Modules\PkgApprentissage\Services\RealisationUaPrototypeService::class);
             foreach ($elements as $el) {
                 if ($el->note !== null) {
                     $el->note = null;
                     $el->save();
+                }
+                if ($el instanceof \Modules\PkgApprentissage\Models\RealisationUaPrototype) {
+                    $protoService->syncNoteToRealisationUaProjet($el);
                 }
             }
             return;
@@ -224,9 +228,13 @@ trait RealisationTacheNoteTrait
         }
 
         // 3️⃣ Application finale
+        $protoService = app(\Modules\PkgApprentissage\Services\RealisationUaPrototypeService::class);
         foreach ($repartitions as $entry) {
             $entry['proto']->note = $entry['note_appliquee'];
             $entry['proto']->save();
+            if ($entry['proto'] instanceof \Modules\PkgApprentissage\Models\RealisationUaPrototype) {
+                $protoService->syncNoteToRealisationUaProjet($entry['proto']);
+            }
         }
     }
 }

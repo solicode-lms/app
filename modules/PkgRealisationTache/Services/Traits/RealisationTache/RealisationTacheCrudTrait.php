@@ -79,6 +79,21 @@ trait RealisationTacheCrudTrait
             }
         }
 
+        // 🛡️ Empêcher la modification directe de la note sur la tâche lorsque l'évaluation passe par les UA
+        if (
+            array_key_exists('note', $data)
+            && !RealisationTacheNoteTrait::isNoteRedistributionSuppressed()
+            && ($realisationTache->isPrototypeEvaluation() || $realisationTache->isProjetEvaluation())
+        ) {
+            $incomingNote = ($data['note'] === '' || $data['note'] === null) ? null : round((float) $data['note'], 2);
+            $currentNote = $realisationTache->note !== null ? round((float) $realisationTache->note, 2) : null;
+            if ($incomingNote !== $currentNote) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'note' => __('La note de cette tâche doit être saisie dans l’onglet d’évaluation UA.'),
+                ]);
+            }
+        }
+
         // 🛡️ Empêcher la modification de la note si la tâche est en relation avec un projet d'origine note
         if (array_key_exists('note', $data) && $realisationTache->tache && !empty($realisationTache->tache->projet_origine_note_id)) {
             if ($data['note'] != $realisationTache->note) {
@@ -157,6 +172,9 @@ trait RealisationTacheCrudTrait
         }
 
         // 🔄 Règle métier : Protection & automatisme `is_rattrapage` (Unitaire, Inline & Bulk)
+        if (array_key_exists('is_rattrapage', $data) && !\Illuminate\Support\Facades\Schema::hasColumn('realisation_taches', 'is_rattrapage')) {
+            unset($data['is_rattrapage']);
+        }
         if (!$isFormateur && array_key_exists('is_rattrapage', $data)) {
             unset($data['is_rattrapage']);
         }

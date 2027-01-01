@@ -130,10 +130,14 @@ class RealisationTache extends BaseRealisationTache
     }
 
     /**
-     * Détermine si la tâche évalue des RealisationUaPrototype (phase N2 ou Live Coding).
+     * Détermine si la tâche évalue des RealisationUaPrototype (phase N2 ou Live Coding hors N3).
      */
     public function isPrototypeEvaluation(): bool
     {
+        if ($this->isProjetEvaluation()) {
+            return false;
+        }
+
         return $this->isPrototype() || (bool) ($this->tache?->is_live_coding_task ?? false);
     }
 

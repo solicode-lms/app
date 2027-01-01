@@ -66,6 +66,7 @@ class RealisationUaPrototypeService extends BaseRealisationUaPrototypeService
                 $jobManager->setLabel("Mise à jour de la note de la tâche #{$realisationUaPrototype->realisation_tache_id}");
                 app(RealisationTacheService::class)->syncGlobalNoteFromUaUnits((int) $realisationUaPrototype->realisation_tache_id, 'prototype');
             }
+            $this->syncNoteToRealisationUaProjet($realisationUaPrototype);
         }
 
         $jobManager->tick();
@@ -104,6 +105,17 @@ class RealisationUaPrototypeService extends BaseRealisationUaPrototypeService
             app(RealisationTacheService::class)->syncGlobalNoteFromUaUnits((int) $realisationUaPrototype->realisation_tache_id, 'prototype');
         }
 
+        $this->syncNoteToRealisationUaProjet($realisationUaPrototype);
+    }
+
+    /**
+     * Propage la note d'une évaluation UA Prototype vers l'évaluation UA Projet associée
+     * (lorsque le calcul automatique sur le projet est activé) et met à jour la tâche N3 parente.
+     */
+    public function syncNoteToRealisationUaProjet(RealisationUaPrototype $realisationUaPrototype): void
+    {
+        $realisationUaPrototype->loadMissing('realisationUa', 'realisationTache');
+
         $realisationUa = $realisationUaPrototype->realisationUa;
         $realisationTache = $realisationUaPrototype->realisationTache;
         $realisationProjetId = $realisationTache?->realisation_projet_id;
@@ -135,21 +147,33 @@ class RealisationUaPrototypeService extends BaseRealisationUaPrototypeService
             return;
         }
 
-        $baremeProjet = $mobilisationUa->bareme_evaluation_projet ?? 2;
-        $baremePrototype = $mobilisationUa->bareme_evaluation_prototype ?? 4;
+        $baremeProjet = (float) ($mobilisationUa->bareme_evaluation_projet ?? $realisationUaProjet->bareme ?? 2);
+        $baremePrototype = (float) ($mobilisationUa->bareme_evaluation_prototype ?? $realisationUaPrototype->bareme ?? 4);
 
+        $targetNote = $realisationUaProjet->note;
         if ($baremePrototype > 0 && $realisationUaPrototype->note !== null) {
-            $noteProjet = ($realisationUaPrototype->note / $baremePrototype) * $baremeProjet;
-            $noteProjet = round($noteProjet * 4) / 4;
-            $realisationUaProjet->update([
-                'note' => $noteProjet,
-                'bareme' => $baremeProjet,
-            ]);
+            $noteProjet = ((float) $realisationUaPrototype->note / $baremePrototype) * $baremeProjet;
+            $targetNote = round($noteProjet * 4) / 4;
         } elseif ($realisationUaPrototype->note === null) {
+            $targetNote = null;
+        } else {
+            return;
+        }
+
+        $currentNote = $realisationUaProjet->note !== null ? round((float) $realisationUaProjet->note, 2) : null;
+        $currentBareme = $realisationUaProjet->bareme !== null ? round((float) $realisationUaProjet->bareme, 2) : null;
+        $normalizedTargetNote = $targetNote !== null ? round((float) $targetNote, 2) : null;
+        $normalizedTargetBareme = round($baremeProjet, 2);
+
+        if ($currentNote !== $normalizedTargetNote || $currentBareme !== $normalizedTargetBareme) {
             $realisationUaProjet->update([
-                'note' => null,
+                'note' => $targetNote,
                 'bareme' => $baremeProjet,
             ]);
+        }
+
+        if ($realisationUaProjet->realisation_tache_id) {
+            app(RealisationTacheService::class)->syncGlobalNoteFromUaUnits((int) $realisationUaProjet->realisation_tache_id, 'projet');
         }
     }
 

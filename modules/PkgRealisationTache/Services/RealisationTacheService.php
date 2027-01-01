@@ -1048,10 +1048,10 @@ class RealisationTacheService extends BaseRealisationTacheService
         $rtUaPrototypesCount = $item->relationLoaded('realisationUaPrototypes')
             ? $item->realisationUaPrototypes->count()
             : (int) ($item->realisation_ua_prototypes_count ?? 0);
-        $isPrototypeEvaluation = ($item instanceof RealisationTache && $item->isPrototypeEvaluation())
-            || $rtUaPrototypesCount > 0;
         $isProjetEvaluation = ($item instanceof RealisationTache && $item->isProjetEvaluation())
             || $rtUaProjetsCount > 0;
+        $isPrototypeEvaluation = ($item instanceof RealisationTache && $item->isPrototypeEvaluation())
+            || ($rtUaPrototypesCount > 0 && !$isProjetEvaluation);
 
         $data['nombre_livrables'] = $realises->count();
         $data['livrables_attendus_count'] = $livrablesAttendus->count();
