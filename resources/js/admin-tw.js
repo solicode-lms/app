@@ -1457,6 +1457,7 @@ Alpine.data('auiTopbarNotifications', (config = {}) => ({
 
 function bootActiveUi() {
     Alpine.start();
+    document.documentElement.removeAttribute('data-aui-booting');
     window.GappUI?.RichTextAdapter?.initStandalone?.(document);
 
     const store = Alpine.store('activeUi');

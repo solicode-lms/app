@@ -401,9 +401,25 @@ class PrototypeAndProjetUaEvaluationFlowTest extends TestCase
         $tutoValidRow = $chapitres->firstWhere('realisation_tache_id', $rtTuto1->id);
         $tutoTodoRow = $chapitres->firstWhere('realisation_tache_id', $rtTuto2->id);
         $this->assertSame('Validé', $tutoValidRow['validation_label']);
+        $this->assertArrayNotHasKey('etat_nom', $tutoValidRow);
+        $this->assertArrayNotHasKey('chapitre_nom', $tutoValidRow);
         $this->assertStringContainsString('Bonne maîtrise des relations Eloquent ' . $uid, $tutoValidRow['comment_excerpt']);
         $this->assertSame('Non Validé', $tutoTodoRow['validation_label']);
         $this->assertStringContainsString('Ajouter les index étrangers ' . $uid, $tutoTodoRow['comment_excerpt']);
+
+        // 4b. Édition en masse sur RealisationUaPrototype -> synchronise aussi RealisationTache.note
+        $this->actingAs($formUser)
+            ->postJson(route('realisationUaPrototypes.bulkUpdate'), [
+                'realisationUaPrototype_ids' => [$proto1->id, $proto2->id],
+                'fields_modifiables' => ['note'],
+                'note' => 3.5,
+            ])
+            ->assertOk()
+            ->assertJsonPath('success', true);
+
+        $this->assertSame(3.5, (float) $proto1->fresh()->note);
+        $this->assertSame(3.5, (float) $proto2->fresh()->note);
+        $this->assertSame(7.0, (float) $rtLc->fresh()->note);
 
         // 5. Gapp Native sur RealisationUaPrototype / RealisationUaProjet, pas 0.25 et libellés Edit (Éditer vs Évaluer)
         $this->assertFileDoesNotExist(base_path('modules/PkgApprentissage/resources/views/realisationUaPrototype/custom/_fields.blade.php'));
@@ -431,6 +447,9 @@ class PrototypeAndProjetUaEvaluationFlowTest extends TestCase
         $formRtHtml = $this->actingAs($formUser)->get(route('realisationTaches.index'))->assertOk()->getContent();
         $this->assertStringContainsString('data-aui-ua-global-note-bar', $formRtHtml);
         $this->assertStringContainsString('data-aui-ua-job-progress', $formRtHtml);
+        $this->assertStringContainsString('data-aui-booting', $formRtHtml);
+        $this->assertStringContainsString('fas fa-table text-xs', $formRtHtml);
+        $this->assertStringNotContainsString('class="fa-table', $formRtHtml);
         $this->assertStringContainsString('Évaluer', $formRtHtml);
 
         $this->actingAs($appUser);

@@ -132,7 +132,7 @@
     @if(!$isMany)
         <x-ui.crud-header
             id="{{ $channelSlug }}-crud-header"
-            icon="fa-table"
+            icon="fas fa-table"
             title="{{ $realisationUaPrototype_title ?? __('PkgApprentissage::realisationUaPrototype.plural') }}"
             :breadcrumbs="[
                 ['label' => $package, 'url' => '#'],

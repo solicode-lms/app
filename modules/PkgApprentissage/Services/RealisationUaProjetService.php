@@ -77,6 +77,27 @@ class RealisationUaProjetService extends BaseRealisationUaProjetService
         $jobManager->finish();
     }
 
+    /**
+     * Synchronise la note de chaque tâche parente concernée après une édition en masse des unités.
+     */
+    public function bulkUpdateJob(string $token, array $ids, array $champsCoches, array $valeursChamps): string
+    {
+        $result = parent::bulkUpdateJob($token, $ids, $champsCoches, $valeursChamps);
+
+        $rtIds = RealisationUaProjet::query()
+            ->whereIn('id', array_map('intval', $ids))
+            ->whereNotNull('realisation_tache_id')
+            ->distinct()
+            ->pluck('realisation_tache_id');
+
+        $rtService = app(RealisationTacheService::class);
+        foreach ($rtIds as $rtId) {
+            $rtService->syncGlobalNoteFromUaUnits((int) $rtId, 'projet');
+        }
+
+        return $result;
+    }
+
     public function serializeItem(Model $item): array
     {
         $item->loadMissing([

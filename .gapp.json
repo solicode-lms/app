@@ -1,6 +1,6 @@
 {
   "generator_version": "0.5.0",
-  "updated_at": "2027-01-01T12:01:55.408Z",
+  "updated_at": "2027-01-01T12:24:50.196Z",
   "db_state": {
     "migrations_count": 289,
     "last_migration": "2026_12_31_000012_sync_gating_recherche_terminology",

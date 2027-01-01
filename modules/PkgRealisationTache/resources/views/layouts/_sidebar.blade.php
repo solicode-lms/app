@@ -9,7 +9,7 @@
             <li class="nav-item" id="menu-etatRealisationTaches">
                 <a href="{{ route('etatRealisationTaches.index') }}" 
                    class="nav-link {{ Request::is('admin/PkgRealisationTache/etatRealisationTaches') ? 'active' : '' }}">
-                    <i class="nav-icon fa-table"></i>
+                    <i class="nav-icon fas fa-table"></i>
                     <p>{{__('PkgRealisationTache::etatRealisationTache.plural')}}</p>
                 </a>
             </li>
@@ -45,7 +45,7 @@
             <li class="nav-item" id="menu-workflowTaches">
                 <a href="{{ route('workflowTaches.index') }}" 
                    class="nav-link {{ Request::is('admin/PkgRealisationTache/workflowTaches') ? 'active' : '' }}">
-                    <i class="nav-icon fa-table"></i>
+                    <i class="nav-icon fas fa-table"></i>
                     <p>{{__('PkgRealisationTache::workflowTache.plural')}}</p>
                 </a>
             </li>
@@ -64,7 +64,7 @@
             @can('index-etatRealisationTache') 
             <li class="nav-item" id="menu-etatRealisationTaches">
                 <a href="{{ route('etatRealisationTaches.index') }}" class="nav-link {{ Request::is('admin/PkgRealisationTache/etatRealisationTaches') ? 'active' : '' }}">
-                    <i class="nav-icon fa-table"></i>
+                    <i class="nav-icon fas fa-table"></i>
                     <p>{{__('PkgRealisationTache::etatRealisationTache.plural')}}</p>
                 </a>
             </li>
@@ -96,7 +96,7 @@
             @can('index-workflowTache') 
             <li class="nav-item" id="menu-workflowTaches">
                 <a href="{{ route('workflowTaches.index') }}" class="nav-link {{ Request::is('admin/PkgRealisationTache/workflowTaches') ? 'active' : '' }}">
-                    <i class="nav-icon fa-table"></i>
+                    <i class="nav-icon fas fa-table"></i>
                     <p>{{__('PkgRealisationTache::workflowTache.plural')}}</p>
                 </a>
             </li>

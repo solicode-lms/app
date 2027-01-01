@@ -9,7 +9,7 @@
             <li class="nav-item" id="menu-sessionFormations">
                 <a href="{{ route('sessionFormations.index') }}" 
                    class="nav-link {{ Request::is('admin/PkgSessions/sessionFormations') ? 'active' : '' }}">
-                    <i class="nav-icon fa-table"></i>
+                    <i class="nav-icon fas fa-table"></i>
                     <p>{{__('PkgSessions::sessionFormation.plural')}}</p>
                 </a>
             </li>
@@ -46,7 +46,7 @@
             @can('index-sessionFormation') 
             <li class="nav-item" id="menu-sessionFormations">
                 <a href="{{ route('sessionFormations.index') }}" class="nav-link {{ Request::is('admin/PkgSessions/sessionFormations') ? 'active' : '' }}">
-                    <i class="nav-icon fa-table"></i>
+                    <i class="nav-icon fas fa-table"></i>
                     <p>{{__('PkgSessions::sessionFormation.plural')}}</p>
                 </a>
             </li>

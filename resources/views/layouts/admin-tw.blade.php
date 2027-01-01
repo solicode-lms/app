@@ -8,10 +8,16 @@
     <title>@yield('title', 'Soli LMS') — Soli LMS · Active LMS</title>
     <link rel="icon" type="image/png" href="{{ asset('images/logo.png') }}">
 
-    {{-- Anti-flash : applique immédiatement le thème et l'état du menu sauvegardés avant le premier rendu --}}
+    {{-- Anti-flash : applique immédiatement le thème, l'état du menu et le masquage pré-hydratation Alpine avant le premier rendu --}}
+    <style>
+        [x-cloak] { display: none !important; }
+        html[data-aui-booting="1"] .aui-main-shell main { opacity: 0; }
+        .aui-main-shell main { transition: opacity 90ms ease-out; }
+    </style>
     <script>
         (function () {
             try {
+                document.documentElement.setAttribute('data-aui-booting', '1');
                 var saved = localStorage.getItem('activeui-theme');
                 if (saved === 'vscode-dark') saved = 'dark';
                 if (saved === 'indigo' || saved === 'dark') {
@@ -20,6 +26,9 @@
                 if (localStorage.getItem('activeui-sidebar-collapsed') === '1') {
                     document.documentElement.setAttribute('data-sidebar-collapsed', '1');
                 }
+                window.setTimeout(function () {
+                    document.documentElement.removeAttribute('data-aui-booting');
+                }, 900);
             } catch (e) {}
         })();
     </script>

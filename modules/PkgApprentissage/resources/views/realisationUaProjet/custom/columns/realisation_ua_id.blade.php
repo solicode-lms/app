@@ -20,25 +20,18 @@
     <template x-if="(item.chapitres_list || []).length > 0">
         <div class="space-y-1.5 border-t pt-2" style="border-color: var(--aui-border);">
             <div class="text-[11px] font-semibold uppercase tracking-wide" style="color: var(--aui-text-muted);">
-                {{ __('Tutoriels liés (Réalisation Tâche)') }}
+                {{ __('Tâches liées') }}
             </div>
             <template x-for="rc in item.chapitres_list" :key="'rc-uap-' + rc.id">
                 <div class="space-y-1 rounded-md border px-2.5 py-1.5"
                      style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
                     <div class="flex flex-wrap items-center justify-between gap-1.5">
                         <span class="font-medium leading-snug" style="color: var(--aui-text);" x-text="rc.titre || '—'"></span>
-                        <div class="inline-flex shrink-0 flex-wrap items-center gap-1">
-                            <span class="aui-badge text-[10px]"
-                                  :class="rc.is_validated ? 'aui-badge-success' : 'aui-badge-neutral'">
-                                <i class="fas mr-1 text-[9px]" :class="rc.is_validated ? 'fa-check-circle' : 'fa-clock'"></i>
-                                <span x-text="rc.validation_label || (rc.is_validated ? '{{ __('Validé') }}' : '{{ __('Non Validé') }}')"></span>
-                            </span>
-                            <template x-if="rc.etat_nom">
-                                <span class="aui-syscolor-badge text-[10px]"
-                                      :data-syscolor="rc.etat_color_slug || $store.activeUi.sysColorSlug(rc.etat_color)"
-                                      x-text="rc.etat_nom"></span>
-                            </template>
-                        </div>
+                        <span class="aui-badge shrink-0 text-[10px]"
+                              :class="rc.is_validated ? 'aui-badge-success' : 'aui-badge-neutral'">
+                            <i class="fas mr-1 text-[9px]" :class="rc.is_validated ? 'fa-check-circle' : 'fa-clock'"></i>
+                            <span x-text="rc.validation_label || (rc.is_validated ? '{{ __('Validé') }}' : '{{ __('Non Validé') }}')"></span>
+                        </span>
                     </div>
                     <template x-if="rc.comment_excerpt">
                         <div class="border-l-2 pl-2 text-[11px] leading-snug"

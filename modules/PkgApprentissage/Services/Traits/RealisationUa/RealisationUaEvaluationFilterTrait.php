@@ -174,32 +174,22 @@ trait RealisationUaEvaluationFilterTrait
         $taches = $mobilisation ? $mobilisation->taches->sortBy('ordre') : collect();
 
         $chapitresList = ($item->realisationUa?->realisationChapitres ?? collect())
+            ->filter(static fn ($rc) => $rc->realisationTache !== null)
             ->sortBy(fn ($rc) => $rc->realisationTache?->tache?->ordre ?? $rc->chapitre?->ordre ?? 0)
             ->map(function ($rc) {
                 $rcRt = $rc->realisationTache;
                 $raw = $rcRt?->remarques_formateur;
                 $plain = trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags((string) $raw), ENT_QUOTES, 'UTF-8')) ?? '');
-                if ($plain === '' && !empty($rc->commentaire_formateur)) {
-                    $raw = $rc->commentaire_formateur;
-                    $plain = trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags((string) $raw), ENT_QUOTES, 'UTF-8')) ?? '');
-                }
 
                 $wfCode = $rcRt?->etatRealisationTache?->resolveWorkflowCode();
-                $isValidated = $rcRt
-                    ? in_array($wfCode, WorkflowTacheEnum::validatedValues(), true)
-                    : ($rc->etatRealisationChapitre?->code === 'DONE');
-                $sysColor = $rcRt?->etatRealisationTache?->sysColor ?? $rc->etatRealisationChapitre?->sysColor;
-                $rawTitle = $rcRt?->tache?->titre ?? $rc->chapitre?->nom ?? 'Tutoriel';
+                $isValidated = in_array($wfCode, WorkflowTacheEnum::validatedValues(), true);
+                $rawTitle = $rcRt?->tache?->titre ?? $rc->chapitre?->nom ?? 'Tâche';
 
                 return [
                     'id' => (int) $rc->id,
                     'tache_id' => $rcRt?->tache_id ? (int) $rcRt->tache_id : null,
                     'realisation_tache_id' => $rcRt?->id ? (int) $rcRt->id : null,
                     'titre' => Tache::formatDisplayTitle($rawTitle),
-                    'chapitre_nom' => $rc->chapitre?->nom,
-                    'etat_nom' => $rcRt?->etatRealisationTache?->nom ?? $rc->etatRealisationChapitre?->nom ?? 'Non défini',
-                    'etat_color' => $sysColor?->hex ?? '#6c757d',
-                    'etat_color_slug' => SysColorThemeResolver::resolveSlug($sysColor),
                     'is_validated' => $isValidated,
                     'validation_label' => $isValidated ? 'Validé' : 'Non Validé',
                     'remarque_fixee' => $plain !== '' ? $plain : null,

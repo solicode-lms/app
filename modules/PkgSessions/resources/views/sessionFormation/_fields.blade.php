@@ -86,58 +86,58 @@
         @if(count($resolvedHasMany) > 0)
         <div x-show="mode === 'edit'"
              x-cloak
-             class="flex shrink-0 items-center gap-1 border-b px-5 pt-2"
-             style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+             class="aui-tabs shrink-0 px-5 pt-2"
+             role="tablist">
             <button type="button"
-                    class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
-                    :style="activeTab === 'main'
-                        ? { borderColor: 'var(--aui-brand)', color: 'var(--aui-brand)' }
-                        : { borderColor: 'transparent', color: 'var(--aui-text-secondary)' }"
+                    role="tab"
+                    class="aui-tab"
+                    :class="{ 'is-active': activeTab === 'main' }"
+                    :aria-selected="(activeTab === 'main').toString()"
                     @click="activeTab = 'main'">
-                <i class="fa-table"></i>
+                <i class="fas fa-table text-xs"></i>
                 <span>{{ __('PkgSessions::sessionFormation.singular') }}</span>
             </button>
             @can('index-sessionValidation')
             <button type="button"
-                    class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
-                    :style="activeTab === 'sessionValidations'
-                        ? { borderColor: 'var(--aui-brand)', color: 'var(--aui-brand)' }
-                        : { borderColor: 'transparent', color: 'var(--aui-text-secondary)' }"
+                    role="tab"
+                    class="aui-tab"
+                    :class="{ 'is-active': activeTab === 'sessionValidations' }"
+                    :aria-selected="(activeTab === 'sessionValidations').toString()"
                     @click="activeTab = 'sessionValidations'">
-                <i class="fas fa-check-double"></i>
+                <i class="fas fa-check-double text-xs"></i>
                 <span>{{ __('PkgSessions::sessionValidation.plural') }}</span>
             </button>
             @endcan
             @can('index-alignementUa')
             <button type="button"
-                    class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
-                    :style="activeTab === 'alignementUas'
-                        ? { borderColor: 'var(--aui-brand)', color: 'var(--aui-brand)' }
-                        : { borderColor: 'transparent', color: 'var(--aui-text-secondary)' }"
+                    role="tab"
+                    class="aui-tab"
+                    :class="{ 'is-active': activeTab === 'alignementUas' }"
+                    :aria-selected="(activeTab === 'alignementUas').toString()"
                     @click="activeTab = 'alignementUas'">
-                <i class="fa-table"></i>
+                <i class="fas fa-table text-xs"></i>
                 <span>{{ __('PkgSessions::alignementUa.plural') }}</span>
             </button>
             @endcan
             @can('index-livrableSession')
             <button type="button"
-                    class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
-                    :style="activeTab === 'livrableSessions'
-                        ? { borderColor: 'var(--aui-brand)', color: 'var(--aui-brand)' }
-                        : { borderColor: 'transparent', color: 'var(--aui-text-secondary)' }"
+                    role="tab"
+                    class="aui-tab"
+                    :class="{ 'is-active': activeTab === 'livrableSessions' }"
+                    :aria-selected="(activeTab === 'livrableSessions').toString()"
                     @click="activeTab = 'livrableSessions'">
-                <i class="fa-table"></i>
+                <i class="fas fa-table text-xs"></i>
                 <span>{{ __('PkgSessions::livrableSession.plural') }}</span>
             </button>
             @endcan
             @can('index-projet')
             <button type="button"
-                    class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
-                    :style="activeTab === 'projets'
-                        ? { borderColor: 'var(--aui-brand)', color: 'var(--aui-brand)' }
-                        : { borderColor: 'transparent', color: 'var(--aui-text-secondary)' }"
+                    role="tab"
+                    class="aui-tab"
+                    :class="{ 'is-active': activeTab === 'projets' }"
+                    :aria-selected="(activeTab === 'projets').toString()"
                     @click="activeTab = 'projets'">
-                <i class="fa-table"></i>
+                <i class="fas fa-table text-xs"></i>
                 <span>{{ __('PkgCreationProjet::projet.plural') }}</span>
             </button>
             @endcan
@@ -146,6 +146,10 @@
 
         <div data-aui-modal-body class="flex-1 overflow-y-auto p-5">
         <div x-show="activeTab === 'main'">
+        @if(view()->exists('PkgSessions::sessionFormation.custom.slots.form_aside'))
+        <div class="grid grid-cols-1 gap-5" :class="(mode === 'edit' || mode === 'bulk') ? 'lg:grid-cols-12' : ''">
+            <div :class="(mode === 'edit' || mode === 'bulk') ? 'lg:col-span-7' : ''">
+        @endif
         <form id="{{ $modalIdPrefix }}-form"
               class="crud-form custom-form space-y-4"
               @submit.prevent="submit()"
@@ -400,6 +404,13 @@
 
             @includeIf('PkgSessions::sessionFormation.custom.slots.form_bottom')
         </form>
+        @if(view()->exists('PkgSessions::sessionFormation.custom.slots.form_aside'))
+            </div>
+            <div class="lg:col-span-5" x-show="mode === 'edit' || mode === 'bulk'" x-cloak>
+                @include('PkgSessions::sessionFormation.custom.slots.form_aside')
+            </div>
+        </div>
+        @endif
         </div>
 
         @can('index-sessionValidation')

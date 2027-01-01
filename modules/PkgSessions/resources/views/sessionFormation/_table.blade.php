@@ -67,7 +67,7 @@
                 </template>
 
                 <template x-for="item in items" :key="item.id">
-                    <tr :id="'{{ $channelSlug }}-row-' + item.id" data-gapp-drag-item :data-id="item.id" :class="dragRowClass(item)" @dragover="dragOverOrdre($event, item)" @drop="dropOrdre($event, item)">
+                    <tr :id="'{{ $channelSlug }}-row-' + item.id" data-gapp-drag-item :data-id="item.id" :class="[dragRowClass(item), { 'is-selected': selectedIds.includes(item.id) }]" @dragover="dragOverOrdre($event, item)" @drop="dropOrdre($event, item)">
                         <td class="text-center">
                             <template x-if="permissions.edit || permissions.destroy">
                                 <input
@@ -88,6 +88,7 @@
                                 <div class="flex items-center gap-1">
                                     <input type="number"
                                            class="aui-input aui-input-sm flex-1"
+                                           step="1"
                                            :data-gapp-inline-input="item.id + '-ordre'"
                                            x-model="inlineEdit.value"
                                            :disabled="inlineEdit.saving"
@@ -214,15 +215,42 @@
                         </td>
 
                         <td class="text-right crud-actions-cell">
-                            <div class="flex items-center justify-end gap-1.5">
-                                <div class="flex items-center gap-1">
+                            <div class="inline-flex items-center justify-end gap-1.5" data-gapp-row-actions="primary_kebab">
+                                <template x-if="permissions.edit && canItem('update', item.id)">
+                                    <a :href="urls.index + '?modal=edit&id=' + item.id"
+                                       @click.prevent="openEdit(item)"
+                                       data-gapp-primary-action="edit"
+                                       class="aui-btn aui-btn-soft aui-btn-xs"
+                                       title="{{ __('Core::msg.edit') }}">
+                                        <i class="fas fa-pen text-[11px]"></i>
+                                        <span>{{ __('Core::msg.edit') }}</span>
+                                    </a>
+                                </template>
+
+                                <x-ui.row-kebab>
                                     @section('sessionFormation-actions-secondary')
+                                    <template x-if="permissions.show && canItem('view', item.id)">
+                                        <a :href="urls.show.replace(':id', item.id)"
+                                           @click.prevent="close(); openShow(item)"
+                                           class="aui-kebab-item">
+                                            <i class="fas fa-eye w-3.5 text-center"></i>
+                                            <span>{{ __('Core::msg.show') }}</span>
+                                        </a>
+                                    </template>
+                                    <template x-if="permissions.destroy && canItem('delete', item.id)">
+                                        <button type="button"
+                                                @click="close(); deleteItem(item)"
+                                                class="aui-kebab-item aui-kebab-item-danger">
+                                            <i class="fas fa-trash-alt w-3.5 text-center"></i>
+                                            <span>{{ __('Core::msg.delete') }}</span>
+                                        </button>
+                                    </template>
                                     @if(\Illuminate\Support\Facades\Route::has('discussions.workspace'))
                                         <button type="button"
-                                                title="{{ __('Discussions') }}"
-                                                class="aui-btn aui-btn-ghost aui-btn-icon-sm"
-                                                @click.prevent="window.dispatchEvent(new CustomEvent('gapp:open-discussions', { detail: { channel: channel, context_type: 'Modules\\PkgSessions\\Models\\SessionFormation', context_id: item.id, discussable_type: 'Modules\\PkgSessions\\Models\\SessionFormation', discussable_id: item.id, title: (item.code || ('#' + item.id)) } }))">
-                                            <i class="fas fa-comments"></i>
+                                                class="aui-kebab-item"
+                                                @click.prevent="close(); window.dispatchEvent(new CustomEvent('gapp:open-discussions', { detail: { channel: channel, context_type: 'Modules\\PkgSessions\\Models\\SessionFormation', context_id: item.id, discussable_type: 'Modules\\PkgSessions\\Models\\SessionFormation', discussable_id: item.id, title: (item.code || ('#' + item.id)) } }))">
+                                            <i class="fas fa-comments w-3.5 text-center"></i>
+                                            <span>{{ __('Discussions') }}</span>
                                         </button>
                                     @endif
                                     @show
@@ -234,35 +262,7 @@
                                             }, $__env, $__env))();
                                         }
                                     @endphp
-                                </div>
-                                <div class="flex items-center gap-1">
-                                    <template x-if="permissions.edit && canItem('update', item.id)">
-                                        <a :href="urls.index + '?modal=edit&id=' + item.id"
-                                           @click.prevent="openEdit(item)"
-                                           class="aui-btn aui-btn-soft aui-btn-icon-sm"
-                                           title="{{ __('Core::msg.edit') }}">
-                                            <i class="fas fa-pen"></i>
-                                        </a>
-                                    </template>
-
-                                    <template x-if="permissions.show && canItem('view', item.id)">
-                                        <a :href="urls.show.replace(':id', item.id)"
-                                           @click.prevent="openShow(item)"
-                                           class="aui-btn aui-btn-ghost aui-btn-icon-sm"
-                                           title="{{ __('Core::msg.show') }}">
-                                            <i class="fas fa-eye"></i>
-                                        </a>
-                                    </template>
-
-                                    <template x-if="permissions.destroy && canItem('delete', item.id)">
-                                        <button type="button"
-                                                @click="deleteItem(item)"
-                                                class="aui-btn aui-btn-danger-soft aui-btn-icon-sm"
-                                                title="{{ __('Core::msg.delete') }}">
-                                            <i class="fas fa-trash-alt"></i>
-                                        </button>
-                                    </template>
-                                </div>
+                                </x-ui.row-kebab>
                             </div>
                         </td>
                     </tr>

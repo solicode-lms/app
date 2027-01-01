@@ -106,6 +106,7 @@ window.gappUaGlobalNoteBar = function (cfg = {}) {
 
             window.addEventListener('gapp:saved', (event) => {
                 if (event.detail?.channel !== this.channel) return;
+                if (event.detail?.traitement_token) return;
                 const rtId = this.grid?.scope?.realisation_tache_id;
                 if (!rtId) return;
                 const parentChannel = this.channel.replace(/\.(realisationUaPrototypes|realisationUaProjets)$/, '');

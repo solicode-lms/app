@@ -2,6 +2,7 @@
 
 @php
     $isMany = $isMany ?? false;
+    $embeddedInModal = $embeddedInModal ?? false;
     $channel = $channel ?? 'sessionFormation';
     $channelSlug = \Illuminate\Support\Str::slug($channel, '-');
     $modalIdPrefix = $modalIdPrefix ?? $channelSlug;
@@ -30,12 +31,29 @@
             ->mapWithKeys(fn ($field) => [$field => ''])
             ->all();
 
+    $filterLayoutConfig = [
+        'layout' => 'inline',
+        'search_size' => 'md',
+        'default_size' => 'lg',
+        'show_reset' => true,
+        'show_active_chips' => true,
+        'sizes' => [
+        ],
+        'allowed_sizes' => ['xs', 'sm', 'md', 'lg', 'xl', 'auto'],
+    ];
+
+    $visibleFilterCount = collect($resolvedFilters)->filter(fn ($f) => empty($f['hidden']))->count();
+    $autoFilterDefaultSize = $visibleFilterCount <= 2 ? 'lg' : ($visibleFilterCount <= 4 ? 'md' : 'sm');
+
     $gridConfig = [
         'entity' => 'sessionFormation',
         'channel' => $channel,
         'isMany' => $isMany,
-        'syncUrl' => !$isMany,
-        'syncFiltersInUrl' => !$isMany,
+        'syncUrl' => !$isMany && !$embeddedInModal,
+        'syncFiltersInUrl' => !$isMany && !$embeddedInModal,
+        'pinFilterUrl' => $embeddedInModal ? '' : null,
+        'unpinFilterUrl' => $embeddedInModal ? '' : null,
+        'refreshInterval' => $embeddedInModal ? 0 : null,
         'dragItemKey' => $dragItemKey ?? 'id',
         'urls' => [
             'index' => route('sessionFormations.index'),
@@ -49,14 +67,14 @@
             ...(!empty($reorderUrl) ? ['reorder' => $reorderUrl] : []),
             'notifications' => route('notifications.getUserNotifications'),
         ],
-        'defaultSort' => 'ordre',
-        'defaultDir' => 'asc',
-        'perPage' => $isMany ? 10 : ($initialMeta['per_page'] ?? 25),
-        'initialData' => $isMany ? [] : ($initialData ?? []),
-        'initialMeta' => $isMany
-            ? ['current_page' => 1, 'last_page' => 1, 'per_page' => 10, 'total' => 0, 'from' => 0, 'to' => 0]
+        'defaultSort' => $defaultSort ?? 'ordre',
+        'defaultDir' => $defaultDir ?? 'asc',
+        'perPage' => $perPage ?? ($isMany ? 10 : ($initialMeta['per_page'] ?? 25)),
+        'initialData' => ($isMany || $embeddedInModal) ? [] : ($initialData ?? []),
+        'initialMeta' => ($isMany || $embeddedInModal)
+            ? ['current_page' => 1, 'last_page' => 1, 'per_page' => $isMany ? 10 : 25, 'total' => 0, 'from' => 0, 'to' => 0]
             : ($initialMeta ?? []),
-        'initialStats' => $isMany ? [] : ($initialStats ?? []),
+        'initialStats' => ($isMany || $embeddedInModal) ? [] : ($initialStats ?? []),
         'initialHiddenWidgets' => $isMany ? [] : ($hiddenWidgets ?? []),
         'maxVisibleStats' => 4,
         'inlineFields' => $resolvedInlineFields,
@@ -67,7 +85,7 @@
         'ownedDefaults' => $ownedDefaults ?? [],
         'lockedFields' => $lockedFields,
         'permissions' => $sessionFormationPermissions,
-        'initialPermissionsByItem' => $isMany
+        'initialPermissionsByItem' => ($isMany || $embeddedInModal)
             ? ['update' => [], 'delete' => [], 'view' => []]
             : ($permissionsByItem ?? ['update' => [], 'delete' => [], 'view' => []]),
     ];
@@ -109,7 +127,7 @@
     @if(!$isMany)
         <x-ui.crud-header
             id="{{ $channelSlug }}-crud-header"
-            icon="fa-table"
+            icon="fas fa-table"
             title="{{ $sessionFormation_title ?? __('PkgSessions::sessionFormation.plural') }}"
             :breadcrumbs="[
                 ['label' => $package, 'url' => '#'],
@@ -230,10 +248,11 @@
                 @endif
             @endif
 
-            {{-- Barre de recherche & filtres dynamiques stateless --}}
+            {{-- Barre de recherche & filtres dynamiques Gapp Native (entity.filters) --}}
             <div class="border-b px-4 py-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
-                <div class="grid grid-cols-1 items-center gap-2.5 md:grid-cols-12">
-                    <div class="{{ count($resolvedFilters) > 0 ? ($isMany ? 'md:col-span-5' : 'md:col-span-4') : 'md:col-span-6 md:col-start-4' }}">
+                <div class="aui-filter-bar aui-filter-bar-{{ $filterLayoutConfig['layout'] }}"
+                     data-gapp-filter-layout="{{ $filterLayoutConfig['layout'] }}">
+                    <div class="aui-filter-item aui-filter-search aui-filter-size-{{ $filterLayoutConfig['search_size'] }}">
                         <div class="relative flex items-center">
                             <span class="pointer-events-none absolute left-2.5 text-xs" style="color: var(--aui-text-muted);">
                                 <i class="fas fa-search"></i>
@@ -265,13 +284,24 @@
                     @foreach($resolvedFilters as $filter)
                         @php
                             $fieldKey = $filter['field'];
+                            $isHiddenFilter = !empty($filter['hidden']);
                             $placeholder = $filter['placeholder'] ?? ($filter['label'] ?? ucfirst($fieldKey));
+                            $chipLabel = $filter['chipLabel'] ?? $filter['label'] ?? $placeholder;
+                            $selectId = ($embeddedInModal ? $channelSlug . '_' : '') . 'filter_' . str_replace('.', '_', $fieldKey);
                             $hasColorOptions = collect($filter['options'] ?? [])->contains(fn ($opt) => !empty($opt['color']));
+                            $candidateSize = strtolower((string) ($filterLayoutConfig['sizes'][$fieldKey] ?? ($filter['size'] ?? ($filterLayoutConfig['default_size'] ?: $autoFilterDefaultSize))));
+                            $resolvedFilterSize = in_array($candidateSize, $filterLayoutConfig['allowed_sizes'], true)
+                                ? $candidateSize
+                                : $autoFilterDefaultSize;
                         @endphp
-                        <div class="md:col-span-3">
-                            <select class="aui-select aui-select-sm select2{{ $hasColorOptions ? ' select2Color' : '' }}"
+                        <div class="aui-filter-item aui-filter-size-{{ $resolvedFilterSize }}{{ $isHiddenFilter ? ' hidden' : '' }}"
+                             data-gapp-filter-container="{{ $fieldKey }}"
+                             data-gapp-filter-size="{{ $resolvedFilterSize }}">
+                            <select id="{{ $selectId }}"
+                                    class="aui-select aui-select-sm select2{{ $hasColorOptions ? ' select2Color' : '' }}"
                                     data-gapp-filter="{{ $fieldKey }}"
                                     data-placeholder="{{ $placeholder }}"
+                                    data-chip-label="{{ $chipLabel }}"
                                     @if(!empty($filter['targetDynamicDropdown']))
                                         data-target-dropdown="{{ $filter['targetDynamicDropdown'] }}"
                                         data-target-api-url="{{ $filter['targetDynamicDropdownApiUrl'] ?? '' }}"
@@ -284,7 +314,45 @@
                             </select>
                         </div>
                     @endforeach
+
+                    @if($filterLayoutConfig['show_reset'])
+                        <div class="aui-filter-reset">
+                            <button type="button"
+                                    data-aui-filter-reset-btn
+                                    class="aui-btn aui-btn-secondary aui-btn-icon-sm aui-tooltip aui-tooltip-end"
+                                    :disabled="!hasActiveFilters && !(search && search.length > 0)"
+                                    @click="resetFilters()"
+                                    data-aui-tooltip="{{ __('Réinitialiser les filtres') }}"
+                                    aria-label="{{ __('Réinitialiser les filtres') }}">
+                                <i class="fas fa-undo text-xs"></i>
+                            </button>
+                        </div>
+                    @endif
                 </div>
+
+                @if($filterLayoutConfig['show_active_chips'] && !$isMany)
+                    <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t pt-2.5"
+                         style="border-color: var(--aui-border);"
+                         data-gapp-active-chips
+                         x-show="(activeFilterChips && activeFilterChips.length > 0)"
+                         x-cloak>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <template x-for="chip in activeFilterChips" :key="chip.key">
+                                <span class="aui-filter-chip">
+                                    <span class="aui-filter-chip-label" x-text="chip.label + ' :'"></span>
+                                    <strong class="aui-filter-chip-value" x-text="chip.valueLabel"></strong>
+                                    <button type="button"
+                                            class="aui-filter-chip-remove"
+                                            @click="removeFilterChip(chip.key)"
+                                            :aria-label="'{{ __('Retirer le filtre') }} ' + chip.label"
+                                            title="{{ __('Retirer ce filtre') }}">
+                                        <i class="fas fa-times"></i>
+                                    </button>
+                                </span>
+                            </template>
+                        </div>
+                    </div>
+                @endif
             </div>
 
             @includeIf('PkgSessions::sessionFormation.custom.slots.before_table')
@@ -360,48 +428,48 @@
     {{-- Modales empilées des sous-CRUD (edit_has_many), déclarées comme modales ActiveUI sœurs de niveau racine --}}
     @can('index-sessionValidation')
     @include('PkgSessions::sessionValidation._fields', [
-        'channel' => 'sessionFormation.sessionValidations',
-        'modalIdPrefix' => 'sessionFormation-sessionValidations',
+        'channel' => $channel . '.sessionValidations',
+        'modalIdPrefix' => $modalIdPrefix . '-sessionValidations',
         'lockedFields' => ['session_formation_id'],
         'editableFields' => [],
         'workflowValidationSessions' => $workflowValidationSessions ?? collect(),
         'users' => $users ?? collect(),
     ])
     @include('PkgSessions::sessionValidation._show', [
-        'channel' => 'sessionFormation.sessionValidations',
-        'modalIdPrefix' => 'sessionFormation-sessionValidations',
+        'channel' => $channel . '.sessionValidations',
+        'modalIdPrefix' => $modalIdPrefix . '-sessionValidations',
     ])
     @endcan
     @can('index-alignementUa')
     @include('PkgSessions::alignementUa._fields', [
-        'channel' => 'sessionFormation.alignementUas',
-        'modalIdPrefix' => 'sessionFormation-alignementUas',
+        'channel' => $channel . '.alignementUas',
+        'modalIdPrefix' => $modalIdPrefix . '-alignementUas',
         'lockedFields' => ['session_formation_id'],
         'editableFields' => [],
         'uniteApprentissages' => $uniteApprentissages ?? collect(),
     ])
     @include('PkgSessions::alignementUa._show', [
-        'channel' => 'sessionFormation.alignementUas',
-        'modalIdPrefix' => 'sessionFormation-alignementUas',
+        'channel' => $channel . '.alignementUas',
+        'modalIdPrefix' => $modalIdPrefix . '-alignementUas',
     ])
     @endcan
     @can('index-livrableSession')
     @include('PkgSessions::livrableSession._fields', [
-        'channel' => 'sessionFormation.livrableSessions',
-        'modalIdPrefix' => 'sessionFormation-livrableSessions',
+        'channel' => $channel . '.livrableSessions',
+        'modalIdPrefix' => $modalIdPrefix . '-livrableSessions',
         'lockedFields' => ['session_formation_id'],
         'editableFields' => [],
         'natureLivrables' => $natureLivrables ?? collect(),
     ])
     @include('PkgSessions::livrableSession._show', [
-        'channel' => 'sessionFormation.livrableSessions',
-        'modalIdPrefix' => 'sessionFormation-livrableSessions',
+        'channel' => $channel . '.livrableSessions',
+        'modalIdPrefix' => $modalIdPrefix . '-livrableSessions',
     ])
     @endcan
     @can('index-projet')
     @include('PkgCreationProjet::projet._fields', [
-        'channel' => 'sessionFormation.projets',
-        'modalIdPrefix' => 'sessionFormation-projets',
+        'channel' => $channel . '.projets',
+        'modalIdPrefix' => $modalIdPrefix . '-projets',
         'lockedFields' => ['session_formation_id'],
         'editableFields' => [],
         'formateurs' => $formateurs ?? collect(),
@@ -409,40 +477,40 @@
         'groupes' => $groupes ?? collect(),
     ])
     @include('PkgCreationProjet::projet._show', [
-        'channel' => 'sessionFormation.projets',
-        'modalIdPrefix' => 'sessionFormation-projets',
+        'channel' => $channel . '.projets',
+        'modalIdPrefix' => $modalIdPrefix . '-projets',
     ])
     @endcan
     @can('index-livrable')
     @include('PkgCreationProjet::livrable._fields', [
-        'channel' => 'sessionFormation.projets.livrables',
-        'modalIdPrefix' => 'sessionFormation-projets-livrables',
+        'channel' => $channel . '.projets.livrables',
+        'modalIdPrefix' => $modalIdPrefix . '-projets-livrables',
         'lockedFields' => ['projet_id'],
         'editableFields' => [],
         'natureLivrables' => $natureLivrables ?? collect(),
         'taches' => $taches ?? collect(),
     ])
     @include('PkgCreationProjet::livrable._show', [
-        'channel' => 'sessionFormation.projets.livrables',
-        'modalIdPrefix' => 'sessionFormation-projets-livrables',
+        'channel' => $channel . '.projets.livrables',
+        'modalIdPrefix' => $modalIdPrefix . '-projets-livrables',
     ])
     @endcan
     @can('index-resource')
     @include('PkgCreationProjet::resource._fields', [
-        'channel' => 'sessionFormation.projets.resources',
-        'modalIdPrefix' => 'sessionFormation-projets-resources',
+        'channel' => $channel . '.projets.resources',
+        'modalIdPrefix' => $modalIdPrefix . '-projets-resources',
         'lockedFields' => ['projet_id'],
         'editableFields' => [],
     ])
     @include('PkgCreationProjet::resource._show', [
-        'channel' => 'sessionFormation.projets.resources',
-        'modalIdPrefix' => 'sessionFormation-projets-resources',
+        'channel' => $channel . '.projets.resources',
+        'modalIdPrefix' => $modalIdPrefix . '-projets-resources',
     ])
     @endcan
     @can('index-affectationProjet')
     @include('PkgRealisationProjets::affectationProjet._fields', [
-        'channel' => 'sessionFormation.projets.affectationProjets',
-        'modalIdPrefix' => 'sessionFormation-projets-affectationProjets',
+        'channel' => $channel . '.projets.affectationProjets',
+        'modalIdPrefix' => $modalIdPrefix . '-projets-affectationProjets',
         'lockedFields' => ['projet_id'],
         'editableFields' => [],
         'groupes' => $groupes ?? collect(),
@@ -450,41 +518,41 @@
         'evaluateurs' => $evaluateurs ?? collect(),
     ])
     @include('PkgRealisationProjets::affectationProjet._show', [
-        'channel' => 'sessionFormation.projets.affectationProjets',
-        'modalIdPrefix' => 'sessionFormation-projets-affectationProjets',
+        'channel' => $channel . '.projets.affectationProjets',
+        'modalIdPrefix' => $modalIdPrefix . '-projets-affectationProjets',
     ])
     @endcan
     @can('index-mobilisationUa')
     @include('PkgCreationProjet::mobilisationUa._fields', [
-        'channel' => 'sessionFormation.projets.mobilisationUas',
-        'modalIdPrefix' => 'sessionFormation-projets-mobilisationUas',
+        'channel' => $channel . '.projets.mobilisationUas',
+        'modalIdPrefix' => $modalIdPrefix . '-projets-mobilisationUas',
         'lockedFields' => ['projet_id'],
         'editableFields' => [],
         'uniteApprentissages' => $uniteApprentissages ?? collect(),
     ])
     @include('PkgCreationProjet::mobilisationUa._show', [
-        'channel' => 'sessionFormation.projets.mobilisationUas',
-        'modalIdPrefix' => 'sessionFormation-projets-mobilisationUas',
+        'channel' => $channel . '.projets.mobilisationUas',
+        'modalIdPrefix' => $modalIdPrefix . '-projets-mobilisationUas',
     ])
     @endcan
     @can('index-equipeProjet')
     @include('PkgCreationProjet::equipeProjet._fields', [
-        'channel' => 'sessionFormation.projets.equipeProjets',
-        'modalIdPrefix' => 'sessionFormation-projets-equipeProjets',
+        'channel' => $channel . '.projets.equipeProjets',
+        'modalIdPrefix' => $modalIdPrefix . '-projets-equipeProjets',
         'lockedFields' => ['projet_id'],
         'editableFields' => [],
         'sysColors' => $sysColors ?? collect(),
         'apprenants' => $apprenants ?? collect(),
     ])
     @include('PkgCreationProjet::equipeProjet._show', [
-        'channel' => 'sessionFormation.projets.equipeProjets',
-        'modalIdPrefix' => 'sessionFormation-projets-equipeProjets',
+        'channel' => $channel . '.projets.equipeProjets',
+        'modalIdPrefix' => $modalIdPrefix . '-projets-equipeProjets',
     ])
     @endcan
     @can('index-tache')
     @include('PkgCreationTache::tache._fields', [
-        'channel' => 'sessionFormation.projets.taches',
-        'modalIdPrefix' => 'sessionFormation-projets-taches',
+        'channel' => $channel . '.projets.taches',
+        'modalIdPrefix' => $modalIdPrefix . '-projets-taches',
         'lockedFields' => ['projet_id'],
         'editableFields' => [],
         'equipeProjets' => $equipeProjets ?? collect(),
@@ -496,11 +564,12 @@
         'livrables' => $livrables ?? collect(),
     ])
     @include('PkgCreationTache::tache._show', [
-        'channel' => 'sessionFormation.projets.taches',
-        'modalIdPrefix' => 'sessionFormation-projets-taches',
+        'channel' => $channel . '.projets.taches',
+        'modalIdPrefix' => $modalIdPrefix . '-projets-taches',
     ])
     @endcan
 @endif
+@includeIf('PkgSessions::sessionFormation.custom.slots.scripts')
 @show
 @php
     if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {

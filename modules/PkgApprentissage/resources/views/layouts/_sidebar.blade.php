@@ -9,7 +9,7 @@
             <li class="nav-item" id="menu-realisationCompetences">
                 <a href="{{ route('realisationCompetences.index') }}" 
                    class="nav-link {{ Request::is('admin/PkgApprentissage/realisationCompetences') ? 'active' : '' }}">
-                    <i class="nav-icon fa-table"></i>
+                    <i class="nav-icon fas fa-table"></i>
                     <p>{{__('PkgApprentissage::realisationCompetence.plural')}}</p>
                 </a>
             </li>
@@ -18,7 +18,7 @@
             <li class="nav-item" id="menu-realisationMicroCompetences">
                 <a href="{{ route('realisationMicroCompetences.index') }}" 
                    class="nav-link {{ Request::is('admin/PkgApprentissage/realisationMicroCompetences') ? 'active' : '' }}">
-                    <i class="nav-icon fa-table"></i>
+                    <i class="nav-icon fas fa-table"></i>
                     <p>{{__('PkgApprentissage::realisationMicroCompetence.plural')}}</p>
                 </a>
             </li>
@@ -27,7 +27,7 @@
             <li class="nav-item" id="menu-realisationModules">
                 <a href="{{ route('realisationModules.index') }}" 
                    class="nav-link {{ Request::is('admin/PkgApprentissage/realisationModules') ? 'active' : '' }}">
-                    <i class="nav-icon fa-table"></i>
+                    <i class="nav-icon fas fa-table"></i>
                     <p>{{__('PkgApprentissage::realisationModule.plural')}}</p>
                 </a>
             </li>
@@ -46,7 +46,7 @@
             @can('index-realisationCompetence') 
             <li class="nav-item" id="menu-realisationCompetences">
                 <a href="{{ route('realisationCompetences.index') }}" class="nav-link {{ Request::is('admin/PkgApprentissage/realisationCompetences') ? 'active' : '' }}">
-                    <i class="nav-icon fa-table"></i>
+                    <i class="nav-icon fas fa-table"></i>
                     <p>{{__('PkgApprentissage::realisationCompetence.plural')}}</p>
                 </a>
             </li>
@@ -54,7 +54,7 @@
             @can('index-realisationMicroCompetence') 
             <li class="nav-item" id="menu-realisationMicroCompetences">
                 <a href="{{ route('realisationMicroCompetences.index') }}" class="nav-link {{ Request::is('admin/PkgApprentissage/realisationMicroCompetences') ? 'active' : '' }}">
-                    <i class="nav-icon fa-table"></i>
+                    <i class="nav-icon fas fa-table"></i>
                     <p>{{__('PkgApprentissage::realisationMicroCompetence.plural')}}</p>
                 </a>
             </li>
@@ -62,7 +62,7 @@
             @can('index-realisationModule') 
             <li class="nav-item" id="menu-realisationModules">
                 <a href="{{ route('realisationModules.index') }}" class="nav-link {{ Request::is('admin/PkgApprentissage/realisationModules') ? 'active' : '' }}">
-                    <i class="nav-icon fa-table"></i>
+                    <i class="nav-icon fas fa-table"></i>
                     <p>{{__('PkgApprentissage::realisationModule.plural')}}</p>
                 </a>
             </li>

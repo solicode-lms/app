@@ -73,6 +73,27 @@ class RealisationUaPrototypeService extends BaseRealisationUaPrototypeService
     }
 
     /**
+     * Synchronise la note de chaque tâche parente concernée après une édition en masse des unités.
+     */
+    public function bulkUpdateJob(string $token, array $ids, array $champsCoches, array $valeursChamps): string
+    {
+        $result = parent::bulkUpdateJob($token, $ids, $champsCoches, $valeursChamps);
+
+        $rtIds = RealisationUaPrototype::query()
+            ->whereIn('id', array_map('intval', $ids))
+            ->whereNotNull('realisation_tache_id')
+            ->distinct()
+            ->pluck('realisation_tache_id');
+
+        $rtService = app(RealisationTacheService::class);
+        foreach ($rtIds as $rtId) {
+            $rtService->syncGlobalNoteFromUaUnits((int) $rtId, 'prototype');
+        }
+
+        return $result;
+    }
+
+    /**
      * Synchronise immédiatement la note globale de la tâche parente et la proposition sur RealisationUaProjet.
      */
     public function afterUpdateRules($item, $id = null): void

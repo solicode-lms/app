@@ -90,7 +90,7 @@
                     :class="{ 'is-active': activeTab === 'historiqueRealisationTaches' }"
                     :aria-selected="(activeTab === 'historiqueRealisationTaches').toString()"
                     @click="activeTab = 'historiqueRealisationTaches'">
-                <i class="fa-table text-xs"></i>
+                <i class="fas fa-table text-xs"></i>
                 <span>{{ __('PkgRealisationTache::historiqueRealisationTache.plural') }}</span>
             </button>
             @endcan
@@ -102,7 +102,7 @@
                     :class="{ 'is-active': activeTab === 'realisationUaProjets' }"
                     :aria-selected="(activeTab === 'realisationUaProjets').toString()"
                     @click="activeTab = 'realisationUaProjets'">
-                <i class="fa-table text-xs"></i>
+                <i class="fas fa-table text-xs"></i>
                 <span>{{ __('PkgApprentissage::realisationUaProjet.plural') }}</span>
             </button>
             @endcan
@@ -114,7 +114,7 @@
                     :class="{ 'is-active': activeTab === 'realisationUaPrototypes' }"
                     :aria-selected="(activeTab === 'realisationUaPrototypes').toString()"
                     @click="activeTab = 'realisationUaPrototypes'">
-                <i class="fa-table text-xs"></i>
+                <i class="fas fa-table text-xs"></i>
                 <span>{{ __('PkgApprentissage::realisationUaPrototype.plural') }}</span>
             </button>
             @endcan
