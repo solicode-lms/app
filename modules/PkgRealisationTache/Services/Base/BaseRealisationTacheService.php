@@ -30,29 +30,31 @@ class BaseRealisationTacheService extends Base3Service
      * @var array<int, string>
      */
     protected array $fieldsSearchable = [
-        'tache_id',
-        'etat_realisation_tache_id',
-        'realisation_projet_id',
         'dateDebut',
         'dateFin',
-        'remarque_evaluateur',
+        'is_parallel_allowed',
+        'reference',
+        'realisation_projet_id',
+        'tache_id',
+        'etat_realisation_tache_id',
         'note',
         'is_live_coding',
         'cache_nombre_revisions',
+        'is_rattrapage',
         'cache_date_entree_file',
         'remarques_formateur',
+        'remarque_evaluateur',
         'cache_date_debut_live_coding',
         'remarques_apprenant',
         'cache_delai_attente_minutes',
         'cache_session_live_coding_id',
         'tache_affectation_id',
-        'reference',
     ];
 
-    protected array $index_with_relations = ['tache', 'etatRealisationTache.sysColor', 'realisationProjet', 'tacheAffectation'];
-    protected array $booleanFields = ['is_live_coding'];
+    protected array $index_with_relations = ['realisationProjet', 'tache', 'etatRealisationTache', 'tacheAffectation'];
+    protected array $booleanFields = ['is_parallel_allowed', 'is_live_coding', 'is_rattrapage'];
     protected array $dateTimeFields = ['dateDebut', 'dateFin', 'cache_date_entree_file', 'cache_date_debut_live_coding'];
-    protected array $manyToOneMeta = ['tache' => 'titre', 'etatRealisationTache' => 'nom', 'realisationProjet' => 'id', 'tacheAffectation' => 'id'];
+    protected array $manyToOneMeta = ['realisationProjet' => 'id', 'tache' => 'titre', 'etatRealisationTache' => 'nom', 'tacheAffectation' => 'id'];
     protected string $labelAttribute = 'id';
     protected array $readOnlyFields = ['tache_id'];
 
@@ -81,14 +83,16 @@ class BaseRealisationTacheService extends Base3Service
     public function editableFieldsByRoles(): array
     {
         return [
-            'tache_id' => ['admin'],
-            'etat_realisation_tache_id' => ['apprenant', 'formateur', 'admin'],
-            'realisation_projet_id' => ['admin'],
             'dateDebut' => ['admin'],
             'dateFin' => ['admin'],
+            'realisation_projet_id' => ['admin'],
+            'tache_id' => ['admin'],
+            'etat_realisation_tache_id' => ['apprenant', 'formateur', 'admin'],
             'note' => ['formateur', 'evaluateur'],
             'is_live_coding' => ['formateur', 'admin'],
+            'is_rattrapage' => ['formateur', 'admin-formateur', 'responsable-formation', 'root'],
             'remarques_formateur' => ['formateur'],
+            'remarque_evaluateur' => ['evaluateur'],
             'remarques_apprenant' => ['apprenant', 'formateur', 'admin'],
             'tache_affectation_id' => ['root'],
         ];
@@ -100,6 +104,18 @@ class BaseRealisationTacheService extends Base3Service
     public function initFieldsFilterable(): void
     {
         $this->fieldsFilterable = [];
+
+        $realisationProjetService = new RealisationProjetService();
+        $realisationProjetIds = $this->getAvailableFilterValues('realisation_projet_id');
+        $realisationProjets = $realisationProjetService->getByIds($realisationProjetIds);
+
+        $this->fieldsFilterable[] = $this->generateManyToOneFilter(
+            __('PkgRealisationProjets::realisationProjet.plural'),
+            'realisation_projet_id',
+            RealisationProjet::class,
+            'id',
+            $realisationProjets
+        );
 
         $tacheService = new TacheService();
         $tacheIds = $this->getAvailableFilterValues('tache_id');
@@ -123,18 +139,6 @@ class BaseRealisationTacheService extends Base3Service
             EtatRealisationTache::class,
             'nom',
             $etatRealisationTaches
-        );
-
-        $realisationProjetService = new RealisationProjetService();
-        $realisationProjetIds = $this->getAvailableFilterValues('realisation_projet_id');
-        $realisationProjets = $realisationProjetService->getByIds($realisationProjetIds);
-
-        $this->fieldsFilterable[] = $this->generateManyToOneFilter(
-            __('PkgRealisationProjets::realisationProjet.plural'),
-            'realisation_projet_id',
-            RealisationProjet::class,
-            'id',
-            $realisationProjets
         );
 
         $tacheAffectationService = new TacheAffectationService();
@@ -164,8 +168,13 @@ class BaseRealisationTacheService extends Base3Service
                 'icon' => 'fas fa-table',
             ],
             [
+                'type' => 'kanban',
+                'label' => 'Vue Kanban',
+                'icon' => 'fas fa-columns',
+            ],
+            [
                 'type' => 'table-evaluation',
-                'label' => 'Vue évaluation',
+                'label' => 'Vue Évaluation',
                 'icon' => 'fas fa-clipboard-check',
             ],
         ];

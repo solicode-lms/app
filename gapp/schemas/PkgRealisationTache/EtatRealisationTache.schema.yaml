@@ -60,12 +60,17 @@ columns:
     nullable: false
     field_order: 10
     relation: workflow_tache
+  workflow_code:
+    reference: EtatRealisationTache_workflow_code
+    type: String
+    nullable: true
+    field_order: 11
   ordre:
     reference: EtatRealisationTache_ordre
     type: Integer
     nullable: false
     default: '0'
-    field_order: 11
+    field_order: 12
 relations:
   formateur:
     reference: etat_realisation_taches_formateurs_formateur_id_m2o
@@ -106,7 +111,7 @@ relations:
     column_name: ancien_etat_realisation_tache_id
     referenced_table: etat_realisation_taches
     referenced_column: id
-    field_order: 12
+    field_order: 13
   realisation_taches:
     reference: realisation_taches_etat_realisation_taches_etat_realisation_tache_id_m2o
     field_reference: etat_realisation_taches_hasMany_realisation_taches_etat_realisation_tache_id
@@ -116,4 +121,4 @@ relations:
     column_name: etat_realisation_tache_id
     referenced_table: etat_realisation_taches
     referenced_column: id
-    field_order: 13
+    field_order: 14

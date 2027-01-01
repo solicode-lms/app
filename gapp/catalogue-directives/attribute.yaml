@@ -786,6 +786,16 @@ directives:
     legacy_keys:
       - dynamicFieldVisibility
       - viewFormFieldVisibleIf
+  - id: attribute.x_show
+    slug: x_show
+    scope: attribute
+    category: attribute.reactive
+    title_fr: Condition Alpine d'affichage du champ
+    type: String
+    is_implemented: true
+    description: Expression Alpine combinée avec canEditField(...) pour afficher ou masquer tout le groupe du champ dans _fields.
+    default_value: null
+    example_value: mode !== 'edit'
   - id: attribute.disabled_when
     slug: disabled_when
     scope: attribute

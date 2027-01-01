@@ -32,43 +32,47 @@ class BaseRealisationTacheExport implements FromCollection, WithHeadings, Should
     {
         if ($this->format === 'csv') {
             return [
-                'tache_reference' => 'tache_reference',
-                'etat_realisation_tache_reference' => 'etat_realisation_tache_reference',
-                'realisation_projet_reference' => 'realisation_projet_reference',
                 'dateDebut' => 'dateDebut',
                 'dateFin' => 'dateFin',
-                'remarque_evaluateur' => 'remarque_evaluateur',
+                'is_parallel_allowed' => 'is_parallel_allowed',
+                'reference' => 'reference',
+                'realisation_projet_reference' => 'realisation_projet_reference',
+                'tache_reference' => 'tache_reference',
+                'etat_realisation_tache_reference' => 'etat_realisation_tache_reference',
                 'note' => 'note',
                 'is_live_coding' => 'is_live_coding',
                 'cache_nombre_revisions' => 'cache_nombre_revisions',
+                'is_rattrapage' => 'is_rattrapage',
                 'cache_date_entree_file' => 'cache_date_entree_file',
                 'remarques_formateur' => 'remarques_formateur',
+                'remarque_evaluateur' => 'remarque_evaluateur',
                 'cache_date_debut_live_coding' => 'cache_date_debut_live_coding',
                 'remarques_apprenant' => 'remarques_apprenant',
                 'cache_delai_attente_minutes' => 'cache_delai_attente_minutes',
                 'cache_session_live_coding_id' => 'cache_session_live_coding_id',
                 'tache_affectation_reference' => 'tache_affectation_reference',
-                'reference' => 'reference',
             ];
         } else {
             return [
-                'tache_reference' => __('PkgCreationTache::tache.singular'),
-                'etat_realisation_tache_reference' => __('PkgRealisationTache::etatRealisationTache.singular'),
-                'realisation_projet_reference' => __('PkgRealisationProjets::realisationProjet.singular'),
                 'dateDebut' => __('PkgRealisationTache::realisationTache.dateDebut'),
                 'dateFin' => __('PkgRealisationTache::realisationTache.dateFin'),
-                'remarque_evaluateur' => __('PkgRealisationTache::realisationTache.remarque_evaluateur'),
+                'is_parallel_allowed' => __('PkgRealisationTache::realisationTache.is_parallel_allowed'),
+                'reference' => __('Core::msg.reference'),
+                'realisation_projet_reference' => __('PkgRealisationProjets::realisationProjet.singular'),
+                'tache_reference' => __('PkgCreationTache::tache.singular'),
+                'etat_realisation_tache_reference' => __('PkgRealisationTache::etatRealisationTache.singular'),
                 'note' => __('PkgRealisationTache::realisationTache.note'),
                 'is_live_coding' => __('PkgRealisationTache::realisationTache.is_live_coding'),
                 'cache_nombre_revisions' => __('PkgRealisationTache::realisationTache.cache_nombre_revisions'),
+                'is_rattrapage' => __('PkgRealisationTache::realisationTache.is_rattrapage'),
                 'cache_date_entree_file' => __('PkgRealisationTache::realisationTache.cache_date_entree_file'),
                 'remarques_formateur' => __('PkgRealisationTache::realisationTache.remarques_formateur'),
+                'remarque_evaluateur' => __('PkgRealisationTache::realisationTache.remarque_evaluateur'),
                 'cache_date_debut_live_coding' => __('PkgRealisationTache::realisationTache.cache_date_debut_live_coding'),
                 'remarques_apprenant' => __('PkgRealisationTache::realisationTache.remarques_apprenant'),
                 'cache_delai_attente_minutes' => __('PkgRealisationTache::realisationTache.cache_delai_attente_minutes'),
                 'cache_session_live_coding_id' => __('PkgRealisationTache::realisationTache.cache_session_live_coding_id'),
                 'tache_affectation_reference' => __('PkgRealisationTache::tacheAffectation.singular'),
-                'reference' => __('Core::msg.reference'),
             ];
         }
     }
@@ -80,23 +84,25 @@ class BaseRealisationTacheExport implements FromCollection, WithHeadings, Should
     {
         return $this->data->map(function ($realisationTache) {
             return [
-                'tache_reference' => $realisationTache->tache?->reference,
-                'etat_realisation_tache_reference' => $realisationTache->etatRealisationTache?->reference,
-                'realisation_projet_reference' => $realisationTache->realisationProjet?->reference,
                 'dateDebut' => $realisationTache->dateDebut,
                 'dateFin' => $realisationTache->dateFin,
-                'remarque_evaluateur' => $realisationTache->remarque_evaluateur,
+                'is_parallel_allowed' => $realisationTache->is_parallel_allowed ? '1' : '0',
+                'reference' => $realisationTache->reference,
+                'realisation_projet_reference' => $realisationTache->realisationProjet?->reference,
+                'tache_reference' => $realisationTache->tache?->reference,
+                'etat_realisation_tache_reference' => $realisationTache->etatRealisationTache?->reference,
                 'note' => $realisationTache->note,
                 'is_live_coding' => $realisationTache->is_live_coding ? '1' : '0',
                 'cache_nombre_revisions' => (string) $realisationTache->cache_nombre_revisions,
+                'is_rattrapage' => $realisationTache->is_rattrapage ? '1' : '0',
                 'cache_date_entree_file' => $realisationTache->cache_date_entree_file,
                 'remarques_formateur' => $realisationTache->remarques_formateur,
+                'remarque_evaluateur' => $realisationTache->remarque_evaluateur,
                 'cache_date_debut_live_coding' => $realisationTache->cache_date_debut_live_coding,
                 'remarques_apprenant' => $realisationTache->remarques_apprenant,
                 'cache_delai_attente_minutes' => (string) $realisationTache->cache_delai_attente_minutes,
                 'cache_session_live_coding_id' => $realisationTache->cache_session_live_coding_id,
                 'tache_affectation_reference' => $realisationTache->tacheAffectation?->reference,
-                'reference' => $realisationTache->reference,
             ];
         });
     }

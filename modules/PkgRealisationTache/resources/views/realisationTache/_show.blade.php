@@ -31,35 +31,9 @@
                 <span>{{ __('Informations générales') }}</span>
             </h5>
             <div class="grid grid-cols-1 gap-3 md:grid-cols-12">
-                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                <div class="md:col-span-12 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
                     <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgCreationTache::tache.singular')) }}</span>
                     <span class="text-sm font-medium" style="color: var(--aui-text);" x-text="item.tache_titre || '—'"></span>
-                </div>
-
-
-                <div class="md:col-span-12 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
-                    <span class="mb-1.5 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgRealisationTache::realisationTache.travail_a_faire')) }}</span>
-                    <div class="text-sm leading-relaxed"
-                         style="color: var(--aui-text);"
-                         x-html="item.travail_a_faire ? item.travail_a_faire : '<span style=&quot;color: var(--aui-text-muted)&quot;>—</span>'"></div>
-                </div>
-
-
-            </div>
-            <h5 class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide" style="color: var(--aui-text-muted);">
-                <i class="fas fa-info-circle"></i>
-                <span>{{ __('Dates de réalisation') }}</span>
-            </h5>
-            <div class="grid grid-cols-1 gap-3 md:grid-cols-12">
-                <div class="md:col-span-3 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
-                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgRealisationTache::realisationTache.dateDebut')) }}</span>
-                    <span class="text-sm" style="color: var(--aui-text);" x-text="item.dateDebut || '—'"></span>
-                </div>
-
-
-                <div class="md:col-span-3 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
-                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgRealisationTache::realisationTache.dateFin')) }}</span>
-                    <span class="text-sm" style="color: var(--aui-text);" x-text="item.dateFin || '—'"></span>
                 </div>
 
 
@@ -71,10 +45,7 @@
             <div class="grid grid-cols-1 gap-3 md:grid-cols-12">
                 <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
                     <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgRealisationTache::etatRealisationTache.singular')) }}</span>
-                    <span class="inline-flex items-center text-sm font-medium"
-                          style="color: var(--aui-text);"
-                          :style="item.etatRealisationTache_color ? { borderLeft: '3px solid ' + item.etatRealisationTache_color, paddingLeft: '0.5rem' } : {}"
-                          x-text="item.etatRealisationTache_nom || '—'"></span>
+                    <span class="text-sm font-medium" style="color: var(--aui-text);" x-text="item.etatRealisationTache_nom || '—'"></span>
                 </div>
 
 
@@ -87,12 +58,42 @@
 
 
             </div>
-            <h5 class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide" style="color: var(--aui-text-muted);">
-                <i class="fas fa-info-circle"></i>
-                <span>{{ __('Remarques') }}</span>
-            </h5>
             <div class="grid grid-cols-1 gap-3 md:grid-cols-12">
                 <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgRealisationTache::realisationTache.dateDebut')) }}</span>
+                    <span class="text-sm" style="color: var(--aui-text);" x-text="item.dateDebut || '—'"></span>
+                </div>
+
+
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgRealisationTache::realisationTache.dateFin')) }}</span>
+                    <span class="text-sm" style="color: var(--aui-text);" x-text="item.dateFin || '—'"></span>
+                </div>
+
+
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgRealisationTache::realisationTache.is_parallel_allowed')) }}</span>
+                    <span class="aui-badge aui-badge-dot"
+                          :class="item.is_parallel_allowed ? 'aui-badge-success' : 'aui-badge-neutral'"
+                          x-text="item.is_parallel_allowed ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
+                </div>
+
+
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgRealisationTache::realisationTache.reference')) }}</span>
+                    <span class="aui-badge aui-badge-neutral aui-tabular" x-text="item.reference || '—'"></span>
+                </div>
+
+
+                <div class="md:col-span-1 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1.5 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgRealisationTache::realisationTache.travail_a_faire')) }}</span>
+                    <div class="text-sm leading-relaxed"
+                         style="color: var(--aui-text);"
+                         x-html="item.travail_a_faire ? item.travail_a_faire : '<span style=&quot;color: var(--aui-text-muted)&quot;>—</span>'"></div>
+                </div>
+
+
+                <div class="md:col-span-12 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
                     <span class="mb-1.5 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgRealisationTache::realisationTache.remarques_formateur')) }}</span>
                     <div class="text-sm leading-relaxed"
                          style="color: var(--aui-text);"
@@ -100,19 +101,11 @@
                 </div>
 
 
-                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                <div class="md:col-span-12 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
                     <span class="mb-1.5 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgRealisationTache::realisationTache.remarques_apprenant')) }}</span>
                     <div class="text-sm leading-relaxed"
                          style="color: var(--aui-text);"
                          x-html="item.remarques_apprenant ? item.remarques_apprenant : '<span style=&quot;color: var(--aui-text-muted)&quot;>—</span>'"></div>
-                </div>
-
-
-            </div>
-            <div class="grid grid-cols-1 gap-3 md:grid-cols-12">
-                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
-                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgRealisationTache::realisationTache.reference')) }}</span>
-                    <span class="aui-badge aui-badge-neutral aui-tabular" x-text="item.reference || '—'"></span>
                 </div>
 
 
@@ -324,10 +317,11 @@
                     </div>
                 </template>
             </div>
+            @includeIf('PkgRealisationTache::realisationTache.custom.slots.show_bottom')
         </div>
 
         <div class="aui-modal-footer justify-between">
-            <div>
+            <div class="flex items-center gap-2">
                 <button type="button"
                         class="aui-btn aui-btn-danger-soft"
                         x-show="permissionsByItem.delete"

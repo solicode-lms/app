@@ -4,7 +4,7 @@
     $isMany = $isMany ?? false;
     $channelSlug = $channelSlug ?? 'realisationTache';
     $lockedFields = $lockedFields ?? [];
-    $visibleColCount = 3;
+    $visibleColCount = 4;
     if (!in_array('tache_id', $lockedFields, true)) {
         $visibleColCount++;
     }
@@ -16,7 +16,7 @@
 @section('realisationTache-table')
 <div id="{{ $channelSlug }}-data-container" class="data-container relative">
     <div class="crud-card-body overflow-x-auto" id="{{ $channelSlug }}-crud-card-body">
-        <table class="aui-table">
+        <table class="aui-table aui-table-rich w-full">
             <thead>
                 <tr>
                     <th class="w-10 text-center">
@@ -48,6 +48,9 @@
                         </span>
                     </th>
                     @endif
+                    <th>
+                        {{ __('Progression classe') }}
+                    </th>
                     <th :class="sortClass('nombre_livrables')" @click="toggleSort('nombre_livrables')">
                         <span class="inline-flex items-center gap-1.5">
                             <span>{{ ucfirst(__('PkgRealisationTache::realisationTache.nombre_livrables')) }}</span>
@@ -78,7 +81,7 @@
                 </template>
 
                 <template x-for="item in items" :key="item.id">
-                    <tr :id="'{{ $channelSlug }}-row-' + item.id" :data-id="item.id">
+                    <tr :id="'{{ $channelSlug }}-row-' + item.id" :data-id="item.id" :class="{ 'is-selected': selectedIds.includes(item.id) }">
                         <td class="text-center">
                             <template x-if="permissions.edit || permissions.destroy">
                                 <input
@@ -92,8 +95,11 @@
 
                         @if(!in_array('tache_id', $lockedFields ?? [], true))
                         <td>
-                                <span class="aui-badge aui-badge-neutral" x-show="(item.tache_toString || item.tache_titre)" x-text="item.tache_toString || item.tache_titre"></span>
-                                <span x-show="!(item.tache_toString || item.tache_titre)" style="color: var(--aui-text-muted);">—</span>
+                                @if(view()->exists('PkgRealisationTache::realisationTache.custom.columns.tache_id'))
+                                    @include('PkgRealisationTache::realisationTache.custom.columns.tache_id')
+                                @else
+                                    <span x-text="item.tache_id || '—'"></span>
+                                @endif
                         </td>
                         @endif
 
@@ -124,22 +130,94 @@
                                 </div>
                             </template>
                             <template x-if="!isInlineEditing(item.id, 'etat_realisation_tache_id')">
-                                <span class="inline-flex items-center gap-1.5"
-                                      :style="item.etatRealisationTache_color ? { borderLeft: '3px solid ' + item.etatRealisationTache_color, paddingLeft: '0.5rem' } : {}"
-                                      x-text="item.etatRealisationTache_toString || item.etatRealisationTache_nom || '—'"></span>
+                                @if(view()->exists('PkgRealisationTache::realisationTache.custom.columns.etat_realisation_tache_id'))
+                                    @include('PkgRealisationTache::realisationTache.custom.columns.etat_realisation_tache_id')
+                                @else
+                                    <span x-text="item.etat_realisation_tache_id || '—'"></span>
+                                @endif
                             </template>
                         </td>
                         @endif
 
+                        <td class="max-w-xs whitespace-normal">
+                                @if(view()->exists('PkgRealisationTache::realisationTache.custom.columns.progression_classe'))
+                                    @include('PkgRealisationTache::realisationTache.custom.columns.progression_classe')
+                                @else
+                                    <div class="flex flex-col gap-0.5">
+                                    </div>
+                                @endif
+                        </td>
+
                         <td>
-                                <span class="font-medium" style="color: var(--aui-text);" x-text="item.nombre_livrables || '—'"></span>
+                                @if(view()->exists('PkgRealisationTache::realisationTache.custom.columns.nombre_livrables'))
+                                    @include('PkgRealisationTache::realisationTache.custom.columns.nombre_livrables')
+                                @else
+                                    <span x-text="item.nombre_livrables || '—'"></span>
+                                @endif
                         </td>
 
                         <td class="text-right crud-actions-cell">
-                            <div class="flex items-center justify-end gap-1.5">
-                                <div class="flex items-center gap-1">
+                            <div class="inline-flex items-center justify-end gap-1.5" data-gapp-row-actions="primary_kebab">
+                                <template x-if="item.can_manage_livrables && (item.livrables_manquants_count || 0) > 0">
+                                    <button type="button"
+                                            data-gapp-primary-action="livrables"
+                                            title="Déposer"
+                                            class="aui-btn aui-btn-soft aui-btn-xs"
+                                            @click.prevent="window.dispatchEvent(new CustomEvent('realisation-tache:open-livrables', { detail: { channel: channel, item: item } }))">
+                                        <span>{{ __('Déposer') }}</span>
+                                    </button>
+                                </template>
+                                @if(auth()->user()?->hasAnyRole(['formateur', 'evaluateur', 'admin-formateur', 'responsable-formation', 'root']))
+                                <template x-if="permissions.edit && canItem('update', item.id)">
+                                    <a :href="urls.index + '?modal=edit&id=' + item.id"
+                                       @click.prevent="openEdit(item)"
+                                       data-gapp-primary-action="edit"
+                                       class="aui-btn aui-btn-soft aui-btn-xs"
+                                       title="Évaluer">
+                                        <span>{{ __('Évaluer') }}</span>
+                                    </a>
+                                </template>
+                                @endif
+                                @if(auth()->user()?->hasAnyRole(['apprenant']))
+                                <template x-if="permissions.edit && canItem('update', item.id)">
+                                    <a :href="urls.index + '?modal=edit&id=' + item.id"
+                                       @click.prevent="openEdit(item)"
+                                       data-gapp-primary-action="edit"
+                                       class="aui-btn aui-btn-soft aui-btn-xs"
+                                       title="Éditer">
+                                        <span>{{ __('Éditer') }}</span>
+                                    </a>
+                                </template>
+                                @endif
+
+                                <x-ui.row-kebab>
                                     @section('realisationTache-actions-secondary')
+                                    <template x-if="item.can_manage_livrables && (item.livrables_visibles || []).length > 0">
+                                        <button type="button"
+                                                class="aui-kebab-item"
+                                                @click.prevent="close(); window.dispatchEvent(new CustomEvent('realisation-tache:open-livrables', { detail: { channel: channel, item: item } }))">
+                                            <i class="fas fa-file-alt w-3.5 text-center"></i>
+                                            <span>{{ __('Gérer les livrables') }}</span>
+                                        </button>
+                                    </template>
+                                    <template x-if="permissions.show && canItem('view', item.id)">
+                                        <a :href="urls.show.replace(':id', item.id)"
+                                           @click.prevent="close(); openShow(item)"
+                                           class="aui-kebab-item">
+                                            <i class="fas fa-eye w-3.5 text-center"></i>
+                                            <span>{{ __('Core::msg.show') }}</span>
+                                        </a>
+                                    </template>
+                                    <template x-if="permissions.destroy && canItem('delete', item.id)">
+                                        <button type="button"
+                                                @click="close(); deleteItem(item)"
+                                                class="aui-kebab-item aui-kebab-item-danger">
+                                            <i class="fas fa-trash-alt w-3.5 text-center"></i>
+                                            <span>{{ __('Core::msg.delete') }}</span>
+                                        </button>
+                                    </template>
                                     @show
+                                    @includeIf('PkgRealisationTache::realisationTache.custom.slots.row_actions')
                                     @php
                                         if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
                                             (\Closure::bind(function () {
@@ -147,35 +225,7 @@
                                             }, $__env, $__env))();
                                         }
                                     @endphp
-                                </div>
-                                <div class="flex items-center gap-1">
-                                    <template x-if="permissions.edit && canItem('update', item.id)">
-                                        <a :href="urls.index + '?modal=edit&id=' + item.id"
-                                           @click.prevent="openEdit(item)"
-                                           class="aui-btn aui-btn-soft aui-btn-icon-sm"
-                                           title="{{ __('Core::msg.edit') }}">
-                                            <i class="fas fa-pen"></i>
-                                        </a>
-                                    </template>
-
-                                    <template x-if="permissions.show && canItem('view', item.id)">
-                                        <a :href="urls.show.replace(':id', item.id)"
-                                           @click.prevent="openShow(item)"
-                                           class="aui-btn aui-btn-ghost aui-btn-icon-sm"
-                                           title="{{ __('Core::msg.show') }}">
-                                            <i class="fas fa-eye"></i>
-                                        </a>
-                                    </template>
-
-                                    <template x-if="permissions.destroy && canItem('delete', item.id)">
-                                        <button type="button"
-                                                @click="deleteItem(item)"
-                                                class="aui-btn aui-btn-danger-soft aui-btn-icon-sm"
-                                                title="{{ __('Core::msg.delete') }}">
-                                            <i class="fas fa-trash-alt"></i>
-                                        </button>
-                                    </template>
-                                </div>
+                                </x-ui.row-kebab>
                             </div>
                         </td>
                     </tr>

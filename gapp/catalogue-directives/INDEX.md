@@ -1,6 +1,6 @@
 # Index Compact des Directives Gapp (SSOT IA)
 
-> Total : `155` directives (`63` Implémenté, `92` Non impl.) — Généré automatiquement depuis `gapp/catalogue-directives/*.yaml`.
+> Total : `160` directives (`68` Implémenté, `92` Non impl.) — Généré automatiquement depuis `gapp/catalogue-directives/*.yaml`.
 > Détail d'une directive : `gapp directive:show <scope.slug> .` | Appliquer : `gapp directive:set <slug> <valeur> [--project | --entity <E> [--attribute <A> | --relation <R>]] .`
 
 ## Projet (`project` — 7 directives, 0 implémentées)
@@ -12,7 +12,7 @@
 - `default_per_page` [Non impl.] (Integer) — Nombre d'éléments affichés par page sur toutes les listes.
 - `generation_strategy` [Non impl.] (String) — Politique par défaut (generation_gap, overwrite, skip_existing).
 
-## Entité (`entity` — 52 directives, 27 implémentées)
+## Entité (`entity` — 55 directives, 30 implémentées)
 - `label` [Non impl.] (String) — Nom affiché dans les boutons et titres d'édition.
 - `plural_label` [Non impl.] (String) — Nom affiché dans les menus, listes et fils d'Ariane.
 - `description` [Non impl.] (String) — Sous-titre ou texte d'aide affiché en en-tête de page.
@@ -24,6 +24,8 @@
 - `record_title_field` [Implémenté] (String) — Attribut représentant l'objet dans les titres et sélecteurs distants.
 - `views` [Implémenté] (Json) — Active plusieurs modes d'affichage natifs (table, widgets).
 - `default_view` [Implémenté] (String) — Mode d'affichage ouvert initialement sur la page liste (table, widgets).
+- `header_mode` [Implémenté] (String) — Affiche l'en-tête standard ou compact unifié en 1 ligne (standard, unified).
+- `alpine_init` [Implémenté] (String) — Hook Alpine x-init exécuté après dataGrid(...) sur le conteneur principal de liste.
 - `table_columns` [Non impl.] (Json) — Liste et ordre explicite des colonnes visibles.
 - `default_sort` [Non impl.] (Json) — Colonne et sens de tri (asc / desc) appliqués à l'ouverture.
 - `per_page` [Non impl.] (Integer) — Nombre de lignes chargées par page pour cette entité.
@@ -36,6 +38,7 @@
 - `reorderable` [Non impl.] (Json) — Active le drag-and-drop des lignes sur une colonne de position.
 - `soft_deletes_ui` [Non impl.] (Boolean) — Ajoute le filtre Corbeille et les actions de restauration.
 - `table_column_groups` [Implémenté] (Json) — Regroupe plusieurs attributs dans une seule colonne de tableau avec rendu partiel.
+- `table_style` [Implémenté] (String) — Sélectionne la variante CSS du tableau (standard, rich pour lignes multi-lignes avec séparation nette et survol).
 - `form_mode` [Implémenté] (String) — Affichage du formulaire en modal, tiroir latéral droit ou plein écran (modal, drawer, fullscreen).
 - `form_layout` [Non impl.] (String) — Organisation en vue simple (single), sections, tabs ou wizard.
 - `grid_columns` [Non impl.] (Integer) — Nombre de colonnes CSS de la grille du formulaire (ex. 12).
@@ -58,7 +61,7 @@
 - `analytics` [Implémenté] (Json) — Cartes statistiques dynamiques affichées au-dessus de la liste.
 - `data_exchange` [Non impl.] (Json) — Configuration CSV/Excel/PDF, clé de déduplication et modèle d'import.
 - `audit` [Non impl.] (Json) — Suivi des modifications avant/après et onglet Historique.
-- `slots` [Implémenté] (Json) — Chemins de vues injectées aux crochets @includeIf de l'écran (header_actions, before_table, after_table, modals, row_actions, form_top, form_bottom, show_bottom).
+- `slots` [Implémenté] (Json) — Chemins de vues injectées aux crochets @includeIf de l'écran (header_actions, before_table, after_table, modals, row_actions, form_top, form_bottom, form_aside, show_bottom, scripts).
 - `mixins` [Implémenté] (Json) — Liste des fragments de directives YAML (gapp/mixins/<nom>.yaml) fusionnés dans l'entité avant génération.
 - `generation` [Implémenté] (String) — Mode de génération de l'entité (full_crud, embedded_crud, business_only, none).
 - `creation_order` [Implémenté] (Integer) — Ordre de génération des seeders et exports du modèle dans son package.
@@ -66,7 +69,7 @@
 - `storage_file` [Implémenté] (String) — Chemin relatif du fichier ou dossier YAML utilisé lorsque storage_driver vaut yaml.
 - `stat_provider` [Implémenté] (String) — Clé canonique du StatProvider PkgStatistiques utilisée lorsque storage_driver vaut stat.
 
-## Attribut (`attribute` — 72 directives, 31 implémentées)
+## Attribut (`attribute` — 73 directives, 32 implémentées)
 - `label` [Non impl.] (String) — Intitulé principal du champ dans le formulaire et la fiche détail.
 - `short_label` [Non impl.] (String) — Intitulé compact utilisé dans les en-têtes de colonnes.
 - `placeholder` [Implémenté] (String) — Exemple ou consigne affiché dans le champ vide.
@@ -120,6 +123,7 @@
 - `options_source` [Implémenté] (Json) — Filtre dynamiquement un select selon un autre champ ou le contexte d'édition.
 - `on_change` [Implémenté] (String) — Nom de traitement nommé (client FieldHandlerRegistry / window.GappHandlers ou server:<nom> via $namedHandlers).
 - `visible_when` [Non impl.] (Json) — Affiche ou masque le champ selon des conditions sur d'autres champs.
+- `x_show` [Implémenté] (String) — Expression Alpine combinée avec canEditField(...) pour afficher ou masquer tout le groupe du champ dans _fields.
 - `disabled_when` [Non impl.] (Json) — Active ou désactive le champ dynamiquement.
 - `required_when` [Non impl.] (Json) — Rend le champ requis côté client et serveur selon condition.
 - `computed` [Implémenté] (Json) — Recalcule automatiquement les champs cibles lorsque ce champ change.
@@ -140,9 +144,10 @@
 - `css_class` [Non impl.] (String) — Ajoute des classes utilitaires sur le conteneur ou le champ.
 - `discussable` [Implémenté] (Boolean) — Ajoute un bouton 💬 à côté du champ en détail et édition pour ouvrir une discussion ciblée sur cet aspect.
 
-## Relation (`relation` — 24 directives, 5 implémentées)
+## Relation (`relation` — 25 directives, 6 implémentées)
 - `label` [Non impl.] (String) — Intitulé affiché sur le champ, l'onglet ou le bloc Maître-Détail.
 - `display` [Implémenté] (String) — Mode d'affichage Maître-Détail de la relation HasMany en onglet d'édition (relation_manager_tab).
+- `tab_x_show` [Implémenté] (String) — Expression Alpine x-show appliquée au bouton d'onglet EditHasMany dans _fields.
 - `label_field` [Non impl.] (String) — Attribut affiché dans les options de sélection.
 - `subtitle_field` [Non impl.] (String) — Information secondaire affichée sous le libellé dans le sélecteur.
 - `avatar_field` [Non impl.] (String) — Image ou avatar affiché à côté de chaque option.

@@ -74,6 +74,11 @@ class BaseRealisationTacheSeeder extends Seeder
             if ($row) {
 
 
+                $realisation_projet_id = null;
+                if (!empty($row["realisation_projet_reference"])) {
+                    $realisation_projet_id = \Modules\PkgRealisationProjets\Models\RealisationProjet::where('reference', $row["realisation_projet_reference"])
+                        ->value('id');
+                }
                 $tache_id = null;
                 if (!empty($row["tache_reference"])) {
                     $tache_id = \Modules\PkgCreationTache\Models\Tache::where('reference', $row["tache_reference"])
@@ -84,11 +89,6 @@ class BaseRealisationTacheSeeder extends Seeder
                     $etat_realisation_tache_id = \Modules\PkgRealisationTache\Models\EtatRealisationTache::where('reference', $row["etat_realisation_tache_reference"])
                         ->value('id');
                 }
-                $realisation_projet_id = null;
-                if (!empty($row["realisation_projet_reference"])) {
-                    $realisation_projet_id = \Modules\PkgRealisationProjets\Models\RealisationProjet::where('reference', $row["realisation_projet_reference"])
-                        ->value('id');
-                }
                 $tache_affectation_id = null;
                 if (!empty($row["tache_affectation_reference"])) {
                     $tache_affectation_id = \Modules\PkgRealisationTache\Models\TacheAffectation::where('reference', $row["tache_affectation_reference"])
@@ -97,17 +97,19 @@ class BaseRealisationTacheSeeder extends Seeder
 
 
                 $realisationTacheData = [
-                        'tache_id' => $tache_id,
-                        'etat_realisation_tache_id' => $etat_realisation_tache_id,
-                        'realisation_projet_id' => $realisation_projet_id,
                         'dateDebut' => isset($row['dateDebut']) && $row['dateDebut'] !== '' ? $row['dateDebut'] : null,
                         'dateFin' => isset($row['dateFin']) && $row['dateFin'] !== '' ? $row['dateFin'] : null,
-                        'remarque_evaluateur' => isset($row['remarque_evaluateur']) && $row['remarque_evaluateur'] !== '' ? $row['remarque_evaluateur'] : null,
+                        'is_parallel_allowed' => isset($row['is_parallel_allowed']) && $row['is_parallel_allowed'] !== '' ? (bool) $row['is_parallel_allowed'] : false,
+                        'realisation_projet_id' => $realisation_projet_id,
+                        'tache_id' => $tache_id,
+                        'etat_realisation_tache_id' => $etat_realisation_tache_id,
                         'note' => isset($row['note']) && $row['note'] !== '' ? $row['note'] : null,
                         'is_live_coding' => isset($row['is_live_coding']) && $row['is_live_coding'] !== '' ? (bool) $row['is_live_coding'] : false,
                         'cache_nombre_revisions' => isset($row['cache_nombre_revisions']) && $row['cache_nombre_revisions'] !== '' ? $row['cache_nombre_revisions'] : null,
+                        'is_rattrapage' => isset($row['is_rattrapage']) && $row['is_rattrapage'] !== '' ? (bool) $row['is_rattrapage'] : false,
                         'cache_date_entree_file' => isset($row['cache_date_entree_file']) && $row['cache_date_entree_file'] !== '' ? $row['cache_date_entree_file'] : null,
                         'remarques_formateur' => isset($row['remarques_formateur']) && $row['remarques_formateur'] !== '' ? $row['remarques_formateur'] : null,
+                        'remarque_evaluateur' => isset($row['remarque_evaluateur']) && $row['remarque_evaluateur'] !== '' ? $row['remarque_evaluateur'] : null,
                         'cache_date_debut_live_coding' => isset($row['cache_date_debut_live_coding']) && $row['cache_date_debut_live_coding'] !== '' ? $row['cache_date_debut_live_coding'] : null,
                         'remarques_apprenant' => isset($row['remarques_apprenant']) && $row['remarques_apprenant'] !== '' ? $row['remarques_apprenant'] : null,
                         'cache_delai_attente_minutes' => isset($row['cache_delai_attente_minutes']) && $row['cache_delai_attente_minutes'] !== '' ? $row['cache_delai_attente_minutes'] : null,

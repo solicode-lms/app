@@ -274,6 +274,9 @@ class RealisationTacheController extends BaseRealisationTacheController
             'isKanbanApprenantOnly' => $this->isKanbanApprenantOnly($user),
             'kanbanFallbackViewType' => $this->isPureEvaluateur($user) ? 'table-evaluation' : 'table',
             'tachesMeta' => $tachesMeta,
+            'defaultSort' => 'tache_ordre',
+            'defaultDir' => 'asc',
+            'reloadOnViewTypeChange' => false,
             'inactiviteResume' => $inactiviteData['resume'] ?? null,
             'inactiviteSeanceNom' => $inactiviteData['seance_nom'] ?? null,
         ];

@@ -43,6 +43,17 @@ directives:
     strict_values: true
     legacy_keys:
       - editHasMany
+  - id: relation.tab_x_show
+    slug: tab_x_show
+    scope: relation
+    category: relation.display
+    title_fr: Condition Alpine d'affichage d'onglet
+    type: String
+    is_implemented: true
+    description: Expression Alpine x-show appliquée au bouton d'onglet EditHasMany dans _fields.
+    default_value: null
+    example_value: mode === 'edit'
+    value_ui: text
   - id: relation.label_field
     slug: label_field
     scope: relation

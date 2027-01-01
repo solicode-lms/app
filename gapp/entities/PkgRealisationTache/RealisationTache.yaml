@@ -4,7 +4,25 @@ entity:
   creation_order: 50
   hidden_in_menu: false
   form_mode: fullscreen
-  data_scope: true
+  data_scope:
+    - role: formateur
+      ownerRelationPath: RealisationProjet.AffectationProjet.Projet.Formateur.user
+    - role: apprenant
+      ownerRelationPath: RealisationProjet.Apprenant.user
+  header_mode: unified
+  table_style: rich
+  alpine_init: initRealisationTacheGrid($data)
+  views:
+    - type: table
+      label: Vue Tableau
+      icon: fas fa-table
+    - type: kanban
+      label: Vue Kanban
+      icon: fas fa-columns
+    - type: table-evaluation
+      label: Vue Évaluation
+      icon: fas fa-clipboard-check
+  default_view: table
   system_context_scope:
     - key: annee_formation
       column: annee_formation_id
@@ -15,7 +33,31 @@ entity:
       hideInFilters: false
       immutableOnUpdate: false
       autoAssignOnCreate: false
-  sections: true
+  sections:
+    infos:
+      label: Informations générales
+      order: 10
+    etat:
+      label: État
+      order: 20
+  custom_blocks:
+    edit_recap:
+      view: PkgRealisationTache::realisationTache.custom.blocks.edit_recap
+      col_span: 12
+      group: infos
+      order: 2
+      x_show: mode === 'edit'
+    temps_passe:
+      view: PkgRealisationTache::realisationTache.custom.blocks.temps_passe
+      col_span: 6
+      group: etat
+      order: 2
+      x_show: mode === 'edit'
+  table_column_groups:
+    progression_classe:
+      label: Progression classe
+      order: 3
+      customView: progression_classe
   filters:
     layout: inline
     search_size: md
@@ -38,6 +80,10 @@ entity:
     delete: true
     row_style: primary_kebab
     primary_actions:
+      - key: livrables
+        label: Déposer
+        variant: soft
+        icon: null
       - key: edit
         label: Évaluer
         variant: soft
@@ -49,11 +95,30 @@ entity:
           - responsable-formation
           - root
       - key: edit
-        label: Ouvrir
+        label: Éditer
         variant: soft
         icon: null
         roles:
           - apprenant
+  custom_actions:
+    row:
+      - key: livrables
+        actionType: event
+        eventName: realisation-tache:open-livrables
+        eventDetailExpr: '{ channel: channel, item: item }'
+        title: Déposer
+        icon: fas fa-file-upload
+        variant: soft
+        requireEditPermission: false
+        visibleIf: item.can_manage_livrables && (item.livrables_manquants_count || 0) > 0
+      - key: manage_livrables
+        actionType: event
+        eventName: realisation-tache:open-livrables
+        eventDetailExpr: '{ channel: channel, item: item }'
+        title: Gérer les livrables
+        icon: fas fa-file-alt
+        requireEditPermission: false
+        visibleIf: item.can_manage_livrables && (item.livrables_visibles || []).length > 0
 attributes:
   id:
     col_span: 6
@@ -65,20 +130,20 @@ attributes:
       - create
       - edit
     col_span: 0
-    section: true
     sortable: true
     display_order: 0
     required: true
-    editable_for: true
+    editable_for:
+      roles: admin
   dateFin:
     hidden_on:
       - create
       - edit
     col_span: 0
-    section: true
     sortable: true
     display_order: 0
-    editable_for: true
+    editable_for:
+      roles: admin
   nombre_livrables:
     hidden_on:
       - create
@@ -86,14 +151,28 @@ attributes:
       - view
     table_visible: true
     sortable: true
-    display_order: 0
+    display_order: 4
     required: true
+    override_view: nombre_livrables
   is_live_coding:
     col_span: 6
-    section: true
+    section: etat
+    order: 4
+    x_show: $store.rtModals.showLiveCoding(channel, mode)
     sortable: true
     display_order: 11
-    editable_for: true
+    editable_for:
+      roles: formateur, admin
+  is_rattrapage:
+    hidden_on:
+      - view
+    col_span: 6
+    section: etat
+    order: 5
+    sortable: true
+    display_order: 12
+    editable_for:
+      roles: formateur, admin-formateur, responsable-formation, root
   reference:
     col_span: 6
     sortable: true
@@ -112,7 +191,6 @@ attributes:
       - create
       - edit
       - view
-    section: true
     sortable: true
     display_order: 1
     required: true
@@ -120,55 +198,70 @@ attributes:
     readonly_on:
       - create
       - edit
-    col_span: 6
-    section: true
+    col_span: 12
+    section: infos
+    order: 1
+    x_show: mode !== 'edit'
     table_visible: true
     sortable: true
     filterable: true
-    display_order: 0
+    display_order: 1
     sort_by_path: true
     required: true
-    editable_for: true
+    editable_for:
+      roles: admin
+    override_view: tache_id
   note:
     hidden_on:
       - view
     col_span: 6
-    section: true
+    section: etat
+    order: 3
+    x_show: $store.rtModals.hasBareme(channel, mode)
     sortable: true
     display_order: 10
-    editable_for: true
+    editable_for:
+      roles: formateur, evaluateur
+    override_view: note
   remarque_evaluateur:
     hidden_on:
       - view
     widget: richtext
     col_span: 12
-    display_order: 9
+    section: etat
+    order: 6
+    display_order: 13
+    editable_for:
+      roles: evaluateur
   realisation_projet_id:
     hidden_on:
       - create
       - edit
       - view
     col_span: 6
-    section: true
     sortable: true
     filterable: true
     display_order: 0
     required: true
-    editable_for: true
+    editable_for:
+      roles: admin
   etat_realisation_tache_id:
     col_span: 6
-    section: true
+    section: etat
+    order: 1
     table_visible: true
     sortable: true
     filterable: true
-    display_order: 4
+    display_order: 2
     nature:
       nature: badge
     sort_by_path: true
     options_source:
       edit_context: true
     required: true
-    editable_for: true
+    editable_for:
+      roles: apprenant, formateur, admin
+    override_view: etat_realisation_tache_id
   deadline:
     hidden_on:
       - create
@@ -183,7 +276,6 @@ attributes:
       - edit
     widget: richtext
     col_span: 1
-    show_section: true
     display_order: 10
   cache_nombre_revisions:
     hidden_on:
@@ -227,19 +319,25 @@ attributes:
     sortable: true
     display_order: 15
   remarques_formateur:
+    hidden_on:
+      - create
+      - edit
     widget: richtext
     col_span: 0
-    section: true
     sortable: true
     display_order: 12
-    editable_for: true
+    editable_for:
+      roles: formateur
   remarques_apprenant:
+    hidden_on:
+      - create
+      - edit
     widget: richtext
     col_span: 0
-    section: true
     sortable: true
     display_order: 13
-    editable_for: true
+    editable_for:
+      roles: apprenant, formateur, admin
   created_at:
     col_span: 6
     sortable: true
@@ -258,7 +356,8 @@ attributes:
     filterable: true
     display_order: 15
     required: true
-    editable_for: true
+    editable_for:
+      roles: root
 relations:
   commentaire_realisation_taches:
     hidden_on:
@@ -269,12 +368,12 @@ relations:
     sortable: true
     display_order: 19
   evaluation_realisation_taches:
-    col_span: 0
-    display_order: 16
-  historique_realisation_taches:
     hidden_on:
       - create
       - edit
+    col_span: 0
+    display_order: 16
+  historique_realisation_taches:
     col_span: 0
     sortable: true
     display_order: 17
@@ -292,17 +391,21 @@ relations:
     col_span: 12
     display_order: 26
   realisation_chapitres:
+    hidden_on:
+      - create
+      - edit
     col_span: 0
-    section: true
     display_order: 18
   realisation_ua_projets:
     col_span: 0
-    section: true
     display_order: 20
+    display: relation_manager_tab
+    tab_x_show: isRealisationTacheUaTabVisible(@js($tachesMeta ?? []), form.tache_id, 'projet')
   realisation_ua_prototypes:
     col_span: 0
-    section: true
     display_order: 21
+    display: relation_manager_tab
+    tab_x_show: isRealisationTacheUaTabVisible(@js($tachesMeta ?? []), form.tache_id, 'prototype')
   revision_taches:
     hidden_on:
       - create

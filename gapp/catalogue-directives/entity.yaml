@@ -191,6 +191,32 @@ directives:
     strict_values: true
     legacy_keys:
       - viewType
+  - id: entity.header_mode
+    slug: header_mode
+    scope: entity
+    category: entity.list
+    title_fr: Style d'en-tête de liste
+    type: String
+    is_implemented: true
+    description: Affiche l'en-tête standard ou compact unifié en 1 ligne (standard, unified).
+    default_value: standard
+    example_value: unified
+    value_ui: chips_single
+    value_options:
+      - standard
+      - unified
+    strict_values: true
+  - id: entity.alpine_init
+    slug: alpine_init
+    scope: entity
+    category: entity.list
+    title_fr: Expression Alpine x-init sur le DataGrid
+    type: String
+    is_implemented: true
+    description: Hook Alpine x-init exécuté après dataGrid(...) sur le conteneur principal de liste.
+    default_value: null
+    example_value: initCustomGrid($data)
+    value_ui: text
   - id: entity.table_columns
     slug: table_columns
     scope: entity
@@ -384,6 +410,16 @@ directives:
         sortable: label
     legacy_keys:
       - viewTableGroups
+  - id: entity.table_style
+    slug: table_style
+    scope: entity
+    category: entity.list
+    title_fr: Style visuel du tableau
+    type: String
+    is_implemented: true
+    description: Sélectionne la variante CSS du tableau (standard, rich pour lignes multi-lignes avec séparation nette et survol).
+    default_value: standard
+    example_value: rich
   - id: entity.form_mode
     slug: form_mode
     scope: entity
@@ -733,7 +769,7 @@ directives:
     is_implemented: true
     description: >-
       Chemins de vues injectées aux crochets @includeIf de l'écran (header_actions, before_table, after_table, modals,
-      row_actions, form_top, form_bottom, show_bottom).
+      row_actions, form_top, form_bottom, form_aside, show_bottom, scripts).
     default_value: null
     example_value:
       before_table: custom._banner

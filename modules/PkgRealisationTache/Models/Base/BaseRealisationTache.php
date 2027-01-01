@@ -11,9 +11,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use App\Traits\OwnedByUser;
 use App\Traits\HasDynamicContext;
 use Modules\Core\Models\BaseModel;
+use Modules\PkgRealisationProjets\Models\RealisationProjet;
 use Modules\PkgCreationTache\Models\Tache;
 use Modules\PkgRealisationTache\Models\EtatRealisationTache;
-use Modules\PkgRealisationProjets\Models\RealisationProjet;
 use Modules\PkgRealisationTache\Models\TacheAffectation;
 use Modules\PkgEvaluateurs\Models\EvaluationRealisationTache;
 use Modules\PkgRealisationTache\Models\HistoriqueRealisationTache;
@@ -40,9 +40,9 @@ class BaseRealisationTache extends BaseModel
      * @var array
      */
     protected $with = [
+      //  'realisationProjet',
       //  'tache',
       //  'etatRealisationTache',
-      //  'realisationProjet',
       //  'tacheAffectation'
     ];
 
@@ -51,6 +51,12 @@ class BaseRealisationTache extends BaseModel
         parent::__construct($attributes); 
         $this->isOwnedByUser =  true;
         $this->ownerRelationPath = "RealisationProjet.AffectationProjet.Projet.Formateur.user,RealisationProjet.Apprenant.user";
+        // Colonne dynamique : nom_prenom_apprenant
+        $sql = "SELECT CONCAT(a.nom, ' ', a.prenom)
+        FROM realisation_projets rp
+        JOIN apprenants a ON a.id = rp.apprenant_id
+        WHERE rp.id = realisation_taches.realisation_projet_id";
+        static::addDynamicAttribute('nom_prenom_apprenant', $sql);
         // Colonne dynamique : projet_title
         $sql = "SELECT p.titre
         FROM realisation_projets rp
@@ -58,12 +64,6 @@ class BaseRealisationTache extends BaseModel
         JOIN projets p ON p.id = ap.projet_id
         WHERE rp.id = realisation_taches.realisation_projet_id";
         static::addDynamicAttribute('projet_title', $sql);
-        // Colonne dynamique : nom_prenom_apprenant
-        $sql = "SELECT CONCAT(a.nom, ' ', a.prenom)
-        FROM realisation_projets rp
-        JOIN apprenants a ON a.id = rp.apprenant_id
-        WHERE rp.id = realisation_taches.realisation_projet_id";
-        static::addDynamicAttribute('nom_prenom_apprenant', $sql);
         // Colonne dynamique : nombre_livrables
         $sql = "SELECT COUNT(*) 
         FROM livrables_realisations lr
@@ -91,7 +91,7 @@ class BaseRealisationTache extends BaseModel
      * @var array
      */
     protected $fillable = [
-        'tache_id', 'etat_realisation_tache_id', 'realisation_projet_id', 'dateDebut', 'dateFin', 'remarque_evaluateur', 'note', 'is_live_coding', 'cache_nombre_revisions', 'cache_date_entree_file', 'remarques_formateur', 'cache_date_debut_live_coding', 'remarques_apprenant', 'cache_delai_attente_minutes', 'cache_session_live_coding_id', 'tache_affectation_id', 'reference'
+        'dateDebut', 'dateFin', 'is_parallel_allowed', 'reference', 'realisation_projet_id', 'tache_id', 'etat_realisation_tache_id', 'note', 'is_live_coding', 'cache_nombre_revisions', 'is_rattrapage', 'cache_date_entree_file', 'remarques_formateur', 'remarque_evaluateur', 'cache_date_debut_live_coding', 'remarques_apprenant', 'cache_delai_attente_minutes', 'cache_session_live_coding_id', 'tache_affectation_id'
     ];
 
     /**
@@ -113,22 +113,22 @@ class BaseRealisationTache extends BaseModel
         ]
     ];
     public $manyToOne = [
+        'realisationProjet' => [
+            'model' => "Modules\\PkgRealisationProjets\\Models\\RealisationProjet",
+            'relation' => 'realisationProjet' , 
+            "foreign_key" => "realisation_projet_id", 
+            ],
         'tache' => [
             'model' => "Modules\\PkgCreationTache\\Models\\Tache",
             'relation' => 'tache' , 
             "foreign_key" => "tache_id", 
-            "sortByPath" => "priorite"
+            "sortByPath" => ""
             ],
         'etatRealisationTache' => [
             'model' => "Modules\\PkgRealisationTache\\Models\\EtatRealisationTache",
             'relation' => 'etatRealisationTache' , 
             "foreign_key" => "etat_realisation_tache_id", 
-            "sortByPath" => "etatRealisationTache.workflowTache.ordre"
-            ],
-        'realisationProjet' => [
-            'model' => "Modules\\PkgRealisationProjets\\Models\\RealisationProjet",
-            'relation' => 'realisationProjet' , 
-            "foreign_key" => "realisation_projet_id", 
+            "sortByPath" => ""
             ],
         'tacheAffectation' => [
             'model' => "Modules\\PkgRealisationTache\\Models\\TacheAffectation",
@@ -138,6 +138,15 @@ class BaseRealisationTache extends BaseModel
     ];
 
 
+    /**
+     * Relation BelongsTo pour RealisationProjet.
+     *
+     * @return BelongsTo
+     */
+    public function realisationProjet(): BelongsTo
+    {
+        return $this->belongsTo(RealisationProjet::class, 'realisation_projet_id', 'id');
+    }
     /**
      * Relation BelongsTo pour Tache.
      *
@@ -155,15 +164,6 @@ class BaseRealisationTache extends BaseModel
     public function etatRealisationTache(): BelongsTo
     {
         return $this->belongsTo(EtatRealisationTache::class, 'etat_realisation_tache_id', 'id');
-    }
-    /**
-     * Relation BelongsTo pour RealisationProjet.
-     *
-     * @return BelongsTo
-     */
-    public function realisationProjet(): BelongsTo
-    {
-        return $this->belongsTo(RealisationProjet::class, 'realisation_projet_id', 'id');
     }
     /**
      * Relation BelongsTo pour TacheAffectation.

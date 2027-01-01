@@ -32,27 +32,29 @@ class BaseRealisationTacheImport implements ToModel, WithHeadingRow
     public function model(array $row): ?RealisationTache
     {
         $values = array_values($row);
-        $reference = $values[16] ?? null;
+        $reference = $values[3] ?? null;
         $existingRecord = $this->findExistingRecord($reference);
 
         if ($existingRecord) {
             $existingRecord->update([
-                'tache_id' => $values[0] ?? $existingRecord->tache_id,
-                'etat_realisation_tache_id' => $values[1] ?? $existingRecord->etat_realisation_tache_id,
-                'realisation_projet_id' => $values[2] ?? $existingRecord->realisation_projet_id,
-                'dateDebut' => $values[3] ?? $existingRecord->dateDebut,
-                'dateFin' => $values[4] ?? $existingRecord->dateFin,
-                'remarque_evaluateur' => $values[5] ?? $existingRecord->remarque_evaluateur,
-                'note' => $values[6] ?? $existingRecord->note,
-                'is_live_coding' => $values[7] ?? $existingRecord->is_live_coding,
-                'cache_nombre_revisions' => $values[8] ?? $existingRecord->cache_nombre_revisions,
-                'cache_date_entree_file' => $values[9] ?? $existingRecord->cache_date_entree_file,
-                'remarques_formateur' => $values[10] ?? $existingRecord->remarques_formateur,
-                'cache_date_debut_live_coding' => $values[11] ?? $existingRecord->cache_date_debut_live_coding,
-                'remarques_apprenant' => $values[12] ?? $existingRecord->remarques_apprenant,
-                'cache_delai_attente_minutes' => $values[13] ?? $existingRecord->cache_delai_attente_minutes,
-                'cache_session_live_coding_id' => $values[14] ?? $existingRecord->cache_session_live_coding_id,
-                'tache_affectation_id' => $values[15] ?? $existingRecord->tache_affectation_id,
+                'dateDebut' => $values[0] ?? $existingRecord->dateDebut,
+                'dateFin' => $values[1] ?? $existingRecord->dateFin,
+                'is_parallel_allowed' => $values[2] ?? $existingRecord->is_parallel_allowed,
+                'realisation_projet_id' => $values[4] ?? $existingRecord->realisation_projet_id,
+                'tache_id' => $values[5] ?? $existingRecord->tache_id,
+                'etat_realisation_tache_id' => $values[6] ?? $existingRecord->etat_realisation_tache_id,
+                'note' => $values[7] ?? $existingRecord->note,
+                'is_live_coding' => $values[8] ?? $existingRecord->is_live_coding,
+                'cache_nombre_revisions' => $values[9] ?? $existingRecord->cache_nombre_revisions,
+                'is_rattrapage' => $values[10] ?? $existingRecord->is_rattrapage,
+                'cache_date_entree_file' => $values[11] ?? $existingRecord->cache_date_entree_file,
+                'remarques_formateur' => $values[12] ?? $existingRecord->remarques_formateur,
+                'remarque_evaluateur' => $values[13] ?? $existingRecord->remarque_evaluateur,
+                'cache_date_debut_live_coding' => $values[14] ?? $existingRecord->cache_date_debut_live_coding,
+                'remarques_apprenant' => $values[15] ?? $existingRecord->remarques_apprenant,
+                'cache_delai_attente_minutes' => $values[16] ?? $existingRecord->cache_delai_attente_minutes,
+                'cache_session_live_coding_id' => $values[17] ?? $existingRecord->cache_session_live_coding_id,
+                'tache_affectation_id' => $values[18] ?? $existingRecord->tache_affectation_id,
             ]);
 
             Log::info("Mise à jour réussie pour la référence : {$reference}");
@@ -61,23 +63,25 @@ class BaseRealisationTacheImport implements ToModel, WithHeadingRow
         }
 
         return new RealisationTache([
-            'tache_id' => $values[0] ?? null,
-            'etat_realisation_tache_id' => $values[1] ?? null,
-            'realisation_projet_id' => $values[2] ?? null,
-            'dateDebut' => $values[3] ?? null,
-            'dateFin' => $values[4] ?? null,
-            'remarque_evaluateur' => $values[5] ?? null,
-            'note' => $values[6] ?? null,
-            'is_live_coding' => $values[7] ?? null,
-            'cache_nombre_revisions' => $values[8] ?? null,
-            'cache_date_entree_file' => $values[9] ?? null,
-            'remarques_formateur' => $values[10] ?? null,
-            'cache_date_debut_live_coding' => $values[11] ?? null,
-            'remarques_apprenant' => $values[12] ?? null,
-            'cache_delai_attente_minutes' => $values[13] ?? null,
-            'cache_session_live_coding_id' => $values[14] ?? null,
-            'tache_affectation_id' => $values[15] ?? null,
+            'dateDebut' => $values[0] ?? null,
+            'dateFin' => $values[1] ?? null,
+            'is_parallel_allowed' => $values[2] ?? null,
             'reference' => $reference,
+            'realisation_projet_id' => $values[4] ?? null,
+            'tache_id' => $values[5] ?? null,
+            'etat_realisation_tache_id' => $values[6] ?? null,
+            'note' => $values[7] ?? null,
+            'is_live_coding' => $values[8] ?? null,
+            'cache_nombre_revisions' => $values[9] ?? null,
+            'is_rattrapage' => $values[10] ?? null,
+            'cache_date_entree_file' => $values[11] ?? null,
+            'remarques_formateur' => $values[12] ?? null,
+            'remarque_evaluateur' => $values[13] ?? null,
+            'cache_date_debut_live_coding' => $values[14] ?? null,
+            'remarques_apprenant' => $values[15] ?? null,
+            'cache_delai_attente_minutes' => $values[16] ?? null,
+            'cache_session_live_coding_id' => $values[17] ?? null,
+            'tache_affectation_id' => $values[18] ?? null,
         ]);
     }
 }
