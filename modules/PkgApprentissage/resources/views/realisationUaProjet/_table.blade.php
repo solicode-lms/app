@@ -81,7 +81,7 @@
                 </template>
 
                 <template x-for="item in items" :key="item.id">
-                    <tr :id="'{{ $channelSlug }}-row-' + item.id" :data-id="item.id">
+                    <tr :id="'{{ $channelSlug }}-row-' + item.id" :data-id="item.id" :class="{ 'is-selected': selectedIds.includes(item.id) }">
                         <td class="text-center">
                             <template x-if="permissions.edit || permissions.destroy">
                                 <input
@@ -174,6 +174,9 @@
                                 <div class="flex items-center gap-1">
                                     <input type="number"
                                            class="aui-input aui-input-sm flex-1"
+                                           step="0.25"
+                                           min="0"
+                                           :max="item.bareme_num > 0 ? item.bareme_num : null"
                                            :data-gapp-inline-input="item.id + '-note'"
                                            x-model="inlineEdit.value"
                                            :disabled="inlineEdit.saving"

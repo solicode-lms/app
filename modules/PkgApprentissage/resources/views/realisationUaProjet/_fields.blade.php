@@ -46,6 +46,10 @@
 >
     <div x-data='entityFormModal(@json($formModalConfig))' x-cloak class="flex min-h-0 flex-1 flex-col">
         <div data-aui-modal-body class="flex-1 overflow-y-auto p-5">
+        @if(view()->exists('PkgApprentissage::realisationUaProjet.custom.slots.form_aside'))
+        <div class="grid grid-cols-1 gap-5" :class="(mode === 'edit' || mode === 'bulk') ? 'lg:grid-cols-12' : ''">
+            <div :class="(mode === 'edit' || mode === 'bulk') ? 'lg:col-span-7' : ''">
+        @endif
         <form id="{{ $modalIdPrefix }}-form"
               class="crud-form custom-form space-y-4"
               @submit.prevent="submit()"
@@ -173,7 +177,8 @@
                     <x-ui.field.number
                         id="{{ $modalIdPrefix }}_note"
                         name="note"
-                        step="0.01"
+                        step="0.25"
+                        min="0"
                         :required="false"
                         :placeholder="__('PkgApprentissage::realisationUaProjet.note')"
                     />
@@ -219,6 +224,13 @@
 
             @includeIf('PkgApprentissage::realisationUaProjet.custom.slots.form_bottom')
         </form>
+        @if(view()->exists('PkgApprentissage::realisationUaProjet.custom.slots.form_aside'))
+            </div>
+            <div class="lg:col-span-5" x-show="mode === 'edit' || mode === 'bulk'" x-cloak>
+                @include('PkgApprentissage::realisationUaProjet.custom.slots.form_aside')
+            </div>
+        </div>
+        @endif
         </div>
 
         <div class="aui-modal-footer justify-between">

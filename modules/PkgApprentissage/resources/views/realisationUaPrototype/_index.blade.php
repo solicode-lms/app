@@ -2,6 +2,7 @@
 
 @php
     $isMany = $isMany ?? false;
+    $embeddedInModal = $embeddedInModal ?? false;
     $channel = $channel ?? 'realisationUaPrototype';
     $channelSlug = \Illuminate\Support\Str::slug($channel, '-');
     $modalIdPrefix = $modalIdPrefix ?? $channelSlug;
@@ -53,8 +54,11 @@
         'entity' => 'realisationUaPrototype',
         'channel' => $channel,
         'isMany' => $isMany,
-        'syncUrl' => !$isMany,
-        'syncFiltersInUrl' => !$isMany,
+        'syncUrl' => !$isMany && !$embeddedInModal,
+        'syncFiltersInUrl' => !$isMany && !$embeddedInModal,
+        'pinFilterUrl' => $embeddedInModal ? '' : null,
+        'unpinFilterUrl' => $embeddedInModal ? '' : null,
+        'refreshInterval' => $embeddedInModal ? 0 : null,
         'urls' => [
             'index' => route('realisationUaPrototypes.index'),
             'show' => route('realisationUaPrototypes.show', ['realisationUaPrototype' => ':id']),
@@ -66,14 +70,14 @@
             'updateAttributes' => route('realisationUaPrototypes.updateAttributes'),
             'notifications' => route('notifications.getUserNotifications'),
         ],
-        'defaultSort' => 'updated_at',
-        'defaultDir' => 'desc',
-        'perPage' => $isMany ? 10 : ($initialMeta['per_page'] ?? 25),
-        'initialData' => $isMany ? [] : ($initialData ?? []),
-        'initialMeta' => $isMany
-            ? ['current_page' => 1, 'last_page' => 1, 'per_page' => 10, 'total' => 0, 'from' => 0, 'to' => 0]
+        'defaultSort' => $defaultSort ?? 'updated_at',
+        'defaultDir' => $defaultDir ?? 'desc',
+        'perPage' => $perPage ?? ($isMany ? 10 : ($initialMeta['per_page'] ?? 25)),
+        'initialData' => ($isMany || $embeddedInModal) ? [] : ($initialData ?? []),
+        'initialMeta' => ($isMany || $embeddedInModal)
+            ? ['current_page' => 1, 'last_page' => 1, 'per_page' => $isMany ? 10 : 25, 'total' => 0, 'from' => 0, 'to' => 0]
             : ($initialMeta ?? []),
-        'initialStats' => $isMany ? [] : ($initialStats ?? []),
+        'initialStats' => ($isMany || $embeddedInModal) ? [] : ($initialStats ?? []),
         'initialHiddenWidgets' => $isMany ? [] : ($hiddenWidgets ?? []),
         'maxVisibleStats' => 4,
         'inlineFields' => $resolvedInlineFields,
@@ -84,7 +88,7 @@
         'ownedDefaults' => $ownedDefaults ?? [],
         'lockedFields' => $lockedFields,
         'permissions' => $realisationUaPrototypePermissions,
-        'initialPermissionsByItem' => $isMany
+        'initialPermissionsByItem' => ($isMany || $embeddedInModal)
             ? ['update' => [], 'delete' => [], 'view' => []]
             : ($permissionsByItem ?? ['update' => [], 'delete' => [], 'view' => []]),
     ];
@@ -287,6 +291,8 @@
                             $fieldKey = $filter['field'];
                             $isHiddenFilter = !empty($filter['hidden']);
                             $placeholder = $filter['placeholder'] ?? ($filter['label'] ?? ucfirst($fieldKey));
+                            $chipLabel = $filter['chipLabel'] ?? $filter['label'] ?? $placeholder;
+                            $selectId = ($embeddedInModal ? $channelSlug . '_' : '') . 'filter_' . str_replace('.', '_', $fieldKey);
                             $hasColorOptions = collect($filter['options'] ?? [])->contains(fn ($opt) => !empty($opt['color']));
                             $candidateSize = strtolower((string) ($filterLayoutConfig['sizes'][$fieldKey] ?? ($filter['size'] ?? ($filterLayoutConfig['default_size'] ?: $autoFilterDefaultSize))));
                             $resolvedFilterSize = in_array($candidateSize, $filterLayoutConfig['allowed_sizes'], true)
@@ -296,9 +302,11 @@
                         <div class="aui-filter-item aui-filter-size-{{ $resolvedFilterSize }}{{ $isHiddenFilter ? ' hidden' : '' }}"
                              data-gapp-filter-container="{{ $fieldKey }}"
                              data-gapp-filter-size="{{ $resolvedFilterSize }}">
-                            <select class="aui-select aui-select-sm select2{{ $hasColorOptions ? ' select2Color' : '' }}"
+                            <select id="{{ $selectId }}"
+                                    class="aui-select aui-select-sm select2{{ $hasColorOptions ? ' select2Color' : '' }}"
                                     data-gapp-filter="{{ $fieldKey }}"
                                     data-placeholder="{{ $placeholder }}"
+                                    data-chip-label="{{ $chipLabel }}"
                                     @if(!empty($filter['targetDynamicDropdown']))
                                         data-target-dropdown="{{ $filter['targetDynamicDropdown'] }}"
                                         data-target-api-url="{{ $filter['targetDynamicDropdownApiUrl'] ?? '' }}"
@@ -415,6 +423,7 @@
     ])
     @includeIf('PkgApprentissage::realisationUaPrototype.custom.slots.modals')
 @endif
+@includeIf('PkgApprentissage::realisationUaPrototype.custom.slots.scripts')
 @show
 @php
     if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {

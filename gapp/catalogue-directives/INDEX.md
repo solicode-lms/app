@@ -1,6 +1,6 @@
 # Index Compact des Directives Gapp (SSOT IA)
 
-> Total : `160` directives (`68` Implémenté, `92` Non impl.) — Généré automatiquement depuis `gapp/catalogue-directives/*.yaml`.
+> Total : `160` directives (`69` Implémenté, `91` Non impl.) — Généré automatiquement depuis `gapp/catalogue-directives/*.yaml`.
 > Détail d'une directive : `gapp directive:show <scope.slug> .` | Appliquer : `gapp directive:set <slug> <valeur> [--project | --entity <E> [--attribute <A> | --relation <R>]] .`
 
 ## Projet (`project` — 7 directives, 0 implémentées)
@@ -69,7 +69,7 @@
 - `storage_file` [Implémenté] (String) — Chemin relatif du fichier ou dossier YAML utilisé lorsque storage_driver vaut yaml.
 - `stat_provider` [Implémenté] (String) — Clé canonique du StatProvider PkgStatistiques utilisée lorsque storage_driver vaut stat.
 
-## Attribut (`attribute` — 73 directives, 32 implémentées)
+## Attribut (`attribute` — 73 directives, 33 implémentées)
 - `label` [Non impl.] (String) — Intitulé principal du champ dans le formulaire et la fiche détail.
 - `short_label` [Non impl.] (String) — Intitulé compact utilisé dans les en-têtes de colonnes.
 - `placeholder` [Implémenté] (String) — Exemple ou consigne affiché dans le champ vide.
@@ -80,7 +80,7 @@
 - `icon` [Non impl.] (String) — Icône affichée à l'intérieur du contrôle de saisie ou devant la valeur.
 - `in_record_title` [Non impl.] (Boolean) — Inclut l'attribut dans la représentation texte __toString() du modèle.
 - `widget` [Implémenté] (String) — Type d'interface choisi dans le Field Registry (text, textarea, richtext, email, url, tel, password).
-- `widget_props` [Non impl.] (Json) — Paramètres spécifiques passés au composant UI (options, disk, accept, step, rows).
+- `widget_props` [Implémenté] (Json) — Paramètres spécifiques passés au composant UI (options, disk, accept, step, min, max, max_expr, rows).
 - `default_value` [Implémenté] (String) — Valeur initiale ou jeton dynamique ($today, $current_user_id).
 - `section` [Implémenté] (String) — Clé de la section de formulaire où placer le champ.
 - `tab` [Implémenté] (String) — Clé de l'onglet où placer le champ.

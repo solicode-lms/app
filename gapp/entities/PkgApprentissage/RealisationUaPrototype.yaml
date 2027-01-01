@@ -24,6 +24,10 @@ attributes:
     editable_for:
       roles: formateur, evaluateur, admin-formateur, responsable-formation, root
     override_view: note
+    widget_props:
+      step: 0.25
+      min: 0
+      max_expr: 'item.bareme_num > 0 ? item.bareme_num : null'
   criteres_evaluation:
     hidden_on:
       - create

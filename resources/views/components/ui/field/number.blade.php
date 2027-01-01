@@ -2,6 +2,8 @@
     'id',
     'name',
     'step' => null,
+    'min' => null,
+    'max' => null,
     'required' => false,
     'placeholder' => '',
     'prefix' => null,
@@ -26,6 +28,8 @@
     name="{{ $name }}"
     type="number"
     @if(filled($step)) step="{{ $step }}" @endif
+    @if(!is_null($min) && $min !== '') min="{{ $min }}" @endif
+    @if(!is_null($max) && $max !== '') max="{{ $max }}" @endif
     {{ $attributes->class([
         'aui-input',
         'aui-tabular',

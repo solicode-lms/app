@@ -405,9 +405,28 @@ class PrototypeAndProjetUaEvaluationFlowTest extends TestCase
         $this->assertSame('Non Validé', $tutoTodoRow['validation_label']);
         $this->assertStringContainsString('Ajouter les index étrangers ' . $uid, $tutoTodoRow['comment_excerpt']);
 
-        // 5. Gapp Native sur RealisationUaPrototype / RealisationUaProjet & libellés Edit (Éditer vs Évaluer)
+        // 5. Gapp Native sur RealisationUaPrototype / RealisationUaProjet, pas 0.25 et libellés Edit (Éditer vs Évaluer)
         $this->assertFileDoesNotExist(base_path('modules/PkgApprentissage/resources/views/realisationUaPrototype/custom/_fields.blade.php'));
         $this->assertFileDoesNotExist(base_path('modules/PkgApprentissage/resources/views/realisationUaProjet/custom/_fields.blade.php'));
+
+        $protoTable = file_get_contents(base_path('modules/PkgApprentissage/resources/views/realisationUaPrototype/_table.blade.php'));
+        $projetTable = file_get_contents(base_path('modules/PkgApprentissage/resources/views/realisationUaProjet/_table.blade.php'));
+        $this->assertStringContainsString('step="0.25"', (string) $protoTable);
+        $this->assertStringContainsString('min="0"', (string) $protoTable);
+        $this->assertStringContainsString(':max="item.bareme_num > 0 ? item.bareme_num : null"', (string) $protoTable);
+        $this->assertStringContainsString('step="0.25"', (string) $projetTable);
+        $this->assertStringContainsString('min="0"', (string) $projetTable);
+        $this->assertStringContainsString(':max="item.bareme_num > 0 ? item.bareme_num : null"', (string) $projetTable);
+
+        // StepRule(0.25) rejette un incrément non multiple de 0.25
+        $this->actingAs($formUser)
+            ->putJson(route('realisationUaPrototypes.update', ['realisationUaPrototype' => $proto1->id]), [
+                'realisation_tache_id' => $rtLc->id,
+                'realisation_ua_id' => $realUa1->id,
+                'note' => 3.10,
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['note']);
 
         $formRtHtml = $this->actingAs($formUser)->get(route('realisationTaches.index'))->assertOk()->getContent();
         $this->assertStringContainsString('data-aui-ua-global-note-bar', $formRtHtml);

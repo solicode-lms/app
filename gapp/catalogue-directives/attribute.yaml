@@ -183,13 +183,12 @@ directives:
     category: attribute.form
     title_fr: Options du composant
     type: Json
-    is_implemented: false
-    description: Paramètres spécifiques passés au composant UI (options, disk, accept, step, rows).
+    is_implemented: true
+    description: Paramètres spécifiques passés au composant UI (options, disk, accept, step, min, max, max_expr, rows).
     default_value: null
     example_value:
-      options:
-        - draft
-        - published
+      step: 0.25
+      min: 0
     legacy_keys:
       - enum
       - accept

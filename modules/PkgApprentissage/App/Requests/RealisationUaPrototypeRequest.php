@@ -3,6 +3,8 @@
 
 
 namespace Modules\PkgApprentissage\App\Requests;
+
+use Modules\Core\App\Rules\StepRule;
 use Modules\PkgApprentissage\App\Requests\Base\BaseRealisationUaPrototypeRequest;
 
 class RealisationUaPrototypeRequest extends BaseRealisationUaPrototypeRequest
@@ -14,6 +16,7 @@ class RealisationUaPrototypeRequest extends BaseRealisationUaPrototypeRequest
             'realisation_ua_id' => 'required',
             'bareme' => 'nullable|numeric',
             'note' => [
+                new StepRule(0.25),
                 'nullable',
                 'numeric',
                 'min:0',
