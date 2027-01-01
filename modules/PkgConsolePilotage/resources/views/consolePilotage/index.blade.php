@@ -261,8 +261,8 @@
     top: calc(100% + 0.45rem);
     left: 50%;
     z-index: 42;
-    width: 14.5rem;
-    max-width: min(16rem, calc(100vw - 2rem));
+    width: 15rem;
+    max-width: min(16.5rem, calc(100vw - 2rem));
     padding: 0.5rem 0.625rem;
     border-radius: var(--aui-radius-md);
     border: 1px solid var(--aui-border-strong);

@@ -90,14 +90,18 @@
         </div>
     </div>
 
-    {{-- Carte rectangle 2 lignes au survol (au-dessus de tous les avatars) --}}
+    {{-- Carte rectangle au survol : Nom et Prénom complet en haut, puis retour à la ligne pour statut et tâche --}}
     <div class="aui-avatar-hovercard" role="tooltip">
-        <div class="flex items-center justify-between gap-2">
-            <span class="truncate text-[11.5px] font-semibold" style="color: var(--aui-text);"
-                  x-text="row.apprenant_nom || 'Apprenant'"></span>
+        <div class="text-[11.5px] font-semibold leading-snug whitespace-normal break-words" style="color: var(--aui-text);"
+             x-text="row.apprenant_nom || 'Apprenant'"></div>
+        <div class="mt-1 flex flex-wrap items-center gap-1">
             <span class="aui-badge shrink-0"
                   :class="row.is_live_coding_presenter || row.is_presenter ? 'aui-badge-brand' : toneBadgeClass(row.tone)"
                   x-text="statutLabel(row)"></span>
+            <template x-if="row.parcours_code && row.statut_code !== 'ABSENT'">
+                <span :class="parcoursBadgeClass(row.parcours_code)"
+                      x-text="parcoursPalierLabel(row.parcours_code)"></span>
+            </template>
         </div>
         <div class="aui-avatar-hovercard-line2"
              x-text="studentAvatarHoverTask(row)"></div>
