@@ -290,7 +290,7 @@ class ConsolePilotageTest extends TestCase
             $this->assertStringContainsString("shouldShowPhaseTabLabel('prototype')", $html);
             $this->assertStringContainsString("shouldShowPhaseTabLabel('realisation')", $html);
             $this->assertStringContainsString('dominantPhaseTab()', $html);
-            $this->assertStringContainsString('En tutorat', $html);
+            $this->assertStringContainsString('Tutoriel', $html);
             $this->assertStringContainsString('Prototype', $html);
             $this->assertStringContainsString('Réalisation', $html);
             $this->assertStringContainsString('REVISION_NECESSAIRE', $html);
@@ -314,7 +314,7 @@ class ConsolePilotageTest extends TestCase
             $this->assertStringContainsString('groupedActivite()', $html);
             $this->assertStringContainsString('Tutoriel', $html);
             $this->assertStringContainsString('Paliers (Imiter', $html);
-            $this->assertStringContainsString('Imiter · Tuto', $html);
+            $this->assertStringContainsString('Imiter · Tutoriel', $html);
             $this->assertStringContainsString('Adapter · Prototype', $html);
             $this->assertStringContainsString('Transposer · Réalisation', $html);
             $this->assertStringContainsString('Situation', $html);

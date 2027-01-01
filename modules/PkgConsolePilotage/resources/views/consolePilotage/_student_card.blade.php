@@ -100,7 +100,7 @@
                                 <span x-text="dt.tache_titre"></span>
                             </div>
                             <div class="mt-1 flex flex-wrap items-center gap-1"
-                                 x-show="dt.is_aide || dt.is_multiple || dt.is_encadrement || dt.is_validation || (dt.is_en_cours && (row.display_tasks || row.card_tasks || []).length > 1) || (showProjectOnTasks() && cleanProjectLabel(dt.projet_titre || row.projet_titre))">
+                                 x-show="dt.is_aide || dt.is_multiple || dt.is_presenter || dt.is_validation || (dt.is_en_cours && (row.display_tasks || row.card_tasks || []).length > 1) || (showProjectOnTasks() && cleanProjectLabel(dt.projet_titre || row.projet_titre))">
                                 <template x-if="dt.is_aide">
                                     <span class="aui-badge aui-badge-danger text-[10px]">{{ __('Aide') }}</span>
                                 </template>
@@ -110,8 +110,8 @@
                                 <template x-if="!dt.is_aide && !dt.is_multiple && dt.is_en_cours && ((row.display_tasks || row.card_tasks || []).length > 1)">
                                     <span class="aui-badge aui-badge-success text-[10px]">{{ __('En cours') }}</span>
                                 </template>
-                                <template x-if="dt.is_encadrement">
-                                    <span class="aui-badge aui-badge-brand text-[10px]" x-text="dt.is_presenter ? 'Live Coding' : 'En tutorat'"></span>
+                                <template x-if="dt.is_presenter">
+                                    <span class="aui-badge aui-badge-brand text-[10px]">{{ __('Live Coding') }}</span>
                                 </template>
                                 <template x-if="dt.is_validation">
                                     <span class="aui-badge text-[10px]" :class="dt.is_over_48h ? 'aui-badge-danger' : 'aui-badge-info'">{{ __('À valider') }}</span>

@@ -833,7 +833,7 @@ window.consolePilotageApp = function (cfg) {
             if (mode === 'parcours') {
                 const defs = [
                     { key: 'p-hc', label: 'Hors cadre · Doublons & Inactifs >= 30 min', badge: 'Hors cadre', badgeClass: 'aui-badge-amber', fn: (r) => r.statut_code === 'MULTIPLE' || r.statut_code === 'SANS_TACHE_30' },
-                    { key: 'p-n1', label: 'Imiter · Tutoriels (N1)', badge: 'Imiter · Tuto', badgeClass: 'aui-parcours-badge-n1', fn: (r) => r.parcours_code === 'N1' && !['MULTIPLE', 'SANS_TACHE_30', 'TRANSITION'].includes(r.statut_code) },
+                    { key: 'p-n1', label: 'Imiter · Tutoriels (N1)', badge: 'Imiter · Tutoriel', badgeClass: 'aui-parcours-badge-n1', fn: (r) => r.parcours_code === 'N1' && !['MULTIPLE', 'SANS_TACHE_30', 'TRANSITION'].includes(r.statut_code) },
                     { key: 'p-n2', label: 'Adapter · Prototype & Live Coding (N2)', badge: 'Adapter · Prototype', badgeClass: 'aui-parcours-badge-n2', fn: (r) => r.parcours_code === 'N2' && !['MULTIPLE', 'SANS_TACHE_30', 'TRANSITION'].includes(r.statut_code) },
                     { key: 'p-n3', label: 'Transposer · Réalisation (N3)', badge: 'Transposer · Réalisation', badgeClass: 'aui-parcours-badge-n3', fn: (r) => r.parcours_code === 'N3' && !['MULTIPLE', 'SANS_TACHE_30', 'TRANSITION'].includes(r.statut_code) },
                     { key: 'p-tr', label: 'Transition (< 30 min sans tâche active)', badge: 'Transition', badgeClass: 'aui-badge-info', fn: (r) => r.statut_code === 'TRANSITION' },
@@ -946,7 +946,7 @@ window.consolePilotageApp = function (cfg) {
 
             if (mode === 'none') {
                 const noneMeta = {
-                    encadrement: { label: 'Tous les apprenants en tutorat', badge: 'En tutorat' },
+                    encadrement: { label: 'Tous les apprenants en tutoriel', badge: 'Tutoriel' },
                     prototype: { label: 'Tous les apprenants en prototype', badge: 'Prototype' },
                     realisation: { label: 'Tous les apprenants en réalisation', badge: 'Réalisation' },
                 }[tabKey] || { label: 'Tous les apprenants', badge: 'Actifs' };
@@ -1010,7 +1010,7 @@ window.consolePilotageApp = function (cfg) {
 
             if (mode === 'parcours') {
                 const defs = [
-                    { key: tabKey + '-n1', label: 'Imiter · Tutoriels (N1)', badge: 'Imiter · Tuto', badgeClass: 'aui-parcours-badge-n1', fn: (r) => r.parcours_code === 'N1' },
+                    { key: tabKey + '-n1', label: 'Imiter · Tutoriels (N1)', badge: 'Imiter · Tutoriel', badgeClass: 'aui-parcours-badge-n1', fn: (r) => r.parcours_code === 'N1' },
                     { key: tabKey + '-n2', label: 'Adapter · Prototype & Live Coding (N2)', badge: 'Adapter · Prototype', badgeClass: 'aui-parcours-badge-n2', fn: (r) => r.parcours_code === 'N2' },
                     { key: tabKey + '-n3', label: 'Transposer · Réalisation (N3)', badge: 'Transposer · Réalisation', badgeClass: 'aui-parcours-badge-n3', fn: (r) => r.parcours_code === 'N3' },
                     { key: tabKey + '-au', label: 'Phase non définie', badge: 'Autre', badgeClass: 'aui-badge-neutral', fn: (r) => !['N1', 'N2', 'N3'].includes(r.parcours_code) },
@@ -1368,7 +1368,7 @@ window.consolePilotageApp = function (cfg) {
                 all: 'Toutes',
                 aide: 'Problème / Aide',
                 en_cours: 'Tâche en cours',
-                encadrement: 'En tutorat',
+                encadrement: 'Tutoriel',
                 validation: 'À valider',
             }[this.resolvedStudentTaskContext()] || 'Tâches';
         },
@@ -1380,7 +1380,7 @@ window.consolePilotageApp = function (cfg) {
             const categoryDefs = [
                 { key: 'aide', label: 'Problème', icon: 'fas fa-hand-paper', iconStyle: { color: 'var(--aui-status-danger)' }, count: Number(counts.aide || 0) },
                 { key: 'en_cours', label: 'En cours', icon: 'fas fa-laptop-code', iconStyle: {}, count: Number(counts.en_cours || 0) },
-                { key: 'encadrement', label: 'En tutorat', icon: 'fas fa-chalkboard-teacher', iconStyle: {}, count: Number(counts.encadrement || 0) },
+                { key: 'encadrement', label: 'Tutoriel', icon: 'fas fa-chalkboard-teacher', iconStyle: {}, count: Number(counts.encadrement || 0) },
                 { key: 'validation', label: 'À valider', icon: 'fas fa-check-double', iconStyle: {}, count: Number(counts.validation || 0) },
             ].filter((d) => d.count > 0);
 
@@ -1413,7 +1413,7 @@ window.consolePilotageApp = function (cfg) {
 
         parcoursPalierLabel(code) {
             return {
-                N1: 'Imiter · Tuto',
+                N1: 'Imiter · Tutoriel',
                 N2: 'Adapter · Prototype',
                 N3: 'Transposer · Réalisation',
             }[code] || (code ? ('Palier ' + code) : '');
@@ -2177,9 +2177,9 @@ window.consolePilotageApp = function (cfg) {
                         :class="{ 'is-active': activeTab === 'encadrement' }"
                         :aria-selected="activeTab === 'encadrement'"
                         @click="setActiveTab('encadrement')"
-                        data-aui-tooltip="{{ __('En tutorat — Tutoriels N1') }}">
+                        data-aui-tooltip="{{ __('Tutoriel — Imiter N1') }}">
                     <i class="fas fa-chalkboard-teacher text-xs"></i>
-                    <span x-show="shouldShowPhaseTabLabel('encadrement')">{{ __('En tutorat') }}</span>
+                    <span x-show="shouldShowPhaseTabLabel('encadrement')">{{ __('Tutoriel') }}</span>
                     <span class="aui-badge aui-tabular {{ $ssrEncCount > 0 ? 'aui-badge-amber' : 'aui-badge-neutral' }}"
                           :class="tabBadgeClassEncadrement()"
                           x-text="tabCountEncadrement()">{{ $ssrEncCount }}</span>
@@ -2310,7 +2310,7 @@ window.consolePilotageApp = function (cfg) {
                             <span class="aui-tabular font-semibold opacity-80" x-text="'(' + activiteFilterCounts().hors_cadre + ')'"></span>
                         </button>
                         <button type="button" class="aui-stat-pill" :class="{ 'is-active': activiteFilter === 'N1' }" @click="activiteFilter = 'N1'">
-                            <span>{{ __('Imiter · Tuto') }}</span>
+                            <span>{{ __('Imiter · Tutoriel') }}</span>
                             <span class="aui-tabular font-semibold opacity-80" x-text="'(' + activiteFilterCounts().N1 + ')'"></span>
                         </button>
                         <button type="button" class="aui-stat-pill" :class="{ 'is-active': activiteFilter === 'N2' }" @click="activiteFilter = 'N2'">
@@ -2791,7 +2791,7 @@ window.consolePilotageApp = function (cfg) {
                 {{-- ================================================================ --}}
                 @php
                     $phaseTabsEmptyMessages = [
-                        'encadrement' => __('Aucune activité en tutorat sur ce périmètre.'),
+                        'encadrement' => __('Aucune activité en tutoriel sur ce périmètre.'),
                         'prototype' => __('Aucun apprenant en prototype sur ce périmètre.'),
                         'realisation' => __('Aucun apprenant en réalisation sur ce périmètre.'),
                     ];
