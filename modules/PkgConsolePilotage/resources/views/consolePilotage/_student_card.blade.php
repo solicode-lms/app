@@ -86,38 +86,43 @@
         </div>
     </div>
 
-    {{-- Zone 2 : Tâches 100 % identiques sur tous les onglets (typographie épurée + badges unifiés) --}}
+    {{-- Zone 2 : Titre de tâche d'abord, retour à la ligne pour les états, séparation hairline entre tâches --}}
     <template x-if="row.statut_code !== 'ABSENT'">
-        <div class="space-y-1.5 pt-0.5">
+        <div class="pt-0.5">
             <template x-if="(row.display_tasks || row.card_tasks || []).length > 0">
-                <div class="space-y-1.5">
+                <div class="aui-seat-task-list">
                     <template x-for="dt in (row.display_tasks || row.card_tasks || [])" :key="'{{ $cardContext }}-dt-' + row.id + '-' + dt.key">
                         <div class="aui-seat-task">
-                            <template x-if="dt.is_aide">
-                                <span class="aui-badge aui-badge-danger mr-1 align-middle text-[10px]">{{ __('Aide') }}</span>
-                            </template>
-                            <template x-if="!dt.is_aide && dt.is_multiple">
-                                <span class="aui-badge aui-badge-amber mr-1 align-middle text-[10px]">{{ __('Doublon') }}</span>
-                            </template>
-                            <template x-if="!dt.is_aide && !dt.is_multiple && dt.is_en_cours">
-                                <span class="aui-badge aui-badge-success mr-1 align-middle text-[10px]">{{ __('En cours') }}</span>
-                            </template>
-                            <template x-if="dt.is_encadrement">
-                                <span class="aui-badge aui-badge-brand mr-1 align-middle text-[10px]" x-text="dt.is_presenter ? 'Live Coding' : 'En tutorat'"></span>
-                            </template>
-                            <template x-if="dt.is_validation">
-                                <span class="aui-badge mr-1 align-middle text-[10px]" :class="dt.is_over_48h ? 'aui-badge-danger' : 'aui-badge-info'">{{ __('À valider') }}</span>
-                            </template>
-                            <template x-if="dt.tache_ordre !== null && dt.tache_ordre !== undefined">
-                                <span class="aui-tabular mr-1 font-semibold" style="color: var(--aui-brand);" x-text="'#' + dt.tache_ordre"></span>
-                            </template>
-                            <span x-text="dt.tache_titre"></span>
-                            <template x-if="showProjectOnTasks() && cleanProjectLabel(dt.projet_titre || row.projet_titre)">
-                                <div class="mt-0.5 text-[11px] font-normal" style="color: var(--aui-text-muted);">
-                                    <i class="fas fa-folder-open mr-1 text-[10px]"></i>
-                                    <span x-text="cleanProjectLabel(dt.projet_titre || row.projet_titre)"></span>
-                                </div>
-                            </template>
+                            <div class="font-medium leading-snug" style="color: var(--aui-text);">
+                                <template x-if="dt.tache_ordre !== null && dt.tache_ordre !== undefined">
+                                    <span class="aui-tabular mr-1 font-semibold" style="color: var(--aui-brand);" x-text="'#' + dt.tache_ordre"></span>
+                                </template>
+                                <span x-text="dt.tache_titre"></span>
+                            </div>
+                            <div class="mt-1 flex flex-wrap items-center gap-1"
+                                 x-show="dt.is_aide || dt.is_multiple || dt.is_encadrement || dt.is_validation || (dt.is_en_cours && (row.display_tasks || row.card_tasks || []).length > 1) || (showProjectOnTasks() && cleanProjectLabel(dt.projet_titre || row.projet_titre))">
+                                <template x-if="dt.is_aide">
+                                    <span class="aui-badge aui-badge-danger text-[10px]">{{ __('Aide') }}</span>
+                                </template>
+                                <template x-if="!dt.is_aide && dt.is_multiple">
+                                    <span class="aui-badge aui-badge-amber text-[10px]">{{ __('Doublon') }}</span>
+                                </template>
+                                <template x-if="!dt.is_aide && !dt.is_multiple && dt.is_en_cours && ((row.display_tasks || row.card_tasks || []).length > 1)">
+                                    <span class="aui-badge aui-badge-success text-[10px]">{{ __('En cours') }}</span>
+                                </template>
+                                <template x-if="dt.is_encadrement">
+                                    <span class="aui-badge aui-badge-brand text-[10px]" x-text="dt.is_presenter ? 'Live Coding' : 'En tutorat'"></span>
+                                </template>
+                                <template x-if="dt.is_validation">
+                                    <span class="aui-badge text-[10px]" :class="dt.is_over_48h ? 'aui-badge-danger' : 'aui-badge-info'">{{ __('À valider') }}</span>
+                                </template>
+                                <template x-if="showProjectOnTasks() && cleanProjectLabel(dt.projet_titre || row.projet_titre)">
+                                    <span class="inline-flex items-center text-[10.5px] font-normal" style="color: var(--aui-text-muted);">
+                                        <i class="fas fa-folder-open mr-1 text-[9.5px]"></i>
+                                        <span x-text="cleanProjectLabel(dt.projet_titre || row.projet_titre)"></span>
+                                    </span>
+                                </template>
+                            </div>
                         </div>
                     </template>
                 </div>
@@ -161,15 +166,6 @@
                             @click="selectStudent(row, 'aide')">
                         <i class="fas fa-hand-paper"></i>
                         <span x-text="Number(row.aide_count || 1) > 1 ? (row.aide_count + ' aides') : '{{ __('Voir aide') }}'"></span>
-                    </button>
-                </template>
-                <template x-if="row.statut_code === 'MULTIPLE'">
-                    <button type="button"
-                            class="aui-btn aui-btn-warning-soft aui-btn-xs aui-tooltip"
-                            data-aui-tooltip="{{ __('Choisir quelle tâche mettre en pause ou autoriser en parallèle') }}"
-                            @click="selectStudent(row, 'en_cours')">
-                        <i class="fas fa-layer-group"></i>
-                        <span x-text="'Gérer (' + (row.in_progress_count || 2) + ')'"></span>
                     </button>
                 </template>
             @elseif($cardContext === 'aide')
@@ -306,7 +302,7 @@
             </template>
 
             <button type="button"
-                    class="aui-btn aui-btn-xs aui-tooltip"
+                    class="aui-btn aui-btn-xs aui-tooltip aui-tooltip-end"
                     :class="isStudentSelected(row) ? 'aui-btn-soft' : 'aui-btn-ghost'"
                     data-aui-tooltip="{{ __('Afficher le détail à droite') }}"
                     @click="selectStudent(row)">

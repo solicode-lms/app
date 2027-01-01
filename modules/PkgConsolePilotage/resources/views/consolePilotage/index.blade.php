@@ -147,6 +147,7 @@
 }
 .aui-seat {
     position: relative;
+    z-index: 1;
     display: flex;
     flex-direction: column;
     gap: 0.48rem;
@@ -156,10 +157,15 @@
     background-color: var(--aui-surface);
     transition: border-color 140ms ease, box-shadow 140ms ease, transform 140ms ease;
 }
-.aui-seat:hover {
+.aui-seat:hover,
+.aui-seat:focus-within {
+    z-index: 40;
     border-color: var(--aui-border-strong);
     box-shadow: var(--aui-shadow-sm);
     transform: translateY(-1px);
+}
+.aui-seat [data-aui-tooltip]::after {
+    z-index: 45;
 }
 .aui-seat--selected {
     border-color: var(--aui-brand) !important;
@@ -185,6 +191,15 @@
 }
 .aui-seat--absent:hover {
     opacity: 0.92;
+}
+.aui-seat-task-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.42rem;
+}
+.aui-seat-task-list > .aui-seat-task + .aui-seat-task {
+    border-top: 1px solid var(--aui-border);
+    padding-top: 0.42rem;
 }
 .aui-seat-task {
     padding: 0.1rem 0;
@@ -2622,15 +2637,6 @@ window.consolePilotageApp = function (cfg) {
                                                                 @click="selectStudent(row, 'aide')">
                                                             <i class="fas fa-hand-paper"></i>
                                                             <span x-text="Number(row.aide_count || 1) > 1 ? (row.aide_count + ' aides') : '{{ __('Voir aide') }}'"></span>
-                                                        </button>
-                                                    </template>
-                                                    <template x-if="row.statut_code === 'MULTIPLE'">
-                                                        <button type="button"
-                                                                class="aui-btn aui-btn-warning-soft aui-btn-xs aui-tooltip"
-                                                                data-aui-tooltip="{{ __('Choisir quelle tâche mettre en pause ou autoriser en parallèle') }}"
-                                                                @click="selectStudent(row, 'en_cours')">
-                                                            <i class="fas fa-layer-group"></i>
-                                                            <span x-text="'Gérer (' + (row.in_progress_count || 2) + ')'"></span>
                                                         </button>
                                                     </template>
                                                     <template x-if="row.actions?.can_edit && row.actions?.realisation_tache_id">
