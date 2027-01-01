@@ -100,6 +100,12 @@ export function dataGrid(config = {}) {
         lastVersion: resolvedInitialVersion || null,
         _autoRefresh: null,
         jobProgress: { active: false, label: '', progress: 0 },
+        activeJobTokens: [],
+        inlineSavingIds: [],
+        _inlineOpenGen: 0,
+        isRowSaving(itemId) {
+            return Array.isArray(this.inlineSavingIds) && this.inlineSavingIds.includes(itemId);
+        },
         inlineEdit: {
             itemId: null,
             field: null,
@@ -722,6 +728,14 @@ export function dataGrid(config = {}) {
                         }
                         return nextItem;
                     });
+                } else if (silent && (this.inlineEdit.itemId !== null || this.inlineSavingIds.length > 0)) {
+                    const currentById = new Map(this.items.map((row) => [row.id, row]));
+                    this.items = incoming.map((nextRow) => {
+                        if (nextRow.id === this.inlineEdit.itemId || this.inlineSavingIds.includes(nextRow.id)) {
+                            return currentById.get(nextRow.id) || nextRow;
+                        }
+                        return nextRow;
+                    });
                 } else {
                     this.items = incoming;
                 }
@@ -809,11 +823,12 @@ export function dataGrid(config = {}) {
             }
 
             this._fetchGeneration += 1;
+            const openGen = ++this._inlineOpenGen;
             this.cancelInlineEdit();
 
             try {
                 const meta = await InlineCellEditor.fetchMeta(this.urls.fieldMeta, item.id, field);
-                if (!meta?.writable) {
+                if (openGen !== this._inlineOpenGen || !meta?.writable) {
                     return;
                 }
 
@@ -876,27 +891,56 @@ export function dataGrid(config = {}) {
             if (!itemId || !field || saving) return;
 
             this._fetchGeneration += 1;
+            this._inlineOpenGen += 1;
             this.cancelInlineEdit();
+
+            const rowIdx = this.items.findIndex((row) => row.id === itemId);
+            const previousRow = rowIdx !== -1 ? { ...this.items[rowIdx] } : null;
+            if (rowIdx !== -1) {
+                const optimisticRow = { ...this.items[rowIdx], [field]: value };
+                if (field === 'note') {
+                    const isCleared = value === '' || value === null || value === undefined;
+                    optimisticRow.note_fmt = isCleared ? null : Number(value).toFixed(2);
+                }
+                this.items.splice(rowIdx, 1, optimisticRow);
+            }
+
+            if (!this.inlineSavingIds.includes(itemId)) {
+                this.inlineSavingIds.push(itemId);
+            }
 
             try {
                 const res = await InlineCellEditor.patch(this.urls.patchInline, itemId, field, value, etag);
+                this.inlineSavingIds = this.inlineSavingIds.filter((id) => id !== itemId);
+
                 if (res?.item) {
                     const idx = this.items.findIndex((row) => row.id === itemId);
-                    if (idx !== -1) {
+                    if (idx !== -1 && this.inlineEdit.itemId !== itemId) {
                         this.items.splice(idx, 1, res.item);
                     }
                 }
                 Notifier.success('Modification enregistrée.');
                 window.dispatchEvent(new CustomEvent('gapp:saved', {
-                    detail: { entity: this.entity, channel: this.channel, mode: 'inline' },
+                    detail: {
+                        entity: this.entity,
+                        channel: this.channel,
+                        item: res?.item || null,
+                        mode: 'inline',
+                        skipSelfFetch: true,
+                    },
                 }));
 
                 if (res?.traitement_token) {
                     this.trackJobIfNeeded(res, 'gapp:saved').catch(() => {});
-                } else {
-                    this.fetchItems(false, { silent: true }).catch(() => {});
                 }
             } catch (error) {
+                this.inlineSavingIds = this.inlineSavingIds.filter((id) => id !== itemId);
+                if (previousRow) {
+                    const idx = this.items.findIndex((row) => row.id === itemId);
+                    if (idx !== -1) {
+                        this.items.splice(idx, 1, previousRow);
+                    }
+                }
                 if (error.status === 409) {
                     Notifier.warning('Conflit de version détecté. Rechargement des données.');
                     this.fetchItems(false, { silent: true }).catch(() => {});
@@ -904,7 +948,9 @@ export function dataGrid(config = {}) {
                 }
                 const fieldErr = error.errors?.[field]?.[0];
                 Notifier.error(fieldErr || error.message || 'Erreur de validation.');
-                this.fetchItems(false, { silent: true }).catch(() => {});
+                if (this.inlineEdit.itemId === null) {
+                    this.fetchItems(false, { silent: true }).catch(() => {});
+                }
             }
         },
 
@@ -1214,6 +1260,9 @@ export function dataGrid(config = {}) {
             const token = response?.traitement_token;
             if (!token) return;
 
+            if (!this.activeJobTokens.includes(token)) {
+                this.activeJobTokens.push(token);
+            }
             this.jobProgress = { active: true, label: 'Traitement en cours...', progress: 0 };
             try {
                 await TraitementPoller.track(token, {
@@ -1223,20 +1272,29 @@ export function dataGrid(config = {}) {
                         this.jobProgress = { active: true, label, progress };
                     },
                     onDone: async () => {
-                        this.jobProgress = { active: false, label: '', progress: 100 };
+                        this.activeJobTokens = this.activeJobTokens.filter((t) => t !== token);
+                        if (this.activeJobTokens.length === 0) {
+                            this.jobProgress = { active: false, label: '', progress: 100 };
+                        }
                         await this.fetchItems(false, { silent: true }).catch(() => {});
                         await this.refreshNotifications();
                         window.dispatchEvent(new CustomEvent(eventName, {
-                            detail: { entity: this.entity, channel: this.channel, mode: 'inline' },
+                            detail: { entity: this.entity, channel: this.channel, mode: 'inline', skipSelfFetch: true },
                         }));
                     },
                     onError: (msg) => {
-                        this.jobProgress = { active: false, label: '', progress: 0 };
+                        this.activeJobTokens = this.activeJobTokens.filter((t) => t !== token);
+                        if (this.activeJobTokens.length === 0) {
+                            this.jobProgress = { active: false, label: '', progress: 0 };
+                        }
                         Notifier.error(msg);
                     },
                 });
             } catch (_) {
-                this.jobProgress = { active: false, label: '', progress: 0 };
+                this.activeJobTokens = this.activeJobTokens.filter((t) => t !== token);
+                if (this.activeJobTokens.length === 0) {
+                    this.jobProgress = { active: false, label: '', progress: 0 };
+                }
                 await this.fetchItems(false, { silent: true }).catch(() => {});
             }
         },

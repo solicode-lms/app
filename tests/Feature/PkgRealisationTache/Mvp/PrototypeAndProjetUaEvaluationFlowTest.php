@@ -430,6 +430,7 @@ class PrototypeAndProjetUaEvaluationFlowTest extends TestCase
 
         $formRtHtml = $this->actingAs($formUser)->get(route('realisationTaches.index'))->assertOk()->getContent();
         $this->assertStringContainsString('data-aui-ua-global-note-bar', $formRtHtml);
+        $this->assertStringContainsString('data-aui-ua-job-progress', $formRtHtml);
         $this->assertStringContainsString('Évaluer', $formRtHtml);
 
         $this->actingAs($appUser);

@@ -23,6 +23,14 @@
         </span>
         <span class="aui-badge aui-badge-brand aui-tabular font-semibold"
               x-text="'Total : ' + totalNoteFormatted + ' / ' + totalBaremeFormatted"></span>
+        <span x-show="grid?.jobProgress?.active"
+              x-cloak
+              data-aui-ua-job-progress
+              class="aui-badge aui-badge-info aui-tabular">
+            <i class="fas fa-spinner fa-spin mr-1 text-[10px]"></i>
+            <span x-text="grid?.jobProgress?.label || '{{ __('Traitement en cours...') }}'"></span>
+            <span class="ml-1" x-show="(grid?.jobProgress?.progress || 0) > 0" x-text="(grid?.jobProgress?.progress || 0) + '%'"></span>
+        </span>
     </div>
 
     <template x-if="permissions?.edit">

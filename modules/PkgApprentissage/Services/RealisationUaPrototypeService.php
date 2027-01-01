@@ -52,10 +52,12 @@ class RealisationUaPrototypeService extends BaseRealisationUaPrototypeService
     public function updatedObserverJob(int $id, string $token): void
     {
         $jobManager = new JobManager($token);
+        $jobManager->initProgress(1);
 
         /** @var RealisationUaPrototype|null $realisationUaPrototype */
         $realisationUaPrototype = RealisationUaPrototype::find($id);
         if (!$realisationUaPrototype) {
+            $jobManager->finish();
             return;
         }
 
@@ -65,6 +67,9 @@ class RealisationUaPrototypeService extends BaseRealisationUaPrototypeService
                 app(RealisationTacheService::class)->syncGlobalNoteFromUaUnits((int) $realisationUaPrototype->realisation_tache_id, 'prototype');
             }
         }
+
+        $jobManager->tick();
+        $jobManager->finish();
     }
 
     /**

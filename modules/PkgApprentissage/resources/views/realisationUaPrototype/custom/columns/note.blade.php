@@ -6,6 +6,13 @@
     <template x-if="item.bareme_num <= 0">
         <span style="color: var(--aui-text-muted);">—</span>
     </template>
+    <template x-if="typeof isRowSaving === 'function' && isRowSaving(item.id)">
+        <span class="inline-flex items-center gap-1 text-[10px]"
+              style="color: var(--aui-brand);"
+              title="{{ __('Enregistrement en cours...') }}">
+            <i class="fas fa-spinner fa-spin"></i>
+        </span>
+    </template>
     <template x-if="canInlineEdit(item, 'note') && item.bareme_num > 0">
         <button type="button"
                 class="aui-btn aui-btn-ghost aui-btn-icon-sm"
