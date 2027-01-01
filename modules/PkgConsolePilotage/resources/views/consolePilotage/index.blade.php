@@ -219,6 +219,8 @@
     color: var(--aui-text-muted);
 }
 .aui-avatar-tile {
+    position: relative;
+    z-index: 1;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -230,10 +232,13 @@
     cursor: pointer;
     transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.12s ease;
 }
-.aui-avatar-tile:hover {
+.aui-avatar-tile:hover,
+.aui-avatar-tile:focus-visible {
+    z-index: 40;
     border-color: var(--aui-brand);
     box-shadow: var(--aui-shadow-sm);
     transform: translateY(-1px);
+    outline: none;
 }
 .aui-avatar-tile--selected {
     border-color: var(--aui-brand);
@@ -242,10 +247,51 @@
 .aui-avatar-tile--absent {
     border-style: dashed;
     background-color: var(--aui-surface-subtle);
-    opacity: 0.66;
 }
-.aui-avatar-tile--absent:hover {
-    opacity: 0.9;
+.aui-avatar-tile--absent > :not(.aui-avatar-hovercard) {
+    opacity: 0.64;
+    transition: opacity 0.15s ease;
+}
+.aui-avatar-tile--absent:hover > :not(.aui-avatar-hovercard),
+.aui-avatar-tile--absent:focus-visible > :not(.aui-avatar-hovercard) {
+    opacity: 0.92;
+}
+.aui-avatar-hovercard {
+    position: absolute;
+    top: calc(100% + 0.45rem);
+    left: 50%;
+    z-index: 42;
+    width: 14.5rem;
+    max-width: min(16rem, calc(100vw - 2rem));
+    padding: 0.5rem 0.625rem;
+    border-radius: var(--aui-radius-md);
+    border: 1px solid var(--aui-border-strong);
+    background-color: var(--aui-surface);
+    box-shadow: var(--aui-shadow-lg, 0 10px 24px -6px rgba(15, 23, 42, 0.22));
+    text-align: left;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateX(-50%) translateY(-4px);
+    transition: opacity 0.14s ease, transform 0.14s ease, visibility 0.14s ease;
+}
+.aui-avatar-tile:hover .aui-avatar-hovercard,
+.aui-avatar-tile:focus-visible .aui-avatar-hovercard {
+    opacity: 1;
+    visibility: visible;
+    transform: translateX(-50%) translateY(0);
+}
+.aui-avatar-hovercard-line2 {
+    margin-top: 0.25rem;
+    font-size: 0.6875rem;
+    line-height: 1.35;
+    color: var(--aui-text-muted);
+    white-space: normal;
+    word-break: break-word;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
 }
 .aui-avatar-presence-dot {
     position: absolute;
@@ -1369,14 +1415,23 @@ window.consolePilotageApp = function (cfg) {
             return parts[0] + ' ' + parts[parts.length - 1].charAt(0).toUpperCase() + '.';
         },
 
-        studentAvatarTooltip(row) {
-            const name = row?.apprenant_nom || 'Apprenant';
-            const state = this.statutLabel(row);
-            const palier = row?.parcours_code ? (' · ' + this.parcoursPalierLabel(row.parcours_code)) : '';
+        studentAvatarHoverTask(row) {
             const firstDisplayTask = Array.isArray(row?.display_tasks) && row.display_tasks.length > 0 ? row.display_tasks[0] : null;
-            const taskTitre = row?.tache_titre || firstDisplayTask?.tache_titre || '';
-            const task = taskTitre ? (' — ' + taskTitre) : '';
-            return name + ' (' + state + palier + ')' + task;
+            const ordre = row?.tache_ordre ?? firstDisplayTask?.tache_ordre ?? null;
+            const titre = row?.tache_titre || firstDisplayTask?.tache_titre || '';
+            if (titre) {
+                return this.formatTaskLabel(ordre, titre);
+            }
+            if (row?.aide_tache_titre) {
+                return row.aide_tache_titre;
+            }
+            if (row?.sans_tache_label) {
+                return 'Sans tâche · ' + row.sans_tache_label;
+            }
+            if (row?.parcours_code) {
+                return this.parcoursPalierLabel(row.parcours_code);
+            }
+            return 'Aucune activité active';
         },
 
         avatarRingClass(row) {

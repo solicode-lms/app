@@ -3,12 +3,12 @@
     $avatarContext = $avatarContext ?? 'activite';
 @endphp
 
-<article class="aui-avatar-tile aui-tooltip"
+<article class="aui-avatar-tile"
+         tabindex="0"
          :class="[
              row?.statut_code === 'ABSENT' ? 'aui-avatar-tile--absent' : '',
              isStudentSelected(row) ? 'aui-avatar-tile--selected' : ''
          ]"
-         :data-aui-tooltip="studentAvatarTooltip(row)"
          @click="selectStudent(row)"
          @dblclick="row.actions?.can_edit && row.actions?.realisation_tache_id && openEditRealisationTache(row.actions.realisation_tache_id)">
 
@@ -44,30 +44,30 @@
         {{-- Pastille de présence en bas à droite --}}
         <span class="aui-avatar-presence-dot"
               :style="{ backgroundColor: row?.statut_code === 'ABSENT' ? 'var(--aui-status-neutral)' : 'var(--aui-status-success)' }"
-              :title="row?.statut_code === 'ABSENT' ? '{{ __('Absent') }}' : '{{ __('Présent') }}'"></span>
+              :aria-label="row?.statut_code === 'ABSENT' ? '{{ __('Absent') }}' : '{{ __('Présent') }}'"></span>
 
         {{-- Badge prioritaire unique en haut à droite (hiérarchie : Aide > Doublon/Inactif/>48h > Live Coding > À valider) --}}
         <template x-if="row.has_raised_hand">
-            <span class="aui-avatar-hand-badge" title="{{ __("Besoin d'aide") }}">
+            <span class="aui-avatar-hand-badge" aria-label="{{ __("Besoin d'aide") }}">
                 <i class="fas fa-hand-paper"></i>
             </span>
         </template>
         <template x-if="!row.has_raised_hand && (row.statut_code === 'MULTIPLE' || row.statut_code === 'SANS_TACHE_30' || row.is_over_48h)">
             <span class="aui-avatar-priority-badge aui-avatar-priority-badge--amber"
-                  :title="row.is_over_48h ? '{{ __('Attente > 48h') }}' : statutLabel(row)">
+                  :aria-label="row.is_over_48h ? '{{ __('Attente > 48h') }}' : statutLabel(row)">
                 <i class="fas fa-exclamation"></i>
             </span>
         </template>
         <template x-if="!row.has_raised_hand && !(row.statut_code === 'MULTIPLE' || row.statut_code === 'SANS_TACHE_30' || row.is_over_48h) && (row.is_live_coding_presenter || row.is_presenter)">
             <span class="aui-avatar-priority-badge aui-avatar-priority-badge--brand"
-                  title="{{ __('Live Coding actif') }}">
+                  aria-label="{{ __('Live Coding actif') }}">
                 <i class="fas fa-chalkboard-teacher"></i>
             </span>
         </template>
         <template x-if="!row.has_raised_hand && !(row.statut_code === 'MULTIPLE' || row.statut_code === 'SANS_TACHE_30' || row.is_over_48h) && !(row.is_live_coding_presenter || row.is_presenter) && Number(row.validation_count || 0) > 0">
             <span class="aui-avatar-priority-badge aui-avatar-priority-badge--info aui-tabular"
                   x-text="row.validation_count"
-                  title="{{ __('Tâche(s) à valider') }}"></span>
+                  aria-label="{{ __('Tâche(s) à valider') }}"></span>
         </template>
     </div>
 
@@ -88,5 +88,18 @@
                 </span>
             </template>
         </div>
+    </div>
+
+    {{-- Carte rectangle 2 lignes au survol (au-dessus de tous les avatars) --}}
+    <div class="aui-avatar-hovercard" role="tooltip">
+        <div class="flex items-center justify-between gap-2">
+            <span class="truncate text-[11.5px] font-semibold" style="color: var(--aui-text);"
+                  x-text="row.apprenant_nom || 'Apprenant'"></span>
+            <span class="aui-badge shrink-0"
+                  :class="row.is_live_coding_presenter || row.is_presenter ? 'aui-badge-brand' : toneBadgeClass(row.tone)"
+                  x-text="statutLabel(row)"></span>
+        </div>
+        <div class="aui-avatar-hovercard-line2"
+             x-text="studentAvatarHoverTask(row)"></div>
     </div>
 </article>
