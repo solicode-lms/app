@@ -225,9 +225,12 @@ class RealisationTacheController extends BaseRealisationTacheController
     {
         $taches = Tache::withScope(
             static fn () => Tache::query()
-                ->with(['projet' => static fn ($q) => $q->setEagerLoads([])->select(['id', 'formateur_id'])])
+                ->with([
+                    'projet' => static fn ($q) => $q->setEagerLoads([])->select(['id', 'formateur_id']),
+                    'phaseEvaluation' => static fn ($q) => $q->setEagerLoads([])->select(['id', 'code']),
+                ])
                 ->orderBy('ordre')
-                ->get(['id', 'titre', 'priorite', 'ordre', 'is_live_coding_task', 'note', 'projet_id'])
+                ->get(['id', 'titre', 'priorite', 'ordre', 'is_live_coding_task', 'note', 'projet_id', 'phase_evaluation_id'])
         );
 
         $etatRealisationTaches = EtatRealisationTache::with('sysColor')->orderBy('ordre')->get();
@@ -238,6 +241,7 @@ class RealisationTacheController extends BaseRealisationTacheController
         $tachesMeta = $taches->mapWithKeys(static fn ($tache) => [
             (string) $tache->id => [
                 'is_live_coding_task' => (bool) ($tache->is_live_coding_task ?? false),
+                'phase_code' => $tache->phaseEvaluation?->code,
                 'note' => $tache->note !== null ? (float) $tache->note : null,
                 'formateur_id' => $tache->projet?->formateur_id ? (int) $tache->projet->formateur_id : null,
             ],

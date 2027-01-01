@@ -13,7 +13,7 @@
         \Modules\PkgAutorisation\Models\Role::RESPONSABLE_FORMATION_ROLE,
         'root',
     ]));
-    $primaryEditLabel = $tableIsEvaluatorOrTrainer ? __('Évaluer') : __('Ouvrir');
+    $primaryEditLabel = $tableIsEvaluatorOrTrainer ? __('Évaluer') : __('Éditer');
 @endphp
 
 @section('realisationTache-table')

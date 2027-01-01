@@ -15,7 +15,7 @@ class RealisationUaProjetRequest extends BaseRealisationUaProjetRequest
             'realisation_tache_id' => 'required',
             'realisation_ua_id' => 'required',
             'note' => [
-                new StepRule(0.5),
+                new StepRule(0.25),
                 'nullable',
                 'numeric',
                 'min:0',

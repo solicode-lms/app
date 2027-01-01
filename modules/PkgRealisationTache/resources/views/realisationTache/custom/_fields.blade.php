@@ -134,6 +134,7 @@
             <button type="button"
                     role="tab"
                     class="aui-tab"
+                    x-show="isRealisationTacheUaTabVisible(@js($tachesMetaPayload), form.tache_id, 'projet')"
                     :class="{ 'is-active': activeTab === 'realisationUaProjets' }"
                     :aria-selected="(activeTab === 'realisationUaProjets').toString()"
                     @click="activeTab = 'realisationUaProjets'">
@@ -145,6 +146,7 @@
             <button type="button"
                     role="tab"
                     class="aui-tab"
+                    x-show="isRealisationTacheUaTabVisible(@js($tachesMetaPayload), form.tache_id, 'prototype')"
                     :class="{ 'is-active': activeTab === 'realisationUaPrototypes' }"
                     :aria-selected="(activeTab === 'realisationUaPrototypes').toString()"
                     @click="activeTab = 'realisationUaPrototypes'">
@@ -406,22 +408,39 @@
                                                 <span>{{ __('Appliquer') }}</span>
                                             </label>
                                         </div>
-                                        <input
-                                            id="{{ $modalIdPrefix }}_note"
-                                            name="note"
-                                            type="number"
-                                            step="0.25"
-                                            min="0"
-                                            :max="currentBareme() !== null ? currentBareme() : null"
-                                            class="aui-input aui-tabular"
-                                            :class="{ 'is-invalid': errors.note }"
-                                            :readonly="isReadOnly('note')"
-                                            :disabled="isLocked('note')"
-                                            placeholder="{{ __('PkgRealisationTache::realisationTache.note') }}"
-                                            x-model="form.note"
-                                            @input="markBulkField('note')"
-                                        >
-                                        <p class="mt-1 text-xs gapp-note-bareme-hint" style="color: var(--aui-text-muted);" x-show="noteHintText()" x-text="noteHintText()"></p>
+                                        <template x-if="mode === 'edit' && hasUaEvaluation()">
+                                            <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs"
+                                                 style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                                                <span class="aui-tabular font-semibold" style="color: var(--aui-text);"
+                                                      x-text="(form.note !== null && form.note !== undefined && form.note !== '' ? Number(form.note).toFixed(2) : '—') + (currentBareme() !== null ? ' / ' + currentBareme().toFixed(2) : '')"></span>
+                                                <button type="button"
+                                                        class="aui-btn aui-btn-soft aui-btn-xs"
+                                                        @click="if (parentModal) { parentModal.activeTab = isPrototypeEvaluation() ? 'realisationUaPrototypes' : 'realisationUaProjets'; }">
+                                                    <i class="fas fa-cogs text-[10px]"></i>
+                                                    <span x-text="isPrototypeEvaluation() ? '{{ __('Évaluer UA Prototype') }}' : '{{ __('Évaluer UA Projet') }}'"></span>
+                                                </button>
+                                            </div>
+                                        </template>
+                                        <template x-if="!(mode === 'edit' && hasUaEvaluation())">
+                                            <div>
+                                                <input
+                                                    id="{{ $modalIdPrefix }}_note"
+                                                    name="note"
+                                                    type="number"
+                                                    step="0.25"
+                                                    min="0"
+                                                    :max="currentBareme() !== null ? currentBareme() : null"
+                                                    class="aui-input aui-tabular"
+                                                    :class="{ 'is-invalid': errors.note }"
+                                                    :readonly="isReadOnly('note')"
+                                                    :disabled="isLocked('note')"
+                                                    placeholder="{{ __('PkgRealisationTache::realisationTache.note') }}"
+                                                    x-model="form.note"
+                                                    @input="markBulkField('note')"
+                                                >
+                                                <p class="mt-1 text-xs gapp-note-bareme-hint" style="color: var(--aui-text-muted);" x-show="noteHintText()" x-text="noteHintText()"></p>
+                                            </div>
+                                        </template>
                                         <p class="mt-1 text-xs" style="color: var(--aui-status-danger-text);" x-show="errors.note" x-text="errors.note?.[0]"></p>
                                     </div>
 
@@ -1057,6 +1076,32 @@ window.realisationTacheModalEnhancer = function (cfg) {
                 }
             };
             window.addEventListener('gapp:open-edit', onOpen);
+            window.addEventListener('gapp:parent-note-synced', (event) => {
+                const detail = event.detail || {};
+                const parentChannel = this.parentModal?.channel;
+                if (detail.channel && parentChannel && detail.channel !== parentChannel) return;
+                const rtId = Number(detail.id || this._currentEntityId || 0);
+                if (!rtId || !this.showUrl || !window.GappUI?.HttpClient) return;
+                window.GappUI.HttpClient.get(this.showUrl.replace(':id', String(rtId)))
+                    .then((payload) => {
+                        const loaded = payload?.item || payload;
+                        if (loaded && loaded.id) {
+                            this.itemsCache[String(loaded.id)] = loaded;
+                            this.cacheVersion++;
+                            if (this.parentModal && Number(this.parentModal.entityId) === Number(loaded.id)) {
+                                this.parentModal.form.note = loaded.note ?? '';
+                                this._lastSavedSnapshot = this.buildEditableSnapshot(this.parentModal.form);
+                            }
+                            const crudEl = document.getElementById('{{ $channelSlug }}-crud');
+                            const grid = (crudEl && window.Alpine) ? window.Alpine.$data(crudEl) : null;
+                            if (grid && typeof grid.fetchItems === 'function') {
+                                grid.lastVersion = null;
+                                grid.fetchItems(false, { silent: true }).catch(() => {});
+                            }
+                        }
+                    })
+                    .catch(() => {});
+            });
             window.addEventListener('gapp:open-create', (event) => {
                 const detail = event.detail || {};
                 if (!isForCurrentChannel(detail)) return;
@@ -1604,8 +1649,45 @@ window.realisationTacheModalEnhancer = function (cfg) {
             const flag = cached?.is_live_coding_task ?? meta?.is_live_coding_task;
             if (flag === undefined || flag === null) return true;
             return Boolean(flag);
+        },
+
+        isPrototypeEvaluation() {
+            const cached = this.currentCachedItem();
+            if (cached?.is_prototype_evaluation !== undefined) {
+                return Boolean(cached.is_prototype_evaluation);
+            }
+            const meta = this.currentMeta();
+            return meta?.phase_code === 'N2' || Boolean(meta?.is_live_coding_task);
+        },
+
+        isProjetEvaluation() {
+            const cached = this.currentCachedItem();
+            if (cached?.is_projet_evaluation !== undefined) {
+                return Boolean(cached.is_projet_evaluation);
+            }
+            const meta = this.currentMeta();
+            return meta?.phase_code === 'N3';
+        },
+
+        hasUaEvaluation() {
+            const cached = this.currentCachedItem();
+            if (cached?.has_ua_evaluation !== undefined) {
+                return Boolean(cached.has_ua_evaluation);
+            }
+            return this.isPrototypeEvaluation() || this.isProjetEvaluation();
         }
     };
+};
+
+window.isRealisationTacheUaTabVisible = function (tachesMeta, tacheId, tabType) {
+    const key = tacheId !== undefined && tacheId !== null ? String(tacheId) : '';
+    const meta = (key && tachesMeta && typeof tachesMeta === 'object') ? (tachesMeta[key] || null) : null;
+    if (!meta) return true;
+    const isPrototype = meta.phase_code === 'N2' || Boolean(meta.is_live_coding_task);
+    const isProjet = meta.phase_code === 'N3';
+    if (tabType === 'prototype') return isPrototype;
+    if (tabType === 'projet') return isProjet;
+    return true;
 };
 
 </script>
