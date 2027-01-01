@@ -19,4 +19,7 @@ Route::middleware('auth')
         Route::get('console-pilotage/drawer/task/{id}', [ConsolePilotageController::class, 'drawerTask'])
             ->whereNumber('id')
             ->name('consolePilotage.drawer.task');
+        Route::get('console-pilotage/apprenant/{id}/competences', [ConsolePilotageController::class, 'apprenantCompetences'])
+            ->whereNumber('id')
+            ->name('consolePilotage.apprenant.competences');
     });

@@ -23,6 +23,7 @@ class ConsolePilotageTest extends TestCase
         $this->assertTrue(Route::has('consolePilotage.refreshStats'));
         $this->assertTrue(Route::has('consolePilotage.savePreferences'));
         $this->assertTrue(Route::has('consolePilotage.drawer.task'));
+        $this->assertTrue(Route::has('consolePilotage.apprenant.competences'));
     }
 
     public function test_guest_is_redirected_from_console_pilotage(): void
@@ -152,7 +153,7 @@ class ConsolePilotageTest extends TestCase
                     'activite_group_by' => 'etat',
                     'encadrement_group_by' => 'tutoriel',
                     'tab_views' => [
-                        'activite' => 'classe',
+                        'activite' => 'avatar',
                         'aide' => 'classe',
                         'encadrement' => 'table',
                         'validation' => 'table',
@@ -162,8 +163,8 @@ class ConsolePilotageTest extends TestCase
                 ->assertJsonPath('success', true)
                 ->assertJsonPath('preferences.urgences_only', true)
                 ->assertJsonPath('preferences.right_panel_hidden', true)
-                ->assertJsonPath('preferences.activite_view', 'classe')
-                ->assertJsonPath('preferences.tab_views.activite', 'classe')
+                ->assertJsonPath('preferences.activite_view', 'avatar')
+                ->assertJsonPath('preferences.tab_views.activite', 'avatar')
                 ->assertJsonPath('preferences.tab_views.encadrement', 'table')
                 ->assertJsonPath('preferences.tab_views.validation', 'table')
                 ->assertJsonPath('preferences.activite_group_by', 'etat')
@@ -171,11 +172,11 @@ class ConsolePilotageTest extends TestCase
 
             $this->assertTrue((bool) $prefService->getParametre($formateurUser->id, ConsolePilotageController::PREF_PACKAGE, 'urgences_only'));
             $this->assertTrue((bool) $prefService->getParametre($formateurUser->id, ConsolePilotageController::PREF_PACKAGE, 'right_panel_hidden'));
-            $this->assertSame('classe', $prefService->getParametre($formateurUser->id, ConsolePilotageController::PREF_PACKAGE, 'activite_view'));
+            $this->assertSame('avatar', $prefService->getParametre($formateurUser->id, ConsolePilotageController::PREF_PACKAGE, 'activite_view'));
             $this->assertSame('etat', $prefService->getParametre($formateurUser->id, ConsolePilotageController::PREF_PACKAGE, 'activite_group_by'));
             $this->assertSame('tutoriel', $prefService->getParametre($formateurUser->id, ConsolePilotageController::PREF_PACKAGE, 'encadrement_group_by'));
             $savedTabViews = $prefService->getParametre($formateurUser->id, ConsolePilotageController::PREF_PACKAGE, 'tab_views');
-            $this->assertSame('classe', $savedTabViews['activite'] ?? null);
+            $this->assertSame('avatar', $savedTabViews['activite'] ?? null);
             $this->assertSame('table', $savedTabViews['validation'] ?? null);
 
             $res = $this->actingAs($formateurUser)
@@ -184,7 +185,7 @@ class ConsolePilotageTest extends TestCase
             $html = $res->getContent();
             $this->assertStringContainsString('"urgences_only":true', $html);
             $this->assertStringContainsString('"right_panel_hidden":true', $html);
-            $this->assertStringContainsString('"tab_views":{"activite":"classe","aide":"classe","encadrement":"table","validation":"table","assiduite":"classe"}', $html);
+            $this->assertStringContainsString('"tab_views":{"activite":"avatar","aide":"classe","encadrement":"table","validation":"table","assiduite":"classe"}', $html);
             $this->assertStringContainsString('"activite_group_by":"etat"', $html);
             $this->assertStringContainsString('"encadrement_group_by":"tutoriel"', $html);
         } finally {
@@ -306,12 +307,24 @@ class ConsolePilotageTest extends TestCase
             $this->assertStringContainsString('activiteFilterCounts()', $html);
             $this->assertStringContainsString('groupedActivite()', $html);
             $this->assertStringContainsString('Tutoriel', $html);
-            $this->assertStringContainsString('Parcours (N1', $html);
+            $this->assertStringContainsString('Paliers (Imiter', $html);
+            $this->assertStringContainsString('Imiter · Tuto', $html);
+            $this->assertStringContainsString('Adapter · Prototype', $html);
+            $this->assertStringContainsString('Transposer · Réalisation', $html);
             $this->assertStringContainsString('Situation', $html);
             $this->assertStringContainsString('Cohorte', $html);
             $this->assertStringContainsString('isRightPanelVisible()', $html);
             $this->assertStringContainsString('x-show="!isRightPanelVisible()"', $html);
             $this->assertStringContainsString('console-boot-skeleton', $html);
+            $this->assertStringContainsString('console-network-offline-banner', $html);
+            $this->assertStringContainsString('aui-avatar-tile', $html);
+            $this->assertStringContainsString('avatarRingStroke(', $html);
+            $this->assertStringContainsString('seatBorderLeftStyle(', $html);
+            $this->assertStringContainsString('rightPanelTab', $html);
+            $this->assertStringContainsString('activeStudentCompetences()', $html);
+            $this->assertStringContainsString('toggleStudentPresence(', $html);
+            $this->assertStringContainsString('manquants_avant_seuil', $html);
+            $this->assertStringContainsString('openSeancesToCloseCount()', $html);
             $this->assertStringContainsString('aui-card flex flex-col overflow-visible lg:col-span-12', $html);
             $this->assertStringContainsString('sticky top-14 flex flex-wrap items-stretch overflow-visible', $html);
             $this->assertStringContainsString('aui-console-table-wrap', $html);
@@ -469,9 +482,64 @@ class ConsolePilotageTest extends TestCase
         $this->assertTrue($all[2]['is_validation']);
         $this->assertSame('/fake/valider/102', $all[2]['actions']['valider_url']);
 
-        // Cadre Ma Classe expose exactement les 3 tâches dédupliquées
+        // Cadre Ma Classe expose exactement les 3 tâches dédupliquées (+ display_tasks unifié)
         $this->assertCount(3, $outActivite[0]['card_tasks']);
+        $this->assertCount(3, $outActivite[0]['display_tasks']);
         $this->assertSame(1, $outActivite[0]['validation_count']);
         $this->assertSame(1, $outActivite[0]['encadrement_count']);
+    }
+
+    public function test_apprenant_competences_endpoint_requires_formateur_and_returns_apc_structure(): void
+    {
+        $apprenantUser = User::whereHas('roles', fn ($q) => $q->where('name', Role::APPRENANT_ROLE))
+            ->whereDoesntHave('roles', fn ($q) => $q->whereIn('name', [Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE, 'admin', 'root']))
+            ->first();
+
+        if ($apprenantUser) {
+            $this->actingAs($apprenantUser)
+                ->getJson(route('consolePilotage.apprenant.competences', ['id' => 1]))
+                ->assertForbidden();
+        }
+
+        $formateurUser = User::whereHas('roles', fn ($q) => $q->where('name', Role::FORMATEUR_ROLE))->first();
+        if (!$formateurUser) {
+            $this->markTestSkipped('Aucun utilisateur formateur disponible dans la base de test.');
+        }
+
+        $apprenantId = (int) (\Modules\PkgApprenants\Models\Apprenant::query()->value('id') ?? 0);
+        if ($apprenantId <= 0) {
+            $this->markTestSkipped('Aucun apprenant disponible dans la base de test.');
+        }
+
+        $this->actingAs($formateurUser)
+            ->getJson(route('consolePilotage.apprenant.competences', ['id' => $apprenantId]))
+            ->assertOk()
+            ->assertJsonPath('apprenant_id', $apprenantId)
+            ->assertJsonStructure([
+                'apprenant_id',
+                'summary' => ['total', 'validees', 'en_cours', 'avg_progression', 'full_url'],
+                'competences',
+            ]);
+    }
+
+    public function test_decorate_live_coding_banners_calculates_manquants_avant_seuil(): void
+    {
+        $service = app(\Modules\PkgConsolePilotage\Services\ConsolePilotageService::class);
+        $method = new \ReflectionMethod($service, 'decorateLiveCodingBanners');
+        $method->setAccessible(true);
+
+        $banners = $method->invoke($service, new User(), [[
+            'tache_id' => 12,
+            'tache_affectation_id' => 99,
+            'tache_titre' => 'Tuto Eloquent',
+            'actives_count' => 20,
+            'realisees_count' => 7,
+            'progression' => 35,
+            'seuil' => 50,
+            'seuil_atteint' => false,
+            'is_running' => false,
+        ]]);
+
+        $this->assertSame(3, $banners[0]['manquants_avant_seuil'] ?? null);
     }
 }

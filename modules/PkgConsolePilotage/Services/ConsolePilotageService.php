@@ -4,12 +4,16 @@ namespace Modules\PkgConsolePilotage\Services;
 
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Route;
+use Modules\PkgAbsences\Models\Presence;
+use Modules\PkgApprenants\Models\Apprenant;
+use Modules\PkgApprentissage\Models\RealisationCompetence;
 use Modules\PkgAutorisation\Models\User;
 use Modules\PkgConsolePilotage\Services\ConsoleAbsentsJourService;
 use Modules\PkgConsolePilotage\Services\ConsoleActiviteSeanceService;
 use Modules\PkgConsolePilotage\Services\ConsoleBesoinAideService;
 use Modules\PkgConsolePilotage\Services\ConsoleEncadrementTutoService;
 use Modules\PkgConsolePilotage\Services\ConsoleValidationFileService;
+use Modules\PkgCreationProjet\Models\MobilisationUa;
 use Modules\PkgCreationTache\Models\Tache;
 use Modules\PkgRealisationTache\App\Enums\WorkflowTacheEnum;
 use Modules\PkgRealisationTache\Models\RealisationTache;
@@ -85,7 +89,9 @@ class ConsolePilotageService
             $activiteRows,
             $encadrementRows,
             $validationRows,
-            $aideRows
+            $aideRows,
+            $absentsRows,
+            $user
         );
 
         $oldestAt = $this->statEngine->getOldestComputedAt() ?? Carbon::now();
@@ -295,6 +301,12 @@ class ConsolePilotageService
             $taId = $lc['tache_affectation_id'] ?? null;
             $authCtx = ['owner_formateur_id' => $lc['formateur_id'] ?? null];
             $selectedRtId = $lc['selected_realisation_tache_id'] ?? null;
+            $seuil = (int) ($lc['seuil'] ?? 50);
+            $realiseesCount = (int) ($lc['realisees_count'] ?? 0);
+            $activesCount = (int) ($lc['actives_count'] ?? 0);
+            $manquantsAvantSeuil = isset($lc['manquants_pour_seuil'])
+                ? (int) $lc['manquants_pour_seuil']
+                : max(0, ($activesCount > 0 ? (int) ceil(($seuil / 100) * $activesCount) : 0) - $realiseesCount);
 
             return [
                 'mode' => $lc['mode'] ?? 'live_coding_n1',
@@ -307,11 +319,12 @@ class ConsolePilotageService
                 'groupe_nom' => (string) ($lc['groupe_nom'] ?? ''),
                 'progression' => (int) round((float) ($lc['progression'] ?? 0)),
                 'progression_seuil_cible' => (int) floor((float) ($lc['progression'] ?? 0)),
-                'seuil' => (int) ($lc['seuil'] ?? 50),
+                'seuil' => $seuil,
                 'seuil_atteint' => !empty($lc['seuil_atteint']),
-                'manquants_pour_seuil' => (int) ($lc['manquants_pour_seuil'] ?? 0),
-                'realisees_count' => (int) ($lc['realisees_count'] ?? 0),
-                'actives_count' => (int) ($lc['actives_count'] ?? 0),
+                'manquants_pour_seuil' => $manquantsAvantSeuil,
+                'manquants_avant_seuil' => $manquantsAvantSeuil,
+                'realisees_count' => $realiseesCount,
+                'actives_count' => $activesCount,
                 'is_live_coding_task' => !empty($lc['is_live_coding_task']),
                 'is_running' => !empty($lc['is_running']),
                 'selected_apprenant_nom' => $lc['selected_apprenant_nom'] ?? null,
@@ -513,20 +526,24 @@ class ConsolePilotageService
 
     /**
      * Enrichit en mémoire chaque poste d'apprenant avec son double signal cumulatif
-     * (`statut_code` d'activité préservé + `has_raised_hand` / `is_live_coding_presenter` + `avatar_initials`)
-     * et construit `student_tasks` (indexé par `apprenant_id`) pour le panneau droit split contextuel.
+     * (`statut_code` d'activité préservé + `has_raised_hand` / `is_live_coding_presenter` + `avatar_initials` + `avatar_url`),
+     * les présences ouvertes du jour, `display_tasks` unifié pour tous les onglets,
+     * et construit `student_tasks` (indexé par `apprenant_id`) pour le panneau droit split unifié.
      *
      * @param  array<int, array<string, mixed>>  $activiteRows
      * @param  array<int, array<string, mixed>>  $encadrementRows
      * @param  array<int, array<string, mixed>>  $validationRows
      * @param  array<int, array<string, mixed>>  $aideRows
+     * @param  array<int, array<string, mixed>>  $absentsRows
      * @return array{0: array<int, array<string, mixed>>, 1: array<int, array<string, mixed>>, 2: array<int, array<string, mixed>>, 3: array<int, array<string, mixed>>, 4: array<string, array<string, mixed>>}
      */
     protected function enrichClassroomAvatars(
         array $activiteRows,
         array $encadrementRows,
         array $validationRows,
-        array $aideRows
+        array $aideRows,
+        array $absentsRows = [],
+        ?User $user = null
     ): array {
         $aideListByApprenant = [];
         $aideByRtId = [];
@@ -668,13 +685,19 @@ class ConsolePilotageService
             return strcasecmp((string) ($a['apprenant_nom'] ?? ''), (string) ($b['apprenant_nom'] ?? ''));
         });
 
-        // Index contextuel multi-tâches par apprenant pour le panneau droit split (0 requête SQL ajoutée)
-        $allStudentIds = array_unique(array_merge(
-            array_keys($activiteByApprenant),
-            array_keys($aideListByApprenant),
-            array_keys($encByApprenant),
-            array_keys($valByApprenant)
-        ));
+        // Index contextuel multi-tâches par apprenant pour le panneau droit split unifié
+        $allStudentIds = array_values(array_unique(array_filter(array_map(
+            static fn ($id): int => (int) $id,
+            array_merge(
+                array_keys($activiteByApprenant),
+                array_keys($aideListByApprenant),
+                array_keys($encByApprenant),
+                array_keys($valByApprenant)
+            )
+        ), static fn (int $id): bool => $id > 0)));
+
+        $avatarUrlsByStudent = $this->resolveStudentAvatarUrls($allStudentIds);
+        $presenceByStudent = $this->resolveOpenSeancePresenceByStudent($allStudentIds, $absentsRows, $user);
 
         $studentTasks = [];
         $cardTasksByStudent = [];
@@ -909,15 +932,21 @@ class ConsolePilotageService
                 'is_over_48h' => !empty($t['is_over_48h']),
             ], $allTaskItems);
 
+            $presenceInfo = $presenceByStudent[$sid] ?? null;
+
             $studentTasks[(string) $sid] = [
                 'apprenant_id' => $sid,
                 'apprenant_nom' => (string) ($sample['apprenant_nom'] ?? 'Apprenant'),
                 'avatar_initials' => (string) ($sample['avatar_initials'] ?? $this->extractInitials((string) ($sample['apprenant_nom'] ?? ''))),
+                'avatar_url' => $avatarUrlsByStudent[$sid] ?? null,
                 'parcours_code' => (string) ($act['parcours_code'] ?? ($sample['parcours_code'] ?? '')),
                 'statut_code' => (string) ($act['statut_code'] ?? 'OK'),
                 'groupe_nom' => (string) ($act['groupe_nom'] ?? ($sample['groupe_nom'] ?? '')),
                 'has_raised_hand' => !empty($sAide),
                 'is_live_coding_presenter' => !empty($presenterByApprenant[$sid]),
+                'presence_id' => $presenceInfo['presence_id'] ?? null,
+                'presence_is_present' => $presenceInfo['is_present'] ?? (($act['statut_code'] ?? '') !== 'ABSENT'),
+                'presence_toggle_url' => $presenceInfo['toggle_url'] ?? null,
                 'taches_scope' => $sample['actions']['taches_scope'] ?? ['RealisationProjet.Apprenant_id' => $sid],
                 'taches_full_url' => $sample['actions']['taches_full_url'] ?? ($sample['actions']['taches_modal_url'] ?? null),
                 'counts' => $counts,
@@ -931,18 +960,326 @@ class ConsolePilotageService
             ];
         }
 
-        // Enrichir chaque ligne `Ma Classe` avec la liste complète dédupliquée des tâches de l'apprenant
+        // Enrichir uniformément toutes les lignes des 4 onglets (Avatars + Cadres unifiés)
         foreach ($activiteRows as &$row) {
             $aid = (int) ($row['apprenant_id'] ?? 0);
             $c = $countsByStudent[$aid] ?? ['all' => 0, 'aide' => 0, 'en_cours' => 0, 'encadrement' => 0, 'validation' => 0];
-            $row['card_tasks'] = $cardTasksByStudent[$aid] ?? [];
+            $cardTasks = $cardTasksByStudent[$aid] ?? [];
+            $row['avatar_url'] = $avatarUrlsByStudent[$aid] ?? null;
+            $row['card_tasks'] = $cardTasks;
+            $row['display_tasks'] = $cardTasks;
             $row['validation_count'] = $c['validation'];
             $row['encadrement_count'] = $c['encadrement'];
             $row['all_tasks_count'] = $c['all'];
         }
         unset($row);
 
+        foreach ($aideRows as &$row) {
+            $aid = (int) ($row['apprenant_id'] ?? 0);
+            $c = $countsByStudent[$aid] ?? ['all' => 0, 'aide' => 0, 'en_cours' => 0, 'encadrement' => 0, 'validation' => 0];
+            $row['avatar_url'] = $avatarUrlsByStudent[$aid] ?? null;
+            $row['validation_count'] = $c['validation'];
+            $row['display_tasks'] = [[
+                'key' => 'aide-self-' . ($row['id'] ?? $aid),
+                'tache_ordre' => isset($row['tache_ordre']) ? (int) $row['tache_ordre'] : null,
+                'tache_titre' => (string) ($row['tache_titre'] ?? 'Tâche'),
+                'projet_titre' => (string) ($row['projet_titre'] ?? ''),
+                'is_aide' => true,
+                'is_multiple' => false,
+                'is_en_cours' => false,
+                'is_encadrement' => false,
+                'is_presenter' => false,
+                'is_validation' => false,
+                'is_over_48h' => false,
+            ]];
+        }
+        unset($row);
+
+        foreach ($encadrementRows as &$row) {
+            $aid = (int) ($row['apprenant_id'] ?? 0);
+            $act = $aid > 0 ? ($activiteByApprenant[$aid] ?? null) : null;
+            $c = $countsByStudent[$aid] ?? ['all' => 0, 'aide' => 0, 'en_cours' => 0, 'encadrement' => 0, 'validation' => 0];
+            $row['avatar_url'] = $avatarUrlsByStudent[$aid] ?? null;
+            $row['statut_code'] = (string) ($act['statut_code'] ?? ($row['statut_code'] ?? 'OK'));
+            $row['parcours_code'] = (string) (($row['parcours_code'] ?? '') !== '' ? $row['parcours_code'] : ($act['parcours_code'] ?? ''));
+            $row['is_live_coding_presenter'] = !empty($row['is_presenter']);
+            $row['validation_count'] = $c['validation'];
+            $row['display_tasks'] = [[
+                'key' => 'enc-self-' . ($row['id'] ?? $aid),
+                'tache_ordre' => isset($row['tache_ordre']) ? (int) $row['tache_ordre'] : null,
+                'tache_titre' => (string) ($row['tache_titre'] ?? 'Tâche'),
+                'projet_titre' => (string) ($row['projet_titre'] ?? ''),
+                'is_aide' => !empty($row['has_raised_hand']),
+                'is_multiple' => false,
+                'is_en_cours' => strtoupper((string) ($row['etat_code'] ?? '')) === WorkflowTacheEnum::IN_PROGRESS->value,
+                'is_encadrement' => false,
+                'is_presenter' => !empty($row['is_presenter']),
+                'is_validation' => false,
+                'is_over_48h' => false,
+            ]];
+        }
+        unset($row);
+
+        foreach ($validationRows as &$row) {
+            $aid = (int) ($row['apprenant_id'] ?? 0);
+            $act = $aid > 0 ? ($activiteByApprenant[$aid] ?? null) : null;
+            $c = $countsByStudent[$aid] ?? ['all' => 0, 'aide' => 0, 'en_cours' => 0, 'encadrement' => 0, 'validation' => 0];
+            $row['avatar_url'] = $avatarUrlsByStudent[$aid] ?? null;
+            $row['statut_code'] = (string) ($act['statut_code'] ?? ($row['statut_code'] ?? 'OK'));
+            $row['parcours_code'] = (string) (($row['parcours_code'] ?? '') !== '' ? $row['parcours_code'] : ($act['parcours_code'] ?? ''));
+            $row['is_live_coding_presenter'] = (bool) ($act['is_live_coding_presenter'] ?? false);
+            $row['validation_count'] = max(1, (int) ($c['validation'] ?? 1));
+            $row['display_tasks'] = [[
+                'key' => 'val-self-' . ($row['id'] ?? $aid),
+                'tache_ordre' => isset($row['tache_ordre']) ? (int) $row['tache_ordre'] : null,
+                'tache_titre' => (string) ($row['tache_titre'] ?? 'Tâche'),
+                'projet_titre' => (string) ($row['projet_titre'] ?? ''),
+                'is_aide' => false,
+                'is_multiple' => false,
+                'is_en_cours' => false,
+                'is_encadrement' => false,
+                'is_presenter' => false,
+                'is_validation' => true,
+                'is_over_48h' => !empty($row['is_over_48h']),
+            ]];
+        }
+        unset($row);
+
         return [$activiteRows, $encadrementRows, $validationRows, $aideRows, $studentTasks];
+    }
+
+    /**
+     * Charge les URLs de photos de profil (`profile_image`) en 1 seule requête groupée.
+     *
+     * @param  array<int, int>  $studentIds
+     * @return array<int, string|null>
+     */
+    protected function resolveStudentAvatarUrls(array $studentIds): array
+    {
+        if (empty($studentIds)) {
+            return [];
+        }
+
+        try {
+            $images = Apprenant::withoutGlobalScopes()
+                ->whereIn('id', $studentIds)
+                ->pluck('profile_image', 'id');
+
+            $out = [];
+            foreach ($images as $id => $raw) {
+                $clean = trim((string) ($raw ?? ''));
+                if ($clean === '') {
+                    $out[(int) $id] = null;
+                    continue;
+                }
+                if (str_starts_with($clean, 'http://') || str_starts_with($clean, 'https://') || str_starts_with($clean, '/')) {
+                    $out[(int) $id] = $clean;
+                } else {
+                    $out[(int) $id] = asset('storage/' . ltrim($clean, '/'));
+                }
+            }
+
+            return $out;
+        } catch (\Throwable) {
+            return [];
+        }
+    }
+
+    /**
+     * Résout pour chaque apprenant sa présence sur une séance ouverte du jour (bascule 1 clic dans le détail).
+     *
+     * @param  array<int, int>  $studentIds
+     * @param  array<int, array<string, mixed>>  $absentsRows
+     * @return array<int, array{presence_id: int, is_present: bool, toggle_url: ?string}>
+     */
+    protected function resolveOpenSeancePresenceByStudent(array $studentIds, array $absentsRows, ?User $user): array
+    {
+        if (empty($studentIds) || empty($absentsRows) || !$user || !Route::has('presences.changerStatut')) {
+            return [];
+        }
+
+        $openSeanceIds = [];
+        $ownerBySeance = [];
+        foreach ($absentsRows as $seanceRow) {
+            $sid = (int) ($seanceRow['seance_formation_id'] ?? 0);
+            if ($sid > 0 && empty($seanceRow['est_cloturee'])) {
+                $openSeanceIds[] = $sid;
+                $ownerBySeance[$sid] = $seanceRow['formateur_id'] ?? null;
+            }
+        }
+        if (empty($openSeanceIds)) {
+            return [];
+        }
+
+        try {
+            $presences = Presence::query()
+                ->whereIn('seance_formation_id', $openSeanceIds)
+                ->whereIn('apprenant_id', $studentIds)
+                ->orderByDesc('seance_formation_id')
+                ->get(['id', 'seance_formation_id', 'apprenant_id', 'est_present']);
+
+            $out = [];
+            foreach ($presences as $presence) {
+                $aid = (int) $presence->apprenant_id;
+                if ($aid <= 0 || isset($out[$aid])) {
+                    continue;
+                }
+                $authCtx = ['owner_formateur_id' => $ownerBySeance[(int) $presence->seance_formation_id] ?? null];
+                $toggleUrl = $this->safeRoute($user, 'presences.changerStatut', ['id' => (int) $presence->id], $authCtx);
+                if (!$toggleUrl) {
+                    continue;
+                }
+                $out[$aid] = [
+                    'presence_id' => (int) $presence->id,
+                    'is_present' => (bool) $presence->est_present,
+                    'toggle_url' => $toggleUrl,
+                ];
+            }
+
+            return $out;
+        } catch (\Throwable) {
+            return [];
+        }
+    }
+
+    /**
+     * Retourne la progression APC réelle d'un apprenant (`RealisationCompetence` + `RealisationMicroCompetence`),
+     * chargée paresseusement au clic sur l'onglet « Compétences » du panneau droit.
+     *
+     * @return array<string, mixed>
+     */
+    public function buildStudentCompetencesPayload(User $user, int $apprenantId, ?int $projetId = null): array
+    {
+        $activeCompIds = [];
+        $activeMicroIds = [];
+
+        if ($projetId !== null && $projetId > 0) {
+            try {
+                $mobilisations = MobilisationUa::query()
+                    ->with('uniteApprentissage.microCompetence:id,competence_id')
+                    ->where('projet_id', $projetId)
+                    ->get();
+
+                foreach ($mobilisations as $mob) {
+                    $mc = $mob->uniteApprentissage?->microCompetence;
+                    if ($mc) {
+                        $activeMicroIds[(int) $mc->id] = true;
+                        if ($mc->competence_id) {
+                            $activeCompIds[(int) $mc->competence_id] = true;
+                        }
+                    }
+                }
+            } catch (\Throwable) {
+                $activeCompIds = [];
+                $activeMicroIds = [];
+            }
+        }
+
+        $records = RealisationCompetence::query()
+            ->with([
+                'competence:id,code,mini_code,nom,module_id',
+                'competence.module:id,nom',
+                'etatRealisationCompetence:id,nom,code,sys_color_id',
+                'etatRealisationCompetence.sysColor:id,hex',
+                'realisationMicroCompetences' => static fn ($q) => $q->with([
+                    'microCompetence:id,ordre,code,titre,sous_titre,competence_id',
+                    'etatRealisationMicroCompetence:id,nom,code,sys_color_id',
+                    'etatRealisationMicroCompetence.sysColor:id,hex',
+                ]),
+            ])
+            ->where('apprenant_id', $apprenantId)
+            ->get();
+
+        $competences = [];
+        $sumProg = 0.0;
+        $valideesCount = 0;
+        $enCoursCount = 0;
+
+        foreach ($records as $rc) {
+            $comp = $rc->competence;
+            $compId = (int) $rc->competence_id;
+            $isActiveProject = isset($activeCompIds[$compId]);
+            $progression = $rc->progression_cache !== null ? round((float) $rc->progression_cache, 1) : 0.0;
+            $etatCode = strtoupper((string) ($rc->etatRealisationCompetence?->code ?? ''));
+            $etatNom = (string) ($rc->etatRealisationCompetence?->nom ?? '—');
+
+            $sumProg += $progression;
+            if (in_array($etatCode, ['VALIDE', 'VALIDEE', 'APPROVED', 'ACQUISE'], true) || $progression >= 100.0) {
+                $valideesCount++;
+            } elseif ($progression > 0.0 || in_array($etatCode, ['EN_COURS', 'IN_PROGRESS'], true)) {
+                $enCoursCount++;
+            }
+
+            $micros = [];
+            foreach ($rc->realisationMicroCompetences as $rmc) {
+                $mc = $rmc->microCompetence;
+                $mcId = (int) $rmc->micro_competence_id;
+                $micros[] = [
+                    'id' => (int) $rmc->id,
+                    'micro_competence_id' => $mcId,
+                    'ordre' => (int) ($mc?->ordre ?? 999),
+                    'code' => (string) ($mc?->code ?? ''),
+                    'titre' => (string) ($mc?->titre ?? 'Micro-compétence'),
+                    'progression_pct' => $rmc->progression_cache !== null ? round((float) $rmc->progression_cache, 1) : 0.0,
+                    'taux_rythme_pct' => $rmc->taux_rythme_cache !== null ? round((float) $rmc->taux_rythme_cache, 1) : null,
+                    'etat_nom' => (string) ($rmc->etatRealisationMicroCompetence?->nom ?? '—'),
+                    'etat_color' => (string) ($rmc->etatRealisationMicroCompetence?->sysColor?->hex ?? '#64748b'),
+                    'is_active_project' => isset($activeMicroIds[$mcId]),
+                ];
+            }
+
+            usort($micros, static function (array $a, array $b): int {
+                $actCmp = ((int) $b['is_active_project']) <=> ((int) $a['is_active_project']);
+                if ($actCmp !== 0) {
+                    return $actCmp;
+                }
+
+                return $a['ordre'] <=> $b['ordre'];
+            });
+
+            $competences[] = [
+                'id' => (int) $rc->id,
+                'competence_id' => $compId,
+                'code' => (string) ($comp?->mini_code ?: ($comp?->code ?? '')),
+                'nom' => (string) ($comp?->nom ?? ('Compétence #' . $compId)),
+                'module_nom' => (string) ($comp?->module?->nom ?? ''),
+                'progression_pct' => $progression,
+                'progression_ideal_pct' => $rc->progression_ideal_cache !== null ? round((float) $rc->progression_ideal_cache, 1) : null,
+                'taux_rythme_pct' => $rc->taux_rythme_cache !== null ? round((float) $rc->taux_rythme_cache, 1) : null,
+                'has_rythme_data' => $rc->taux_rythme_cache !== null,
+                'note' => $rc->note_cache !== null ? (float) $rc->note_cache : null,
+                'bareme' => $rc->bareme_cache !== null ? (float) $rc->bareme_cache : null,
+                'etat_nom' => $etatNom,
+                'etat_code' => $etatCode,
+                'etat_color' => (string) ($rc->etatRealisationCompetence?->sysColor?->hex ?? '#64748b'),
+                'lecture_pedagogique' => $rc->lecture_pedagogique,
+                'is_active_project' => $isActiveProject,
+                'micro_competences' => $micros,
+            ];
+        }
+
+        usort($competences, static function (array $a, array $b): int {
+            $actCmp = ((int) $b['is_active_project']) <=> ((int) $a['is_active_project']);
+            if ($actCmp !== 0) {
+                return $actCmp;
+            }
+
+            return strcasecmp($a['code'] . ' ' . $a['nom'], $b['code'] . ' ' . $b['nom']);
+        });
+
+        $total = count($competences);
+
+        return [
+            'apprenant_id' => $apprenantId,
+            'summary' => [
+                'total' => $total,
+                'avg_progression' => $total > 0 ? round($sumProg / $total, 1) : null,
+                'validees' => $valideesCount,
+                'en_cours' => $enCoursCount,
+                'full_url' => $this->safeRoute($user, 'realisationCompetences.index', ['apprenant_id' => $apprenantId]),
+            ],
+            'competences' => $competences,
+        ];
     }
 
     /**

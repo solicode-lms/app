@@ -151,14 +151,14 @@ class ConsolePilotageController extends Admin3Controller
         $validated = $request->validate([
             'urgences_only' => ['nullable', 'boolean'],
             'right_panel_hidden' => ['nullable', 'boolean'],
-            'activite_view' => ['nullable', 'string', 'in:classe,table'],
+            'activite_view' => ['nullable', 'string', 'in:avatar,classe,table'],
             'activite_group_by' => ['nullable', 'string', 'in:tutoriel,etat,parcours,situation,groupe,none'],
             'encadrement_group_by' => ['nullable', 'string', 'in:etat,tutoriel,parcours,groupe,none'],
             'tab_views' => ['nullable', 'array'],
-            'tab_views.activite' => ['nullable', 'string', 'in:classe,table'],
-            'tab_views.aide' => ['nullable', 'string', 'in:classe,table'],
-            'tab_views.encadrement' => ['nullable', 'string', 'in:classe,table'],
-            'tab_views.validation' => ['nullable', 'string', 'in:classe,table'],
+            'tab_views.activite' => ['nullable', 'string', 'in:avatar,classe,table'],
+            'tab_views.aide' => ['nullable', 'string', 'in:avatar,classe,table'],
+            'tab_views.encadrement' => ['nullable', 'string', 'in:avatar,classe,table'],
+            'tab_views.validation' => ['nullable', 'string', 'in:avatar,classe,table'],
             'tab_views.assiduite' => ['nullable', 'string', 'in:classe,table'],
         ]);
 
@@ -189,7 +189,8 @@ class ConsolePilotageController extends Admin3Controller
         }
         if (!empty($validated['tab_views']) && is_array($validated['tab_views'])) {
             foreach (['activite', 'aide', 'encadrement', 'validation', 'assiduite'] as $tabKey) {
-                if (isset($validated['tab_views'][$tabKey]) && in_array($validated['tab_views'][$tabKey], ['classe', 'table'], true)) {
+                $allowed = $tabKey === 'assiduite' ? ['classe', 'table'] : ['avatar', 'classe', 'table'];
+                if (isset($validated['tab_views'][$tabKey]) && in_array($validated['tab_views'][$tabKey], $allowed, true)) {
                     $nextTabViews[$tabKey] = (string) $validated['tab_views'][$tabKey];
                     $tabViewsChanged = true;
                 }
@@ -221,7 +222,7 @@ class ConsolePilotageController extends Admin3Controller
     protected function normalizeUiPreferences(array $saved): array
     {
         $savedActiviteView = (string) ($saved['activite_view'] ?? 'classe');
-        $fallbackActiviteView = in_array($savedActiviteView, ['classe', 'table'], true) ? $savedActiviteView : 'classe';
+        $fallbackActiviteView = in_array($savedActiviteView, ['avatar', 'classe', 'table'], true) ? $savedActiviteView : 'classe';
         $rawTabViews = is_array($saved['tab_views'] ?? null) ? $saved['tab_views'] : [];
 
         $defaults = [
@@ -234,7 +235,8 @@ class ConsolePilotageController extends Admin3Controller
         $tabViews = [];
         foreach ($defaults as $key => $defaultVal) {
             $candidate = isset($rawTabViews[$key]) ? (string) $rawTabViews[$key] : $defaultVal;
-            $tabViews[$key] = in_array($candidate, ['classe', 'table'], true) ? $candidate : $defaultVal;
+            $allowed = $key === 'assiduite' ? ['classe', 'table'] : ['avatar', 'classe', 'table'];
+            $tabViews[$key] = in_array($candidate, $allowed, true) ? $candidate : $defaultVal;
         }
 
         $savedGroupBy = (string) ($saved['activite_group_by'] ?? 'tutoriel');
@@ -248,6 +250,23 @@ class ConsolePilotageController extends Admin3Controller
             'activite_group_by' => in_array($savedGroupBy, ['tutoriel', 'etat', 'parcours', 'situation', 'groupe', 'none'], true) ? $savedGroupBy : 'tutoriel',
             'encadrement_group_by' => in_array($savedEncGroupBy, ['etat', 'tutoriel', 'parcours', 'groupe', 'none'], true) ? $savedEncGroupBy : 'etat',
         ];
+    }
+
+    /**
+     * Retourne la progression APC réelle d'un apprenant (lazy-load onglet Compétences du panneau droit).
+     *
+     * @DynamicPermissionIgnore
+     */
+    public function apprenantCompetences(Request $request, int $id)
+    {
+        $user = $this->resolveAuthorizedStaffUser();
+        $projetId = $request->filled('projet_id') && is_numeric($request->input('projet_id'))
+            ? (int) $request->input('projet_id')
+            : null;
+
+        return response()->json(
+            $this->consoleService->buildStudentCompetencesPayload($user, $id, $projetId)
+        );
     }
 
     /**
