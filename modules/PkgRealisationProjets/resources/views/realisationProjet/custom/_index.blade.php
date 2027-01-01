@@ -75,6 +75,38 @@
         'modalIdPrefix' => $rpQuickChildPrefix,
     ])
 
+    {{-- Modales sœurs ActiveUI de niveau racine pour les onglets directs Évaluation UA Projet / Prototype --}}
+    @can('index-realisationUaProjet')
+    @include('PkgApprentissage::realisationUaProjet._fields', [
+        'channel' => $rpQuickParentChannel . '.realisationUaProjets',
+        'modalIdPrefix' => $rpQuickParentChannelSlug . '-realisationUaProjets',
+        'lockedFields' => ['RealisationTache.realisation_projet_id'],
+        'editableFields' => [],
+        'realisationTaches' => collect(),
+        'realisationUas' => $realisationUas ?? collect(),
+    ])
+    @include('PkgApprentissage::realisationUaProjet._show', [
+        'channel' => $rpQuickParentChannel . '.realisationUaProjets',
+        'modalIdPrefix' => $rpQuickParentChannelSlug . '-realisationUaProjets',
+    ])
+    @endcan
+
+    @can('index-realisationUaPrototype')
+    @include('PkgApprentissage::realisationUaPrototype._fields', [
+        'channel' => $rpQuickParentChannel . '.realisationUaPrototypes',
+        'modalIdPrefix' => $rpQuickParentChannelSlug . '-realisationUaPrototypes',
+        'lockedFields' => ['RealisationTache.realisation_projet_id'],
+        'editableFields' => [],
+        'realisationTaches' => collect(),
+        'realisationUas' => $realisationUas ?? collect(),
+        'reponseQcms' => $reponseQcms ?? collect(),
+    ])
+    @include('PkgApprentissage::realisationUaPrototype._show', [
+        'channel' => $rpQuickParentChannel . '.realisationUaPrototypes',
+        'modalIdPrefix' => $rpQuickParentChannelSlug . '-realisationUaPrototypes',
+    ])
+    @endcan
+
     @once
     <script>
     window.realisationProjetQuickLivrablesModal = function (cfg = {}) {

@@ -594,6 +594,37 @@
         'channel' => $channel . '.historiqueRealisationTaches',
         'modalIdPrefix' => $modalIdPrefix . '-historiqueRealisationTaches',
     ])
+
+    @can('index-realisationUaProjet')
+    @include('PkgApprentissage::realisationUaProjet._fields', [
+        'channel' => $channel . '.realisationUaProjets',
+        'modalIdPrefix' => $modalIdPrefix . '-realisationUaProjets',
+        'lockedFields' => ['realisation_tache_id'],
+        'editableFields' => [],
+        'realisationTaches' => $realisationTaches ?? collect(),
+        'realisationUas' => $realisationUas ?? collect(),
+    ])
+    @include('PkgApprentissage::realisationUaProjet._show', [
+        'channel' => $channel . '.realisationUaProjets',
+        'modalIdPrefix' => $modalIdPrefix . '-realisationUaProjets',
+    ])
+    @endcan
+
+    @can('index-realisationUaPrototype')
+    @include('PkgApprentissage::realisationUaPrototype._fields', [
+        'channel' => $channel . '.realisationUaPrototypes',
+        'modalIdPrefix' => $modalIdPrefix . '-realisationUaPrototypes',
+        'lockedFields' => ['realisation_tache_id'],
+        'editableFields' => [],
+        'realisationTaches' => $realisationTaches ?? collect(),
+        'realisationUas' => $realisationUas ?? collect(),
+        'reponseQcms' => $reponseQcms ?? collect(),
+    ])
+    @include('PkgApprentissage::realisationUaPrototype._show', [
+        'channel' => $channel . '.realisationUaPrototypes',
+        'modalIdPrefix' => $modalIdPrefix . '-realisationUaPrototypes',
+    ])
+    @endcan
 @endif
 
 @once

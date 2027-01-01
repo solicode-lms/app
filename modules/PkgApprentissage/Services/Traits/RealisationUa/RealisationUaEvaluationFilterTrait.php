@@ -22,6 +22,23 @@ use Modules\PkgRealisationProjets\Services\AffectationProjetService;
 trait RealisationUaEvaluationFilterTrait
 {
     /**
+     * Déclare les clés de filtres stateless autorisées sans requêter la BDD.
+     *
+     * @return array<int, string>
+     */
+    public function getFilterableFieldNames(): array
+    {
+        return array_values(array_unique(array_merge(parent::getFilterableFieldNames(), [
+            'RealisationTache.RealisationProjet.AffectationProjet.Groupe_id',
+            'RealisationTache.RealisationProjet.Affectation_projet_id',
+            'RealisationUa.Unite_apprentissage_id',
+            'RealisationUa.RealisationMicroCompetence.Apprenant_id',
+            'RealisationTache.realisation_projet_id',
+            'realisation_tache_id',
+        ])));
+    }
+
+    /**
      * Initialise les 4 filtres relationnels stateless (Groupe -> AffectationProjet -> UA -> Apprenant).
      */
     public function initFieldsFilterable(): void

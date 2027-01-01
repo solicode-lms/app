@@ -2,10 +2,12 @@
 
 namespace Modules\PkgRealisationProjets\Services;
 
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Modules\Core\Services\ActiveRoleService;
@@ -60,6 +62,50 @@ class RealisationProjetService extends BaseRealisationProjetService
         'livrablesRealisations.livrable.natureLivrable',
         'etatsRealisationProjet.sysColor',
     ];
+
+    /** @var array<int, int> */
+    protected array $uaProjetCountsByRp = [];
+
+    /** @var array<int, int> */
+    protected array $uaPrototypeCountsByRp = [];
+
+    /**
+     * Précharge en lot le nombre d'évaluations UA (Projet et Prototype) par réalisation de projet.
+     */
+    public function paginateStateless(
+        array $params = [],
+        int $perPage = 0,
+        array $withCount = [],
+        array $columns = ['*']
+    ): LengthAwarePaginator {
+        $paginator = parent::paginateStateless($params, $perPage, $withCount, $columns);
+        $rpIds = $paginator->getCollection()->pluck('id')->filter()->map(static fn ($id) => (int) $id)->values()->all();
+
+        $this->uaProjetCountsByRp = [];
+        $this->uaPrototypeCountsByRp = [];
+
+        if (!empty($rpIds)) {
+            $this->uaProjetCountsByRp = DB::table('realisation_ua_projets as uap')
+                ->join('realisation_taches as rt', 'rt.id', '=', 'uap.realisation_tache_id')
+                ->whereIn('rt.realisation_projet_id', $rpIds)
+                ->groupBy('rt.realisation_projet_id')
+                ->selectRaw('rt.realisation_projet_id as rp_id, COUNT(*) as aggregate_count')
+                ->pluck('aggregate_count', 'rp_id')
+                ->map(static fn ($count) => (int) $count)
+                ->all();
+
+            $this->uaPrototypeCountsByRp = DB::table('realisation_ua_prototypes as uap')
+                ->join('realisation_taches as rt', 'rt.id', '=', 'uap.realisation_tache_id')
+                ->whereIn('rt.realisation_projet_id', $rpIds)
+                ->groupBy('rt.realisation_projet_id')
+                ->selectRaw('rt.realisation_projet_id as rp_id, COUNT(*) as aggregate_count')
+                ->pluck('aggregate_count', 'rp_id')
+                ->map(static fn ($count) => (int) $count)
+                ->all();
+        }
+
+        return $paginator;
+    }
 
     /**
      * Trie par défaut par note_cache décroissante.
@@ -282,6 +328,20 @@ class RealisationProjetService extends BaseRealisationProjetService
             && (int) ($item->apprenant?->user_id) === (int) $user->id;
         $data['can_manage_livrables'] = $canIndexLivrables
             && ($isPrivilegedLivrablesManager || ($isOwnerApprenant && $canMutateLivrables));
+        $rpId = (int) $item->getKey();
+        $data['realisation_ua_projets_count'] = array_key_exists($rpId, $this->uaProjetCountsByRp)
+            ? $this->uaProjetCountsByRp[$rpId]
+            : (int) DB::table('realisation_ua_projets as uap')
+                ->join('realisation_taches as rt', 'rt.id', '=', 'uap.realisation_tache_id')
+                ->where('rt.realisation_projet_id', $rpId)
+                ->count();
+        $data['realisation_ua_prototypes_count'] = array_key_exists($rpId, $this->uaPrototypeCountsByRp)
+            ? $this->uaPrototypeCountsByRp[$rpId]
+            : (int) DB::table('realisation_ua_prototypes as uap')
+                ->join('realisation_taches as rt', 'rt.id', '=', 'uap.realisation_tache_id')
+                ->where('rt.realisation_projet_id', $rpId)
+                ->count();
+
         $data['realisation_taches_url'] = Route::has('realisationTaches.index')
             ? route('realisationTaches.index') . '?filters[realisation_projet_id]=' . $item->id
             : null;

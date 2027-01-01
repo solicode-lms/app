@@ -20,6 +20,16 @@
             'foreignKey' => 'realisation_tache_id',
             'tab' => 'historiqueRealisationTaches',
         ] : null),
+        (auth()->user()?->can('index-realisationUaProjet') ? [
+            'channel' => $channel . '.realisationUaProjets',
+            'foreignKey' => 'realisation_tache_id',
+            'tab' => 'realisationUaProjets',
+        ] : null),
+        (auth()->user()?->can('index-realisationUaPrototype') ? [
+            'channel' => $channel . '.realisationUaPrototypes',
+            'foreignKey' => 'realisation_tache_id',
+            'tab' => 'realisationUaPrototypes',
+        ] : null),
     ]));
 
     $formModalConfig = [
@@ -118,6 +128,28 @@
                     @click="activeTab = 'historiqueRealisationTaches'">
                 <i class="fas fa-history text-xs"></i>
                 <span>{{ __('PkgRealisationTache::historiqueRealisationTache.plural') }}</span>
+            </button>
+            @endcan
+            @can('index-realisationUaProjet')
+            <button type="button"
+                    role="tab"
+                    class="aui-tab"
+                    :class="{ 'is-active': activeTab === 'realisationUaProjets' }"
+                    :aria-selected="(activeTab === 'realisationUaProjets').toString()"
+                    @click="activeTab = 'realisationUaProjets'">
+                <i class="fas fa-cogs text-xs"></i>
+                <span>{{ __('PkgApprentissage::realisationUaProjet.plural') }}</span>
+            </button>
+            @endcan
+            @can('index-realisationUaPrototype')
+            <button type="button"
+                    role="tab"
+                    class="aui-tab"
+                    :class="{ 'is-active': activeTab === 'realisationUaPrototypes' }"
+                    :aria-selected="(activeTab === 'realisationUaPrototypes').toString()"
+                    @click="activeTab = 'realisationUaPrototypes'">
+                <i class="fas fa-cog text-xs"></i>
+                <span>{{ __('PkgApprentissage::realisationUaPrototype.plural') }}</span>
             </button>
             @endcan
         </div>
@@ -794,6 +826,61 @@
                     'realisationTaches' => $realisationTaches ?? collect(),
                     'users' => $users ?? collect(),
                     'historiqueRealisationTachePermissions' => $historiqueRealisationTachePermissions ?? [],
+                ])
+            </div>
+
+            <div class="aui-modal-footer justify-end">
+                <button type="button" class="aui-btn aui-btn-secondary" @click="close()">
+                    <i class="fas fa-times"></i>
+                    <span>{{ __('Fermer') }}</span>
+                </button>
+            </div>
+        </div>
+        @endcan
+
+        @can('index-realisationUaProjet')
+        {{-- Onglet secondaire : Évaluation UA Projet (hors <form> pour HTML valide) --}}
+        <div x-show="mode === 'edit' && activeTab === 'realisationUaProjets'"
+             x-cloak
+             class="flex min-h-0 flex-1 flex-col">
+            <div data-aui-modal-body class="flex-1 overflow-y-auto p-5">
+                @include('PkgApprentissage::realisationUaProjet._index', [
+                    'isMany' => true,
+                    'channel' => $channel . '.realisationUaProjets',
+                    'modalIdPrefix' => $modalIdPrefix . '-realisationUaProjets',
+                    'includeModals' => false,
+                    'lockedFields' => ['realisation_tache_id'],
+                    'realisationTaches' => $realisationTaches ?? collect(),
+                    'realisationUas' => $realisationUas ?? collect(),
+                    'realisationUaProjetPermissions' => $realisationUaProjetPermissions ?? ($permissions ?? []),
+                ])
+            </div>
+
+            <div class="aui-modal-footer justify-end">
+                <button type="button" class="aui-btn aui-btn-secondary" @click="close()">
+                    <i class="fas fa-times"></i>
+                    <span>{{ __('Fermer') }}</span>
+                </button>
+            </div>
+        </div>
+        @endcan
+
+        @can('index-realisationUaPrototype')
+        {{-- Onglet secondaire : Évaluation UA Prototype (hors <form> pour HTML valide) --}}
+        <div x-show="mode === 'edit' && activeTab === 'realisationUaPrototypes'"
+             x-cloak
+             class="flex min-h-0 flex-1 flex-col">
+            <div data-aui-modal-body class="flex-1 overflow-y-auto p-5">
+                @include('PkgApprentissage::realisationUaPrototype._index', [
+                    'isMany' => true,
+                    'channel' => $channel . '.realisationUaPrototypes',
+                    'modalIdPrefix' => $modalIdPrefix . '-realisationUaPrototypes',
+                    'includeModals' => false,
+                    'lockedFields' => ['realisation_tache_id'],
+                    'realisationTaches' => $realisationTaches ?? collect(),
+                    'realisationUas' => $realisationUas ?? collect(),
+                    'reponseQcms' => $reponseQcms ?? collect(),
+                    'realisationUaPrototypePermissions' => $realisationUaPrototypePermissions ?? ($permissions ?? []),
                 ])
             </div>
 

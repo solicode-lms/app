@@ -1045,6 +1045,12 @@ class RealisationTacheService extends BaseRealisationTacheService
         $data['nombre_livrables'] = $realises->count();
         $data['livrables_attendus_count'] = $livrablesAttendus->count();
         $data['livrables_manquants_count'] = $manquants->count();
+        $data['realisation_ua_projets_count'] = $item->relationLoaded('realisationUaProjets')
+            ? $item->realisationUaProjets->count()
+            : (int) ($item->realisation_ua_projets_count ?? 0);
+        $data['realisation_ua_prototypes_count'] = $item->relationLoaded('realisationUaPrototypes')
+            ? $item->realisationUaPrototypes->count()
+            : (int) ($item->realisation_ua_prototypes_count ?? 0);
         $data['livrables_visibles'] = $livrablesVisibles;
         $data['cache_nombre_revisions'] = (int) ($item->cache_nombre_revisions ?? 0);
         $data['revisions_before_priority'] = $revisionsBefore;
