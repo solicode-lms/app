@@ -270,22 +270,41 @@ trait RealisationTacheActionsTrait
                 })->delete();
         }
 
-        // B. AJOUT / MISE À JOUR BARÈME : Créer les ponts manquants
+        // B. AJOUT / MISE À JOUR BARÈME : Créer les ponts manquants en préchargeant par lot (zéro N+1)
         $apprenantId = $realisationTache->realisationProjet?->apprenant_id;
-        if (!$apprenantId) {
+        if (!$apprenantId || $mobilisations->isEmpty()) {
             return;
         }
 
+        $existingUas = \Modules\PkgApprentissage\Models\RealisationUa::query()
+            ->whereIn('unite_apprentissage_id', $validUaIds)
+            ->whereHas('realisationMicroCompetence', static fn ($q) => $q->where('apprenant_id', $apprenantId))
+            ->get(['id', 'unite_apprentissage_id'])
+            ->keyBy('unite_apprentissage_id');
+
+        $existingProtos = $isPrototypeEval
+            ? \Modules\PkgApprentissage\Models\RealisationUaPrototype::query()
+                ->where('realisation_tache_id', $realisationTache->id)
+                ->get(['id', 'realisation_ua_id', 'bareme'])
+                ->keyBy('realisation_ua_id')
+            : collect();
+
+        $existingProjets = $isProjetEval
+            ? \Modules\PkgApprentissage\Models\RealisationUaProjet::query()
+                ->where('realisation_tache_id', $realisationTache->id)
+                ->get(['id', 'realisation_ua_id', 'bareme'])
+                ->keyBy('realisation_ua_id')
+            : collect();
+
         foreach ($mobilisations as $mobilisation) {
-            $realisationUA = $realisationUaService->getOrCreateApprenant(
-                $apprenantId,
-                $mobilisation->unite_apprentissage_id
-            );
+            $realisationUA = $existingUas->get($mobilisation->unite_apprentissage_id)
+                ?? $realisationUaService->getOrCreateApprenant(
+                    $apprenantId,
+                    $mobilisation->unite_apprentissage_id
+                );
 
             if ($isPrototypeEval) {
-                $existingProto = \Modules\PkgApprentissage\Models\RealisationUaPrototype::where('realisation_tache_id', $realisationTache->id)
-                    ->where('realisation_ua_id', $realisationUA->id)
-                    ->first();
+                $existingProto = $existingProtos->get($realisationUA->id);
                 $targetBaremeProto = $mobilisation->bareme_evaluation_prototype ?? 0;
 
                 if (!$existingProto) {
@@ -295,13 +314,12 @@ trait RealisationTacheActionsTrait
                         'bareme' => $targetBaremeProto,
                     ]);
                 } elseif ((float) ($existingProto->bareme ?? 0) <= 0 && (float) $targetBaremeProto > 0) {
-                    $existingProto->update(['bareme' => $targetBaremeProto]);
+                    $existingProto->bareme = $targetBaremeProto;
+                    $existingProto->saveQuietly();
                 }
             }
             if ($isProjetEval) {
-                $existingProjet = \Modules\PkgApprentissage\Models\RealisationUaProjet::where('realisation_tache_id', $realisationTache->id)
-                    ->where('realisation_ua_id', $realisationUA->id)
-                    ->first();
+                $existingProjet = $existingProjets->get($realisationUA->id);
                 $targetBaremeProjet = $mobilisation->bareme_evaluation_projet ?? 0;
 
                 if (!$existingProjet) {
@@ -311,7 +329,8 @@ trait RealisationTacheActionsTrait
                         'bareme' => $targetBaremeProjet,
                     ]);
                 } elseif ((float) ($existingProjet->bareme ?? 0) <= 0 && (float) $targetBaremeProjet > 0) {
-                    $existingProjet->update(['bareme' => $targetBaremeProjet]);
+                    $existingProjet->bareme = $targetBaremeProjet;
+                    $existingProjet->saveQuietly();
                 }
             }
         }

@@ -114,67 +114,159 @@ class RealisationUaPrototypeService extends BaseRealisationUaPrototypeService
      */
     public function syncNoteToRealisationUaProjet(RealisationUaPrototype $realisationUaPrototype): void
     {
-        $realisationUaPrototype->loadMissing('realisationUa', 'realisationTache');
+        $this->syncManyNotesToRealisationUaProjet([$realisationUaPrototype], $realisationUaPrototype->realisationTache, false);
+    }
 
-        $realisationUa = $realisationUaPrototype->realisationUa;
-        $realisationTache = $realisationUaPrototype->realisationTache;
-        $realisationProjetId = $realisationTache?->realisation_projet_id;
+    /**
+     * Propage en lot les notes d'un ensemble de RealisationUaPrototype vers les RealisationUaProjet associées
+     * en préchargeant les relations sans requête N+1 ni boucle synchrone d'observers.
+     *
+     * @param iterable<int, RealisationUaPrototype> $prototypes
+     * @return array<int, int> IDs distincts des tâches N3 mises à jour
+     */
+    public function syncManyNotesToRealisationUaProjet(
+        iterable $prototypes,
+        ?\Modules\PkgRealisationTache\Models\RealisationTache $sourceTask = null,
+        bool $saveQuietly = false
+    ): array {
+        $protos = new \Illuminate\Database\Eloquent\Collection(
+            collect($prototypes)
+                ->filter(static fn ($item) => $item instanceof RealisationUaPrototype)
+                ->values()
+                ->all()
+        );
 
-        if (!$realisationUa || !$realisationProjetId) {
-            return;
+        if ($protos->isEmpty()) {
+            return [];
         }
 
-        $realisationUaProjet = RealisationUaProjet::where('realisation_ua_id', $realisationUa->id)
-            ->whereHas('realisationTache', fn ($q) => $q->where('realisation_projet_id', $realisationProjetId))
-            ->first();
+        $protos->loadMissing([
+            'realisationUa:id,unite_apprentissage_id',
+            'realisationTache:id,realisation_projet_id',
+        ]);
 
-        if (!$realisationUaProjet) {
-            return;
+        $rpIds = $protos
+            ->map(static fn (RealisationUaPrototype $p) => $p->realisationTache?->realisation_projet_id ?? $sourceTask?->realisation_projet_id)
+            ->filter()
+            ->map(static fn ($id) => (int) $id)
+            ->unique()
+            ->values();
+
+        $uaIds = $protos
+            ->map(static fn (RealisationUaPrototype $p) => $p->realisation_ua_id)
+            ->filter()
+            ->map(static fn ($id) => (int) $id)
+            ->unique()
+            ->values();
+
+        if ($rpIds->isEmpty() || $uaIds->isEmpty()) {
+            return [];
         }
 
-        $realisationProjet = RealisationProjet::with('affectationProjet.projet')->find($realisationProjetId);
-        $projet = $realisationProjet?->affectationProjet?->projet;
+        $realisationProjets = RealisationProjet::query()
+            ->with('affectationProjet.projet:id,is_auto_calcule_note_realisation')
+            ->whereIn('id', $rpIds)
+            ->get(['id', 'affectation_projet_id'])
+            ->keyBy('id');
 
-        if (!$projet || !$projet->is_auto_calcule_note_realisation) {
-            return;
+        $autoRpToProjet = [];
+        foreach ($realisationProjets as $rpId => $rp) {
+            $projet = $rp->affectationProjet?->projet;
+            if ($projet && $projet->is_auto_calcule_note_realisation) {
+                $autoRpToProjet[(int) $rpId] = (int) $projet->id;
+            }
         }
 
-        $mobilisationUa = MobilisationUa::where('projet_id', $projet->id)
-            ->where('unite_apprentissage_id', $realisationUa->unite_apprentissage_id)
-            ->first();
-
-        if (!$mobilisationUa) {
-            return;
+        if (empty($autoRpToProjet)) {
+            return [];
         }
 
-        $baremeProjet = (float) ($mobilisationUa->bareme_evaluation_projet ?? $realisationUaProjet->bareme ?? 2);
-        $baremePrototype = (float) ($mobilisationUa->bareme_evaluation_prototype ?? $realisationUaPrototype->bareme ?? 4);
+        $uniteIds = $protos
+            ->map(static fn (RealisationUaPrototype $p) => $p->realisationUa?->unite_apprentissage_id)
+            ->filter()
+            ->map(static fn ($id) => (int) $id)
+            ->unique()
+            ->values();
 
-        $targetNote = $realisationUaProjet->note;
-        if ($baremePrototype > 0 && $realisationUaPrototype->note !== null) {
-            $noteProjet = ((float) $realisationUaPrototype->note / $baremePrototype) * $baremeProjet;
-            $targetNote = round($noteProjet * 4) / 4;
-        } elseif ($realisationUaPrototype->note === null) {
-            $targetNote = null;
-        } else {
-            return;
+        if ($uniteIds->isEmpty()) {
+            return [];
         }
 
-        $currentNote = $realisationUaProjet->note !== null ? round((float) $realisationUaProjet->note, 2) : null;
-        $currentBareme = $realisationUaProjet->bareme !== null ? round((float) $realisationUaProjet->bareme, 2) : null;
-        $normalizedTargetNote = $targetNote !== null ? round((float) $targetNote, 2) : null;
-        $normalizedTargetBareme = round($baremeProjet, 2);
+        $mobilisations = MobilisationUa::query()
+            ->whereIn('projet_id', array_values(array_unique(array_values($autoRpToProjet))))
+            ->whereIn('unite_apprentissage_id', $uniteIds)
+            ->get(['id', 'projet_id', 'unite_apprentissage_id', 'bareme_evaluation_prototype', 'bareme_evaluation_projet'])
+            ->keyBy(static fn ($m) => $m->projet_id . ':' . $m->unite_apprentissage_id);
 
-        if ($currentNote !== $normalizedTargetNote || $currentBareme !== $normalizedTargetBareme) {
-            $realisationUaProjet->update([
-                'note' => $targetNote,
-                'bareme' => $baremeProjet,
-            ]);
+        $uapMap = RealisationUaProjet::query()
+            ->whereIn('realisation_ua_id', $uaIds)
+            ->whereHas('realisationTache', static fn ($q) => $q->whereIn('realisation_projet_id', array_keys($autoRpToProjet)))
+            ->with('realisationTache:id,realisation_projet_id')
+            ->get(['id', 'realisation_tache_id', 'realisation_ua_id', 'note', 'bareme'])
+            ->keyBy(static fn (RealisationUaProjet $uap) => ($uap->realisationTache?->realisation_projet_id ?? 0) . ':' . $uap->realisation_ua_id);
+
+        if ($uapMap->isEmpty()) {
+            return [];
         }
 
-        if ($realisationUaProjet->realisation_tache_id) {
-            app(RealisationTacheService::class)->syncGlobalNoteFromUaUnits((int) $realisationUaProjet->realisation_tache_id, 'projet');
+        $affectedN3RtIds = [];
+
+        foreach ($protos as $proto) {
+            $rpId = (int) ($proto->realisationTache?->realisation_projet_id ?? $sourceTask?->realisation_projet_id ?? 0);
+            $uniteId = (int) ($proto->realisationUa?->unite_apprentissage_id ?? 0);
+            $projetId = $autoRpToProjet[$rpId] ?? 0;
+
+            if (!$rpId || !$uniteId || !$projetId) {
+                continue;
+            }
+
+            /** @var MobilisationUa|null $mobilisationUa */
+            $mobilisationUa = $mobilisations->get($projetId . ':' . $uniteId);
+            /** @var RealisationUaProjet|null $realisationUaProjet */
+            $realisationUaProjet = $uapMap->get($rpId . ':' . $proto->realisation_ua_id);
+
+            if (!$mobilisationUa || !$realisationUaProjet) {
+                continue;
+            }
+
+            $baremeProjet = (float) ($mobilisationUa->bareme_evaluation_projet ?? $realisationUaProjet->bareme ?? 2);
+            $baremePrototype = (float) ($mobilisationUa->bareme_evaluation_prototype ?? $proto->bareme ?? 4);
+
+            if ($baremePrototype > 0 && $proto->note !== null) {
+                $targetNote = round((((float) $proto->note / $baremePrototype) * $baremeProjet) * 4) / 4;
+            } elseif ($proto->note === null) {
+                $targetNote = null;
+            } else {
+                continue;
+            }
+
+            $currentNote = $realisationUaProjet->note !== null ? round((float) $realisationUaProjet->note, 2) : null;
+            $currentBareme = $realisationUaProjet->bareme !== null ? round((float) $realisationUaProjet->bareme, 2) : null;
+            $normalizedTargetNote = $targetNote !== null ? round((float) $targetNote, 2) : null;
+            $normalizedTargetBareme = round($baremeProjet, 2);
+
+            if ($currentNote !== $normalizedTargetNote || $currentBareme !== $normalizedTargetBareme) {
+                $realisationUaProjet->note = $targetNote;
+                $realisationUaProjet->bareme = $baremeProjet;
+                if ($saveQuietly) {
+                    $realisationUaProjet->saveQuietly();
+                } else {
+                    $realisationUaProjet->save();
+                }
+                if ($realisationUaProjet->realisation_tache_id) {
+                    $affectedN3RtIds[(int) $realisationUaProjet->realisation_tache_id] = (int) $realisationUaProjet->realisation_tache_id;
+                }
+            }
         }
+
+        if (!empty($affectedN3RtIds)) {
+            $rtService = app(RealisationTacheService::class);
+            foreach ($affectedN3RtIds as $rtN3Id) {
+                $rtService->syncGlobalNoteFromUaUnits($rtN3Id, 'projet', $saveQuietly);
+            }
+        }
+
+        return array_values($affectedN3RtIds);
     }
 
     public function serializeItem(Model $item): array

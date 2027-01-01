@@ -1372,15 +1372,46 @@ class RealisationTacheService extends BaseRealisationTacheService
             $normalizedNote = min($normalizedNote, $maxBareme);
         }
 
-        $realisationTache->note = $normalizedNote;
-        $realisationTache->save();
+        $affectedN3RtIds = [];
+        DB::transaction(function () use ($realisationTache, $normalizedNote, $resolvedType, $units, &$affectedN3RtIds): void {
+            $currentNormalized = $realisationTache->note !== null ? round((float) $realisationTache->note, 2) : null;
+            if ($currentNormalized !== $normalizedNote) {
+                $realisationTache->note = $normalizedNote;
+                $realisationTache->saveQuietly();
+            }
 
-        if ($resolvedType === 'projet') {
-            $realisationTache->setRelation('realisationUaProjets', $units);
-            $this->repartirNoteDansElements($units, $normalizedNote);
-        } elseif ($resolvedType === 'prototype') {
-            $realisationTache->setRelation('realisationUaPrototypes', $units);
-            $this->repartirNoteDansElements($units, $normalizedNote);
+            if ($resolvedType === 'projet') {
+                $realisationTache->setRelation('realisationUaProjets', $units);
+                $affectedN3RtIds = $this->repartirNoteDansElements($units, $normalizedNote, true);
+            } elseif ($resolvedType === 'prototype') {
+                $realisationTache->setRelation('realisationUaPrototypes', $units);
+                $affectedN3RtIds = $this->repartirNoteDansElements($units, $normalizedNote, true);
+            }
+        });
+
+        // Déclencher 1 seul job asynchrone par tâche impactée (hors cascades N^2 bloquantes en HTTP)
+        $userId = Auth::id();
+        if ($userId) {
+            $rtIdsToDispatch = array_values(array_unique(array_merge([(int) $realisationTache->id], $affectedN3RtIds)));
+            foreach ($rtIdsToDispatch as $rtIdToDispatch) {
+                $token = \Modules\Core\App\Manager\JobManager::initJob(
+                    'updatedObserverJob',
+                    'realisationTache',
+                    'PkgRealisationTache',
+                    $rtIdToDispatch,
+                    ['note']
+                )->getToken();
+                if ($token) {
+                    dispatch(new \Modules\Core\App\Jobs\TraitementCrudJob(
+                        (int) $userId,
+                        'PkgRealisationTache',
+                        'RealisationTache',
+                        'updatedObserverJob',
+                        $rtIdToDispatch,
+                        $token
+                    ));
+                }
+            }
         }
 
         return [

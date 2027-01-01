@@ -34,7 +34,7 @@ trait RealisationTacheNoteTrait
     /**
      * Recalcule immédiatement la note globale de la tâche depuis ses UA (sans boucle inverse).
      */
-    public function syncGlobalNoteFromUaUnits(int $realisationTacheId, string $uaType): ?float
+    public function syncGlobalNoteFromUaUnits(int $realisationTacheId, string $uaType, bool $quiet = false): ?float
     {
         $rt = RealisationTache::find($realisationTacheId);
         if (!$rt) {
@@ -58,10 +58,15 @@ trait RealisationTacheNoteTrait
             }), 2)
             : null;
 
-        self::withoutNoteRedistribution(static function () use ($rt, $noteTotale): void {
-            if ($rt->note !== $noteTotale) {
+        self::withoutNoteRedistribution(static function () use ($rt, $noteTotale, $quiet): void {
+            $currentNormalized = $rt->note !== null ? round((float) $rt->note, 2) : null;
+            if ($currentNormalized !== $noteTotale) {
                 $rt->note = $noteTotale;
-                $rt->save();
+                if ($quiet) {
+                    $rt->saveQuietly();
+                } else {
+                    $rt->save();
+                }
             }
         });
 
@@ -99,26 +104,29 @@ trait RealisationTacheNoteTrait
      *
      * @param \Illuminate\Database\Eloquent\Collection $elements
      * @param float|null $noteTotale
-     * @return void
+     * @param bool $quiet En mode lot, évite les cascades d'observers synchrones N^2 et synchronise en lot.
+     * @return array<int, int> IDs des tâches N3 impactées par la propagation
      */
-    public function repartirNoteDansElements(\Illuminate\Database\Eloquent\Collection $elements, ?float $noteTotale): void
+    public function repartirNoteDansElements(\Illuminate\Database\Eloquent\Collection $elements, ?float $noteTotale, bool $quiet = false): array
     {
         if (self::$suppressNoteRedistribution || $elements->isEmpty()) {
-            return;
+            return [];
         }
 
+        $protoService = app(\Modules\PkgApprentissage\Services\RealisationUaPrototypeService::class);
+
         if ($noteTotale === null) {
-            $protoService = app(\Modules\PkgApprentissage\Services\RealisationUaPrototypeService::class);
             foreach ($elements as $el) {
                 if ($el->note !== null) {
                     $el->note = null;
-                    $el->save();
-                }
-                if ($el instanceof \Modules\PkgApprentissage\Models\RealisationUaPrototype) {
-                    $protoService->syncNoteToRealisationUaProjet($el);
+                    if ($quiet) {
+                        $el->saveQuietly();
+                    } else {
+                        $el->save();
+                    }
                 }
             }
-            return;
+            return $protoService->syncManyNotesToRealisationUaProjet($elements, null, $quiet);
         }
 
         $STEP_ROUNDING = 0.25;
@@ -126,7 +134,7 @@ trait RealisationTacheNoteTrait
         // Ne garder que les éléments avec un barème > 0
         $elements = $elements->filter(fn($p) => (float) ($p->bareme ?? 0) > 0);
         if ($elements->isEmpty()) {
-            return;
+            return [];
         }
 
         $roundToStep = fn($value) => round($value / $STEP_ROUNDING) * $STEP_ROUNDING;
@@ -227,14 +235,20 @@ trait RealisationTacheNoteTrait
             }
         }
 
-        // 3️⃣ Application finale
-        $protoService = app(\Modules\PkgApprentissage\Services\RealisationUaPrototypeService::class);
+        // 3️⃣ Application finale sans déclencher N observers en boucle
         foreach ($repartitions as $entry) {
-            $entry['proto']->note = $entry['note_appliquee'];
-            $entry['proto']->save();
-            if ($entry['proto'] instanceof \Modules\PkgApprentissage\Models\RealisationUaPrototype) {
-                $protoService->syncNoteToRealisationUaProjet($entry['proto']);
+            $currentNote = $entry['proto']->note !== null ? round((float) $entry['proto']->note, 2) : null;
+            $nextNote = round((float) $entry['note_appliquee'], 2);
+            if ($currentNote !== $nextNote) {
+                $entry['proto']->note = $entry['note_appliquee'];
+                if ($quiet) {
+                    $entry['proto']->saveQuietly();
+                } else {
+                    $entry['proto']->save();
+                }
             }
         }
+
+        return $protoService->syncManyNotesToRealisationUaProjet($elements, null, $quiet);
     }
 }
