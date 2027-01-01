@@ -166,7 +166,7 @@
             <div class="flex min-w-0 flex-wrap items-center gap-2.5">
                 <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border text-sm"
                      style="background-color: var(--aui-brand-soft); border-color: var(--aui-brand-soft-border); color: var(--aui-brand-soft-text);">
-                    <i class="fa-table"></i>
+                    <i class="fas fa-laptop-code"></i>
                 </div>
                 <div class="flex min-w-0 items-center gap-2">
                     <h1 class="truncate text-lg font-semibold tracking-tight" style="color: var(--aui-text);">
@@ -492,42 +492,42 @@
     {{-- Modales empilées des sous-CRUD (edit_has_many), déclarées comme modales ActiveUI sœurs de niveau racine --}}
     @can('index-historiqueRealisationTache')
     @include('PkgRealisationTache::historiqueRealisationTache._fields', [
-        'channel' => 'realisationTache.historiqueRealisationTaches',
-        'modalIdPrefix' => 'realisationTache-historiqueRealisationTaches',
+        'channel' => $channel . '.historiqueRealisationTaches',
+        'modalIdPrefix' => $modalIdPrefix . '-historiqueRealisationTaches',
         'lockedFields' => ['realisation_tache_id'],
         'editableFields' => [],
         'users' => $users ?? collect(),
     ])
     @include('PkgRealisationTache::historiqueRealisationTache._show', [
-        'channel' => 'realisationTache.historiqueRealisationTaches',
-        'modalIdPrefix' => 'realisationTache-historiqueRealisationTaches',
+        'channel' => $channel . '.historiqueRealisationTaches',
+        'modalIdPrefix' => $modalIdPrefix . '-historiqueRealisationTaches',
     ])
     @endcan
     @can('index-realisationUaProjet')
     @include('PkgApprentissage::realisationUaProjet._fields', [
-        'channel' => 'realisationTache.realisationUaProjets',
-        'modalIdPrefix' => 'realisationTache-realisationUaProjets',
+        'channel' => $channel . '.realisationUaProjets',
+        'modalIdPrefix' => $modalIdPrefix . '-realisationUaProjets',
         'lockedFields' => ['realisation_tache_id'],
         'editableFields' => [],
         'realisationUas' => $realisationUas ?? collect(),
     ])
     @include('PkgApprentissage::realisationUaProjet._show', [
-        'channel' => 'realisationTache.realisationUaProjets',
-        'modalIdPrefix' => 'realisationTache-realisationUaProjets',
+        'channel' => $channel . '.realisationUaProjets',
+        'modalIdPrefix' => $modalIdPrefix . '-realisationUaProjets',
     ])
     @endcan
     @can('index-realisationUaPrototype')
     @include('PkgApprentissage::realisationUaPrototype._fields', [
-        'channel' => 'realisationTache.realisationUaPrototypes',
-        'modalIdPrefix' => 'realisationTache-realisationUaPrototypes',
+        'channel' => $channel . '.realisationUaPrototypes',
+        'modalIdPrefix' => $modalIdPrefix . '-realisationUaPrototypes',
         'lockedFields' => ['realisation_tache_id'],
         'editableFields' => [],
         'realisationUas' => $realisationUas ?? collect(),
         'reponseQcms' => $reponseQcms ?? collect(),
     ])
     @include('PkgApprentissage::realisationUaPrototype._show', [
-        'channel' => 'realisationTache.realisationUaPrototypes',
-        'modalIdPrefix' => 'realisationTache-realisationUaPrototypes',
+        'channel' => $channel . '.realisationUaPrototypes',
+        'modalIdPrefix' => $modalIdPrefix . '-realisationUaPrototypes',
     ])
     @endcan
 @endif

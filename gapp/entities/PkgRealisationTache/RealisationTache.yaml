@@ -1,6 +1,7 @@
 # Directives appliquées (humain / Gapp Studio / IA) — jamais écrasé par `gapp sync`
 entity:
   generation: full_crud
+  icon: fas fa-laptop-code
   creation_order: 50
   hidden_in_menu: false
   form_mode: fullscreen

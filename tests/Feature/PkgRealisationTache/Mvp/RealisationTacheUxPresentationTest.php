@@ -223,19 +223,31 @@ class RealisationTacheUxPresentationTest extends TestCase
     public function test_realisation_tache_views_expose_gapp_native_filters_five_columns_pills_and_kebab_actions(): void
     {
         $yamlSource = file_get_contents(base_path('gapp/entities/PkgRealisationTache/RealisationTache.yaml'));
-        $indexSource = file_get_contents(base_path('modules/PkgRealisationTache/resources/views/realisationTache/custom/_index.blade.php'));
-        $tableSource = file_get_contents(base_path('modules/PkgRealisationTache/resources/views/realisationTache/custom/_table.blade.php'));
+        $indexSource = file_get_contents(base_path('modules/PkgRealisationTache/resources/views/realisationTache/_index.blade.php'));
+        $tableSource = file_get_contents(base_path('modules/PkgRealisationTache/resources/views/realisationTache/_table.blade.php'));
+        $colTacheSource = file_get_contents(base_path('modules/PkgRealisationTache/resources/views/realisationTache/custom/columns/tache_id.blade.php'));
+        $colProgSource = file_get_contents(base_path('modules/PkgRealisationTache/resources/views/realisationTache/custom/columns/progression_classe.blade.php'));
+        $colLivSource = file_get_contents(base_path('modules/PkgRealisationTache/resources/views/realisationTache/custom/columns/nombre_livrables.blade.php'));
         $kanbanSource = file_get_contents(base_path('modules/PkgRealisationTache/resources/views/realisationTache/custom/_kanban.blade.php'));
         $evalSource = file_get_contents(base_path('modules/PkgRealisationTache/resources/views/realisationTache/custom/_table_evaluation.blade.php'));
-        $fieldsSource = file_get_contents(base_path('modules/PkgRealisationTache/resources/views/realisationTache/custom/_fields.blade.php'));
+        $fieldsSource = file_get_contents(base_path('modules/PkgRealisationTache/resources/views/realisationTache/_fields.blade.php'));
+        $blockRecapSource = file_get_contents(base_path('modules/PkgRealisationTache/resources/views/realisationTache/custom/blocks/edit_recap.blade.php'));
         $componentsCss = file_get_contents(resource_path('css/design-system/components.css'));
+
+        $this->assertFileDoesNotExist(base_path('modules/PkgRealisationTache/resources/views/realisationTache/custom/_index.blade.php'));
+        $this->assertFileDoesNotExist(base_path('modules/PkgRealisationTache/resources/views/realisationTache/custom/_table.blade.php'));
+        $this->assertFileDoesNotExist(base_path('modules/PkgRealisationTache/resources/views/realisationTache/custom/_fields.blade.php'));
 
         $this->assertNotFalse($yamlSource);
         $this->assertNotFalse($indexSource);
         $this->assertNotFalse($tableSource);
+        $this->assertNotFalse($colTacheSource);
+        $this->assertNotFalse($colProgSource);
+        $this->assertNotFalse($colLivSource);
         $this->assertNotFalse($kanbanSource);
         $this->assertNotFalse($evalSource);
         $this->assertNotFalse($fieldsSource);
+        $this->assertNotFalse($blockRecapSource);
         $this->assertNotFalse($componentsCss);
 
         // YAML SSOT : directives Gapp Native filters & standard_actions déclarées
@@ -243,6 +255,8 @@ class RealisationTacheUxPresentationTest extends TestCase
         $this->assertStringContainsString('standard_actions:', $yamlSource);
         $this->assertStringContainsString('primary_actions:', $yamlSource);
         $this->assertStringContainsString('row_style: primary_kebab', $yamlSource);
+        $this->assertStringContainsString('header_mode: unified', $yamlSource);
+        $this->assertStringContainsString('table_style: rich', $yamlSource);
 
         // Index : en-tête unifié + stats intégrées à côté du titre (sans Supprimer filtre ni Fixer) + reset icône seule avec tooltip + filtres Gapp Native + chips actifs
         $this->assertStringContainsString('data-aui-topbar-breadcrumb', $indexSource);
@@ -259,21 +273,21 @@ class RealisationTacheUxPresentationTest extends TestCase
         $this->assertStringContainsString('removeFilterChip(chip.key)', $indexSource);
         $this->assertStringNotContainsString('type_chapitre', $indexSource);
 
-        // Tableau 5 colonnes : .aui-table-rich, Progression classe pour tous les rôles, pilules livrables,
+        // Tableau 5 colonnes natives + colonnes atomiques : .aui-table-rich, Progression classe pour tous les rôles, pilules livrables,
         // masquage anti-répétition Projet/Apprenant, bouton principal + <x-ui.row-kebab>
         $this->assertStringContainsString('aui-table-rich', $tableSource);
         $this->assertStringContainsString("'is-selected': selectedIds.includes(item.id)", $tableSource);
-        $this->assertStringContainsString('data-aui-col-progression-classe', $tableSource);
-        $this->assertStringContainsString('data-aui-context-footer', $tableSource);
-        $this->assertStringContainsString('data-aui-livrables-pills', $tableSource);
-        $this->assertStringContainsString('aui-deliverable-pill', $tableSource);
+        $this->assertStringContainsString('data-aui-col-progression-classe', $colProgSource);
+        $this->assertStringContainsString('data-aui-context-footer', $colTacheSource);
+        $this->assertStringContainsString('data-aui-livrables-pills', $colLivSource);
+        $this->assertStringContainsString('aui-deliverable-pill', $colLivSource);
         $this->assertStringContainsString('data-gapp-row-actions="primary_kebab"', $tableSource);
         $this->assertStringContainsString('data-gapp-primary-action="edit"', $tableSource);
         $this->assertStringContainsString('<x-ui.row-kebab>', $tableSource);
-        $this->assertStringContainsString('data-aui-tache-tutorial-link', $tableSource);
-        $this->assertStringContainsString('data-aui-filter-tache-btn', $tableSource);
-        $this->assertStringContainsString('aui-progress', $tableSource);
-        $this->assertStringNotContainsString('Sans Live Coding', $tableSource);
+        $this->assertStringContainsString('data-aui-tache-tutorial-link', $colTacheSource);
+        $this->assertStringContainsString('data-aui-filter-tache-btn', $colProgSource);
+        $this->assertStringContainsString('aui-progress', $colProgSource);
+        $this->assertStringNotContainsString('Sans Live Coding', $colTacheSource);
 
         // CSS ActiveUI : primitives .aui-table-rich, .aui-filter-bar, .aui-filter-chip, .aui-deliverable-pill, .aui-kebab-menu
         $this->assertStringContainsString('.aui-table-rich tbody td', $componentsCss);
@@ -287,7 +301,7 @@ class RealisationTacheUxPresentationTest extends TestCase
 
         // Kanban & Édition : titre lien tutoriel direct
         $this->assertStringContainsString('data-aui-tache-tutorial-link', $kanbanSource);
-        $this->assertStringContainsString('data-aui-tache-tutorial-link', $fieldsSource);
+        $this->assertStringContainsString('data-aui-tache-tutorial-link', $blockRecapSource);
 
         // Évaluation : badge ActiveUI .aui-syscolor-badge + .aui-table-rich
         $this->assertStringContainsString('aui-table-rich', $evalSource);

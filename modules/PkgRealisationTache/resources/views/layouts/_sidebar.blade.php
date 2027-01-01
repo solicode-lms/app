@@ -27,7 +27,7 @@
             <li class="nav-item" id="menu-realisationTaches">
                 <a href="{{ route('realisationTaches.index') }}" 
                    class="nav-link {{ Request::is('admin/PkgRealisationTache/realisationTaches') ? 'active' : '' }}">
-                    <i class="nav-icon fa-table"></i>
+                    <i class="nav-icon fas fa-laptop-code"></i>
                     <p>{{__('PkgRealisationTache::realisationTache.plural')}}</p>
                 </a>
             </li>
@@ -80,7 +80,7 @@
             @can('index-realisationTache') 
             <li class="nav-item" id="menu-realisationTaches">
                 <a href="{{ route('realisationTaches.index') }}" class="nav-link {{ Request::is('admin/PkgRealisationTache/realisationTaches') ? 'active' : '' }}">
-                    <i class="nav-icon fa-table"></i>
+                    <i class="nav-icon fas fa-laptop-code"></i>
                     <p>{{__('PkgRealisationTache::realisationTache.plural')}}</p>
                 </a>
             </li>

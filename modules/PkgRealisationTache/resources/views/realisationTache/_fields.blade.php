@@ -80,7 +80,7 @@
                     :class="{ 'is-active': activeTab === 'main' }"
                     :aria-selected="(activeTab === 'main').toString()"
                     @click="activeTab = 'main'">
-                <i class="fa-table text-xs"></i>
+                <i class="fas fa-laptop-code text-xs"></i>
                 <span>{{ __('PkgRealisationTache::realisationTache.singular') }}</span>
             </button>
             @can('index-historiqueRealisationTache')
